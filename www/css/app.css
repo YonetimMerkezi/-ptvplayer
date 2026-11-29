@@ -2853,6 +2853,7 @@ html.kbd .row.cat.vis:focus .cat-art, html.kbd .cat-tile.vis:focus .cat-art { fi
 html.kbd .row.cat.vis:focus, html.kbd .cat-tile.vis:focus { background: color-mix(in srgb, var(--accent) 38%, #070b14); }
 html.kbd .row.cat.vis:focus::before { background: var(--accent); box-shadow: 0 0 12px 2px var(--accent); }
 html.kbd .row:not(.cat):focus, html.kbd .list-item:focus { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+/* TV'de odak parlaması kapanmaz: Android TV'ler ve kutular, sistem animasyon ölçeği 0 olduğu için çoğu zaman "animasyonu azalt" bildirir; kumandada odak geri bildirimi bu yüzden kaybolmamalı. */
 @media (prefers-reduced-motion: reduce) {
-  html.kbd :focus, html.kbd :focus::after { animation: none !important; }
+  html.kbd:not(.tv) :focus, html.kbd:not(.tv) :focus::after { animation: none !important; }
 }
