@@ -249,7 +249,7 @@ export async function loadSummary({ net, match, base = ESPN_BASE, timeoutMs = 12
 
 // Yayın bölümü grupları: Rehberinizde (TV rehberindeki program) ve Yayın kanalları (maçın yayın listesindeki kanalların listenizdeki karşılıkları).
 // Bilgi yoksa grup da yoktur: tahmin yürütülmez, ilgisiz kanal listelenmez. Kanallar gruplar arasında tekrarlanmaz.
-export function broadcastGroups({ epgChans = [], tvNames = [], items = [], max = 14 }) {
+export function broadcastGroups({ epgChans = [], tvNames = [], items = [], allItems = null, max = 14 }) {
   const used = new Set();
   const take = (list) => list.filter((c) => !used.has(c.item.id) && used.add(c.item.id));
   const groups = [];
@@ -258,7 +258,11 @@ export function broadcastGroups({ epgChans = [], tvNames = [], items = [], max =
   if (tvNames.length) {
     const ch = take(channelsByName(items, tvNames, max).map((item) => ({ item })));
     if (ch.length || !epg.length) {
-      groups.push({ id: 'tv', title: `Yayın kanalları: ${tvNames.join(', ')}`, note: ch.length ? '' : 'Bu kanallar listenizde bulunamadı.', channels: ch });
+      // Görünür listede yoksa ama tüm listede varsa neden belli edilir: kanal gizlenmiş ya da kilitli bir kategoride.
+      const seen = new Set((items || []).map((i) => i.id));
+      const hid = !ch.length && Array.isArray(allItems) ? channelsByName(allItems.filter((i) => !seen.has(i.id)), tvNames, max) : [];
+      const note = ch.length ? '' : hid.length ? 'Bu kanallar listenizde var ama gizli ya da kilitli bir kategoride.' : 'Bu kanallar listenizde bulunamadı.';
+      groups.push({ id: 'tv', title: `Yayın kanalları: ${tvNames.join(', ')}`, note, channels: ch });
     }
   }
   return groups;

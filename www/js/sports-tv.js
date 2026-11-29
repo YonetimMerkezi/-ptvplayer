@@ -125,7 +125,8 @@ export const yerliKanal = (it) => {
 };
 
 const NOISE = new Set(['tr', 'turkey', 'turkiye', 'hd', 'fhd', 'uhd', 'sd', '4k', 'hevc', 'h265', 'kanal', 'channel', 'canli', 'live', 'tv', 'raw', 'hq', 'lq', '50fps', '60fps', '1080p', '720p', 'backup', 'yedek']);
-const core = (name) => norm(name).split(' ').filter((w) => w && !NOISE.has(w)).map((w) => (w === 'sports' ? 'sport' : w)).join(' ');
+// Süslü yazı (𝗕𝗘𝗜𝗡, ᴴᴰ, tam genişlik) NFKC ile düz harfe iner; "SPORTS1" gibi boşluksuz numara "sports 1" olur (yoksa "Bein Sports 1" ile eşleşmezdi).
+const core = (name) => norm(String(name == null ? '' : name).normalize('NFKC')).replace(/\b(sports?|spor)(?=\d)/g, '$1 ').split(' ').filter((w) => w && !NOISE.has(w)).map((w) => (w === 'sports' ? 'sport' : w)).join(' ');
 const tok = (name) => core(name).split(' ').filter(Boolean);
 
 // KÖK NEDEN DÜZELTMESİ: Gürültü sözcükleri (tv, hd, fhd…) silinince “TR: SPORTS TV FHD” yalnız “sport” kalıyordu; bu sözcük “beIN Sports 1”

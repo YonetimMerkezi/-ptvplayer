@@ -187,7 +187,7 @@ export function openMatchDetail(env, m, opts = {}) {
       groups = [];
     } else {
       drawnTv = tvKey();
-      groups = broadcastGroups({ epgChans: chans, tvNames: (env.tvOf && env.tvOf(m)) || [], items: (env.liveItems && env.liveItems()) || [] });
+      groups = broadcastGroups({ epgChans: chans, tvNames: (env.tvOf && env.tvOf(m)) || [], items: (env.liveItems && env.liveItems()) || [], allItems: env.liveAllItems ? env.liveAllItems() : null });
       html += groups.length ? groups.map(groupHtml).join('') : '<p class="sd-note">Bu maç için yayın bilgisi bulunamadı.</p>';
     }
     el.innerHTML = html;

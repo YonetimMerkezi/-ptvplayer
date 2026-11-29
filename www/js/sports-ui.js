@@ -651,7 +651,7 @@ export function openSports(env) {
       return;
     }
     const done = m.state === 'post' || !!m.off;
-    sideGroups = done ? [] : broadcastGroups({ epgChans: sideChannels(m), tvNames: tvFor.get(m.id) || [], items: liveItems() || [] });
+    sideGroups = done ? [] : broadcastGroups({ epgChans: sideChannels(m), tvNames: tvFor.get(m.id) || [], items: liveItems() || [], allItems: env.liveAllItems ? env.liveAllItems() : null });
     keepFocusPut(sk, skorHtml(m, sideGroups));
   }
   function keepFocusPut(el, html) {
@@ -1270,7 +1270,7 @@ export function openSports(env) {
   // Maç ayrıntısı (olaylar, kadro, yayın kanalları): ayrı modül, ilk dokunuşta yüklenir.
   // Maç ayrıntısı ortamı: ayrı sayfa (embed=false) ve TV sağ paneline gömülü (embed=true; takip ve hatırlatıcı yok)
   const detailEnv = (embed) => ({
-      net, toast, liveItems, epgBetween, play, base, now, lsHosts,
+      net, toast, liveItems, liveAllItems: env.liveAllItems, epgBetween, play, base, now, lsHosts,
       badgeOf: (name) => badgeOf(name, 'small'),
       tvOf: (x) => tvFor.get(x.id) || [],
       ensureTv: embed ? undefined : (x) => ensureTv(dayStart(x.t)),

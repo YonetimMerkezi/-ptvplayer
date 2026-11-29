@@ -3180,6 +3180,7 @@ async function openSportsPage() {
       store,
       toast,
       liveItems: () => visibleAll('live'),
+      liveAllItems: () => S.cat[CAT_KEY.live], // gizli/kilitli kategoriler dahil: maç kanalı oradaysa nedeni söylenir
       epgBetween: (from, to) => S.epg.between(from, to),
       play: (items, index) => playLive(items, index),
       sourceId: () => sid(),
