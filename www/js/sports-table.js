@@ -1,6 +1,6 @@
 // Puan durumu: ESPN'in herkese açık tablo yanıtı → { groups: [{ name, rows }] }. Saf mantık (ağ dışarıdan verilir); ekran sports-table-ui.js'te.
 // Yanıt biçimi her lig için aynı olmayabilir (tek tablo / gruplar); ayrıştırıcı bu yüzden tutucu ve toleranslıdır.
-import { ESPN_BASE, LEAGUES, teamLabel, withTimeout } from './sports.js';
+import { ESPN_BASE, LEAGUES, teamLabel, withTimeout, norm } from './sports.js';
 import { IKINCI_LIGLER, GRUPLAR } from './sports-lig.js';
 import { TV_HOSTS } from './sports-tv.js';
 import { HAFTA_LIGLERI, tsdbSezon } from './sports-hafta.js';
@@ -128,7 +128,7 @@ function parseTsdbRow(r) {
   const name = String((r && r.strTeam) || '').trim();
   if (!name) return null;
   const badge = typeof r.strBadge === 'string' && /^https?:\/\//i.test(r.strBadge) ? `${r.strBadge}/tiny` : '';
-  const row = { name, label: teamLabel(name), logo: badge, rank: num(r.intRank), p: num(r.intPlayed), w: num(r.intWin), d: num(r.intDraw), l: num(r.intLoss), gd: num(r.intGoalDifference), pts: num(r.intPoints) };
+  const row = { name, grp: String(r.strGroup || '').trim(), label: teamLabel(name), logo: badge, rank: num(r.intRank), p: num(r.intPlayed), w: num(r.intWin), d: num(r.intDraw), l: num(r.intLoss), gd: num(r.intGoalDifference), pts: num(r.intPoints) };
   if (row.pts == null && row.w != null && row.d != null) row.pts = row.w * 3 + row.d;
   return row.pts == null && row.rank == null ? null : row;
 }
@@ -145,6 +145,25 @@ export function parseTsdbTable(json, { ligId = '', grupOf = null } = {}) {
   if (!rows.length) return [];
   const gl = GRUPLAR[ligId];
   if (!gl) return [{ name: '', rows: sirala(rows) }];
+  // KÖK NEDEN DÜZELTMESİ: TheSportsDB her satırda grubu verir (strGroup: "Lig B: White Group" / "Red Group") ama satırları gruba göre değil sıraya göre iç içe
+  // dizer (1.Beyaz, 1.Kırmızı, 2.Beyaz, 2.Kırmızı…). Aşağıdaki “sıra numarası baştan başlıyorsa yeni grup” kuralı bu yüzden her satırda yeni grup açıyordu.
+  // Grup önce bu alandan okunur; alanı olmayan satır bilinen takım haritasına (grupOf) bakar, o da yoksa “Diğer” olur.
+  const grupIdOf = (r) => {
+    const t = norm(r.grp || '');
+    const g = t ? gl.find((x) => x.re.test(t)) : null;
+    return g ? g.id : '';
+  };
+  if (rows.some((r) => grupIdOf(r))) {
+    const by = new Map(gl.map((g) => [g.id, []]));
+    const diger = [];
+    for (const r of rows) {
+      const id = grupIdOf(r) || (grupOf ? grupOf(r.name) : '');
+      (by.has(id) ? by.get(id) : diger).push(r);
+    }
+    const out = gl.filter((g) => by.get(g.id).length).map((g) => ({ name: g.name, rows: sirala(by.get(g.id)) }));
+    if (diger.length) out.push({ name: 'Diğer', rows: sirala(diger) });
+    return out;
+  }
   if (grupOf) {
     const by = new Map(gl.map((g) => [g.id, []]));
     const rest = [];
