@@ -8,11 +8,11 @@ import {
   ESPN_BASE, ESPN_BASES, leagueOf, findPrograms, lgLine, loadMatches, matchRank, findProgram, slicePrograms, dayStrip, dayStart, dayLabel,
   matchesOnDay, sections, chipsFor, capSections, hasLive, noScore, isYouthMatch,
 } from './sports.js';
-import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates } from './sports-ls.js';
+import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates, sameTeam } from './sports-ls.js';
 import { HAFTALI_LIGLER, ligMaci, ikinciLigMi, gruplu, ligGrubu, grupHaritasi, GRUPLAR, grupAdiOf } from './sports-lig.js';
 import { turCoz, turEtiketi, turNoKomsu, turNoTablodan, gunEkle, ayniMac } from './sports-tur.js';
 import { haftaCoz, eslestir } from './sports-hafta.js';
-import { TABLE_IDS, loadStandings } from './sports-table.js';
+import { TABLE_IDS, TABLE_LEAGUES_ALL, loadStandings } from './sports-table.js';
 import { loadMackolikDay } from './sports-mk.js';
 import { broadcastGroups } from './sports-detail.js';
 import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName } from './sports-tv.js';
@@ -115,7 +115,7 @@ export function openSports(env) {
   const tvHtml = `<div class="sp-tv3">
       <aside class="sp-c1"><div class="sp-c1h"><small id="sp-upd" aria-live="polite"></small><button class="sp-table-btn" id="sp-tab" aria-label="Puan durumu" title="Puan durumu">${icon('list')}<span>Puan durumu</span></button><button class="icon-btn" id="sp-ref" aria-label="Skorları yenile">${icon('refresh')}</button></div><div class="sp-lgv" id="sp-lgs" role="group" aria-label="Lig"></div></aside>
       <section class="sp-c2"><div class="chips" id="sp-days" role="group" aria-label="Gün"></div><div id="sp-list" class="sp-list"><div class="empty"><p>Maçlar yükleniyor…</p></div></div></section>
-      <aside class="sp-c3" id="sp-side" aria-label="Maç özeti"></aside>
+      <aside class="sp-c3" id="sp-side" aria-label="Maç özeti"><div id="sp-sa"></div><div class="sp-sbd" id="sp-sbd"><div id="sp-sk"></div><div class="sp-emb" id="sp-emb" hidden></div></div></aside>
     </div>`;
   // gün çipleri, güncelleme durumu ve yenile düğmesi tek satırda (dar ekranda durum + yenile üstte, günler altta)
   const page = openPage({
@@ -497,25 +497,107 @@ export function openSports(env) {
     return out;
   }
   const sideGroupHtml = (g, gi) => `<div class="sp-sg"><h5>${esc(g.title)}</h5>${g.note ? `<p class="sp-snote">${esc(g.note)}</p>` : ''}${g.channels.map((c, i) => `<div class="sp-sch" role="button" tabindex="0" data-sch="${gi}.${i}"><span class="nm">${esc(c.item.name)}</span>${c.p ? `<small>${fmtClock(c.p.s)}</small>` : ''}${icon('play')}</div>`).join('')}</div>`;
-  function sideHtml(m, groups) {
+  // Sağ panel: üstte maç kartı ve sekmeler, altta seçili sekmenin içeriği.
+  // Skor = yayın kanalları; Olaylar / Kadro / İstatistik = ayrıntı ekranının aynısı panelin içinde (Pro); Puan durumu = ligin tablosu, iki takım vurgulu.
+  const SIDE_TABS = [['skor', 'Skor'], ['olay', 'Olaylar'], ['kadro', 'Kadro'], ['ist', 'İstatistik'], ['puan', 'Puan durumu']];
+  let sideTab = 'skor';
+  let embedFor = ''; // ayrıntısı panele gömülü maç
+  let embedT = 0;
+  const cardHtml = (m) => {
     const done = m.state === 'post' || !!m.off;
     const logo = (side, other) => logoHtml(sideLogo(side, other, (n) => badgeOf(n, 'small')), side.label, esc);
     const has = m.home.score != null && m.away.score != null;
     const mid = has ? `<b class="sp-sn">${esc(m.home.score)} – ${esc(m.away.score)}</b>` : `<b class="sp-sn vs">${noScore(m, now()) ? '– –' : fmtClock(m.t)}</b>`;
     const pen = has && m.home.pen != null && m.away.pen != null && m.state === 'post' ? `<small>Penaltılar ${esc(m.home.pen)}–${esc(m.away.pen)}</small>` : '';
     const st = m.state === 'in' || done ? m.text || '' : noScore(m, now()) ? 'Skor yok' : `${dayLabel(dayStart(m.t), now())} · ${fmtClock(m.t)}`;
-    const bc = done
-      ? `<p class="sp-snote">${m.off ? esc(m.text) : 'Maç sona erdi.'}</p>`
-      : groups.length ? groups.map(sideGroupHtml).join('') : '<p class="sp-snote">Bu maç için yayın bilgisi bulunamadı.</p>';
     return `<div class="sp-scard"><div class="sp-slg">${esc(lgLine(m))}</div>
       <div class="sp-st3"><div class="sp-sT">${logo(m.home, m.away)}<span>${esc(m.home.label)}</span></div><div class="sp-sM">${mid}<span class="sp-sst${m.state === 'in' ? ' live' : ''}">${esc(st)}</span>${pen}</div><div class="sp-sT">${logo(m.away, m.home)}<span>${esc(m.away.label)}</span></div></div>
       ${m.venue ? `<div class="sp-sven">${esc(m.venue)}</div>` : ''}</div>
-      <div class="sp-sb"><h4>Yayın</h4>${bc}</div>
-      <button class="btn ghost sp-sdet" data-sdet>Maç ayrıntısı</button>`;
+      <div class="sp-stabs" role="tablist" aria-label="Maç bilgisi">${SIDE_TABS.map(([id, n]) => `<button class="sp-stab${id === sideTab ? ' on' : ''}" role="tab" aria-selected="${id === sideTab}" data-stab="${id}">${n}</button>`).join('')}</div>`;
+  };
+  function skorHtml(m, groups) {
+    const done = m.state === 'post' || !!m.off;
+    const bc = done
+      ? `<p class="sp-snote">${m.off ? esc(m.text) : 'Maç sona erdi.'}</p>`
+      : groups.length ? groups.map(sideGroupHtml).join('') : '<p class="sp-snote">Bu maç için yayın bilgisi bulunamadı.</p>';
+    return `<div class="sp-sb"><h4>Yayın</h4>${bc}</div><button class="btn ghost sp-sdet" data-sdet>Maç ayrıntısı</button>`;
   }
+
+  // ---- Puan durumu sekmesi ----
+  const standCache = new Map(); // lig kimliği → { at, groups } | { at, err, detail }
+  const standPend = new Set();
+  const STAND_FRESH_MS = 20 * 60e3;
+  const standLigOf = (m) => {
+    const t = TABLE_LEAGUES_ALL.find((l) => ligMaci(m, l.id));
+    return t ? t.id : '';
+  };
+  function ensureStand(id) {
+    const c = standCache.get(id);
+    if (standPend.has(id) || (c && now() - c.at < (c.err ? 60e3 : STAND_FRESH_MS))) return;
+    standPend.add(id);
+    loadStandings({ net, slug: id, base, grupOf: grupFn(), now: now() })
+      .then((groups) => {
+        standCache.set(id, { at: now(), groups });
+        for (const g of groups) for (const r of g.rows) learnLogo(r.name, r.logo);
+      })
+      .catch((e) => standCache.set(id, { at: now(), err: (e && e.message) || 'Puan durumu alınamadı', detail: (e && e.detail) || '' }))
+      .finally(() => {
+        standPend.delete(id);
+        if (page.el.isConnected) drawSide();
+      });
+  }
+  function standHtml(m) {
+    const id = standLigOf(m);
+    if (!id) return '<p class="sp-snote">Bu yarışma için puan durumu yok.</p>';
+    ensureStand(id);
+    const c = standCache.get(id);
+    if (!c) return '<p class="sp-snote">Puan durumu yükleniyor…</p>';
+    if (c.err) return `<p class="sp-snote">${esc(c.err)}</p>${c.detail ? `<p class="sp-snote">${esc(c.detail)}</p>` : ''}`;
+    const mine = (r) => sameTeam(r.name, m.home.name) || sameTeam(r.name, m.away.name);
+    const gs = c.groups.filter((g) => g.rows.some(mine));
+    const show = gs.length ? gs : c.groups.length === 1 ? c.groups : [];
+    if (!show.length) return '<p class="sp-snote">Bu maçın takımları tabloda bulunamadı.</p>';
+    const n = (v) => (v == null ? '–' : String(v));
+    return show
+      .map((g) => `${g.name ? `<h5 class="sp-sgh">${esc(g.name)}</h5>` : ''}<table class="sp-stb"><thead><tr><th>#</th><th class="t">Takım</th><th>O</th><th>AV</th><th>P</th></tr></thead><tbody>${g.rows
+        .map((r) => `<tr${mine(r) ? ' class="hi"' : ''}><td>${n(r.rank)}</td><td class="t">${r.logo ? `<img src="${esc(r.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<span>${esc(r.label)}</span></td><td>${n(r.p)}</td><td>${r.gd == null ? '–' : r.gd > 0 ? `+${r.gd}` : r.gd}</td><td><b>${n(r.pts)}</b></td></tr>`)
+        .join('')}</tbody></table>`)
+      .join('');
+  }
+
+  // Olaylar / Kadro / İstatistik: ayrıntı modülü panelin içine gömülür. Odak satırlar arasında hızlı gezerken her satır için yüklenmez (kısa bekleme).
+  function drawEmbed(m) {
+    const emb = q('#sp-emb');
+    sideGroups = [];
+    if (!hasPro('sportdetail')) {
+      embedFor = '';
+      clearTimeout(embedT);
+      emb.innerHTML = '<p class="sp-snote">Olaylar, kadro ve istatistik Pro üyelikle açılır.</p><button class="btn ghost" data-spro>Pro hakkında</button>';
+      return;
+    }
+    emb.dataset.tab = sideTab;
+    if (embedFor === m.id && emb.firstElementChild) return;
+    embedFor = m.id;
+    clearTimeout(embedT);
+    emb.innerHTML = '<p class="sd-note">Ayrıntılar yükleniyor…</p>';
+    const id = m.id;
+    embedT = setTimeout(async () => {
+      if (embedFor !== id || !page.el.isConnected) return;
+      try {
+        const mod = await import('./sports-detail-ui.js');
+        if (embedFor !== id || !page.el.isConnected) return;
+        mod.openMatchDetail(detailEnv(true), m, { mount: emb });
+      } catch (e) {
+        if (embedFor === id) emb.innerHTML = `<p class="sp-snote">Ayrıntı açılamadı: ${esc((e && e.message) || e)}</p>`;
+      }
+    }, 450);
+  }
+
   function drawSide() {
-    const el = q('#sp-side');
-    if (!tvUi || !el) return;
+    const sa = q('#sp-sa');
+    const sk = q('#sp-sk');
+    const emb = q('#sp-emb');
+    if (!tvUi || !sa || !sk || !emb) return;
     if (!tvRows.some((x) => x.id === selId)) {
       const pick = tvRows.find((x) => x.state === 'in') || tvRows.find((x) => x.state !== 'post' && !x.off) || tvRows[0];
       selId = pick ? pick.id : '';
@@ -524,12 +606,35 @@ export function openSports(env) {
     const m = selId ? findMatch(selId) : null;
     if (!m) {
       sideGroups = [];
-      put(el, '<div class="sp-sempty"><p>Listeden bir maç seçin.</p></div>');
+      sk.hidden = false;
+      emb.hidden = true;
+      put(sa, '<div class="sp-sempty"><p>Listeden bir maç seçin.</p></div>');
+      put(sk, '');
+      return;
+    }
+    keepFocus(() => put(sa, cardHtml(m)));
+    const dataTab = sideTab === 'olay' || sideTab === 'kadro' || sideTab === 'ist';
+    sk.hidden = dataTab;
+    emb.hidden = !dataTab;
+    if (dataTab) return drawEmbed(m);
+    if (sideTab === 'puan') {
+      sideGroups = [];
+      if (keepFocusPut(sk, standHtml(m))) {
+        const hi = sk.querySelector('tr.hi');
+        if (hi && hi.scrollIntoView) hi.scrollIntoView({ block: 'nearest' });
+      }
       return;
     }
     const done = m.state === 'post' || !!m.off;
     sideGroups = done ? [] : broadcastGroups({ epgChans: sideChannels(m), tvNames: tvFor.get(m.id) || [], items: liveItems() || [] });
-    keepFocus(() => put(el, sideHtml(m, sideGroups)));
+    keepFocusPut(sk, skorHtml(m, sideGroups));
+  }
+  function keepFocusPut(el, html) {
+    let changed = false;
+    keepFocus(() => {
+      changed = put(el, html);
+    });
+    return changed;
   }
 
   function drawChipsNow() {
@@ -938,10 +1043,10 @@ export function openSports(env) {
   function keepFocus(fn) {
     const a = document.activeElement;
     const had = a && a !== document.body && root.contains(a);
-    const key = had ? { day: a.dataset.day, hafta: a.dataset.hafta, lg: a.dataset.lg, grup: a.dataset.grup, id: a.dataset.id, sch: a.dataset.sch, ref: a.id } : null;
+    const key = had ? { day: a.dataset.day, hafta: a.dataset.hafta, lg: a.dataset.lg, grup: a.dataset.grup, id: a.dataset.id, sch: a.dataset.sch, stab: a.dataset.stab, ref: a.id } : null;
     fn();
     if (!key || (document.activeElement && document.activeElement !== document.body && root.contains(document.activeElement))) return;
-    const sel = key.day ? `[data-day="${key.day}"]` : key.hafta ? `[data-hafta="${key.hafta}"]` : key.lg != null ? `[data-lg="${key.lg}"]${key.grup ? `[data-grup="${key.grup}"]` : ''}` : key.id ? `[data-id="${key.id}"]` : key.sch ? `[data-sch="${key.sch}"]` : key.ref ? `#${key.ref}` : '';
+    const sel = key.day ? `[data-day="${key.day}"]` : key.hafta ? `[data-hafta="${key.hafta}"]` : key.lg != null ? `[data-lg="${key.lg}"]${key.grup ? `[data-grup="${key.grup}"]` : ''}` : key.id ? `[data-id="${key.id}"]` : key.sch ? `[data-sch="${key.sch}"]` : key.stab ? `[data-stab="${key.stab}"]` : key.ref ? `#${key.ref}` : '';
     const el = sel && root.querySelector(sel);
     if (el && el.focus) el.focus({ preventScroll: true });
   }
@@ -1138,31 +1243,31 @@ export function openSports(env) {
   // ---- dokunmalar ----
   // Maça dokununca ayrıntı ekranı açılır; yayın kanalları (rehber, yayın akışı) o ekrandadır.
   // Maç ayrıntısı (olaylar, kadro, yayın kanalları): ayrı modül, ilk dokunuşta yüklenir.
+  // Maç ayrıntısı ortamı: ayrı sayfa (embed=false) ve TV sağ paneline gömülü (embed=true; takip ve hatırlatıcı yok)
+  const detailEnv = (embed) => ({
+      net, toast, liveItems, epgBetween, play, base, now, lsHosts,
+      badgeOf: (name) => badgeOf(name, 'small'),
+      tvOf: (x) => tvFor.get(x.id) || [],
+      ensureTv: embed ? undefined : (x) => ensureTv(dayStart(x.t)),
+      fav: embed ? null : { on: (side) => isFavSide(favs, side), toggle: (side) => toggleTeam(side) },
+      remind: rem && !embed
+        ? {
+          leads: MATCH_LEADS,
+          label: leadLabel,
+          can: (x) => canRemind(x, now()),
+          get: (x) => (rem.list() || []).find((p) => p.id === matchPlanId(x)) || null,
+          set: (x, lead) => setReminder(x, lead),
+          clear: (x) => clearReminder(x),
+          last: () => Number(store.pref(LEAD_KEY, MATCH_LEAD_DEFAULT)),
+        }
+        : null,
+  });
+
   async function openDetail(m) {
     if (!needPro('sportdetail')) return;
     try {
       const mod = await import('./sports-detail-ui.js');
-      mod.openMatchDetail(
-        {
-          net, toast, liveItems, epgBetween, play, base, now, lsHosts,
-          badgeOf: (name) => badgeOf(name, 'small'),
-          tvOf: (x) => tvFor.get(x.id) || [],
-          ensureTv: (x) => ensureTv(dayStart(x.t)),
-          fav: { on: (side) => isFavSide(favs, side), toggle: (side) => toggleTeam(side) },
-          remind: rem
-            ? {
-              leads: MATCH_LEADS,
-              label: leadLabel,
-              can: (x) => canRemind(x, now()),
-              get: (x) => (rem.list() || []).find((p) => p.id === matchPlanId(x)) || null,
-              set: (x, lead) => setReminder(x, lead),
-              clear: (x) => clearReminder(x),
-              last: () => Number(store.pref(LEAD_KEY, MATCH_LEAD_DEFAULT)),
-            }
-            : null,
-        },
-        m,
-      );
+      mod.openMatchDetail(detailEnv(false), m);
     } catch (e) {
       toast('Ayrıntı açılamadı: ' + ((e && e.message) || e), 3000);
     }
@@ -1227,6 +1332,13 @@ export function openSports(env) {
       if (n) n.hidden = !showDiag;
       return;
     }
+    const stab = e.target.closest('[data-stab]');
+    if (stab) {
+      sideTab = stab.dataset.stab;
+      drawSide();
+      return;
+    }
+    if (e.target.closest('[data-spro]')) return needPro('sportdetail');
     const sch = e.target.closest('[data-sch]');
     if (sch) {
       // sağ panel: kanala dokununca (Tamam) yayın açılır
@@ -1272,11 +1384,11 @@ export function openSports(env) {
       const t = e.target;
       const inLg = !!t.closest('.sp-lgb');
       const inRow = !!t.closest('.sp-m');
-      const inSide = !!t.closest('.sp-sch, .sp-sdet');
+      const inSide = !!t.closest('.sp-sch, .sp-sdet, .sp-stab');
       let to = null;
       if (e.key === 'ArrowRight') {
         if (inLg) to = q('.sp-m.sel') || q('.sp-m');
-        else if (inRow) to = q('.sp-sch') || q('.sp-sdet');
+        else if (inRow) to = q('.sp-sch') || q('.sp-stab.on');
       } else if (inSide) to = q('.sp-m.sel') || q('.sp-m');
       else if (inRow) to = q('#sp-lgs .sp-lgb.on') || q('#sp-lgs .sp-lgb');
       if (to) {

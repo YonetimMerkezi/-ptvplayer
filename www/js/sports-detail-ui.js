@@ -68,7 +68,8 @@ function eventText(e) {
 const MARK_LABEL = { ht: 'Devre arası', ft: 'Maç sonu' };
 
 // env: { net, toast, liveItems, epgBetween, play(items, index), tvOf(m), ensureTv(m), badgeOf?(takım adı), remind?: { leads, label(dk), can(m), get(m), set(m, dk), clear(m), last() }, base?, now? }
-export function openMatchDetail(env, m) {
+// opts.mount verilirse ayrı sayfa açılmaz: aynı ekran bu kapsayıcının içine çizilir (TV düzeninde sağ panel sekmeleri). Kapsayıcıdan çıkarılınca (başka maç seçilince) yoklama kendiliğinden durur.
+export function openMatchDetail(env, m, opts = {}) {
   const base = env.base || ESPN_BASE;
   const now = env.now || (() => Date.now());
   const teamLogo = (side, other) => logoHtml(sideLogo(side, other, env.badgeOf), side.label, esc);
@@ -89,17 +90,23 @@ export function openMatchDetail(env, m) {
   let groups = [];
   let wasDone = m.state === 'post' || !!m.off;
 
-  const page = openPage({
-    title: 'Maç ayrıntısı',
-    cls: 'sd-pg',
-    html: `<div class="sd">
+  const embed = !!opts.mount;
+  const markup = `<div class="sd">
       <div class="sd-head"><button class="icon-btn" id="sd-ref" aria-label="Ayrıntıyı yenile">${icon('refresh')}</button><div id="sd-top"></div><div class="sd-rem" id="sd-rem"></div></div>
       <section class="sd-sec" id="sd-bc"></section>
       <div id="sd-body"></div>
       <small class="sd-upd" id="sd-upd" aria-live="polite"></small>
-    </div>`,
-    mount: () => {},
-  });
+    </div>`;
+  let page;
+  if (embed) {
+    const host = document.createElement('div');
+    host.className = 'sd-embed';
+    host.innerHTML = markup;
+    opts.mount.replaceChildren(host);
+    page = { el: host };
+  } else {
+    page = openPage({ title: 'Maç ayrıntısı', cls: 'sd-pg', html: markup, mount: () => {} });
+  }
   const root = page.el;
   const q = (s) => $(s, root);
   const live = () => (data && data.status ? data.status.state : m.state);
@@ -195,7 +202,7 @@ export function openMatchDetail(env, m) {
         return `<div class="sd-e ${e.side || 'mid'}"><div class="sd-eh">${e.side === 'home' ? txt : ''}</div><div class="sd-em">${esc(e.minute)}</div><div class="sd-ea">${e.side === 'away' ? txt : ''}${e.side === '' ? txt : ''}</div></div>`;
       })
       .join('');
-    return `<section class="sd-sec"><h4>Olaylar</h4><div class="sd-evs">${rows}</div></section>`;
+    return `<section class="sd-sec t-olay"><h4>Olaylar</h4><div class="sd-evs">${rows}</div></section>`;
   }
 
   function lineupHtml(d) {
@@ -208,7 +215,7 @@ export function openMatchDetail(env, m) {
     const h = col('home', m.home);
     const a = col('away', m.away);
     const open = [d.lineups.home, d.lineups.away].some((l) => l && l.starters.length);
-    return h || a ? `<section class="sd-sec"><h4>Kadro</h4>${open ? '' : '<p class="sd-note">İlk 11 henüz açıklanmadı.</p>'}<div class="sd-lus">${h}${a}</div></section>` : '';
+    return h || a ? `<section class="sd-sec t-kadro"><h4>Kadro</h4>${open ? '' : '<p class="sd-note">İlk 11 henüz açıklanmadı.</p>'}<div class="sd-lus">${h}${a}</div></section>` : '';
   }
 
   // Takım istatistikleri: iki yana çubuk. Yüzdelik satırda değerler % ile yazılır.
@@ -223,7 +230,7 @@ export function openMatchDetail(env, m) {
         return `<div class="sd-sx${lead}"><b>${esc(fmt(r.home))}</b><span>${esc(r.label)}</span><b>${esc(fmt(r.away))}</b><div class="sd-sxb" aria-hidden="true"><i style="width:${hp}%"></i><i style="width:${100 - hp}%"></i></div></div>`;
       })
       .join('');
-    return `<section class="sd-sec"><h4>İstatistikler</h4><div class="sd-sxs">${rows}</div></section>`;
+    return `<section class="sd-sec t-ist"><h4>İstatistikler</h4><div class="sd-sxs">${rows}</div></section>`;
   }
 
   // Maçta gol atılmış mı (skordan): olay alınamadıysa nedeni yalnız o zaman gösterilir
@@ -378,7 +385,7 @@ export function openMatchDetail(env, m) {
   drawBody();
   refresh();
   // yayın listesi sonradan gelirse (ya da tazelenirse) yayın bölümü yenilenir
-  if (env.ensureTv) {
+  if (env.ensureTv && !embed) {
     Promise.resolve(env.ensureTv(m))
       .then(() => {
         if (root.isConnected && tvKey() !== drawnTv) drawBroadcast();
