@@ -2014,8 +2014,15 @@ html.kbd .sp-top .sp-table-btn:focus{position:relative;z-index:3;transform:scale
 .live-tile b { width:100%; padding:0 3px; font-size:.8rem; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .live-tile-fav { position:absolute; top:4px; right:4px; width:30px; height:30px; display:grid; place-items:center; border-radius:50%; color:var(--muted); background:var(--raised); }
 .live-tile-fav.on { color:var(--gold); }
-.media-row { display:flex; align-items:center; gap:12px; min-height:68px; padding:7px 12px; border-bottom:1px solid var(--line); background:var(--bg); }
-.media-row-img { width:42px; height:56px; flex:none; display:grid; place-items:center; border-radius:7px; overflow:hidden; background:var(--raised); color:var(--muted); font-weight:700; }
+.media-row { display:flex; align-items:center; gap:12px; height:100%; min-height:0; padding:6px 14px; border-bottom:1px solid var(--line); background:transparent; border-radius:0; } /* KÖK NEDEN DÜZELTMESİ: zemin opaktı (var(--bg)): TV vitrininin arka plan görselini örtüyordu; yükseklik satır kutusuna (VirtualList rowH) uyar, taşmaz */
+.media-row-text b { text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55); }
+/* TV vitrini açıkken liste satırları yarı saydam: arkadaki görsel görünür, yazı okunur kalır */
+html.hero-on .media-row { background: rgba(5, 10, 16, 0.38); border-bottom-color: rgba(255, 255, 255, 0.09); }
+/* Odak halkası satırın İÇİNDE çizilir: .vl (contain: strict, overflow) dış halkayı soldan sağdan ve alttan kırpıyordu */
+html.kbd .media-row:focus { outline: none; transform: none; z-index: 2; border-radius: 12px; background: color-mix(in srgb, var(--accent) 26%, rgba(5, 10, 16, 0.78)); box-shadow: inset 0 0 0 3px var(--ring), inset 0 0 0 4px var(--ring-edge); }
+html.kbd .media-row:focus .media-row-text b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+html.kbd .media-row:focus .media-row-go { color: var(--ring); }
+.media-row-img { width:38px; height:52px; flex:none; display:grid; place-items:center; border-radius:7px; overflow:hidden; background:var(--raised); color:var(--muted); font-weight:700; }
 .media-row-img img { width:100%; height:100%; object-fit:cover; }
 .media-row-text { flex:1; min-width:0; display:flex; flex-direction:column; gap:7px; }
 .media-row-text b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.9rem; }
