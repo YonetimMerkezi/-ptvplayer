@@ -62,3 +62,115 @@ test('TABLE_LEAGUES: tüm kimlikler LEAGUES içinde', () => {
   assert.equal(TABLE_LEAGUES.length, 9);
   assert.equal(TABLE_LEAGUES[0].id, 'tur.1');
 });
+
+// ---- LiveScore puan durumu (alt ligler için birinci kaynak) ----
+import { parseLsTable, loadLsStandings, lsTabloUrls, LS_TABLO } from '../www/js/sports-table.js';
+
+// Gerçek yanıttan (2nd-lig-white-group) kısaltılmış: Stages[].LeagueTable.L[].Tables[] içinde LTT 1 genel, 2 ev sahibi, 3 deplasman; takım alanı "team"
+const lsRow = (rnk, id, nm, win, drw, lst, gf, ga, gd, pts, pld, img = 'enet/1.png') => ({ rnk, Tid: String(id), win, winn: String(win), wot: 0, Tnm: nm, lst, drw, gf, ga, gd, pts, ptsn: String(pts), pld, Img: img });
+const LS_BEYAZ = {
+  Stages: [
+    {
+      Sid: '25823',
+      Snm: '2. Lig: White Group',
+      Events: [{ Eid: '1' }],
+      LeagueTable: {
+        L: [
+          {
+            Tables: [
+              { LTT: 1, team: [lsRow(1, 225854, 'Mus Spor', 10, 2, 1, 40, 15, 25, 32, 13, 'enet/874731.png'), lsRow(11, 4759, 'Ankaraspor', 5, 1, 8, 21, 23, -2, 16, 14), lsRow(12, 84681, 'Isparta 32 Spor', 4, 4, 6, 21, 23, -2, 16, 14), lsRow(17, 4693, 'Hatayspor', 1, 1, 12, 6, 33, -27, -2, 14)] },
+              { LTT: 2, team: [lsRow(1, 99, 'Yalnız Evde', 7, 0, 0, 26, 6, 20, 21, 7)] },
+              { LTT: 3, team: [lsRow(1, 98, 'Yalnız Deplasmanda', 6, 1, 0, 15, 3, 12, 19, 7)] },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+};
+
+test('parseLsTable: yalnız genel tablo (LTT 1) alınır; sıra LiveScore’unkidir, alanlar doğru eşlenir', () => {
+  const rows = parseLsTable(LS_BEYAZ);
+  assert.deepEqual(rows.map((r) => r.name), ['Mus Spor', 'Ankaraspor', 'Isparta 32 Spor', 'Hatayspor']);
+  const r = rows[0];
+  assert.deepEqual([r.rank, r.p, r.w, r.d, r.l, r.gd, r.pts], [1, 13, 10, 2, 1, 25, 32]);
+  assert.equal(r.logo, 'https://lsm-static-prod.livescore.com/medium/enet/874731.png');
+  // eşit puan ve averajda LiveScore sırası korunur (Ankaraspor 11., Isparta 12.): yeniden sıralanmaz
+  assert.deepEqual([rows[1].rank, rows[2].rank], [11, 12]);
+  // puan silme cezası: eksi puan olduğu gibi gelir
+  assert.equal(rows[3].pts, -2);
+});
+
+test('parseLsTable: bozuk yanıtlarda hata atmaz, boş döner', () => {
+  for (const bad of [null, undefined, 5, 'x', {}, { Stages: [] }, { Stages: [{ LeagueTable: { L: [{ Tables: [{ LTT: 2, team: [lsRow(1, 1, 'A', 1, 0, 0, 1, 0, 1, 3, 1)] }] }] } }] }, { Stages: [{ LeagueTable: { L: [{ Tables: [{ LTT: 1, team: [null, {}, { Tnm: '' }] }] }] } }] }]) {
+    assert.deepEqual(parseLsTable(bad), []);
+  }
+});
+
+test('lsTabloUrls: aşama adresi, saat dilimi ve locale; doğrulanan cdn sunucusu önce', () => {
+  const [a, b] = lsTabloUrls('turkey/2nd-lig-white-group', Date.UTC(2026, 10, 29, 9), ['https://prod-cdn-public-api.livescore.com', 'https://prod-public-api.livescore.com']);
+  assert.match(a, /^https:\/\/prod-cdn-public-api\.livescore\.com\/v1\/api\/app\/stage\/soccer\/turkey\/2nd-lig-white-group\/-?[\d.]+\?locale=en$/);
+  assert.ok(b.startsWith('https://prod-public-api.livescore.com/'));
+  assert.deepEqual(LS_TABLO['tff.2'].map((x) => x.grup), ['beyaz', 'kirmizi']);
+});
+
+const LS_KIRMIZI = JSON.parse(JSON.stringify(LS_BEYAZ).replace('White Group', 'Red Group').replace('Mus Spor', 'Kırmızı Lider'));
+const tsdbRow = (grp, rank, name, pts) => ({ strTeam: name, strGroup: grp, intRank: String(rank), intPlayed: '5', intWin: '1', intDraw: '1', intLoss: '1', intGoalDifference: '0', intPoints: String(pts) });
+const TSDB_5 = { table: [tsdbRow('Lig B: White Group', 1, 'TSDB Beyaz', 9), tsdbRow('Lig B: Red Group', 1, 'TSDB Kırmızı', 9)] };
+const lsNet = (opts = {}) => {
+  const calls = [];
+  return {
+    calls,
+    json: async (u) => {
+      calls.push(u);
+      if (u.includes('lookuptable.php')) {
+        if (opts.tsdbHata) throw new Error('HTTP 429');
+        return TSDB_5;
+      }
+      if (u.includes('2nd-lig-white-group')) {
+        if (opts.beyazHata) throw new Error('HTTP 404');
+        return LS_BEYAZ;
+      }
+      if (u.includes('2nd-lig-red-group')) {
+        if (opts.kirmiziHata) throw new Error('HTTP 404');
+        return LS_KIRMIZI;
+      }
+      throw new Error('beklenmeyen adres ' + u);
+    },
+  };
+};
+
+test('loadStandings tff.2: iki grup da LiveScore’dan gelirse TheSportsDB’ye hiç gidilmez', async () => {
+  const net = lsNet();
+  const g = await loadStandings({ net, slug: 'tff.2', now: Date.UTC(2026, 10, 29, 9) });
+  assert.deepEqual(g.map((x) => x.name), ['Beyaz Grup', 'Kırmızı Grup']);
+  assert.equal(g[0].rows[0].name, 'Mus Spor');
+  assert.equal(g[1].rows[0].name, 'Kırmızı Lider');
+  assert.ok(!net.calls.some((u) => u.includes('lookuptable.php')));
+});
+
+test('loadStandings tff.2: Kırmızı Grup adresi çalışmazsa o grup TheSportsDB’den tamamlanır, Beyaz LiveScore’da kalır', async () => {
+  const g = await loadStandings({ net: lsNet({ kirmiziHata: true }), slug: 'tff.2', now: Date.UTC(2026, 10, 29, 9) });
+  assert.deepEqual(g.map((x) => x.name), ['Beyaz Grup', 'Kırmızı Grup']);
+  assert.equal(g[0].rows[0].name, 'Mus Spor');
+  assert.equal(g[1].rows[0].name, 'TSDB Kırmızı');
+});
+
+test('loadStandings tff.2: LiveScore tümüyle başarısızsa TheSportsDB tablosu gelir', async () => {
+  const g = await loadStandings({ net: lsNet({ beyazHata: true, kirmiziHata: true }), slug: 'tff.2', now: Date.UTC(2026, 10, 29, 9) });
+  assert.deepEqual(g.map((x) => x.name), ['Beyaz Grup', 'Kırmızı Grup']);
+  assert.equal(g[0].rows[0].name, 'TSDB Beyaz');
+});
+
+test('loadStandings tff.2: iki kaynak da başarısızsa hata ikisinin nedenini birlikte yazar; yalnız TheSportsDB bozuksa LiveScore gösterilir', async () => {
+  await assert.rejects(loadStandings({ net: lsNet({ beyazHata: true, kirmiziHata: true, tsdbHata: true }), slug: 'tff.2', now: Date.UTC(2026, 10, 29, 9) }), (e) => e.message === 'Puan durumu alınamadı' && /LiveScore: beyaz: HTTP 404.*TheSportsDB: .*HTTP 429/.test(e.detail));
+  const g = await loadStandings({ net: lsNet({ kirmiziHata: true, tsdbHata: true }), slug: 'tff.2', now: Date.UTC(2026, 10, 29, 9) });
+  assert.deepEqual(g.map((x) => x.name), ['Beyaz Grup']);
+});
+
+test('loadStandings tff.1: LiveScore adresi tanımlı değil, doğrudan TheSportsDB', async () => {
+  const net = { calls: [], json: async function (u) { this.calls.push(u); return { table: [tsdbRow('', 1, 'Birinci', 9), tsdbRow('', 2, 'İkinci', 7)] }; } };
+  const g = await loadStandings({ net, slug: 'tff.1', now: Date.UTC(2026, 10, 29, 9) });
+  assert.equal(g[0].rows[0].name, 'Birinci');
+  assert.ok(net.calls.every((u) => u.includes('lookuptable.php')));
+});

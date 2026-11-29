@@ -136,7 +136,7 @@ test('loadStandings: TFF ligleri TheSportsDB’den; ikinci adres yedek; boşsa a
   assert.match(urls[0], /lookuptable\.php\?l=4676&s=2026-2027$/);
   assert.equal(urls.length, 2);
   assert.match(tsdbTableUrls('tff.2', '2026-2027')[0], /l=4679/);
-  await assert.rejects(loadStandings({ net: { json: async () => ({}) }, slug: 'tff.2' }), (e) => e.message === 'Puan durumu alınamadı' && /^tff\.2: tablo verisi boş$/.test(e.detail));
+  await assert.rejects(loadStandings({ net: { json: async () => ({}) }, slug: 'tff.2' }), (e) => e.message === 'Puan durumu alınamadı' && /^tff\.2: LiveScore: beyaz: tablo verisi boş; kirmizi: tablo verisi boş; TheSportsDB: tff\.2: tablo verisi boş$/.test(e.detail));
 });
 
 test('Puan durumu sayfası lig sırası: Süper Lig, 1. Lig, 2. Lig, ardından ESPN ligleri (webOS listesi aynı kalır)', () => {
