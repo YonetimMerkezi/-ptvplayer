@@ -945,21 +945,32 @@ function groupTitle(kind, g) {
   return { __all: 'Tümü', __recent: 'Son izlenen', __cont: 'Devam et', __new: 'Yeni eklenenler', __top: 'En çok puan alanlar' }[g] || g;
 }
 
-function displayMode(kind) {
+// KÖK NEDEN DÜZELTMESİ: Izgara/Liste seçimi tek anahtarda (set.view.<tür>) tutuluyordu; kategori listesi ile kategorinin içindeki liste
+// aynı tercihi paylaşıyordu. Kategorinin içinde görünümü değiştirince dışarıdaki kategori listesi de değişiyor, geri çıkınca
+// "tercihlerim sıfırlandı" gibi görünüyordu. Artık ikisi ayrı saklanır: kapsam 'cats' = kategori listesi (set.viewcat.<tür>),
+// 'items' = kategorinin içi / arama sonuçları (set.view.<tür>).
+const viewOk = (v) => v === 'list' || v === 'grid';
+function displayMode(kind, scope = 'items') {
   const fallback = kind === 'live' ? 'list' : 'grid';
-  const value = store.pref('set.view.' + kind, fallback);
-  return value === 'list' || value === 'grid' ? value : fallback;
+  const raw = store.pref('set.view.' + kind, fallback);
+  const items = viewOk(raw) ? raw : fallback;
+  if (scope !== 'cats') return items;
+  const cur = store.pref('set.viewcat.' + kind, null);
+  if (viewOk(cur)) return cur;
+  // Eski sürümden geçiş: kategori listesi, o ana kadar paylaşılan tercihle başlar ve bundan sonra bağımsızdır.
+  store.setPref('set.viewcat.' + kind, items);
+  return items;
 }
-function setDisplayMode(kind, value) {
-  if (value !== 'list' && value !== 'grid') return;
-  store.setPref('set.view.' + kind, value);
+function setDisplayMode(kind, value, scope = 'items') {
+  if (!viewOk(value)) return;
+  store.setPref(scope === 'cats' ? 'set.viewcat.' + kind : 'set.view.' + kind, value);
   if (S.list) { S.list.destroy(); S.list = null; }
   refreshList(true);
 }
 // Kategori listesi düzenlenirken hep satır listesidir: sırala/gizle/kilitle düğmeleri satırdadır (ızgara kutusunda yer yok).
-const catsGrid = (kind) => displayMode(kind) === 'grid' && !S.catEdit;
+const catsGrid = (kind) => displayMode(kind, 'cats') === 'grid' && !S.catEdit;
 // Kurulu listenin yerleşimi: kip ya da kategori listesinin ızgara/liste hâli değişince liste baştan kurulur.
-const listKey = (kind, mode) => (mode === 'cats' ? `cats:${catsGrid(kind) ? 'grid' : 'list'}` : mode);
+const listKey = (kind, mode) => (mode === 'cats' ? `cats:${catsGrid(kind) ? 'grid' : 'list'}` : mode === 'items' ? `items:${displayMode(kind)}` : mode);
 function browseMode(kind) {
   if (S.query || S.group[kind] != null) return 'items';
   // Vitrinli satır görünümü: kategoriler yatay kayan satırlardır; düzenleme ve kategori süzgeci klasik kategori listesini açar
@@ -1180,7 +1191,11 @@ function wireCatbar(kind) {
     S.catEdit = !S.catEdit;
     refreshList(true);
   });
-  $('#cat-view').addEventListener('click', () => setDisplayMode(kind, displayMode(kind) === 'grid' ? 'list' : 'grid'));
+  $('#cat-view').addEventListener('click', () => {
+    // Hangi liste ekranda ise onun tercihi değişir: kategori listesi ya da kategorinin içi
+    const scope = browseMode(kind) === 'cats' ? 'cats' : 'items';
+    setDisplayMode(kind, displayMode(kind, scope) === 'grid' ? 'list' : 'grid', scope);
+  });
   // TV: kategori listesinde kategorileri, kategori içinde içerikleri sıralar
   $('#cat-sort').addEventListener('click', () => (browseMode(kind) === 'items' ? sortSheet(kind) : catSortSheet(kind)));
   $('#cat-new').addEventListener('click', () => nameSheet(kind));
@@ -1198,7 +1213,7 @@ function drawCatbar(kind, mode, all) {
   $('#btn-catedit').hidden = !(rows && !isTvUi() && all);
   $('#catq').hidden = !(mode === 'cats' && (S.groups[kind].length > 8 || S.catFilter));
   $('#cat-view').hidden = !visible || S.catEdit;
-  const view = displayMode(kind);
+  const view = displayMode(kind, mode === 'cats' ? 'cats' : 'items');
   $('#cat-view').textContent = view === 'grid' ? '☷ Liste' : '▦ Izgara';
   $('#cat-view').setAttribute('aria-label', view === 'grid' ? 'Liste görünümüne geç' : 'Izgara görünümüne geç');
   const g = S.group[kind];
@@ -1215,7 +1230,8 @@ function renderBrowse(v, kind) {
   wireCatbar(kind);
   $('#list').addEventListener('focusin', (e) => {
     if (!heroActive(kind, S.listMode)) return;
-    const c = e.target.closest && e.target.closest('.card');
+    // KÖK NEDEN DÜZELTMESİ: liste görünümünde satır .media-row'dur; yalnız .card dinlendiği için vitrin odağı izlemiyordu
+    const c = e.target.closest && e.target.closest('.card, .media-row');
     const it = c && S.items[Number(c.dataset.i)];
     if (it) hero.focus(it);
   });

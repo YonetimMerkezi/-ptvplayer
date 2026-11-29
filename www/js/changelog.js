@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 196,
+    title: 'Izgara / Liste tercihi korunuyor, liste görünümü düzeldi',
+    items: [
+      'Film ve dizide kategori listesinin ve kategorinin içinin Izgara/Liste tercihi artık ayrı saklanıyor: kategori içinde görünümü değiştirince geri çıkınca kategori listesi değişmiyor',
+      'Liste görünümünde odak halkası satırın içinde çiziliyor, kırpılmıyor; TV vitrini liste satırlarında da odaktaki yapımı gösteriyor',
+      'Liste satırlarının opak arka planı kalktı: TV vitrininin görseli arkadan görünüyor, yazılar okunur kalıyor',
+    ],
+  },
+  {
     id: 195,
     title: 'Oyuncu araması ve ana ekranda sesle arama',
     items: [
