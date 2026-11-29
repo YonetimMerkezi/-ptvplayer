@@ -55,16 +55,23 @@ export const ligGrubu = (m, ligId = 'tff.2') => {
   return g ? g.id : '';
 };
 // Takım adı → grup: grubu adından belli maçlardaki takımlardan öğrenilir (grup adı olmayan haftalık program maçları da takımıyla gruba girer)
-export function grupHaritasi(matches, ligId = 'tff.2') {
+export function grupHaritasi(matches, ligId = 'tff.2', onceki = null) {
   const map = new Map();
+  // KÖK NEDEN DÜZELTMESİ: harita yalnız o an yüklü maçlardan kurulunca Puan durumu açıldığında takımların çoğu bilinmiyordu.
+  // Önceki oturumlarda öğrenilenler (onceki: { takımAnahtarı: grupId }) tohum olarak girer; yüklü maçlar bunları geçersiz kılar.
+  for (const [k, g] of Object.entries(onceki || {})) if (GRUPLAR[ligId] && GRUPLAR[ligId].some((x) => x.id === g)) map.set(k, g);
+  const taze = new Map();
   for (const m of matches || []) {
     if (!m || !ligMaci(m, ligId)) continue;
     const g = ligGrubu(m, ligId);
     if (!g) continue;
-    for (const side of [m.home, m.away]) for (const k of teamKeys(side.name).strong) if (!map.has(k)) map.set(k, g);
+    for (const side of [m.home, m.away]) for (const k of teamKeys(side.name).strong) if (!taze.has(k)) taze.set(k, g);
   }
-  return (name) => {
+  for (const [k, g] of taze) map.set(k, g);
+  const fn = (name) => {
     for (const k of teamKeys(name).strong) if (map.has(k)) return map.get(k);
     return '';
   };
+  fn.ogrenilen = () => Object.fromEntries(map); // kalıcı saklama için
+  return fn;
 }

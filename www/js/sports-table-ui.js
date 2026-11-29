@@ -4,10 +4,10 @@
 import { esc, fmtClock } from './util.js';
 import { $, openPage } from './ui.js';
 import { ESPN_BASE } from './sports.js';
-import { TABLE_LEAGUES_ALL as TABLE_LEAGUES, loadStandings } from './sports-table.js';
+import { TABLE_LEAGUES_ALL as TABLE_LEAGUES, loadStandings, yedekBolunmus } from './sports-table.js';
 import { isFavSide } from './sports-fav.js';
 
-const CACHE_KEY = 'sports-table:v1';
+const CACHE_KEY = 'sports-table:v2'; // v2: v1'deki yanlış bölünmüş 2. Lig tabloları atılır
 const FRESH_MS = 20 * 60e3;
 const MAX_AGE = 12 * 3600e3;
 
@@ -119,7 +119,8 @@ export function openStandings(env) {
 
   async function persist() {
     try {
-      await store.cache.set(CACHE_KEY, { at: now(), map: [...store$].map(([k, x]) => [k, x]) });
+      // KÖK NEDEN DÜZELTMESİ: grup adı bilinmeden (“N. Grup”) bölünmüş güvenilmez tablo kalıcı önbelleğe yazılmaz.
+      await store.cache.set(CACHE_KEY, { at: now(), map: [...store$].filter(([k, x]) => !yedekBolunmus(k, x.groups)).map(([k, x]) => [k, x]) });
     } catch {
       /* kayıt başarısız olsa da tablo çalışır */
     }
@@ -127,7 +128,8 @@ export function openStandings(env) {
 
   async function ensure(id, force = false) {
     const v = store$.get(id);
-    if (!force && v && now() - v.at < FRESH_MS) return;
+    // güvenilmez bölünmüş tablo kısa süre taze sayılır (grup haritası sonradan öğrenilmiş olabilir)
+    if (!force && v && now() - v.at < (yedekBolunmus(id, v.groups) ? 60e3 : FRESH_MS)) return;
     if (pending.has(id)) return;
     const p = (async () => {
       try {
@@ -178,7 +180,7 @@ export function openStandings(env) {
     try {
       const c = await store.cache.get(CACHE_KEY);
       if (c && Array.isArray(c.map)) {
-        for (const [k, v] of c.map) if (v && Array.isArray(v.groups) && v.at && now() - v.at < MAX_AGE) store$.set(k, v);
+        for (const [k, v] of c.map) if (v && Array.isArray(v.groups) && v.at && now() - v.at < MAX_AGE && !yedekBolunmus(k, v.groups)) store$.set(k, v);
       }
     } catch {
       /* kayıtlı veri yok */

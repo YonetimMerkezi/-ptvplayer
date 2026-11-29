@@ -169,8 +169,34 @@ export function parseTsdbTable(json, { ligId = '', grupOf = null } = {}) {
     prev = r.rank == null ? prev : r.rank;
   }
   parts.push(cur);
+  // KÖK NEDEN DÜZELTMESİ: TheSportsDB sıra numaraları puanla tutarsız olabiliyor (aynı gruptaki iki takım da “1.” görünebiliyor); bu yüzden
+  // sıra numarası baştan başlayınca bölmek 2 grubu 3+ parçaya (“1. Grup, 2. Grup, 3. Grup”) bölüyordu. Parça sayısı grup sayısını aşıyorsa
+  // her parçanın grubu içindeki bilinen takımların çoğunluğundan bulunur, aynı gruba düşen parçalar birleştirilip puana göre yeniden sıralanır.
+  if (gl && grupOf && parts.length > gl.length) {
+    const by = new Map(gl.map((g) => [g.id, []]));
+    const diger = [];
+    for (const part of parts) {
+      const oy = new Map();
+      for (const r of part) {
+        const g = grupOf(r.name);
+        if (by.has(g)) oy.set(g, (oy.get(g) || 0) + 1);
+      }
+      let en = '';
+      let n = 0;
+      for (const [g, c] of oy) if (c > n) { en = g; n = c; }
+      (en ? by.get(en) : diger).push(...part);
+    }
+    const out = gl.filter((g) => by.get(g.id).length).map((g) => ({ name: g.name, rows: sirala(by.get(g.id)) }));
+    if (out.length) {
+      if (diger.length) out.push({ name: 'Diğer', rows: sirala(diger) });
+      return out;
+    }
+  }
   return parts.map((p, i) => ({ name: parts.length > 1 ? `${i + 1}. Grup` : '', rows: sirala(p) }));
 }
+// Grup adı bilinmeden sıra numarasıyla bölünmüş (güvenilmez) tablo mu? Kalıcı önbelleğe yazılmaz, kısa sürede yeniden çekilir.
+export const NUMARALI_GRUP = /^\d+\. Grup$/;
+export const yedekBolunmus = (ligId, groups) => !!GRUPLAR[ligId] && (groups || []).some((g) => NUMARALI_GRUP.test(String((g && g.name) || '')));
 
 export async function loadTsdbStandings({ net, slug, now = Date.now(), timeoutMs = 12000, grupOf = null, hosts = TV_HOSTS }) {
   let first = '';

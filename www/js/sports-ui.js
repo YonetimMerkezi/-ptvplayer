@@ -417,11 +417,34 @@ export function openSports(env) {
   let gmFor = null;
   let gmN = -1;
   let gmFn = () => '';
+  // KÖK NEDEN DÜZELTMESİ: öğrenilen takım→grup eşleşmeleri oturumlar arasında saklanır (Puan durumu, yüklü maçlardan bağımsız grupları tanısın).
+  const GRUP_KEY = 'sports-grup:v1';
+  let gmSaved = {};
+  let gmSavedN = 0;
+  (async () => {
+    try {
+      const c = await store.cache.get(GRUP_KEY);
+      if (c && c.map && typeof c.map === 'object') {
+        gmSaved = c.map;
+        gmSavedN = Object.keys(gmSaved).length;
+        gmFor = null; // harita yeniden kurulsun
+      }
+    } catch {
+      /* kayıtlı eşleşme yok */
+    }
+  })();
   const grupFn = () => {
     if (gmFor !== matches || gmN !== matches.length) {
       gmFor = matches;
       gmN = matches.length;
-      gmFn = grupHaritasi(matches, 'tff.2');
+      gmFn = grupHaritasi(matches, 'tff.2', gmSaved);
+      const ogr = gmFn.ogrenilen();
+      const n = Object.keys(ogr).length;
+      if (n > gmSavedN) {
+        gmSaved = ogr;
+        gmSavedN = n;
+        Promise.resolve(store.cache.set(GRUP_KEY, { at: now(), map: ogr })).catch(() => {});
+      }
     }
     return gmFn;
   };
@@ -445,7 +468,7 @@ export function openSports(env) {
   // kayıtlı puan durumlarındaki logolar (tablo sayfası açılmış olmasa da önceki oturumdan kalan)
   (async () => {
     try {
-      const c = await store.cache.get('sports-table:v1');
+      const c = await store.cache.get('sports-table:v2');
       let n = 0;
       for (const [, v] of c && Array.isArray(c.map) ? c.map : []) for (const g of (v && v.groups) || []) for (const r of g.rows || []) if (r.logo) (learnLogo(r.name, r.logo), n++);
       if (n && page.el.isConnected) redrawSoon();
