@@ -508,3 +508,16 @@ test('trStage: TFF alt lig adları Türkçeleşir, diğerleri değişmez', () =>
   assert.equal(trStage('Super Lig'), 'Super Lig');
   assert.equal(trStage(''), '');
 });
+
+test('kıta kulüp kupaları (CAF/AFC Şampiyonlar Ligi…) UEFA Şampiyonlar Ligi’nden ayrı kategoridir', async () => {
+  const { ligEsler } = await import('../www/js/sports-lig.js');
+  const ucl = ligEsler('uefa.champions');
+  assert.equal(ucl({ lgName: 'Europe · UEFA Champions League' }), true);
+  assert.equal(ucl({ lgName: 'Şampiyonlar Ligi' }), true);
+  for (const n of ['Africa · CAF Champions League', 'Asia · AFC Champions League Elite', 'CAF Şampiyonlar Ligi', 'CONCACAF Champions Cup']) assert.equal(ucl({ lgName: n }), false, n);
+  assert.equal(groupOf('Africa', 'CAF Champions League'), 'caf');
+  assert.equal(groupOf('Asia', 'AFC Champions League'), 'afc');
+  assert.equal(groupOf('South America', 'Copa Libertadores'), 'conmebol');
+  assert.equal(groupOf('Africa', 'Africa Cup of Nations'), 'int', 'milli takım turnuvası Uluslararası’da kalır');
+  assert.equal(inScope('Egypt', 'CAF Champions League'), true);
+});

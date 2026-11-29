@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tvDateKey, tvUrls, parseTvTime, splitEvent, parseTv, loadTvDay, tvChannelsFor, channelsByName } from '../www/js/sports-tv.js';
+import { ulkeEki, yerliKanal, tvDateKey, tvUrls, parseTvTime, splitEvent, parseTv, loadTvDay, tvChannelsFor, channelsByName } from '../www/js/sports-tv.js';
 
 const DAYMS = new Date(2026, 10, 12, 0, 0, 0).getTime();
 const TV = {
@@ -156,4 +156,31 @@ test('loadTvDay: yedek adrese düşer; biçim/ağ hataları ayrıntıyla bildiri
   await assert.rejects(loadTvDay({ net: { json: async () => Promise.reject(new Error('HTTP 503')) }, dayMs: DAYMS }), (e) => /HTTP 503/.test(e.detail));
   await assert.rejects(loadTvDay({ net: { json: async () => null }, dayMs: DAYMS }), (e) => /Boş yanıt/.test(e.detail));
   await assert.rejects(loadTvDay({ net: { json: () => new Promise(() => {}) }, dayMs: DAYMS, timeoutMs: 20 }), (e) => /zamanında/.test(e.detail));
+});
+
+test('ülke ön eki: FR/DE/AZ/AR ön ekli kanallar Türkiye maçına eşlenmez, TR ve ön eksiz olanlar eşlenir', () => {
+  for (const n of ['FR: BEIN SPORTS 1', '[DE] Sky Sport 1', 'AZ | CBC Sport', 'AR BEIN SPORTS 2', '|FR| BEIN 1']) assert.equal(yerliKanal({ name: n }), false, n);
+  for (const n of ['TR: BEIN SPORTS 1 HD', 'TR| S Sport', 'BEIN SPORTS 1', 'NTV - Spor', 'TRT 1']) assert.equal(yerliKanal({ name: n }), true, n);
+  assert.equal(ulkeEki('FR: BEIN SPORTS 1'), 'fr');
+  assert.equal(ulkeEki('TR: BEIN SPORTS 1'), 'tr');
+  assert.equal(yerliKanal({ name: 'BEIN SPORTS 1', group: 'FR | SPORTS' }), false, 'ön ek kategori adındaysa da yabancıdır');
+  const items = [
+    { id: 'fr', name: 'FR: BEIN SPORTS 1' },
+    { id: 'tr', name: 'TR: BEIN SPORTS 1 HD' },
+    { id: 'de', name: 'DE: BEIN SPORTS 1' },
+    { id: 'az', name: 'AZ: BEIN SPORTS 1', group: 'AZ | SPORT' },
+  ];
+  assert.deepEqual(channelsByName(items, ['beIN Sports 1']).map((x) => x.id), ['tr']);
+});
+
+test('channelsByName: “S Sport” yayını “S Sport Plus”a, “Sport 1” gibi markasız kanal “beIN Sports 1”e karışmaz', () => {
+  const items = [
+    { id: 'a', name: 'TR: S SPORT' },
+    { id: 'b', name: 'TR: S SPORT PLUS' },
+    { id: 'c', name: 'SPORT 1' },
+    { id: 'd', name: 'TR: BEIN SPORTS 1' },
+  ];
+  assert.deepEqual(channelsByName(items, ['S Sport']).map((x) => x.id), ['a']);
+  assert.deepEqual(channelsByName(items, ['S Sport Plus']).map((x) => x.id), ['b']);
+  assert.deepEqual(channelsByName(items, ['beIN Sports 1']).map((x) => x.id), ['d']);
 });
