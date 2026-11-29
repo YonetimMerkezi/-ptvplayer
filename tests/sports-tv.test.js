@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ulkeEki, yerliKanal, tvDateKey, tvUrls, parseTvTime, splitEvent, parseTv, loadTvDay, tvChannelsFor, channelsByName } from '../www/js/sports-tv.js';
+import { ulkeEki, yerliKanal, tvDateKey, tvUrls, parseTvTime, splitEvent, parseTv, loadTvDay, tvChannelsFor, channelsByName, unmaskTokens } from '../www/js/sports-tv.js';
 
 const DAYMS = new Date(2026, 10, 12, 0, 0, 0).getTime();
 const TV = {
@@ -183,4 +183,21 @@ test('channelsByName: “S Sport” yayını “S Sport Plus”a, “Sport 1” 
   assert.deepEqual(channelsByName(items, ['S Sport']).map((x) => x.id), ['a']);
   assert.deepEqual(channelsByName(items, ['S Sport Plus']).map((x) => x.id), ['b']);
   assert.deepEqual(channelsByName(items, ['beIN Sports 1']).map((x) => x.id), ['d']);
+});
+
+test('channelsByName: yıldızla sansürlenen ad (b**N SP*RTS 1) aranan adla eşleşir', () => {
+  const items = [
+    { id: 'hd', name: 'TR: b**N SP*RTS 1 | HD', group: 'TR ⇛ beIN SPORTS' },
+    { id: 'fhd', name: 'TR: b**N SP*RTS 1 | FHD', group: 'TR ⇛ beIN SPORTS' },
+    { id: 'm1', name: 'TR: b**N SP*RTS MAX 1 | HD', group: 'TR ⇛ beIN SPORTS' },
+    { id: 's2', name: 'TR: b**N SP*RTS 2 | HD', group: 'TR ⇛ beIN SPORTS' },
+    { id: 'gen', name: 'TR: SP*RTS TV | FHD', group: 'TR' },
+    { id: 'fr', name: 'FR: b**N SP*RTS 1 | HD', group: 'FR' },
+  ];
+  assert.deepEqual(channelsByName(items, ['Bein Sports 1']).map((x) => x.id), ['hd', 'fhd']);
+  assert.deepEqual(channelsByName(items, ['beIN Sports 2']).map((x) => x.id), ['s2']);
+  assert.deepEqual(channelsByName(items, ['Sports TV']).map((x) => x.id), ['gen']);
+  assert.equal(unmaskTokens('Bein Sports 1', new Set(['bein'])), null); // yıldız yoksa devreye girmez
+  assert.deepEqual(unmaskTokens('b**N SP*RTS 1', new Set(['bein', 'sport'])), ['bein', 'sport', '1']);
+  assert.deepEqual(unmaskTokens('x*y z', new Set(['bein'])), ['xqy', 'z']); // eşleşmeyen sözcük olduğu gibi kalır
 });
