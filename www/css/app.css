@@ -2819,3 +2819,40 @@ html.tv .dt-sp .pp-card:focus-visible { outline-offset: -3px; }
   .hp-sur-adv .mv-warning-chip { max-width: 100%; box-sizing: border-box; padding: 2px 9px; font-size: 0.75rem; }
   .hp-sur-b { gap: 8px; }
 }
+
+/* ===== Kumanda odağı: taşma düzeltmesi ve belirgin (renk değiştiren, parlayan) odak ===== */
+/* Üst çubuk ve Canlı TV kategori şeridi: kutular kırpan bir üst öğenin içindedir; halka dışa taşmasın diye içe çizilir, büyütme yok */
+html.kbd #bar .icon-btn:focus, html.kbd #bar .src-btn:focus, html.kbd .sp-cat .icon-btn:focus, html.kbd .sp-cat .sp-name:focus {
+  transform: none; outline: none; z-index: 3; border-radius: 10px;
+  box-shadow: inset 0 0 0 2px var(--ring), inset 0 0 0 3px var(--ring-edge), inset 0 0 22px var(--accent-soft);
+  animation: focus-inset 1.5s ease-in-out infinite;
+}
+html.kbd #bar .icon-btn:not(.on):focus, html.kbd .sp-cat .icon-btn:not(.on):focus { background: color-mix(in srgb, var(--accent) 55%, #fff); color: #0b1020; }
+html.kbd .sp-cat .sp-name:focus { background: var(--ring-bg); }
+.sp-cat { padding: 2px; gap: 2px; min-width: 0; }
+.sp-name { overflow: hidden; }
+.sp-name span { min-width: 0; flex: 0 1 auto; }
+.sp-name small { flex: none; }
+
+/* Kategori satırı/kutusu ve ana ekran kutuları: odaktaki öğe renk değiştirir ve kenarında hareketli parlama dolaşır */
+@keyframes focus-glow {
+  0%, 100% { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring), 0 0 16px 2px var(--accent-soft); }
+  50% { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 4px var(--accent), 0 0 34px 8px var(--accent); }
+}
+@keyframes focus-inset {
+  0%, 100% { box-shadow: inset 0 0 0 2px var(--ring), inset 0 0 0 3px var(--ring-edge), inset 0 0 14px var(--accent-soft); }
+  50% { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 4px var(--ring), inset 0 0 28px var(--accent); }
+}
+@keyframes focus-ring-cat {
+  0%, 100% { box-shadow: inset 0 0 0 3px var(--ring), inset 0 0 0 4px var(--ring-edge), inset 0 0 18px var(--accent-soft); }
+  50% { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 4px var(--ring), inset 0 0 40px var(--accent); }
+}
+html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .sh-more:focus { animation: focus-glow 1.5s ease-in-out infinite; background-image: linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 22%, transparent)); }
+html.kbd .row.cat.vis:focus::after, html.kbd .cat-tile.vis:focus::after { animation: focus-ring-cat 1.5s ease-in-out infinite; }
+html.kbd .row.cat.vis:focus .cat-art, html.kbd .cat-tile.vis:focus .cat-art { filter: brightness(1.5) saturate(1.4); }
+html.kbd .row.cat.vis:focus, html.kbd .cat-tile.vis:focus { background: color-mix(in srgb, var(--accent) 38%, #070b14); }
+html.kbd .row.cat.vis:focus::before { background: var(--accent); box-shadow: 0 0 12px 2px var(--accent); }
+html.kbd .row:not(.cat):focus, html.kbd .list-item:focus { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  html.kbd :focus, html.kbd :focus::after { animation: none !important; }
+}
