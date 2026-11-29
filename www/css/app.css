@@ -1576,7 +1576,9 @@ html[data-noprog] .card .prog, html[data-noprog] .epi .bar { display: none; }
 html[data-nothumb] .epi-th { display: none !important; }
 
 /* Hafif mod: animasyon, gölge ve bulanıklık kapalı (yükleme göstergesi ve kayıt noktası dönmeye devam eder) */
-html[data-lite] *:not(.spinner):not(.spin):not(.hs-dot), html[data-lite] *::before, html[data-lite] *::after { animation: none !important; transition: none !important; text-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html[data-lite]:not([data-motion="full"]) *:not(.spinner):not(.spin):not(.hs-dot), html[data-lite]:not([data-motion="full"]) *::before, html[data-lite]:not([data-motion="full"]) *::after { animation: none !important; transition: none !important; text-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* Hareket profili "Tam" ise hafif modda da (TV kutularında otomatik açılır) yalnız ODAKTAKİ öğenin parlaması ve geçişi çalışır; geri kalan her şey kapalı kalır (tek öğe, kasma yapmaz). */
+html[data-lite][data-motion="full"] *:not(.spinner):not(.spin):not(.hs-dot):not(:focus), html[data-lite][data-motion="full"] *:not(:focus)::before, html[data-lite][data-motion="full"] *:not(:focus)::after { animation: none !important; transition: none !important; text-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 /* Gölge yalnız odaktaki öğede kalır: kumanda halkası gölgeyle çizildiği için hafif modda (TV kutularında otomatik açılır) imleç yoksa kaybolurdu */
 html[data-lite] *:not(:focus), html[data-lite] *::before, html[data-lite] *::after { box-shadow: none !important; }
 /* hafif modda tek tek odak halkası: ışıma (bulanık gölge) yok, yalnız düz halka */
