@@ -123,6 +123,31 @@ async function sporTvSection({ browser, base, mock, ok, sleep, SHOTS }) {
   await sleep(600);
   ok(await t.isVisible('.sp-tvx .sp-m'), 'TV: oynatıcıdan dönünce spor ekranı yerinde');
 
+  // sağ panel sekmeleri: Skor | Olaylar | Kadro | İstatistik | Puan durumu
+  const tabs = await text(t, '#sp-side .sp-stab');
+  ok(tabs.join('|') === 'Skor|Olaylar|Kadro|İstatistik|Puan durumu' && await t.$eval('#sp-side .sp-stab.on', (e) => e.dataset.stab === 'skor'), 'TV: sağ panelde beş sekme, Skor seçili: ' + tabs.join(' | '));
+  await t.evaluate(() => [...document.querySelectorAll('.sp-m')].find((r) => /Beşiktaş/.test(r.textContent)).focus());
+  await sideShows(t, /Beşiktaş/);
+  await t.click('#sp-side .sp-stab[data-stab="olay"]');
+  await t.waitForFunction(() => { const e = document.querySelector('#sp-emb'); return e && !e.hidden && e.querySelector('.sd-e, .sd-note:not(:only-child), .sd-sec') && !/yükleniyor/.test(e.textContent); }, null, { timeout: 8000 }).catch(() => {});
+  const emb = await t.$eval('#sp-emb', (e) => ({ hidden: e.hidden, tab: e.dataset.tab, text: e.textContent.replace(/\s+/g, ' ').trim().slice(0, 120), rows: e.querySelectorAll('.t-olay .sd-e').length, shown: [...e.querySelectorAll('.sd-sec')].filter((x) => getComputedStyle(x).display !== 'none').map((x) => x.className) }));
+  await t.screenshot({ path: path.join(SHOTS, 'spor-tv-olaylar.png') });
+  ok(!emb.hidden && emb.tab === 'olay' && emb.rows > 0 && emb.shown.every((c) => /t-olay/.test(c)), 'TV: Olaylar sekmesi ayrıntıyı panelin içinde gösterir (yalnız olaylar bölümü): ' + JSON.stringify(emb));
+  ok(await t.$eval('#sp-sk', (e) => e.hidden) && await t.evaluate(() => document.activeElement && document.activeElement.dataset.stab === 'olay'), 'TV: sekmeye tıklayınca odak sekmede kalır, yayın bölümü gizlenir');
+  await t.click('#sp-side .sp-stab[data-stab="ist"]');
+  await sleep(200);
+  ok(await t.$eval('#sp-emb', (e) => e.dataset.tab === 'ist' && [...e.querySelectorAll('.sd-sec')].filter((x) => getComputedStyle(x).display !== 'none').every((x) => /t-ist/.test(x.className))), 'TV: İstatistik sekmesine geçince yeniden indirmeden yalnız istatistik görünür');
+  await t.click('#sp-side .sp-stab[data-stab="puan"]');
+  await t.waitForFunction(() => document.querySelector('#sp-sk .sp-stb'), null, { timeout: 8000 }).catch(() => {});
+  await t.screenshot({ path: path.join(SHOTS, 'spor-tv-puan.png') });
+  const hi = await t.$$eval('#sp-sk .sp-stb tr.hi', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  ok(hi.length >= 1 && !(await t.$eval('#sp-sk', (e) => e.hidden)) && await t.$eval('#sp-emb', (e) => e.hidden), 'TV: Puan durumu sekmesi ligin tablosunu açar, maçın takımı vurgulu: ' + hi.join(' | '));
+  await t.evaluate(() => [...document.querySelectorAll('.sp-m')].find((r) => /Galatasaray/.test(r.textContent)).focus());
+  await sideShows(t, /Galatasaray.*Fenerbahçe/);
+  ok(await t.$eval('#sp-side .sp-stab.on', (e) => e.dataset.stab === 'puan'), 'TV: başka maça geçince seçili sekme korunur');
+  await t.click('#sp-side .sp-stab[data-stab="skor"]');
+  await sideShows(t, /Rehberinizde/);
+
   // kumanda: Tamam satırda maç ayrıntısını açar
   await t.evaluate(() => [...document.querySelectorAll('.sp-m')].find((r) => /Beşiktaş/.test(r.textContent)).focus());
   await t.keyboard.press('Enter');
