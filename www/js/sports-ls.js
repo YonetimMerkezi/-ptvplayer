@@ -78,6 +78,15 @@ const TR_COUNTRY = {
 };
 const trCountry = (c) => TR_COUNTRY[norm(c)] || c;
 
+// LiveScore takım rozeti: etkinlikteki takım kaydında göreli yol gelir ("enet/12345.png"); tam adres rozet sunucusunun altındadır.
+export const LS_IMG_BASE = 'https://lsm-static-prod.livescore.com/medium/';
+export const lsLogo = (img) => {
+  const s = str(img);
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  return /^[\w./-]+$/.test(s) ? LS_IMG_BASE + s.replace(/^\/+/, '') : '';
+};
+
 // TFF alt ligleri LiveScore'da İngilizce gelir ("2nd Lig: White Group", "3rd Lig: Group 4"): Türkçe yazılır.
 const TR_GROUP_COLOR = { white: 'Beyaz', red: 'Kırmızı', blue: 'Mavi', green: 'Yeşil', yellow: 'Sarı' };
 export const trStage = (s) =>
@@ -163,11 +172,11 @@ export function parseLiveScore(json, { now = Date.now() } = {}) {
           const id = `ls:${sid}:${eid}`;
           if (seen.has(id)) continue;
           seen.add(id);
-          const side = (nm, tr, trp) => ({
+          const side = (nm, tr, trp, img) => ({
             name: nm,
             label: teamLabel(nm),
             abbr: '',
-            logo: '',
+            logo: lsLogo(img),
             score: played ? intOrNull(tr) : null,
             pen: played && trp != null ? intOrNull(trp) : null,
           });
@@ -183,8 +192,8 @@ export function parseLiveScore(json, { now = Date.now() } = {}) {
             state: status.state,
             text: status.text,
             off: !!status.off,
-            home: side(n1, ev.Tr1, ev.Trp1),
-            away: side(n2, ev.Tr2, ev.Trp2),
+            home: side(n1, ev.Tr1, ev.Trp1, a && a.Img),
+            away: side(n2, ev.Tr2, ev.Trp2, b && b.Img),
             venue: '',
             intl: [],
             round: [stageRound, trRound(ev.ErnInf)].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(' · ').slice(0, 48),

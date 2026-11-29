@@ -4,7 +4,7 @@
 import { esc, fmtClock } from './util.js';
 import { $, openPage } from './ui.js';
 import { ESPN_BASE } from './sports.js';
-import { TABLE_LEAGUES, loadStandings } from './sports-table.js';
+import { TABLE_LEAGUES_ALL as TABLE_LEAGUES, loadStandings } from './sports-table.js';
 import { isFavSide } from './sports-fav.js';
 
 const CACHE_KEY = 'sports-table:v1';
@@ -131,7 +131,7 @@ export function openStandings(env) {
     if (pending.has(id)) return;
     const p = (async () => {
       try {
-        const groups = await loadStandings({ net, slug: id, base });
+        const groups = await loadStandings({ net, slug: id, base, grupOf: env.grupOf ? env.grupOf() : null, now: now() });
         store$.set(id, { at: now(), groups });
         errs.delete(id);
         persist();

@@ -1,6 +1,6 @@
 // Lig katalogu ve ikinci kaynak (LiveScore/Mackolik) eşlemesi: Lig sayfası (webOS) ve Spor ekranının lig görünümü (Android) ortak kullanır.
 // ESPN ligleri sports.js'te; burada ESPN'de bulunmayan Türkiye alt ligleri ve "bu maç hangi lige ait" kuralları vardır.
-import { LEAGUES, norm } from './sports.js';
+import { LEAGUES, norm, teamKeys } from './sports.js';
 
 // Lig katalogu: ESPN ligleri + ESPN'de bulunmayan Türkiye alt ligleri. Alt liglerin haftası yalnız ikinci kaynaktan kurulur.
 export const IKINCI_LIGLER = [
@@ -38,3 +38,33 @@ export const ligMaci = (m, id) => !!m && (m.lg === id || ligEsler(id)(m));
 const TR_ULKE = 'u=turkey,turkiye';
 const AVRUPA_ULKE = 'u=europe,uefa,international,world';
 export const LIG_ULKE = { 'tur.1': TR_ULKE, 'tff.1': TR_ULKE, 'tff.2': TR_ULKE, 'eng.1': 'u=england', 'esp.1': 'u=spain', 'ita.1': 'u=italy', 'ger.1': 'u=germany', 'fra.1': 'u=france', 'uefa.champions': AVRUPA_ULKE, 'uefa.europa': AVRUPA_ULKE, 'uefa.europa.conf': AVRUPA_ULKE };
+
+// TFF 2. Lig iki ayrı gruptur (Beyaz / Kırmızı): maçlar ve puan durumu grup grup gösterilir. Grup, ikinci kaynağın yarışma adından ("2. Lig: Beyaz Grup") okunur.
+export const GRUPLAR = {
+  'tff.2': [
+    { id: 'beyaz', name: 'Beyaz Grup', re: /(^| )(beyaz|white)( |$)/ },
+    { id: 'kirmizi', name: 'Kırmızı Grup', re: /(^| )(kirmizi|red)( |$)/ },
+  ],
+};
+export const gruplu = (ligId) => !!GRUPLAR[ligId];
+export const grupAdiOf = (ligId, grupId) => ((GRUPLAR[ligId] || []).find((g) => g.id === grupId) || {}).name || '';
+// Maçın grubu ('' = bilinmiyor): yarışma adından
+export const ligGrubu = (m, ligId = 'tff.2') => {
+  const t = norm((m && m.lgName) || '');
+  const g = (GRUPLAR[ligId] || []).find((x) => x.re.test(t));
+  return g ? g.id : '';
+};
+// Takım adı → grup: grubu adından belli maçlardaki takımlardan öğrenilir (grup adı olmayan haftalık program maçları da takımıyla gruba girer)
+export function grupHaritasi(matches, ligId = 'tff.2') {
+  const map = new Map();
+  for (const m of matches || []) {
+    if (!m || !ligMaci(m, ligId)) continue;
+    const g = ligGrubu(m, ligId);
+    if (!g) continue;
+    for (const side of [m.home, m.away]) for (const k of teamKeys(side.name).strong) if (!map.has(k)) map.set(k, g);
+  }
+  return (name) => {
+    for (const k of teamKeys(name).strong) if (map.has(k)) return map.get(k);
+    return '';
+  };
+}

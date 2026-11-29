@@ -9,7 +9,7 @@ import {
   matchesOnDay, sections, chipsFor, capSections, hasLive, noScore, isYouthMatch,
 } from './sports.js';
 import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates } from './sports-ls.js';
-import { HAFTALI_LIGLER, ligMaci, ikinciLigMi } from './sports-lig.js';
+import { HAFTALI_LIGLER, ligMaci, ikinciLigMi, gruplu, ligGrubu, grupHaritasi, GRUPLAR, grupAdiOf } from './sports-lig.js';
 import { turCoz, turEtiketi, turNoKomsu, turNoTablodan, gunEkle, ayniMac } from './sports-tur.js';
 import { haftaCoz, eslestir } from './sports-hafta.js';
 import { TABLE_IDS, loadStandings } from './sports-table.js';
@@ -17,7 +17,7 @@ import { loadMackolikDay } from './sports-mk.js';
 import { broadcastGroups } from './sports-detail.js';
 import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName } from './sports-tv.js';
 import { SCHED_BASES, loadSchedDay, seInfoFor, mergeSe } from './sports-se.js';
-import { BADGE_HOST, badgeSearchUrl, pickBadge, sideLogo, logoHtml, nationFlags } from './sports-logos.js';
+import { BADGE_HOST, badgeSearchUrl, pickBadge, sideLogo, logoHtml, nationFlags, makeLogoIndex } from './sports-logos.js';
 import { FAV_CHIP, FAV_KEY, LEAD_KEY, cleanFavs, isFavSide, hasFavMatch, toggleFav, applyAutoRemind, readDone as readDoneOf } from './sports-fav.js';
 
 const CACHE_KEY = 'sports:v1'; // ESPN maçları
@@ -90,6 +90,7 @@ export function openSports(env) {
   let loading = false;
   let day = dayStart(now());
   let lg = '';
+  let grup = ''; // TFF 2. Lig'de seçili grup ('beyaz' | 'kirmizi'); öteki liglerde ''
   // Lig görünümü (HAFTALI liglerden biri seçiliyken): gün şeridi yerine ‹ hafta ›; hedef = hangi turun aranacağı, tur = bulunan tur, turRef = numara çıkarmak için komşu tur
   let hedef = { merkez: dayStart(now()), yon: 0, no: 0, hafta: 0, sezon: '', guncel: true }; // hafta: istenen hafta numarası (0 = güncel)
   let tur = null;
@@ -200,7 +201,7 @@ export function openSports(env) {
   // Rozet adresi; boyut eki: satırda '/tiny' (50px), ayrıntı başlığında '/small' (200px)
   const badgeOf = (name, size = 'tiny') => {
     const e = badges.get(bkey(name));
-    return e && e.u ? `${e.u}/${size}` : '';
+    return e && e.u ? `${e.u}/${size}` : knownLogo(name);
   };
   const asked = new Set(); // bu oturumda aranan (ya da kuyruktaki) adlar
   function saveBadgesSoon() {
@@ -249,7 +250,7 @@ export function openSports(env) {
       if (nationFlags(m.home.name, m.away.name)) continue;
       for (const side of [m.home, m.away]) {
         const k = bkey(side.name);
-        if (side.logo || asked.has(k) || !k) continue;
+        if (side.logo || asked.has(k) || !k || knownLogo(side.name)) continue;
         const e = badges.get(k);
         if (e && now() - e.at < (e.u ? BADGE_HIT_MS : BADGE_MISS_MS)) continue;
         asked.add(k);
@@ -412,15 +413,58 @@ export function openSports(env) {
   };
   const turBasligi = () => (tur ? turEtiketi(tur) : turYuk ? 'Hafta aranıyor…' : 'Hafta bulunamadı');
 
+  // ---- TFF 2. Lig: Beyaz / Kırmızı grup ayrı gösterilir ----
+  let gmFor = null;
+  let gmN = -1;
+  let gmFn = () => '';
+  const grupFn = () => {
+    if (gmFor !== matches || gmN !== matches.length) {
+      gmFor = matches;
+      gmN = matches.length;
+      gmFn = grupHaritasi(matches, 'tff.2');
+    }
+    return gmFn;
+  };
+  const grupOfM = (m) => ligGrubu(m, 'tff.2') || grupFn()(m.home.name) || grupFn()(m.away.name);
+  const grupBilinir = () => matches.some((x) => ligMaci(x, 'tff.2') && ligGrubu(x, 'tff.2')); // hiçbir maçta grup adı yoksa süzülmez (kaynak çökmüşse tümü görünür)
+  const ligGrupAdi = (id, g) => (g ? `${ligAdi(id)} · ${grupAdiOf(id, g)}` : ligAdi(id));
+
+  // ---- takım logosu dizini: bir kaynakta logosu olmayan takım, başka maçta ya da puan durumunda görülen logosuyla gösterilir ----
+  const logoIdx = makeLogoIndex();
+  const learnLogo = (name, url) => logoIdx.learn(name, url);
+  let logoFor = null;
+  let logoN = -1;
+  const knownLogo = (name) => {
+    if (logoFor !== matches || logoN !== matches.length) {
+      logoFor = matches;
+      logoN = matches.length;
+      for (const m of matches) for (const x of [m.home, m.away]) if (x.logo) logoIdx.learn(x.name, x.logo);
+    }
+    return logoIdx.find(name);
+  };
+  // kayıtlı puan durumlarındaki logolar (tablo sayfası açılmış olmasa da önceki oturumdan kalan)
+  (async () => {
+    try {
+      const c = await store.cache.get('sports-table:v1');
+      let n = 0;
+      for (const [, v] of c && Array.isArray(c.map) ? c.map : []) for (const g of (v && v.groups) || []) for (const r of g.rows || []) if (r.logo) (learnLogo(r.name, r.logo), n++);
+      if (n && page.el.isConnected) redrawSoon();
+    } catch {
+      /* kayıtlı tablo yok */
+    }
+  })();
+
   // ---- TV düzeni: sol lig listesi (canlı maç sayacıyla), seçili maç ve sağ panel ----
   const liveIn = (pred) => matches.filter((m) => m.state === 'in' && !m.off && pred(m)).length;
   const inAll = (m) => !!leagueOf(m.lg) || !((m.grp || 'oth') === 'oth' && m.src === 'ls'); // “Tümü” sayısıyla aynı kural (chipsFor)
   function lgsTvHtml(all, chips, favN, sayi) {
-    const item = (id, name, n, live, cls = '') => `<button class="sp-lgb${cls}${lg === id ? ' on' : ''}" data-lg="${esc(id)}"${lg === id ? ' data-autofocus' : ''}><span class="nm">${esc(name)}</span>${live ? `<i class="lv" aria-label="${live} canlı maç">${live}</i>` : ''}${n ? `<small>${n}</small>` : ''}</button>`;
+    const item = (id, name, n, live, cls = '', g = '') => `<button class="sp-lgb${cls}${lg === id && grup === g ? ' on' : ''}" data-lg="${esc(id)}"${g ? ` data-grup="${g}"` : ''}${lg === id && grup === g ? ' data-autofocus' : ''}><span class="nm">${esc(name)}</span>${live ? `<i class="lv" aria-label="${live} canlı maç">${live}</i>` : ''}${n ? `<small>${n}</small>` : ''}</button>`;
     const lm = ligMod();
     return item('', 'Tümü', all, liveIn(inAll)) +
       (favs.length ? item(FAV_CHIP, '★ Takımlarım', favN, liveIn((m) => hasFavMatch(favs, m)), ' fav') : '') +
-      HAFTALI_LIGLER.map((l) => item(l.id, l.name, lm ? 0 : sayi(l.id), liveIn((m) => ligMaci(m, l.id)))).join('') +
+      HAFTALI_LIGLER.map((l) => gruplu(l.id)
+        ? GRUPLAR[l.id].map((g) => item(l.id, `${l.name} · ${g.name.replace(' Grup', '')}`, lm ? 0 : sayi(l.id, g.id), liveIn((m) => ligMaci(m, l.id) && grupOfM(m) === g.id), '', g.id)).join('')
+        : item(l.id, l.name, lm ? 0 : sayi(l.id), liveIn((m) => ligMaci(m, l.id)))).join('') +
       chips.filter((c) => !HAFTALI.has(c.id)).map((c) => item(c.id, c.name, c.count, liveIn(c.id.startsWith('g:') ? (m) => !leagueOf(m.lg) && (m.grp || 'oth') === c.id.slice(2) : (m) => m.lg === c.id))).join('');
   }
 
@@ -508,11 +552,17 @@ export function openSports(env) {
     if (lg === FAV_CHIP ? !favs.length : lg && !HAFTALI.has(lg) && !chips.some((c) => c.id === lg)) lg = '';
     const favN = favs.length ? dayMs.filter((m) => hasFavMatch(favs, m)).length : 0;
     // Ligler (maç haftalı) her zaman görünür; sayı seçili günün maçıdır (lig görünümünde sayı gösterilmez). Sonra ülke/diğer grupları.
-    const sayi = (id) => dayMs.filter((m) => ligMaci(m, id)).length;
+    const sayi = (id, g = '') => dayMs.filter((m) => ligMaci(m, id) && (!g || grupOfM(m) === g)).length;
     put(q('#sp-lgs'), tvUi ? lgsTvHtml(all, chips, favN, sayi) :
       `<button class="chip${lg === '' ? ' on' : ''}" data-lg="">Tümü<small>${all}</small></button>` +
       (favs.length ? `<button class="chip fav${lg === FAV_CHIP ? ' on' : ''}" data-lg="${FAV_CHIP}">★ Takımlarım<small>${favN}</small></button>` : '') +
       HAFTALI_LIGLER.map((l) => {
+        if (gruplu(l.id)) {
+          return GRUPLAR[l.id].map((g) => {
+            const n = ligMod() ? 0 : sayi(l.id, g.id);
+            return `<button class="chip${lg === l.id && grup === g.id ? ' on' : ''}" data-lg="${esc(l.id)}" data-grup="${g.id}">${esc(l.name)} · ${esc(g.name.replace(' Grup', ''))}${n ? `<small>${n}</small>` : ''}</button>`;
+          }).join('');
+        }
         const n = ligMod() ? 0 : sayi(l.id);
         return `<button class="chip${lg === l.id ? ' on' : ''}" data-lg="${esc(l.id)}">${esc(l.name)}${n ? `<small>${n}</small>` : ''}</button>`;
       }).join('') +
@@ -568,17 +618,18 @@ export function openSports(env) {
     // Satırlar haftanın maçlarıdır (hafta listesi); her biri için canlı kaynaklardaki karşılık (skor, durum, kanal, ayrıntı) varsa o gösterilir
     const adaylar = matches.filter((x) => ligMaci(x, lg));
     const byId = new Map(adaylar.map((x) => [x.id, x]));
-    const rows = [];
+    let rows = [];
     for (const m of tur.maclar.map((x) => byId.get(x.id) || eslestir(x, adaylar) || x).sort((a, b) => a.t - b.t || matchRank(a) - matchRank(b) || a.id.localeCompare(b.id))) {
       // aynı maçın iki kaynakta farklı yazılmış kopyası tek satır olur; yayın kanalı bilinen satır kalır
       const i = rows.findIndex((x) => x.id === m.id || ayniMac(x, m));
       if (i < 0) rows.push(m);
       else if (!(tvFor.get(rows[i].id) || []).length && (tvFor.get(m.id) || []).length) rows[i] = m;
     }
+    if (gruplu(lg) && grup && grupBilinir()) rows = rows.filter((m) => grupOfM(m) === grup); // 2. Lig: yalnız seçili grubun maçları
     ligRows = new Map(rows.map((x) => [x.id, x]));
     tvRows = rows;
     if (!rows.length) {
-      put(list, `<div class="empty"><h3>Maç yok</h3><p>${esc(ligAdi(lg))} için bu haftada maç bulunamadı.</p></div>${sourceNote()}`);
+      put(list, `<div class="empty"><h3>Maç yok</h3><p>${esc(ligGrupAdi(lg, grup))} için bu haftada maç bulunamadı.</p></div>${sourceNote()}`);
       return;
     }
     loadRem();
@@ -887,10 +938,10 @@ export function openSports(env) {
   function keepFocus(fn) {
     const a = document.activeElement;
     const had = a && a !== document.body && root.contains(a);
-    const key = had ? { day: a.dataset.day, hafta: a.dataset.hafta, lg: a.dataset.lg, id: a.dataset.id, sch: a.dataset.sch, ref: a.id } : null;
+    const key = had ? { day: a.dataset.day, hafta: a.dataset.hafta, lg: a.dataset.lg, grup: a.dataset.grup, id: a.dataset.id, sch: a.dataset.sch, ref: a.id } : null;
     fn();
     if (!key || (document.activeElement && document.activeElement !== document.body && root.contains(document.activeElement))) return;
-    const sel = key.day ? `[data-day="${key.day}"]` : key.hafta ? `[data-hafta="${key.hafta}"]` : key.lg != null ? `[data-lg="${key.lg}"]` : key.id ? `[data-id="${key.id}"]` : key.sch ? `[data-sch="${key.sch}"]` : key.ref ? `#${key.ref}` : '';
+    const sel = key.day ? `[data-day="${key.day}"]` : key.hafta ? `[data-hafta="${key.hafta}"]` : key.lg != null ? `[data-lg="${key.lg}"]${key.grup ? `[data-grup="${key.grup}"]` : ''}` : key.id ? `[data-id="${key.id}"]` : key.sch ? `[data-sch="${key.sch}"]` : key.ref ? `#${key.ref}` : '';
     const el = sel && root.querySelector(sel);
     if (el && el.focus) el.focus({ preventScroll: true });
   }
@@ -1121,7 +1172,7 @@ export function openSports(env) {
   async function openTable() {
     try {
       const mod = await import('./sports-table-ui.js');
-      mod.openStandings({ net, store, toast, base, now, favs: () => favs, toggleTeam, leagueId: lg });
+      mod.openStandings({ net, store, toast, base, now, favs: () => favs, toggleTeam, leagueId: lg, grupOf: () => grupFn() });
     } catch (e) {
       toast('Puan durumu açılamadı: ' + ((e && e.message) || e), 3000);
     }
@@ -1143,6 +1194,7 @@ export function openSports(env) {
     const l = e.target.closest('[data-lg]');
     if (l) {
       lg = l.dataset.lg;
+      grup = gruplu(lg) ? l.dataset.grup || grup || GRUPLAR[lg][0].id : '';
       clearTimeout(turT);
       ++turN; // önceki yüklemeler sonucu atılır
       if (ligMod()) {
@@ -1158,7 +1210,7 @@ export function openSports(env) {
         tur = null;
         draw();
       }
-      const nl = q(`#sp-lgs [data-lg="${lg}"]`);
+      const nl = q(`#sp-lgs [data-lg="${lg}"]${grup ? `[data-grup="${grup}"]` : ''}`);
       if (nl && nl.focus) nl.focus({ preventScroll: true });
       if (ligMod()) turYukle();
       return;

@@ -1,6 +1,6 @@
 // Takım simgeleri: milli takımlar için ülke bayrağı (ad → ISO kodu → flagcdn.com), kulüpler için rozet (ESPN logosu; yoksa TheSportsDB aramasından).
 // Saf mantık (ağ dışarıdan verilir). Ekran sports-ui.js ve sports-detail-ui.js'te.
-import { norm } from './sports.js';
+import { norm, teamKeys } from './sports.js';
 
 export const FLAG_HOST = 'https://flagcdn.com';
 export const BADGE_HOST = 'https://www.thesportsdb.com/api/v1/json/123';
@@ -280,4 +280,21 @@ export function logoHtml(lg, label, esc) {
     ? `<img src="${esc(lg.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">`
     : '';
   return `<span class="sp-flag${lg.flag ? ' fl' : ''}" data-i="${esc(initialOf(label))}">${img}</span>`;
+}
+
+// Takım logosu dizini: bir kaynakta logosu olmayan takımın logosu, başka bir maçta ya da puan durumunda görülen aynı takımın logosundan alınır
+// (kaynaklar takım adını farklı yazar: "Fenerbahçe" / "Fenerbahce SK"; eşleme teamKeys'in kesin adlarıyla yapılır).
+export function makeLogoIndex() {
+  const idx = new Map();
+  return {
+    learn(name, url) {
+      if (!name || typeof url !== 'string' || !/^https?:\/\//i.test(url)) return;
+      for (const k of teamKeys(name).strong) if (!idx.has(k)) idx.set(k, url);
+    },
+    find(name) {
+      if (!name) return '';
+      for (const k of teamKeys(name).strong) if (idx.has(k)) return idx.get(k);
+      return '';
+    },
+  };
 }
