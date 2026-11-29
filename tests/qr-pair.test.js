@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pairLink, parsePairLink, pickLanIp, PAIR_SCHEME } from '../www/js/cast.js';
+import { pairLink, parsePairLink, pickLanIp, pickLanIps, PAIR_SCHEME } from '../www/js/cast.js';
 import { qrSvg, qrSize } from '../www/js/qr.js';
 
 const ok = { ip: '192.168.1.20', port: 8765, id: 'a1b2c3d4e5f6a7b8', name: 'Salon TV', code: '123456' };
@@ -70,4 +70,15 @@ test('Pro özelliği: "Listeyi TV’ye aktar" Pro listesinde; telefondaki QR dü
   assert.equal(needPro('tvlink'), false, 'Pro olmayan için kapı kapalı');
   assert.deepEqual(asked, ['tvlink']);
   setProGate(null);
+});
+
+test('QR: birden çok adres taşınır (Wi-Fi Direct adresi sona), ayrıştırma yedekleri verir; tek adreste eski biçim', () => {
+  assert.deepEqual(pickLanIps(['192.168.49.1', '192.168.1.20', '10.8.0.2', '8.8.8.8']), ['192.168.1.20', '10.8.0.2', '192.168.49.1']);
+  assert.deepEqual(pickLanIps(null), []);
+  const link = pairLink({ ...ok, ip: '192.168.1.20', alt: ['10.8.0.2', '8.8.8.8', '192.168.1.20'] });
+  const p = parsePairLink(link);
+  assert.equal(p.host, '192.168.1.20');
+  assert.deepEqual(p.alt, ['10.8.0.2'], 'yerel olmayan ve yinelenen yedek elenir');
+  assert.equal(parsePairLink('iptvpro://pair?h=192.168.1.20,8.8.8.8&p=8765&c=123456'), null, 'yedeklerden biri yerel değilse bağlantı reddedilir');
+  assert.equal('alt' in parsePairLink(pairLink(ok)), false);
 });
