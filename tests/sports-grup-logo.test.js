@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseLiveScore, lsLogo, LS_IMG_BASE } from '../www/js/sports-ls.js';
 import { ligGrubu, grupHaritasi, gruplu, grupAdiOf, ligMaci } from '../www/js/sports-lig.js';
-import { parseTsdbTable, loadStandings, tsdbTableUrls, TABLE_LEAGUES, TABLE_LEAGUES_ALL } from '../www/js/sports-table.js';
+import { parseTsdbTable, loadStandings, tsdbTableUrls, TABLE_LEAGUES, TABLE_LEAGUES_ALL, yedekBolunmus } from '../www/js/sports-table.js';
 import { makeLogoIndex } from '../www/js/sports-logos.js';
 
 const ev = (eid, a, b, img1) => ({ Eid: eid, Esd: '20261129150000', Eps: 'NS', T1: [{ Nm: a, ...(img1 ? { Img: img1 } : {}) }], T2: [{ Nm: b }] });
@@ -77,6 +77,34 @@ test('2. Lig tablosu: grup bilgisi yoksa sıra numarasının baştan başlaması
   assert.deepEqual(g.map((x) => x.name), ['1. Grup', '2. Grup']);
   assert.deepEqual(g.map((x) => x.rows.length), [2, 2]);
   assert.equal(parseTsdbTable({ table: [satir(1, 'A1', 30), satir(2, 'A2', 28)] }, { ligId: 'tff.2' })[0].name, '');
+});
+
+test('2. Lig tablosu: güvenilmez sıra numaraları 2 grubu 3+ parçaya bölmez; parçalar bilinen takımlara göre birleşir', () => {
+  // her satır “1.” geliyor → sıra numarasıyla bölme 4 parça üretirdi; grup başına <4 takım bilindiği için ilk yol da devreye girmez
+  const table = [satir(1, 'B1', 32), satir(1, 'A1', 31), satir(1, 'B2', 30), satir(1, 'A2', 29)];
+  const grupOf = (n) => ({ B1: 'kirmizi', B2: 'kirmizi', A1: 'beyaz' })[n] || '';
+  const g = parseTsdbTable({ table }, { ligId: 'tff.2', grupOf });
+  assert.deepEqual(g.map((x) => x.name), ['Beyaz Grup', 'Kırmızı Grup', 'Diğer']);
+  assert.deepEqual(g[1].rows.map((r) => [r.rank, r.name]), [[1, 'B1'], [2, 'B2']]);
+  assert.ok(g.every((x) => !/^\d+\. Grup$/.test(x.name)));
+  // grup bilgisi hiç yoksa eski davranış: numaralı bölme
+  assert.deepEqual(parseTsdbTable({ table }, { ligId: 'tff.2', grupOf: () => '' }).map((x) => x.name), ['1. Grup', '2. Grup', '3. Grup', '4. Grup']);
+});
+
+test('yedekBolunmus: yalnız gruplu ligde “N. Grup” adlı tablo güvenilmez sayılır', () => {
+  assert.equal(yedekBolunmus('tff.2', [{ name: '1. Grup' }, { name: '2. Grup' }]), true);
+  assert.equal(yedekBolunmus('tff.2', [{ name: 'Beyaz Grup' }, { name: 'Kırmızı Grup' }]), false);
+  assert.equal(yedekBolunmus('tff.1', [{ name: '1. Grup' }]), false);
+  assert.equal(yedekBolunmus('tff.2', []), false);
+});
+
+test('grupHaritasi: önceki oturumdan öğrenilen takımlar tohum olur; yüklü maçlar onları geçersiz kılar', () => {
+  const now = Date.UTC(2026, 10, 29, 6);
+  const ms = parseLiveScore(ls('2nd Lig: Red Group', [ev('2', 'Karaman FK', 'Bursaspor')]), { now });
+  const f = grupHaritasi(ms, 'tff.2', { ...grupHaritasi(parseLiveScore(ls('2nd Lig: White Group', [ev('1', 'Isparta 32 Spor', 'Kirklarelispor')]), { now }), 'tff.2').ogrenilen() });
+  assert.equal(f('Isparta 32 Spor'), 'beyaz', 'kayıtlı eşleşme');
+  assert.equal(f('Karaman FK'), 'kirmizi', 'yüklü maç');
+  assert.equal(grupHaritasi([], 'tff.2', { x: 'yok-grup' }).ogrenilen().x, undefined, 'geçersiz grup kimliği alınmaz');
 });
 
 test('loadStandings: TFF ligleri TheSportsDB’den; ikinci adres yedek; boşsa ayrıntılı hata', async () => {
