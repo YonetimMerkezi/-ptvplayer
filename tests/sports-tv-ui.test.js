@@ -33,3 +33,16 @@ test('TV düzeni CSS: yalnız .sp-tvx altında ve telefon sınıflarıyla çakı
   assert.match(css, /\.sp-scard \{/);
   assert.doesNotMatch(css, /^\.sp-sc \{ flex: none/m);
 });
+
+test('TV sağ panel: sekmeler, gömülü ayrıntı, puan durumu; ayrıntı modülü gömülü kipi destekler', () => {
+  const det = readFileSync(new URL('../www/js/sports-detail-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /const SIDE_TABS = \[\['skor', 'Skor'\], \['olay', 'Olaylar'\], \['kadro', 'Kadro'\], \['ist', 'İstatistik'\], \['puan', 'Puan durumu'\]\];/);
+  assert.match(ui, /mod\.openMatchDetail\(detailEnv\(true\), m, \{ mount: emb \}\);/); // gömülü: takip ve hatırlatıcı yok
+  assert.match(ui, /if \(!hasPro\('sportdetail'\)\)/); // Pro kapısı ayrıntı ekranıyla aynı
+  assert.match(ui, /fav: embed \? null :/);
+  assert.match(ui, /remind: rem && !embed/);
+  assert.match(det, /export function openMatchDetail\(env, m, opts = \{\}\)/);
+  assert.match(det, /opts\.mount\.replaceChildren\(host\)/);
+  for (const k of ['t-olay', 't-kadro', 't-ist']) assert.ok(det.includes(`sd-sec ${k}`), k);
+  assert.match(css, /\.sp-emb\[data-tab="olay"\] \.sd-sec:not\(\.t-olay\)/);
+});
