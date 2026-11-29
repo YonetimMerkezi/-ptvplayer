@@ -164,13 +164,34 @@ const windowEq = (tokens, key) => {
 // tam sözcük (ya da bitişik sözcüklerin birleşimi: "Tivibu Spor 1" = "TIVIBUSPOR 1") olarak geçerse eşleşir; kanal adı TV adının içinde
 // geçiyorsa yalnız her ikisi de en az 4 harfliyse (kısa adlar yanlış eşleşmesin).
 // Sınır aşılırsa adı birebir tutan kanallar korunur (çok sayıda "BEIN SPORTS 1 …" varyantı arasında kesilmesinler); sıra listedeki gibidir.
+// Bazı sağlayıcılar marka adını yıldızla sansürler: "b**N SP*RTS 1" (beIN SPORTS 1). Her yıldız tam bir harftir; yıldızlı sözcük, aranan adlardaki
+// aynı uzunluktaki sözcükle (harf harf, yıldız yerine her harf) eşleşiyorsa o sözcük sayılır. Eşleşmeyen sözcük olduğu gibi kalır (yanlış kanal bulunmaz).
+export function unmaskTokens(rawName, wantTokens) {
+  const raw = String(rawName == null ? '' : rawName);
+  if (!raw.includes('*')) return null;
+  const cands = new Set();
+  for (const w of wantTokens) {
+    cands.add(w);
+    if (w === 'sport') cands.add('sports'); // tok() "sports" sözcüğünü "sport"a indirir; sansürlü ad henüz indirilmemiştir
+  }
+  const out = tok(raw.replace(/\*/g, 'q')).map((x) => {
+    if (!x.includes('q')) return x;
+    for (const c of cands) {
+      if (c.length === x.length && [...x].every((ch, i) => ch === 'q' || ch === c[i])) return c === 'sports' ? 'sport' : c;
+    }
+    return x;
+  });
+  return out;
+}
+
 export function channelsByName(items, names, max = 14) {
   const wants = (names || []).map((n) => { const t = tok(n); return { t, k: t.join('') }; }).filter((w) => w.k.length >= 2);
   if (!wants.length) return [];
+  const wantTokens = new Set(wants.flatMap((w) => w.t).filter((x) => x.length >= 3 && !/^\d+$/.test(x)));
   const hits = [];
   for (const it of items || []) {
     if (!yerliKanal(it)) continue; // FR/DE/AZ… ön ekli yabancı yayınlar Türkiye maçına eşlenmez
-    const t = tok(it.name);
+    const t = unmaskTokens(it.name, wantTokens) || tok(it.name);
     if (!t.length) continue;
     const k = t.join('');
     let kind = 0;
