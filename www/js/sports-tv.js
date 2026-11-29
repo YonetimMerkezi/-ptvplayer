@@ -99,6 +99,11 @@ const NOISE = new Set(['tr', 'turkey', 'turkiye', 'hd', 'fhd', 'uhd', 'sd', '4k'
 const core = (name) => norm(name).split(' ').filter((w) => w && !NOISE.has(w)).map((w) => (w === 'sports' ? 'sport' : w)).join(' ');
 const tok = (name) => core(name).split(' ').filter(Boolean);
 
+// KÖK NEDEN DÜZELTMESİ: Gürültü sözcükleri (tv, hd, fhd…) silinince “TR: SPORTS TV FHD” yalnız “sport” kalıyordu; bu sözcük “beIN Sports 1”
+// adının içinde geçtiği için ters eşleşme (kanal adı TV adının içinde) bu genel kanalı Bein Sports 1 sanıyordu.
+// Tek başına tür/içerik bildiren genel sözcükler her iki yönde de yalnız birebir eşleşir (marka sayılmaz): “Sports TV” ↔ “BEIN SPORT 1” karışmaz.
+const GENERIC = new Set(['sport', 'spor', 'haber', 'news', 'film', 'dizi', 'sinema', 'muzik', 'belgesel', 'cocuk', 'ulusal']);
+
 // Bitişik sözcükler birleştirilince anahtara eşit olan bir pencere var mı? ("tivibu spor 1" ↔ "tivibuspor 1": boşluk farkı önemsiz)
 function windowEq(tokens, key) {
   for (let i = 0; i < tokens.length; i++) {
@@ -127,7 +132,7 @@ export function channelsByName(items, names, max = 14) {
     let kind = 0;
     for (const w of wants) {
       if (k === w.k) { kind = 2; break; }
-      if (windowEq(t, w.k) || (w.k.length >= 4 && k.length >= 4 && windowEq(w.t, k))) kind = 1;
+      if ((!GENERIC.has(w.k) && windowEq(t, w.k)) || (w.k.length >= 4 && k.length >= 4 && !GENERIC.has(k) && windowEq(w.t, k))) kind = 1;
     }
     if (kind) hits.push({ it, exact: kind === 2 });
   }
