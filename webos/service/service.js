@@ -197,7 +197,7 @@ var PROJE = {
   // ESPN maç özeti: yorum akışı, haber, video, oran gibi büyük bölümler atılır; olaylar (keyEvents), başlık, bilgi ve takım kimlikleri kalır (sports-detail.js parseSummary)
   'espn-ozet': { header: 1, gameInfo: 1, broadcasts: 1, keyEvents: 1, boxscore: { teams: { homeAway: 1, team: { id: 1 } } }, rosters: { homeAway: 1, team: { id: 1 } } },
   'espn-tablo': tabloDugumu(4),
-  'ls-gun': { Stages: { Sid: 1, Cnm: 1, Snm: 1, CompN: 1, Events: { Eid: 1, Esd: 1, T1: { Nm: 1 }, T2: { Nm: 1 }, Tr1: 1, Tr2: 1, Trp1: 1, Trp2: 1, Eps: 1, ErnInf: 1 } } }
+  'ls-gun': { Stages: { Sid: 1, Cnm: 1, Snm: 1, CompN: 1, Events: { Eid: 1, Esd: 1, T1: { Nm: 1, Img: 1 }, T2: { Nm: 1, Img: 1 }, Tr1: 1, Tr2: 1, Trp1: 1, Trp2: 1, Eps: 1, ErnInf: 1 } } }
 };
 
 function kirp(deger, maske) {
