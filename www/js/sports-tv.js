@@ -95,6 +95,35 @@ export function tvChannelsFor(match, events, { tolerance = 3 * 3600e3 } = {}) {
   return out;
 }
 
+// Yayın sağlayıcıları kanal adının (ya da kategorisinin) başına ülke kısaltması koyar: "FR: BEIN SPORTS 1", "[DE] Sky", "AZ | CBC Sport", "AR BEIN SPORTS 2".
+// Maç yayını Türkiye'den aranır; başka ülkenin ön ekini taşıyan kanallar (TR / TUR / ön eksiz olanlar hariç) eşleşmeye girmez.
+const ULKE_KOD = new Set(('fr de az ar uk gb us es it pt nl be ru ro bg gr pl sa ae qa eg ma dz tn ca au in pk ir iq sy lb jo kw bh om ye ly se no dk fi at ch cz sk hu rs hr ba al mk xk si me ie il ua by kz ge am uz tm tj kg mx br ar cl co pe uy ec ve cn jp kr id my th vn ph za ng ke gh sn ci cm usa gbr ger deu fra esp ita aze rus ukr ned bel ' +
+  'france germany spain italy english arabic arab azerbaijan portugal russia usa').split(' '));
+const SEP = '[:|\\-–—/·•»>]';
+// Ad (ya da kategori) hangi ülke koduyla başlıyor? Döner: küçük harf kod ('tr' dahil) ya da ''.
+export function ulkeEki(text) {
+  const raw = String(text == null ? '' : text).trim();
+  if (!raw) return '';
+  let m = raw.match(/^[\[(｜|]\s*([A-Za-z]{2,7})\s*[\])｜|]/); // [FR] / (DE) / |FR|
+  if (!m) m = raw.match(new RegExp(`^([A-Za-z]{2,7})\\s*${SEP}\\s*\\S`)); // FR: / AZ | / DE - / AR/
+  let code = m ? m[1].toLowerCase() : '';
+  if (!code) {
+    const w = raw.match(/^([A-Za-z]{2,7})\s+\S/); // "AR BEIN SPORTS 2": yalnız bilinen ülke kodlarında
+    if (w && ULKE_KOD.has(w[1].toLowerCase()) && w[1].toLowerCase() !== 'tr') code = w[1].toLowerCase();
+  }
+  if (!code) return '';
+  if (code === 'tr' || code === 'tur' || code === 'turkey' || code === 'turkiye') return 'tr';
+  return ULKE_KOD.has(code) ? code : '';
+}
+// Kanal Türkiye'ye mi ait (ya da ülke ön eki hiç yok mu)? Yalnız başka bir ülkenin ön eki varsa false.
+export const yerliKanal = (it) => {
+  if (!it) return false;
+  const a = ulkeEki(it.name);
+  if (a) return a === 'tr';
+  const g = ulkeEki(it.group);
+  return !g || g === 'tr';
+};
+
 const NOISE = new Set(['tr', 'turkey', 'turkiye', 'hd', 'fhd', 'uhd', 'sd', '4k', 'hevc', 'h265', 'kanal', 'channel', 'canli', 'live', 'tv', 'raw', 'hq', 'lq', '50fps', '60fps', '1080p', '720p', 'backup', 'yedek']);
 const core = (name) => norm(name).split(' ').filter((w) => w && !NOISE.has(w)).map((w) => (w === 'sports' ? 'sport' : w)).join(' ');
 const tok = (name) => core(name).split(' ').filter(Boolean);
@@ -104,18 +133,31 @@ const tok = (name) => core(name).split(' ').filter(Boolean);
 // Tek başına tür/içerik bildiren genel sözcükler her iki yönde de yalnız birebir eşleşir (marka sayılmaz): “Sports TV” ↔ “BEIN SPORT 1” karışmaz.
 const GENERIC = new Set(['sport', 'spor', 'haber', 'news', 'film', 'dizi', 'sinema', 'muzik', 'belgesel', 'cocuk', 'ulusal']);
 
-// Bitişik sözcükler birleştirilince anahtara eşit olan bir pencere var mı? ("tivibu spor 1" ↔ "tivibuspor 1": boşluk farkı önemsiz)
-function windowEq(tokens, key) {
+// KÖK NEDEN DÜZELTMESİ: ters eşleşmede “Sport 1”, “Spor 2” gibi marka taşımayan (yalnız tür sözcüğü + numara) kanal adları “beIN Sports 1” adının\n// içinde geçtiği için yanlış kanal olarak bulunuyordu. Ters eşleşme için adın en az bir marka sözcüğü (tür sözcüğü ya da sayı olmayan) olmalı.
+const markali = (t) => t.some((w) => !GENERIC.has(w) && !/^\d+$/.test(w));
+
+// Bitişik sözcükler birleştirilince anahtara eşit olan bir pencere var mı? (\"tivibu spor 1\" ↔ \"tivibuspor 1\": boşluk farkı önemsiz)
+// Döner: pencere dışında kalan sözcükler (pencere yoksa null).
+function windowRest(tokens, key) {
   for (let i = 0; i < tokens.length; i++) {
     let s = '';
     for (let j = i; j < tokens.length; j++) {
       s += tokens[j];
-      if (s === key) return true;
+      if (s === key) return tokens.slice(0, i).concat(tokens.slice(j + 1));
       if (s.length >= key.length) break;
     }
   }
-  return false;
+  return null;
 }
+// KÖK NEDEN DÜZELTMESİ: “S Sport” yayını “S Sport Plus” kanalına da eşleniyordu (ad bir pencere olarak içinde geçiyor).
+// Pencere dışında kalan sözcük ayrı bir kanalı belirtiyorsa (plus, max, premium, haber…) bu başka bir kanaldır; eşleşme sayılmaz.
+// (Numara gibi sözcükler serbest: “Tivibu Spor” numaralı kanalları da kapsar.)
+const AYIRAN = new Set(['plus', 'max', 'premium', 'extra', 'ekstra', 'haber', 'news']);
+const ayirt = (rest) => rest.some((w) => AYIRAN.has(w));
+const windowEq = (tokens, key) => {
+  const rest = windowRest(tokens, key);
+  return rest !== null && !ayirt(rest);
+};
 
 // TV listesindeki kanal adlarına karşılık gelen kullanıcı kanalları. Sadeleşmiş TV adı (en az 2 harf: "ATV", "A2", "TV8") kanal adında
 // tam sözcük (ya da bitişik sözcüklerin birleşimi: "Tivibu Spor 1" = "TIVIBUSPOR 1") olarak geçerse eşleşir; kanal adı TV adının içinde
@@ -126,13 +168,14 @@ export function channelsByName(items, names, max = 14) {
   if (!wants.length) return [];
   const hits = [];
   for (const it of items || []) {
+    if (!yerliKanal(it)) continue; // FR/DE/AZ… ön ekli yabancı yayınlar Türkiye maçına eşlenmez
     const t = tok(it.name);
     if (!t.length) continue;
     const k = t.join('');
     let kind = 0;
     for (const w of wants) {
       if (k === w.k) { kind = 2; break; }
-      if ((!GENERIC.has(w.k) && windowEq(t, w.k)) || (w.k.length >= 4 && k.length >= 4 && !GENERIC.has(k) && windowEq(w.t, k))) kind = 1;
+      if ((!GENERIC.has(w.k) && windowEq(t, w.k)) || (w.k.length >= 4 && k.length >= 4 && markali(t) && windowEq(w.t, k))) kind = 1;
     }
     if (kind) hits.push({ it, exact: kind === 2 });
   }

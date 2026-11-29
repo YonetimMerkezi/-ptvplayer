@@ -374,6 +374,11 @@ const pui = createPlayerUI({
     onPreviewBack: (item) => {
       if (item && item.kind === 'live') setPv(item);
       layoutPreview();
+      // Tam ekrandan dönünce kumanda odağı önizlenen kanalın satırına geri verilir (yoksa dpad ilk öğeye, üstteki Geri düğmesine atlıyordu)
+      if (dpad.isKbd() && S.split && S.list && S.pv) {
+        const i = S.items.findIndex((x) => x.id === S.pv.id);
+        if (i >= 0) requestAnimationFrame(() => S.list && S.list.focusIndex(i));
+      }
     },
   },
 });

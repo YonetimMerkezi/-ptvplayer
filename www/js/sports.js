@@ -524,8 +524,30 @@ export const GROUPS = [
   { id: 'tr', name: 'Türkiye · diğer' },
   { id: 'int', name: 'Uluslararası' },
   { id: 'eu', name: 'Avrupa ligleri' },
+  { id: 'caf', name: 'Afrika · CAF' },
+  { id: 'afc', name: 'Asya · AFC' },
+  { id: 'concacaf', name: 'K. Amerika · CONCACAF' },
+  { id: 'conmebol', name: 'G. Amerika · CONMEBOL' },
+  { id: 'ofc', name: 'Okyanusya · OFC' },
   { id: 'oth', name: 'Diğer ülkeler' },
 ];
+// UEFA dışı kıta yarışmaları (CAF/AFC Şampiyonlar Ligi, Libertadores, Altın Kupa…) UEFA'dan ayrı kategoridir: yarışma/ülke adından konfederasyon kimliği ('' = değil).
+// UEFA/Avrupa geçen ad hiçbir zaman bunlardan sayılmaz. Yalnız KULÜP kupaları ayrılır (Şampiyonlar Ligi, Konfederasyon Kupası, AFC Cup, Libertadores…);
+// milli takım turnuvaları (Afrika Uluslar Kupası, Asya Kupası, Nations League) “Uluslararası”da kalır.
+const KULUP = /(^| )(champions|confederation|konfederasyon|libertadores|sudamericana|sampiyonlar|afc cup|club|kulupler|cup winners)( |$)/;
+const KONF = [
+  ['caf', /(^| )(caf|afrika|africa|african)( |$)/],
+  ['afc', /(^| )(afc|asya|asia|asian)( |$)/],
+  ['concacaf', /(^| )(concacaf|kuzey amerika|north america|central america|orta amerika)( |$)/],
+  ['conmebol', /(^| )(conmebol|guney amerika|south america|libertadores|sudamericana)( |$)/],
+  ['ofc', /(^| )(ofc|okyanusya|oceania)( |$)/],
+];
+export function konfOf(text) {
+  const t = norm(text);
+  if (!t || /(^| )(uefa|avrupa|europe|european)( |$)/.test(t) || !KULUP.test(t)) return '';
+  for (const [id, re] of KONF) if (re.test(t)) return id;
+  return '';
+}
 const groupIndex = (id) => {
   const i = GROUPS.findIndex((g) => g.id === id);
   return i < 0 ? GROUPS.length - 1 : i;

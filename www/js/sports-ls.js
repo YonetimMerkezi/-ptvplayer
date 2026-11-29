@@ -1,7 +1,7 @@
 // İkinci veri kaynağı: LiveScore gün listesi. ESPN'de olmayan lig, kupa, alt lig ve milli maçları tamamlar.
 // Resmî olmayan, belgesiz bir API'dir: her alan eksik/değişmiş olabilir kabul edilir, bozuk kayıt atlanır, hiçbir okuma hata atmaz.
 // Saf mantık (ağ dışarıdan verilir). Ekran sports-ui.js'te.
-import { teamLabel, teamKeys, norm, withTimeout, trRound, looseTeam } from './sports.js';
+import { teamLabel, teamKeys, norm, withTimeout, trRound, looseTeam, konfOf } from './sports.js';
 import { isYouthText } from './util.js';
 
 export const LS_HOSTS = ['https://prod-public-api.livescore.com', 'https://prod-cdn-public-api.livescore.com'];
@@ -97,12 +97,15 @@ export const trStage = (s) =>
 
 // Yarışma adının başı ("International Friendlies", "UEFA Champions League", "World Cup Qualification Europe", "CONCACAF Nations League"): bir ülke adı bunlarla başlamaz.
 const INTL = /^(world|europe|international|south america|north america|central america|concacaf|conmebol|asian?|african?|oceania|uefa|fifa|caf|afc|ofc|olympic|euro)\b/i;
+const KONF_IDS = new Set(['caf', 'afc', 'concacaf', 'conmebol', 'ofc']);
 const TOP_EU = new Set(['england', 'spain', 'italy', 'germany', 'france', 'portugal', 'netherlands', 'belgium', 'scotland', 'greece']);
 
 // Yarışmanın grubu: tr (Türkiye), int (dünya/kıta), eu (büyük Avrupa ülkeleri), oth (diğer)
-export function groupOf(country) {
+export function groupOf(country, comp = '') {
   const c = norm(country);
   if (c === 'turkey' || c === 'turkiye') return 'tr';
+  const konf = konfOf(`${country} ${comp}`); // CAF/AFC/CONCACAF/CONMEBOL/OFC yarışmaları UEFA'dan ayrı kategoridir
+  if (konf) return konf;
   if (INTL.test(String(country || '').trim())) return 'int';
   if (TOP_EU.has(c)) return 'eu';
   return 'oth';
@@ -123,8 +126,8 @@ export const isWomenComp = (text) => WOMEN_COMP.test(norm(text));
 export const isWomenTeam = (name) => WOMEN_TEAM.test(norm(name));
 export function inScope(country, compText = '') {
   if (isWomenComp(compText) || isYouthText(compText)) return false;
-  const g = groupOf(country);
-  return g === 'tr' || g === 'int' || isEuropean(country);
+  const g = groupOf(country, compText);
+  return g === 'tr' || g === 'int' || KONF_IDS.has(g) || isEuropean(country);
 }
 
 // Grup içi sıra: Türkiye'de Süper Lig, kupa, 1. Lig önce.
@@ -150,7 +153,7 @@ export function parseLiveScore(json, { now = Date.now() } = {}) {
       const stage = str(st && st.Snm);
       const sub = !!comp && !!stage && norm(comp) !== norm(stage);
       const snmRaw = sub ? comp : stage || comp;
-      const grp = groupOf(cnm);
+      const grp = groupOf(cnm, `${comp} ${stage}`);
       const snm = grp === 'tr' ? trStage(snmRaw) : snmRaw;
       const stageRound = sub ? trRound(stage) : '';
       if (!inScope(cnm, `${comp} ${stage}`)) continue;

@@ -4,7 +4,7 @@
 // parçaları ya da düz metni ile çalışır) ve ne okuduklarını gösteren bir teşhis (diag) döndürür. Hiçbir okuma hata atmaz.
 // Saf mantık (ağ dışarıdan verilir). Ekran sports-ui.js'te.
 import { fold, allMatches, isYouthText } from './util.js';
-import { norm, hasAny, teamPhrases, teamLabel, withTimeout } from './sports.js';
+import { norm, hasAny, teamPhrases, teamLabel, withTimeout, konfOf } from './sports.js';
 
 export const SE_BASE = 'https://www.sporekrani.com';
 
@@ -471,7 +471,9 @@ export function compGroup(comp) {
   if (!n) return 'oth';
   if (/(^| )(tff|super lig|turkiye kupasi|super kupa|ziraat)( |$)|^[123] lig/.test(n)) return 'tr';
   if (/^(brezilya|arjantin|meksika|abd|japonya|cin|guney kore|avustralya|suudi|katar|misir|rusya|ukrayna|polonya|romanya|bulgaristan|sirbistan|hirvatistan|yunanistan|isvec|norvec|danimarka|finlandiya|isvicre|avusturya|cekya|macaristan|kolombiya|sili|peru|uruguay|ekvador|azerbaycan|gurcistan)( |$)/.test(n)) return 'oth';
-  if (/uluslar|hazirlik|dunya kupasi|eleme|avrupa sampiyonasi|milli|olimpiyat|afrika uluslar|asya kupasi|copa america|altin kupa/.test(n)) return 'int';
+  const konf = konfOf(n); // CAF/AFC Şampiyonlar Ligi, Libertadores, Altın Kupa…: UEFA'dan ayrı kategori
+  if (konf) return konf;
+  if (/uluslar|hazirlik|dunya kupasi|eleme|avrupa sampiyonasi|milli|olimpiyat/.test(n)) return 'int';
   if (/uefa|sampiyonlar ligi|avrupa ligi|konferans|premier|la liga|serie a|bundesliga|ligue 1|eredivisie|primeira|ingiltere|ispanya|italya|almanya|fransa|hollanda|portekiz|belcika|iskocya|fa cup|kral kupasi|dfb|coppa|league cup/.test(n)) return 'eu';
   return 'oth';
 }

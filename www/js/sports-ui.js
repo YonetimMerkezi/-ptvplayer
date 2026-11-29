@@ -15,13 +15,13 @@ import { haftaCoz, eslestir } from './sports-hafta.js';
 import { TABLE_IDS, TABLE_LEAGUES_ALL, loadStandings } from './sports-table.js';
 import { loadMackolikDay } from './sports-mk.js';
 import { broadcastGroups } from './sports-detail.js';
-import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName } from './sports-tv.js';
+import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName, yerliKanal } from './sports-tv.js';
 import { SCHED_BASES, loadSchedDay, seInfoFor, mergeSe } from './sports-se.js';
 import { BADGE_HOST, badgeSearchUrl, pickBadge, sideLogo, logoHtml, nationFlags, makeLogoIndex } from './sports-logos.js';
 import { FAV_CHIP, FAV_KEY, LEAD_KEY, cleanFavs, isFavSide, hasFavMatch, toggleFav, applyAutoRemind, readDone as readDoneOf } from './sports-fav.js';
 
 const CACHE_KEY = 'sports:v1'; // ESPN maçları
-const LS_CACHE_KEY = 'sports-ls:v2'; // LiveScore gün listeleri
+const LS_CACHE_KEY = 'sports-ls:v3'; // LiveScore gün listeleri
 const MK_CACHE_KEY = 'sports-mk:v2'; // Mackolik gün listeleri (LiveScore alınamazsa Türkiye ligleri için yedek)
 const LS_DOWN_MS = 10 * 60e3; // LiveScore alınamadıysa bu süre yeniden denenmez; doğrudan yedek kaynağa gidilir
 const LS_CACHE_DAYS = 5;
@@ -140,7 +140,7 @@ export function openSports(env) {
     const to = Math.max(...upcoming.map((m) => m.t)) + EPG_AFTER;
     let hits = [];
     try {
-      hits = (epgBetween(Math.max(from, t0 - 6 * 3600e3), to) || []).filter((h) => byId.has(h.id));
+      hits = (epgBetween(Math.max(from, t0 - 6 * 3600e3), to) || []).filter((h) => byId.has(h.id) && yerliKanal(byId.get(h.id))); // FR/DE/AZ… ön ekli yabancı kanallar rehber eşleşmesine girmez
     } catch {
       hits = [];
     }
@@ -181,15 +181,17 @@ export function openSports(env) {
     const names = tvFor.get(m.id) || [];
     let label = '';
     let logo = '';
-    if (ch) {
-      label = ch.item.name;
-      logo = ch.item.logo || '';
-    } else if (names.length) {
+    // Kutuda önce KAYNAĞIN yazdığı yayıncı kanal adı görünür (örn. beIN Sports 1); listenizdeki kanalla eşleştirme dokununca yapılır.
+    // Kaynakta yayın bilgisi yoksa TV rehberinden bulunan kanal gösterilir.
+    if (names.length) {
       label = names[0];
       logo = (tvLogo.get(m.id) || {})[fold(names[0])] || playlistLogo(names[0]);
+    } else if (ch) {
+      label = ch.item.name;
+      logo = ch.item.logo || '';
     }
-    if (!label) return '<div class="sp-cb none">Yayın yok</div>';
-    const more = !ch && names.length > 1 ? `<small>+${names.length - 1}</small>` : '';
+    if (!label) return '<div class=\"sp-cb none\">Yayın yok</div>';
+    const more = names.length > 1 ? `<small>+${names.length - 1}</small>` : '';
     const body = logo
       ? `<img src="${esc(logo)}" alt="${esc(label)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.alt))">`
       : `<span>${esc(label)}</span>`;
@@ -505,7 +507,7 @@ export function openSports(env) {
     if (!byId.size) return [];
     let hits = [];
     try {
-      hits = (epgBetween(m.t - EPG_BEFORE, m.t + EPG_AFTER) || []).filter((h) => byId.has(h.id));
+      hits = (epgBetween(m.t - EPG_BEFORE, m.t + EPG_AFTER) || []).filter((h) => byId.has(h.id) && yerliKanal(byId.get(h.id)));
     } catch {
       hits = [];
     }

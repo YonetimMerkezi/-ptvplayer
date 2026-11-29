@@ -1,6 +1,6 @@
 // Lig katalogu ve ikinci kaynak (LiveScore/Mackolik) eşlemesi: Lig sayfası (webOS) ve Spor ekranının lig görünümü (Android) ortak kullanır.
 // ESPN ligleri sports.js'te; burada ESPN'de bulunmayan Türkiye alt ligleri ve "bu maç hangi lige ait" kuralları vardır.
-import { LEAGUES, norm, teamKeys } from './sports.js';
+import { LEAGUES, norm, teamKeys, konfOf } from './sports.js';
 
 // Lig katalogu: ESPN ligleri + ESPN'de bulunmayan Türkiye alt ligleri. Alt liglerin haftası yalnız ikinci kaynaktan kurulur.
 export const IKINCI_LIGLER = [
@@ -14,6 +14,8 @@ export const ikinciLigMi = (id) => IKINCI_LIGLER.some((l) => l.id === id);
 // İkinci kaynağın maçı hangi lige ait? Yarışma adı ve grubundan (lg kimlikleri ESPN'inkilerle aynı değildir: "ls:turkey-super-lig").
 const trAd = (re) => (m) => m.grp === 'tr' && re.test(norm(m.lgName || ''));
 const adda = (re) => (m) => re.test(norm(m.lgName || ''));
+// UEFA kupaları: CAF/AFC/CONCACAF… "Champions League"leri bu lige girmez (ayrı kategoridir)
+const uefaKupa = (re) => (m) => { const n = norm(m.lgName || ''); return re.test(n) && !konfOf(n); };
 const ESLER = {
   'tur.1': trAd(/(^| )super lig( |$)/),
   'tff.1': trAd(/(^| )(1 lig|1st lig|first lig)( |$)/),
@@ -23,9 +25,9 @@ const ESLER = {
   'ita.1': adda(/(italya|italy) serie a/),
   'ger.1': adda(/(almanya|germany) bundesliga(?! 2)/),
   'fra.1': adda(/(fransa|france) ligue 1/),
-  'uefa.champions': adda(/champions league/),
-  'uefa.europa': adda(/(^| )europa league/),
-  'uefa.europa.conf': adda(/conference league/),
+  'uefa.champions': uefaKupa(/(champions league|sampiyonlar ligi)/),
+  'uefa.europa': uefaKupa(/(^| )(europa league|avrupa ligi)/),
+  'uefa.europa.conf': uefaKupa(/(conference league|konferans ligi)/),
 };
 export const ligEsler = (id) => ESLER[id] || (() => false);
 // İkinci kaynakta tanınan (maç haftası günlerden kurulabilen) ligler: milli maç yarışmalarının eşleme kuralı yoktur, ESPN penceresiyle çalışır
