@@ -91,6 +91,27 @@ test('2. Lig tablosu: güvenilmez sıra numaraları 2 grubu 3+ parçaya bölmez;
   assert.deepEqual(parseTsdbTable({ table }, { ligId: 'tff.2', grupOf: () => '' }).map((x) => x.name), ['1. Grup', '2. Grup', '3. Grup', '4. Grup']);
 });
 
+test('2. Lig tablosu: TheSportsDB gerçek yanıtı — satırlar sıraya göre iç içe gelir, grup strGroup alanından okunur', () => {
+  const r = (rank, name, pts, grp, p = '13') => satir(rank, name, pts, { strGroup: grp, intPlayed: p });
+  const table = [
+    r(1, 'Muşspor', 32, 'Lig B: White Group'),
+    r(1, '52 Orduspor', 30, 'Lig B: Red Group'),
+    r(2, 'Aliağa', 32, 'Lig B: White Group', '14'),
+    r(2, 'Erzincanspor', 27, 'Lig B: Red Group'),
+    r(3, 'Elazığspor', 30, 'Lig B: White Group'),
+  ];
+  const g = parseTsdbTable({ table }, { ligId: 'tff.2' });
+  assert.deepEqual(g.map((x) => x.name), ['Beyaz Grup', 'Kırmızı Grup']);
+  assert.deepEqual(g[0].rows.map((x) => [x.rank, x.name, x.pts]), [[1, 'Muşspor', 32], [2, 'Aliağa', 32], [3, 'Elazığspor', 30]]);
+  assert.deepEqual(g[1].rows.map((x) => [x.rank, x.name]), [[1, '52 Orduspor'], [2, 'Erzincanspor']]);
+  assert.equal(g[0].rows.length, 3);
+  // strGroup olmayan satır bilinen takım haritasına bakar, o da yoksa “Diğer”
+  const k = parseTsdbTable({ table: [r(1, 'A', 30, 'Lig B: White Group'), satir(1, 'B', 29), satir(2, 'C', 28)] }, { ligId: 'tff.2', grupOf: (n) => (n === 'B' ? 'kirmizi' : '') });
+  assert.deepEqual(k.map((x) => x.name), ['Beyaz Grup', 'Kırmızı Grup', 'Diğer']);
+  // Türkçe grup adı da tanınır
+  assert.deepEqual(parseTsdbTable({ table: [r(1, 'A', 30, '2. Lig Kırmızı Grup')] }, { ligId: 'tff.2' }).map((x) => x.name), ['Kırmızı Grup']);
+});
+
 test('yedekBolunmus: yalnız gruplu ligde “N. Grup” adlı tablo güvenilmez sayılır', () => {
   assert.equal(yedekBolunmus('tff.2', [{ name: '1. Grup' }, { name: '2. Grup' }]), true);
   assert.equal(yedekBolunmus('tff.2', [{ name: 'Beyaz Grup' }, { name: 'Kırmızı Grup' }]), false);
