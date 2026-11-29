@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 197,
+    title: 'Telefondan kumanda: QR ile eşleştirme düzeldi',
+    items: [
+      'TV çubuklarında (Fire TV vb.) QR kodu yanlış ağ adresini taşıyabiliyordu ve “TV’ye ulaşılamadı” çıkıyordu; QR artık TV’nin birden çok adresini taşıyor, telefon yanıt vereni seçiyor',
+      'TV, Wi‑Fi/Ethernet adresini öne alıyor; Wi‑Fi Direct ve VPN gibi sanal adresler atlanıyor',
+    ],
+  },
+  {
     id: 196,
     title: 'Izgara / Liste tercihi korunuyor, liste görünümü düzeldi',
     items: [

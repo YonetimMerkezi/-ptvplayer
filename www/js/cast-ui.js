@@ -1,6 +1,6 @@
 // Telefondan TV'ye oynatma: ekranlar. Telefonda "TV'de oynat" seçici + uzaktan kumanda sayfası,
 // TV'de Ayarlar › Telefondan oynat (eşleştirme kodu) ve gelen oynatma isteğinin karşılanması.
-import { CAST_PORT, CODE_LEN, buildCast, parseCast, parseRemoteCmd, createDevices, mergeDevices, pairResult, sendResult, syncResult, createRemote, pairLink, parsePairLink, pickLanIp } from './cast.js';
+import { CAST_PORT, CODE_LEN, buildCast, parseCast, parseRemoteCmd, createDevices, mergeDevices, pairResult, sendResult, syncResult, createRemote, pairLink, parsePairLink, pickLanIp, pickLanIps } from './cast.js';
 import { qrSvg } from './qr.js';
 import { needPro } from './membership.js';
 import { SLEEP_OPTIONS, fmtRemaining } from './sleep.js';
@@ -61,7 +61,18 @@ export function createCastUI(deps) {
       toast('Bu QR kodu TV eşleştirme kodu değil', 3500);
       return null;
     }
-    const d = { id: p.id, name: p.name, host: p.host, port: p.port };
+    // KÖK NEDEN DÜZELTMESİ: QR birden çok adres taşıyabilir; önce yanıt veren adres bulunur (Wi-Fi Direct/VPN adresi erişilemez olabilir)
+    let host = p.host;
+    if (p.alt && p.alt.length) {
+      for (const h of [p.host, ...p.alt]) {
+        const hello = await request({ host: h, port: p.port }, '/hello', 'GET', '', { timeoutMs: 2000 });
+        if (hello && hello.status === 200) {
+          host = h;
+          break;
+        }
+      }
+    }
+    const d = { id: p.id, name: p.name, host, port: p.port };
     const res = pairResult(await request(d, '/pair', 'POST', '', { code: p.code, name: store.pref('cast.name', '') }));
     if (!res.ok) {
       toast(res.msg, 4000);
@@ -783,7 +794,7 @@ export function createCastUI(deps) {
           const on = wantReceiver();
           let h = card('Alıcı', 'tv', [`<button class="chk${on ? ' on' : ''}" id="rc-on" role="switch" aria-checked="${on}"><i>${icon('check')}</i><span class="t">Bu cihaz telefondan oynatmayı kabul etsin<small>Telefondaki uygulamadan film ve kanal gönderilir, buradan kumanda edilir. Telefon ve cihaz aynı Wi‑Fi ağında olmalı.</small></span></button>`]);
           if (on && info && info.running) {
-            const link = leftSec() > 0 ? pairLink({ ip: pickLanIp(info.ips), port: info.port, id: info.id, name: info.name, code }) : '';
+            const link = leftSec() > 0 ? pairLink({ ip: pickLanIps(info.ips)[0] || '', alt: pickLanIps(info.ips).slice(1), port: info.port, id: info.id, name: info.name, code }) : '';
             h += card('Eşleştirme', 'link', leftSec() > 0
               ? [`<div class="cast-pair">${link ? `<div class="cast-qr" role="img" aria-label="Eşleştirme QR kodu">${qrSvg(link)}</div>` : ''}<div class="cast-code" aria-live="polite">${fmtCode(code)}</div></div>`, `<p class="set-note">Listenizi bu cihaza aktarmak için telefonda Ayarlar › Yedekle / geri yükle › TV ile eşitle’ye, film göndermek için bir filmde “TV’de oynat”a dokunun; bu cihazı seçip QR kodu tarayın ya da kodu girin. Kod <b id="rc-left"></b> süreyle geçerli, tek kullanımlık.</p>`, `<div class="sel-row"><span class="t">Kod süresi doldu mu?<small>Yeni bir eşleştirme kodu üretir</small></span><button class="btn sm ghost" id="rc-new" type="button">Yeni kod</button></div>`]
               : [`<div class="sel-row"><span class="t">Yeni telefon eşleştir<small>Yeni bir telefon eşleştirmek için kod üretin</small></span><button class="btn sm" id="rc-new" type="button">Kod göster</button></div>`]);

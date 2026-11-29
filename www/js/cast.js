@@ -124,10 +124,20 @@ const isLanIp = (h) => {
   return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
 };
 export const pickLanIp = (ips) => (Array.isArray(ips) ? ips.map(String).find(isLanIp) : '') || '';
+// KÖK NEDEN DÜZELTMESİ: TV'nin birden çok ağ arayüzü olabilir (Wi-Fi + Wi-Fi Direct 192.168.49.x + VPN). Eskiden QR'a yalnız ilk yerel adres
+// yazılıyordu; o adres telefonun erişemediği bir arayüzse "TV'ye ulaşılamadı" çıkıyordu. Şimdi en çok 3 adres taşınır
+// (Wi-Fi Direct adresi sona atılır) ve telefon hangisi yanıt verirse onu kullanır.
+const isDirectIp = (h) => /^192\.168\.49\./.test(h);
+export const pickLanIps = (ips, max = 3) => {
+  const all = Array.isArray(ips) ? [...new Set(ips.map(String).filter(isLanIp))] : [];
+  return [...all.filter((h) => !isDirectIp(h)), ...all.filter(isDirectIp)].slice(0, max);
+};
 
-export function pairLink({ ip, port, id, name, code }) {
+// ip: asıl adres; alt: yedek adresler (isteğe bağlı)
+export function pairLink({ ip, alt = [], port, id, name, code }) {
   if (!isLanIp(ip) || !(Number(port) >= 1024 && Number(port) <= 65535) || !new RegExp(`^\\d{${CODE_LEN}}$`).test(String(code || ''))) return '';
-  const q = new URLSearchParams({ h: ip, p: String(port), i: String(id || '').slice(0, 64), c: String(code), n: String(name || '').slice(0, 24) });
+  const hosts = [ip, ...(Array.isArray(alt) ? alt : []).filter((h) => isLanIp(h) && h !== ip)].slice(0, 3);
+  const q = new URLSearchParams({ h: hosts.join(','), p: String(port), i: String(id || '').slice(0, 64), c: String(code), n: String(name || '').slice(0, 24) });
   return `${PAIR_SCHEME}?${q.toString()}`;
 }
 
@@ -141,11 +151,14 @@ export function parsePairLink(text) {
   } catch {
     return null;
   }
-  const host = q.get('h') || '';
+  const hosts = (q.get('h') || '').split(',');
+  const host = hosts[0];
   const port = Number(q.get('p'));
   const code = q.get('c') || '';
-  if (!isLanIp(host) || !(port >= 1024 && port <= 65535) || !new RegExp(`^\\d{${CODE_LEN}}$`).test(code)) return null;
-  return { host, port, code, id: (q.get('i') || '').slice(0, 64), name: (q.get('n') || 'TV').slice(0, 24) || 'TV' };
+  if (hosts.length > 3 || !hosts.every(isLanIp) || !(port >= 1024 && port <= 65535) || !new RegExp(`^\\d{${CODE_LEN}}$`).test(code)) return null;
+  const out = { host, port, code, id: (q.get('i') || '').slice(0, 64), name: (q.get('n') || 'TV').slice(0, 24) || 'TV' };
+  if (hosts.length > 1) out.alt = hosts.slice(1); // yedek adresler (yalnız birden çok adres varsa)
+  return out;
 }
 
 export function pairResult(r) {
