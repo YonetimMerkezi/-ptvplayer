@@ -30,6 +30,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle # indirilen kütüphaneler önbelleğe alınır: depo geçici düşse de sonraki derleme önbellekten çözer
 
       - name: Bağımlılıklar
         run: npm ci
