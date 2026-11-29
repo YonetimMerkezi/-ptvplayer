@@ -129,6 +129,19 @@ test('channelsByName: boşluk farkı önemsiz (“Tivibu Spor 1” = “TR: TIVI
   assert.deepEqual(channelsByName([{ id: 'p', name: 'S Sport Plus' }, { id: 'q', name: 'TR: BEIN SPORT 1' }], ['beIN Sports 1']).map((x) => x.id), ['q']);
 });
 
+test('channelsByName: genel adlı kanallar (“SPORTS TV”, “SPORT TV”) beIN Sports 1 ile eşleşmez', () => {
+  const items = [
+    { id: 'g1', name: 'TR: SPORTS TV FHD' },
+    { id: 'g2', name: 'TR: SPORT TV' },
+    { id: 'b1', name: 'TR: BEIN SPORTS 1 HD' },
+    { id: 'b2', name: 'TR: BEIN SPORTS 1 HEVC' },
+    { id: 'x', name: 'TR: SpaceX Sports 1 HEVC' },
+  ];
+  assert.deepEqual(channelsByName(items, ['Bein Sports 1']).map((x) => x.id), ['b1', 'b2']);
+  // genel adlı kanal, yayın listesinde kendi adıyla geçiyorsa birebir eşleşir; markalı kanallar karışmaz
+  assert.deepEqual(channelsByName(items, ['Sports TV']).map((x) => x.id), ['g1', 'g2']);
+});
+
 test('loadTvDay: yedek adrese düşer; biçim/ağ hataları ayrıntıyla bildirilir; boş gün hata değildir', async () => {
   const urls = [];
   const net = { json: async (u) => (urls.push(u), urls.length === 1 ? Promise.reject(new Error('HTTP 401')) : TV) };
