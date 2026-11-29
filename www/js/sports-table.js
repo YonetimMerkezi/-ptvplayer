@@ -1,7 +1,8 @@
 // Puan durumu: ESPN'in herkese açık tablo yanıtı → { groups: [{ name, rows }] }. Saf mantık (ağ dışarıdan verilir); ekran sports-table-ui.js'te.
 // Yanıt biçimi her lig için aynı olmayabilir (tek tablo / gruplar); ayrıştırıcı bu yüzden tutucu ve toleranslıdır.
 import { ESPN_BASE, LEAGUES, teamLabel, withTimeout, norm } from './sports.js';
-import { IKINCI_LIGLER, GRUPLAR } from './sports-lig.js';
+import { IKINCI_LIGLER, GRUPLAR, grupAdiOf } from './sports-lig.js';
+import { LS_HOSTS, lsTz, lsLogo } from './sports-ls.js';
 import { TV_HOSTS } from './sports-tv.js';
 import { HAFTA_LIGLERI, tsdbSezon } from './sports-hafta.js';
 
@@ -107,7 +108,7 @@ export function parseStandings(json) {
 
 // Tek bir ligin tablosu; adresler sırayla denenir. Hiçbirinde tablo yoksa hata atar (ilk nedeni ayrıntıya yazar).
 export async function loadStandings({ net, slug, base = ESPN_BASE, timeoutMs = 12000, grupOf = null, now = Date.now() }) {
-  if (TSDB_TABLE_IDS.includes(slug)) return loadTsdbStandings({ net, slug, now, timeoutMs, grupOf });
+  if (TSDB_TABLE_IDS.includes(slug)) return loadAltLigStandings({ net, slug, now, timeoutMs, grupOf });
   let first = '';
   for (const url of standingsUrls(slug, base)) {
     try {
@@ -231,4 +232,100 @@ export async function loadTsdbStandings({ net, slug, now = Date.now(), timeoutMs
   const err = new Error('Puan durumu alınamadı');
   err.detail = `${slug}: ${first}`;
   throw err;
+}
+
+// ---- LiveScore puan durumu (alt ligler için birinci kaynak) ----
+// TheSportsDB ücretsiz anahtarı tabloyu 5 satırla kısıyor (2. Lig'de 36 takım yerine 5 satır geliyordu); LiveScore'un aşama adresi grubun tüm takımlarını verir.
+// Adres: /v1/api/app/stage/soccer/{ülke}/{aşama}/{saat dilimi}?locale=en. Gruplu ligde her grubun ayrı aşaması vardır.
+// dogrulandi: adres gerçek yanıtla denendi. Doğrulanmamış adres çalışmazsa o grup TheSportsDB'den tamamlanır, hata atılmaz.
+// Başka bir ligi eklemek için buraya satır eklemek yeter (tff.1'in aşama adresi henüz bilinmiyor: TheSportsDB'de kalır).
+export const LS_TABLO = {
+  'tff.2': [
+    { grup: 'beyaz', yol: 'turkey/2nd-lig-white-group', dogrulandi: true },
+    { grup: 'kirmizi', yol: 'turkey/2nd-lig-red-group', dogrulandi: false },
+  ],
+};
+// Doğrulanan adres cdn sunucusunda denendi: o önce, genel sunucu yedek
+export const LS_TABLO_HOSTS = [LS_HOSTS[1], LS_HOSTS[0]];
+export const lsTabloUrls = (yol, dayMs = Date.now(), hosts = LS_TABLO_HOSTS) => (Array.isArray(hosts) ? hosts : [hosts]).map((h) => `${h}/v1/api/app/stage/soccer/${yol}/${lsTz(dayMs)}?locale=en`);
+
+// Yanıtın içinden genel tabloyu (LTT 1) bulur; sarmalayıcı anahtar adlarına bağımlı olmamak için ağaç gezilir (LTT 2 = ev sahibi, 3 = deplasman, 4 = form: alınmaz)
+function lsGenelTablo(node, depth = 0) {
+  if (!node || typeof node !== 'object' || depth > 7) return null;
+  if (Array.isArray(node.team) && Number(node.LTT) === 1) return node.team;
+  for (const k of Object.keys(node)) {
+    const r = lsGenelTablo(node[k], depth + 1);
+    if (r) return r;
+  }
+  return null;
+}
+// LiveScore satırı → ESPN'inkiyle aynı biçim. Alanlar: rnk sıra, pld oynanan, win/drw/lst G/B/M, gd averaj, pts puan (puan silme cezası dahil, eksi olabilir).
+function parseLsRow(r) {
+  const name = String((r && r.Tnm) || '').trim();
+  if (!name) return null;
+  const row = { name, label: teamLabel(name), logo: lsLogo(r.Img), rank: num(r.rnk), p: num(r.pld), w: num(r.win), d: num(r.drw), l: num(r.lst), gd: num(r.gd), pts: num(r.pts != null ? r.pts : r.ptsn) };
+  if (row.pts == null && row.w != null && row.d != null) row.pts = row.w * 3 + row.d;
+  return row.pts == null && row.rank == null ? null : row;
+}
+// Dönüş: satırlar (LiveScore'un sırasıyla: eşit puanda ikili averaj gibi kurallar onundur, yeniden sıralanmaz); tablo yoksa []
+export function parseLsTable(json) {
+  const rows = (lsGenelTablo(json) || []).map(parseLsRow).filter(Boolean);
+  if (!rows.length) return [];
+  if (rows.every((r) => r.rank != null)) rows.sort((a, b) => a.rank - b.rank);
+  else {
+    rows.sort((a, b) => (b.pts || 0) - (a.pts || 0) || (b.gd || 0) - (a.gd || 0));
+    rows.forEach((r, i) => {
+      if (r.rank == null) r.rank = i + 1;
+    });
+  }
+  return rows;
+}
+
+// Bir ligin LiveScore tabloları: gruplar paralel çekilir, hiçbiri hata atmaz. Dönüş: { groups (gelenler), eksik (gelmeyen grup tanımları), detail }
+export async function loadLsStandings({ net, slug, now = Date.now(), timeoutMs = 10000, hosts = LS_TABLO_HOSTS }) {
+  const defs = LS_TABLO[slug] || [];
+  const sonuc = await Promise.all(
+    defs.map(async (def) => {
+      let neden = '';
+      for (const url of lsTabloUrls(def.yol, now, hosts)) {
+        try {
+          const rows = parseLsTable(await withTimeout(net.json(url, { fast: true }), timeoutMs));
+          if (rows.length >= 2) return { def, rows };
+          neden = neden || 'tablo verisi boş';
+        } catch (e) {
+          neden = neden || (e && e.message) || 'hata';
+        }
+      }
+      return { def, neden: `${def.grup}: ${neden}` };
+    }),
+  );
+  return {
+    groups: sonuc.filter((x) => x.rows).map((x) => ({ name: grupAdiOf(slug, x.def.grup) || '', rows: x.rows })),
+    eksik: sonuc.filter((x) => !x.rows).map((x) => x.def),
+    detail: sonuc.filter((x) => x.neden).map((x) => x.neden).join('; '),
+  };
+}
+
+// Alt lig tablosu: önce LiveScore; gelmeyen (ya da LiveScore'u tanımlı olmayan) kısım TheSportsDB'den tamamlanır.
+// Hem LiveScore hem TheSportsDB başarısızsa nedenleri birlikte yazılır; LiveScore'dan en az bir grup geldiyse o gösterilir.
+export async function loadAltLigStandings({ net, slug, now = Date.now(), timeoutMs = 12000, grupOf = null, hosts = TV_HOSTS, lsHosts = LS_TABLO_HOSTS }) {
+  if (!LS_TABLO[slug]) return loadTsdbStandings({ net, slug, now, timeoutMs, grupOf, hosts });
+  const ls = await loadLsStandings({ net, slug, now, timeoutMs: Math.min(timeoutMs, 10000), hosts: lsHosts });
+  if (ls.groups.length && !ls.eksik.length) return ls.groups;
+  try {
+    const yedek = await loadTsdbStandings({ net, slug, now, timeoutMs, grupOf, hosts });
+    if (!ls.groups.length) return yedek;
+    // gruplar katalog sırasında: LiveScore'dan gelen, yoksa TheSportsDB'deki aynı adlı grup
+    const out = [];
+    for (const g of GRUPLAR[slug] || []) {
+      const bulunan = ls.groups.find((x) => x.name === g.name) || yedek.find((x) => x.name === g.name);
+      if (bulunan) out.push(bulunan);
+    }
+    return out.length ? out : ls.groups;
+  } catch (e) {
+    if (ls.groups.length) return ls.groups;
+    const err = new Error('Puan durumu alınamadı');
+    err.detail = `${slug}: LiveScore: ${ls.detail || 'hata'}; TheSportsDB: ${(e && (e.detail || e.message)) || 'hata'}`;
+    throw err;
+  }
 }

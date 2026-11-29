@@ -7,7 +7,7 @@ import { ESPN_BASE } from './sports.js';
 import { TABLE_LEAGUES_ALL as TABLE_LEAGUES, loadStandings, yedekBolunmus } from './sports-table.js';
 import { isFavSide } from './sports-fav.js';
 
-const CACHE_KEY = 'sports-table:v2'; // v2: v1'deki yanlış bölünmüş 2. Lig tabloları atılır
+const CACHE_KEY = 'sports-table:v3'; // v3: TheSportsDB'nin 5 satırlık kısıtlı tabloları atılır (v2: yanlış bölünmüş 2. Lig tabloları)
 const FRESH_MS = 20 * 60e3;
 const MAX_AGE = 12 * 3600e3;
 

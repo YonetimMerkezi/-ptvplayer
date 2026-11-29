@@ -468,7 +468,7 @@ export function openSports(env) {
   // kayıtlı puan durumlarındaki logolar (tablo sayfası açılmış olmasa da önceki oturumdan kalan)
   (async () => {
     try {
-      const c = await store.cache.get('sports-table:v2');
+      const c = await store.cache.get('sports-table:v3');
       let n = 0;
       for (const [, v] of c && Array.isArray(c.map) ? c.map : []) for (const g of (v && v.groups) || []) for (const r of g.rows || []) if (r.logo) (learnLogo(r.name, r.logo), n++);
       if (n && page.el.isConnected) redrawSoon();
