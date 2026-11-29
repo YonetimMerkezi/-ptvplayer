@@ -1646,8 +1646,35 @@ html.kbd .sp-lgb.on:focus { color: var(--text); }
 .sp-tvx .sp-dh { margin: 8px 4px 3px; font-size: 0.6875rem; }
 .sp-tvx .hint, .sp-tvx .sp-more { font-size: 0.6875rem; }
 .sp-tvx .sp-m.sel { background: rgba(255, 255, 255, 0.1); box-shadow: inset 3px 0 0 var(--accent); }
-.sp-c3 { padding: 10px; gap: 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sp-c3 { padding: 10px; gap: 6px; overflow: hidden; }
 .sp-c3::-webkit-scrollbar { display: none; }
+.sp-sbd { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sp-sbd::-webkit-scrollbar { display: none; }
+.sp-stabs { flex: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+.sp-stab { min-height: 28px; padding: 0 9px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.07); color: var(--text); font: inherit; font-size: 0.6875rem; font-weight: 600; }
+.sp-stab.on { background: var(--accent); color: var(--accent-ink); }
+html.kbd .sp-stab:focus { outline: none; position: relative; z-index: 3; box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
+.sp-sbd[hidden], .sp-emb[hidden], #sp-sk[hidden] { display: none; }
+/* gömülü maç ayrıntısı: yalnız seçili sekmenin bölümü görünür; başlık ve yayın bölümü gerekmez (üstte kart ve Skor sekmesi var) */
+.sp-emb .sd-head, .sp-emb #sd-bc, .sp-emb .sd-sec h4 { display: none; }
+.sp-emb[data-tab="olay"] .sd-sec:not(.t-olay), .sp-emb[data-tab="kadro"] .sd-sec:not(.t-kadro), .sp-emb[data-tab="ist"] .sd-sec:not(.t-ist) { display: none; }
+.sp-emb .sd-sec { padding: 2px 0; }
+.sp-emb .sd-e { font-size: 0.6875rem; min-height: 22px; grid-template-columns: 1fr 34px 1fr; }
+.sp-emb .sd-em { font-size: 0.625rem; }
+.sp-emb .sd-sx { font-size: 0.6875rem; }
+.sp-emb .sd-lu h5 { font-size: 0.6875rem; }
+.sp-emb .sd-lu li, .sp-emb .sd-subs { font-size: 0.625rem; }
+.sp-emb .sd-note, .sp-emb .sd-upd { font-size: 0.6875rem; }
+/* puan durumu sekmesi */
+.sp-sgh { margin: 4px 0 3px; color: var(--accent); font-size: 0.6875rem; }
+.sp-stb { width: 100%; border-collapse: collapse; font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
+.sp-stb th { padding: 2px 3px; color: var(--muted); font-weight: 600; text-align: center; }
+.sp-stb td { padding: 3px 3px; text-align: center; border-top: 1px solid var(--line); }
+.sp-stb .t { text-align: left; }
+.sp-stb td.t { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.sp-stb td.t img { width: 14px; height: 14px; object-fit: contain; flex: none; }
+.sp-stb td.t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-stb tr.hi { background: rgba(255, 255, 255, 0.12); font-weight: 700; }
 .sp-scard { flex: none; text-align: center; }
 .sp-slg { margin-bottom: 6px; color: var(--muted); font-size: 0.75rem; overflow-wrap: anywhere; }
 .sp-st3 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
