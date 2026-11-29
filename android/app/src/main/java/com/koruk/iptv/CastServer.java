@@ -460,23 +460,33 @@ final class CastServer {
         return s.length() > max ? s.substring(0, max) : s;
     }
 
-    /** Bu cihazın yerel ağ IPv4 adresleri (TV ekranında elle bağlanmak için gösterilir). */
+    /**
+     * Bu cihazın yerel ağ IPv4 adresleri (TV ekranında elle bağlanmak ve QR için). KÖK NEDEN DÜZELTMESİ: Fire TV / TV çubuklarında
+     * Wi-Fi Direct (p2p0, 192.168.49.1), VPN (tun) gibi arayüzler de "açık" görünür ve listenin başına düşebiliyordu; telefon o adrese
+     * erişemediği için QR ile eşleştirme "TV'ye ulaşılamadı" veriyordu. Wi-Fi/Ethernet adresleri öne alınır, sanal arayüzler atlanır.
+     */
     static List<String> localAddresses() {
-        List<String> out = new ArrayList<>();
+        List<String> primary = new ArrayList<>();
+        List<String> others = new ArrayList<>();
         try {
             Enumeration<NetworkInterface> en = NetworkInterface.getNetworkInterfaces();
             while (en != null && en.hasMoreElements()) {
                 NetworkInterface ni = en.nextElement();
                 if (!ni.isUp() || ni.isLoopback()) continue;
+                String n = ni.getName() == null ? "" : ni.getName().toLowerCase();
+                if (n.startsWith("p2p") || n.startsWith("tun") || n.startsWith("ppp") || n.startsWith("dummy") || n.startsWith("rmnet")
+                        || n.startsWith("ccmni") || n.startsWith("lo")) continue;
+                boolean lan = n.startsWith("wlan") || n.startsWith("eth") || n.startsWith("en");
                 Enumeration<InetAddress> as = ni.getInetAddresses();
                 while (as.hasMoreElements()) {
                     InetAddress a = as.nextElement();
-                    if (a instanceof Inet4Address && !a.isLoopbackAddress()) out.add(a.getHostAddress());
+                    if (a instanceof Inet4Address && !a.isLoopbackAddress()) (lan ? primary : others).add(a.getHostAddress());
                 }
             }
         } catch (SocketException ignored) {
             // adres listesi alınamadı
         }
-        return out;
+        primary.addAll(others);
+        return primary;
     }
 }
