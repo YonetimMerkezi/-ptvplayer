@@ -4,6 +4,7 @@
 // prefs = { order: [kimlik], hidden: [kimlik], locked: [kimlik], folders: [{ id, name, items: [öğe kimliği] }] }
 // Kimlikler: grup "g:<ad>", klasör "f:<id>".
 import { fold, allMatches } from './util.js';
+import { compareNames } from './sort.js';
 
 export const emptyPrefs = () => ({ order: [], hidden: [], locked: [], folders: [] });
 
@@ -131,6 +132,49 @@ export const CAT_ORDERS = [
   ['provider', 'Sağlayıcının sırası'],
 ];
 export const DEFAULT_CAT_ORDER = 'smart';
+
+// Kategori sıralaması (kategori listesinde "Sırala"): varsayılan, mevcut düzeni (öne çıkanlar önce / sağlayıcı) korur.
+export const CAT_SORTS = [
+  ['default', 'Varsayılan sıra'],
+  ['az', 'A → Z'],
+  ['za', 'Z → A'],
+  ['new', 'Son eklenen içeriği olan önce'],
+  ['count', 'İçerik sayısı: çoktan aza'],
+];
+export const normalizeCatSort = (v) => (CAT_SORTS.some(([k]) => k === v) ? v : 'default');
+
+// Her kategorideki en yeni içerik: { t: en yeni eklenme zamanı (yoksa 0), i: listedeki en son sıra }. Tek geçiş, öğe sayısıyla doğru orantılı.
+export function newestOfGroups(items) {
+  const m = new Map();
+  let i = 0;
+  for (const it of items || []) {
+    const g = (it && it.group) || 'Diğer';
+    const t = it && it.added > 0 ? it.added : 0;
+    const e = m.get(g);
+    if (!e) m.set(g, { t, i });
+    else {
+      if (t > e.t) e.t = t;
+      e.i = i;
+    }
+    i++;
+  }
+  return m;
+}
+
+// groups: [{ name, count }]. Kararlıdır (eşitlikte ilk sıra korunur). "new": eklenme tarihi olanlarda en yeni içerik, olmayanlarda (M3U) listede en sona eklenen.
+export function sortGroups(groups, mode, newest) {
+  const m = normalizeCatSort(mode);
+  if (m === 'default' || !Array.isArray(groups) || groups.length < 2) return groups;
+  const rows = groups.map((g, i) => ({ g, i }));
+  if (m === 'az') rows.sort((a, b) => compareNames(a.g.name, b.g.name) || a.i - b.i);
+  else if (m === 'za') rows.sort((a, b) => compareNames(b.g.name, a.g.name) || a.i - b.i);
+  else if (m === 'count') rows.sort((a, b) => (b.g.count || 0) - (a.g.count || 0) || a.i - b.i);
+  else {
+    const at = (g) => (newest && newest.get(g.name)) || { t: 0, i: -1 };
+    rows.sort((a, b) => at(b.g).t - at(a.g).t || at(b.g).i - at(a.g).i || a.i - b.i);
+  }
+  return rows.map((r) => r.g);
+}
 export const normalizeCatOrder = (v) => (CAT_ORDERS.some(([k]) => k === v) ? v : DEFAULT_CAT_ORDER);
 
 const words = (name) => ` ${fold(name).replace(/[^a-z0-9+]+/g, ' ').trim()} `;

@@ -24,7 +24,7 @@ import { sortItems, SORTS, isSortMode } from './sort.js';
 import {
   arrange, toggleHidden, move, resetOrderAndHidden, hiddenGroupNames, addFolder, renameFolder, deleteFolder,
   toggleInFolder, moveInFolder, folderOf, groupKey, folderKey, isLocked, toggleLocked, lockedGroupNames,
-  smartSort, newestItems, topRatedItems, CAT_ORDERS, DEFAULT_CAT_ORDER, normalizeCatOrder,
+  smartSort, newestItems, topRatedItems, CAT_ORDERS, DEFAULT_CAT_ORDER, normalizeCatOrder, CAT_SORTS, normalizeCatSort, newestOfGroups, sortGroups,
 } from './cats.js';
 import { initNav, pushLayer, popLayer, topLayer } from './nav.js';
 import { nativePlugin as getNativePlugin } from './bridge.js';
@@ -975,7 +975,7 @@ function rowsOf(kind, cats) {
     const row = c.locked && S.unlocked.has(catKey(kind, c.id)) ? { ...c, locked: false } : c;
     if (row.locked || row.count > 0) out.push(row);
   }
-  if (isTvUi()) out.push({ id: '__edit', name: 'Düzenle', edit: true }); // kumandada: en alttaki kutu; dokunmatikte: kategori çubuğundaki Düzenle düğmesi
+  if (isTvUi()) out.push({ id: '__sort', name: 'Sırala', sort: true }, { id: '__edit', name: 'Düzenle', edit: true }); // kumandada: en alttaki kutu; dokunmatikte: kategori çubuğundaki Düzenle düğmesi
   return out;
 }
 
@@ -987,13 +987,29 @@ function rowItems(kind, row) {
 function shelfTile(kind, row, r, c) {
   const at = `role="button" tabindex="0" data-r="${r}" data-c="${c}"`;
   if (kind === 'lock') return `<div class="sh-more sh-lock" ${at} data-lock><span class="sh-more-i">${icon('lock')}</span><b>Kilitli</b><small>Tamam ile şifre gir</small></div>`;
+  if (kind === 'sort') return `<div class="sh-more sh-edit" ${at} data-sort><span class="sh-more-i">${icon('sort')}</span><b>Kategorileri sırala</b><small>A → Z, en yeni, içerik sayısı</small></div>`;
   if (kind === 'edit') return `<div class="sh-more sh-edit" ${at} data-edit><span class="sh-more-i">${icon('sliders')}</span><b>Kategorileri düzenle</b><small>Sırala, gizle, klasör oluştur</small></div>`;
   return `<div class="sh-more" ${at} data-more><span class="sh-more-i">${icon('chev-r')}</span><b>Tümünü gör</b><small>${row.count}</small></div>`;
 }
 
 // Film ve dizi kategorileri: ayar "öne çıkanlar önce" ise öne çıkanlardan başlayan sıra, değilse sağlayıcının sırası. Canlı TV her zaman sağlayıcının sırasıdır.
 const catOrderMode = () => normalizeCatOrder(store.pref('set.catOrder', DEFAULT_CAT_ORDER));
-const providerGroups = (kind) => (isMv(kind) && catOrderMode() === 'smart' ? smartSort(S.groups[kind]) : S.groups[kind]);
+// Kategori sıralaması (kategori listesindeki "Sırala"): "Varsayılan" yukarıdaki düzeni korur; elle verilen sıra her zaman bunun üstüne uygulanır (arrange).
+const catSortMode = (kind) => normalizeCatSort(store.pref('sortcat.' + kind, 'default'));
+const newestMemo = {};
+function newestGroups(kind) {
+  const arr = S.cat[CAT_KEY[kind]] || [];
+  const m = newestMemo[kind];
+  if (m && m.arr === arr && m.len === arr.length) return m.map;
+  const map = newestOfGroups(arr); // büyük listelerde (on binlerce öğe) her çizimde değil, liste değişince bir kez hesaplanır
+  newestMemo[kind] = { arr, len: arr.length, map };
+  return map;
+}
+const providerGroups = (kind) => {
+  const mode = catSortMode(kind);
+  if (mode !== 'default') return sortGroups(S.groups[kind], mode, mode === 'new' ? newestGroups(kind) : null);
+  return isMv(kind) && catOrderMode() === 'smart' ? smartSort(S.groups[kind]) : S.groups[kind];
+};
 
 // Varsayılan sıra: klasörler, sonra grupların (öne çıkanlar önce düzeni ya da sağlayıcı) sırası.
 // Oynatıcıdaki kanal paneli için: ana ekranla aynı sıra ve gizleme (Tümü, Son izlenen, klasörler, sağlayıcı grupları); boş ve gizli kategori yok.
@@ -1148,7 +1164,7 @@ function drawCrumb(kind) {
   qEl.placeholder = g != null ? 'Bu kategoride ara…' : `${label} ara…`;
 }
 
-const catbarHtml = () => `<div class="catbar" id="catbar" hidden><label class="field catq" id="catq" hidden><input id="cat-q" type="search" placeholder="Kategori ara…" autocomplete="off"></label><button class="btn sm ghost" id="cat-view" type="button" aria-label="Görünümü değiştir"></button><button class="btn sm ghost" id="cat-new" hidden>${icon('plus')}Klasör</button><button class="btn sm ghost" id="cat-reset" hidden>Sıfırla</button><button class="btn sm ghost" id="cat-edit">Düzenle</button></div>`;
+const catbarHtml = () => `<div class="catbar" id="catbar" hidden><label class="field catq" id="catq" hidden><input id="cat-q" type="search" placeholder="Kategori ara…" autocomplete="off"></label><button class="btn sm ghost" id="cat-view" type="button" aria-label="Görünümü değiştir"></button><button class="btn sm ghost" id="cat-sort" type="button" aria-label="Sırala" hidden>↕ Sırala</button><button class="btn sm ghost" id="cat-new" hidden>${icon('plus')}Klasör</button><button class="btn sm ghost" id="cat-reset" hidden>Sıfırla</button><button class="btn sm ghost" id="cat-edit">Düzenle</button></div>`;
 
 // Kategori çubuğu (ara, klasör, sırala/gizle): dikey sayfada ve bölmeli ekranın sol bölmesinde aynı.
 function wireCatbar(kind) {
@@ -1165,6 +1181,8 @@ function wireCatbar(kind) {
     refreshList(true);
   });
   $('#cat-view').addEventListener('click', () => setDisplayMode(kind, displayMode(kind) === 'grid' ? 'list' : 'grid'));
+  // TV: kategori listesinde kategorileri, kategori içinde içerikleri sıralar
+  $('#cat-sort').addEventListener('click', () => (browseMode(kind) === 'items' ? sortSheet(kind) : catSortSheet(kind)));
   $('#cat-new').addEventListener('click', () => nameSheet(kind));
   $('#cat-reset').addEventListener('click', () => resetSheet(kind));
 }
@@ -1183,6 +1201,10 @@ function drawCatbar(kind, mode, all) {
   const view = displayMode(kind);
   $('#cat-view').textContent = view === 'grid' ? '☷ Liste' : '▦ Izgara';
   $('#cat-view').setAttribute('aria-label', view === 'grid' ? 'Liste görünümüne geç' : 'Izgara görünümüne geç');
+  const g = S.group[kind];
+  const sortBtn = visible && isTvUi() && !S.catEdit && (mode === 'cats' || (mode === 'items' && !S.query && g != null && !isFixedList(g) && !document.getElementById('sp-sort')));
+  $('#cat-sort').hidden = !sortBtn;
+  $('#cat-sort').classList.toggle('on', mode === 'cats' ? catSortMode(kind) !== 'default' : S.sort[kind] !== 'default');
   $('#cat-new').hidden = $('#cat-reset').hidden = !S.catEdit || mode !== 'cats';
   $('#cat-edit').hidden = mode !== 'cats';
   $('#cat-edit').textContent = S.catEdit ? 'Bitti' : 'Düzenle';
@@ -1598,6 +1620,7 @@ function mountList(kind, mode = 'items') {
         S.catEdit = true;
         refreshList();
       },
+      onSort: () => catSortSheet(kind),
       onFocusItem: (it) => heroActive(kind, 'rows') && hero.focus(it),
       // Dokunmatikte (telefon) odak yoktur: vitrin, en üstteki satırın ilk yapımını gösterir ve kaydırdıkça değişir
       onTopItem: (it) => !isTvUi() && !document.documentElement.classList.contains('kbd') && heroActive(kind, 'rows') && hero.focus(it),
@@ -1698,7 +1721,7 @@ function refreshList(keepScroll = false) {
   restoreCatCursor(kind);
   drawCrumb(kind);
   const empty = $('#empty');
-  const none = mode === 'items' ? !rows.length : mode === 'rows' ? !all || !S.cats.some((r) => !r.edit) : !all || !rows.length;
+  const none = mode === 'items' ? !rows.length : mode === 'rows' ? !all || !S.cats.some((r) => !r.edit && !r.sort) : !all || !rows.length;
   drawCatbar(kind, mode, all);
   $('#list').hidden = none;
   empty.hidden = !none;
@@ -1736,6 +1759,24 @@ function sortSheet(kind) {
         store.setPref('sort.' + kind, b.dataset.s);
         sh.close();
         refreshList();
+      }),
+  });
+}
+
+// Kategori sıralaması seçimi (kategori listesinde ve vitrin satırlarında "Sırala")
+function catSortSheet(kind) {
+  const hint = S.source && S.source.type === 'xtream' ? '' : '<p class="hint">Bu listede eklenme tarihi bulunmuyor; “son eklenen” seçeneği listedeki sıraya göre çalışır (sona eklenen yeni sayılır).</p>';
+  const cur = catSortMode(kind);
+  const sh = openSheet({
+    title: 'Kategorileri sırala',
+    html: CAT_SORTS.map(([k, label]) => `<button class="list-item" data-s="${k}"><span class="t">${esc(label)}</span>${cur === k ? tick() : ''}</button>`).join('') + '<p class="hint">Elle verdiğiniz kategori sırası her zaman önce gelir.</p>' + hint,
+    mount: (body) =>
+      body.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-s]');
+        if (!b) return;
+        store.setPref('sortcat.' + kind, normalizeCatSort(b.dataset.s));
+        sh.close();
+        refreshList(true);
       }),
   });
 }

@@ -25,6 +25,8 @@ let kurulu = null;
 const collator = { compare: (a, b) => (kurulu || (kurulu = yapCollator())).compare(a, b) };
 
 export const yedekKarsilastir = dogal;
+// Ad karşılaştırma (Türkçe duyarsız, sayılar değerine göre): kategori sıralaması da aynı kuralı kullanır.
+export const compareNames = (a, b) => collator.compare(a, b);
 
 export const SORTS = [
   ['default', 'Varsayılan sıra'],

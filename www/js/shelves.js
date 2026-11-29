@@ -70,7 +70,7 @@ function animate(el, prop, to, instant) {
   tw.raf = requestAnimationFrame(step);
 }
 
-const TILE_SEL = '[data-more],[data-lock],[data-edit]';
+const TILE_SEL = '[data-more],[data-lock],[data-edit],[data-sort]';
 
 export class Shelves {
   // opts: cap (satırdaki en çok yapım, ROW_CAPS), sizes(viewW, viewH) → shelfSizes sonucu, itemsOf(row) → öğe listesi (sıralı), titleHtml(row),
@@ -159,6 +159,7 @@ export class Shelves {
     const row = this.items[r];
     if (!row) return { top: [], total: 0, tile: null, len: 0 };
     if (row.edit) return { top: [], total: 0, tile: 'edit', len: 1 };
+    if (row.sort) return { top: [], total: 0, tile: 'sort', len: 1 };
     if (row.locked) return { top: [], total: 0, tile: 'lock', len: 1 };
     let c = this._cache.get(row.id);
     if (!c) {
@@ -235,12 +236,12 @@ export class Shelves {
     const row = this.items[r];
     const cells = this._cells(r);
     let html = '';
-    if (cells.tile === 'edit' || cells.tile === 'lock') html = this.o.renderTile(cells.tile, row, r, 0);
+    if (cells.tile === 'edit' || cells.tile === 'sort' || cells.tile === 'lock') html = this.o.renderTile(cells.tile, row, r, 0);
     else {
       cells.top.forEach((it, c) => (html += this.o.renderCard(it, r, c)));
       if (cells.tile === 'more') html += this.o.renderTile('more', { ...row, count: cells.total }, r, cells.top.length);
     }
-    const count = row.edit ? '' : `<small>${cells.total || row.count || ''}</small>`;
+    const count = row.edit || row.sort ? '' : `<small>${cells.total || row.count || ''}</small>`;
     return `<h3 class="sh-t">${this.o.titleHtml(row)}${count}</h3><div class="sh-strip">${html}</div>`;
   }
 
@@ -435,6 +436,7 @@ export class Shelves {
     const row = this.items[Number(t.dataset.r)];
     if (!row) return;
     if (t.dataset.edit != null) return this.o.onEdit && this.o.onEdit();
+    if (t.dataset.sort != null) return this.o.onSort && this.o.onSort();
     if (t.dataset.lock != null) return this.o.onLock && this.o.onLock(row);
     if (t.dataset.more != null) return this.o.onMore && this.o.onMore(row);
     const it = this._itemOf(t);
