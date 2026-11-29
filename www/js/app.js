@@ -3295,7 +3295,8 @@ function applyMotionProfile() {
   const dm = Number(navigator.deviceMemory || 0);
   const cores = Number(navigator.hardwareConcurrency || 0);
   const lowPower = root.classList.contains('tv') || (dm > 0 && dm <= 2) || (cores > 0 && cores <= 4);
-  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // TV'de sistem "animasyonu azalt" bilgisi güvenilmez (animasyon ölçeği 0 olan TV'ler hep bildirir): TV'de yalnız uygulamanın kendi animasyon profili geçerlidir.
+  const reduced = !root.classList.contains('tv') && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const effective = reduced ? 'off' : choice === 'auto' ? (lowPower ? 'light' : 'full') : choice;
   const speed = [0.5, 0.75, 1, 1.25, 1.5, 2].includes(Number(store.pref('motion.speed', 1))) ? Number(store.pref('motion.speed', 1)) : 1;
   const duration = (base) => `${Math.max(1, Math.round(base / speed))}ms`;
@@ -7611,6 +7612,7 @@ let lastTvUi = null;
 function applyTvMode() {
   const on = resolveTv(store.pref('set.tvmode', DEFAULT_TV_MODE), tvDetected);
   dpad.setTv(on);
+  applyMotionProfile(); // animasyon profili TV kipine göre yeniden belirlenir (açılışta TV sınıfı henüz yokken hesaplanmıştı)
   if (lastTvUi !== null && lastTvUi !== isTvUi() && S.source && (S.tab === 'movies' || S.tab === 'series')) renderTab(); // TV kipi açılıp kapanınca vitrin ve kutu boyutu uyar
   lastTvUi = isTvUi();
   if (nativePlugin) nativePlugin.setTvMode({ on }).catch(() => {});
