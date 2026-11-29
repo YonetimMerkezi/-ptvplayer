@@ -1613,49 +1613,62 @@ html[data-lite] .mq { text-overflow: ellipsis; }
 .sp-c1, .sp-c3 { background: rgba(5, 8, 20, 0.55); border-radius: 12px; }
 .sp-c1 { overflow: hidden; }
 .sp-c1h { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 8px 2px; }
-.sp-c1h small { order: 1; flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; color: var(--muted); font-size: 0.75rem; cursor: pointer; }
+.sp-c1h small { order: 1; flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; color: var(--muted); font-size: 0.6875rem; cursor: pointer; }
 .sp-c1h small:empty { display: none; }
-.sp-c1h .icon-btn { order: 2; flex: none; width: 40px; height: 40px; }
-.sp-c1h .sp-table-btn { order: 3; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 100%; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface, rgba(20, 24, 45, 0.72)); color: var(--text); font: inherit; font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
-.sp-c1h .sp-table-btn svg { width: 19px; height: 19px; flex: none; }
+.sp-c1h .icon-btn { order: 2; flex: none; width: 34px; height: 34px; }
+.sp-c1h .sp-table-btn { order: 3; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 100%; min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface, rgba(20, 24, 45, 0.72)); color: var(--text); font: inherit; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.sp-c1h .sp-table-btn svg { width: 16px; height: 16px; flex: none; }
 html.kbd .sp-c1h .sp-table-btn:focus { position: relative; z-index: 3; transform: scale(1.05); box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); outline: none; }
-.sp-lgv { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 8px 10px; display: flex; flex-direction: column; gap: 4px; scrollbar-width: none; }
+.sp-lgv { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 8px; display: flex; flex-direction: column; gap: 2px; scrollbar-width: none; }
 .sp-lgv::-webkit-scrollbar { display: none; }
-.sp-lgb { flex: none; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 1rem; text-align: left; }
+.sp-lgb { flex: none; display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: 0.8125rem; text-align: left; }
 .sp-lgb .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sp-lgb small { flex: none; color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.sp-lgb small { flex: none; color: var(--muted); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
 .sp-lgb.on { background: var(--accent); color: var(--accent-ink); font-weight: 650; }
 .sp-lgb.on small { color: inherit; opacity: 0.85; }
 /* canlı maç sayacı: kırmızı hap + beyaz nokta */
-.sp-lgb .lv { position: relative; flex: none; min-width: 34px; height: 22px; padding: 0 8px 0 18px; border-radius: 11px; background: var(--danger); color: #fff; font-style: normal; font-size: 0.75rem; font-weight: 800; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
-.sp-lgb .lv::before { content: ''; position: absolute; left: 8px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #fff; }
+.sp-lgb .lv { position: relative; flex: none; min-width: 30px; height: 18px; padding: 0 6px 0 15px; border-radius: 9px; background: var(--danger); color: #fff; font-style: normal; font-size: 0.6875rem; font-weight: 800; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+.sp-lgb .lv::before { content: ''; position: absolute; left: 6px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #fff; }
 html.kbd .sp-lgb:focus, html.kbd .sp-sch:focus { outline: none; background: var(--ring-bg); box-shadow: inset 0 0 0 2px var(--ring), inset 0 0 0 3px var(--ring-edge); }
 html.kbd .sp-lgb.on:focus { color: var(--text); }
 .sp-tvx #sp-days { flex: none; }
+/* orta sütun: satırlar ve yazılar küçük (yalnız TV düzeni) */
+.sp-tvx .sp-pg .chip, .sp-tvx .chip { min-height: 26px; padding: 0 9px; font-size: 0.6875rem; }
+.sp-tvx .sp-m { gap: 8px; padding: 6px 10px; margin-bottom: 4px; border-radius: 10px; }
+.sp-tvx .sp-l1 { gap: 8px; font-size: 0.8125rem; }
+.sp-tvx .sp-when { min-width: 36px; }
+.sp-tvx .sp-time, .sp-tvx .sp-ft { font-size: 0.6875rem; }
+.sp-tvx .sp-tt .sp-flag { width: 16px; height: 16px; }
+.sp-tvx .sp-flag::before { font-size: 0.5625rem; }
+.sp-tvx .sp-l2 { margin-top: 1px; padding-left: 44px; font-size: 0.6875rem; }
+.sp-tvx .sp-cb { width: 56px; height: 38px; padding: 3px; font-size: 0.625rem; border-radius: 8px; }
+.sp-tvx .sp-cb img { max-height: 26px; }
+.sp-tvx .sp-dh { margin: 8px 4px 3px; font-size: 0.6875rem; }
+.sp-tvx .hint, .sp-tvx .sp-more { font-size: 0.6875rem; }
 .sp-tvx .sp-m.sel { background: rgba(255, 255, 255, 0.1); box-shadow: inset 3px 0 0 var(--accent); }
-.sp-c3 { padding: 12px; gap: 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sp-c3 { padding: 10px; gap: 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .sp-c3::-webkit-scrollbar { display: none; }
 .sp-scard { flex: none; text-align: center; }
-.sp-slg { margin-bottom: 8px; color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.sp-slg { margin-bottom: 6px; color: var(--muted); font-size: 0.75rem; overflow-wrap: anywhere; }
 .sp-st3 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
-.sp-sT { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: clamp(0.8125rem, 1.4vw, 0.9375rem); font-weight: 650; text-align: center; overflow-wrap: break-word; }
-.sp-sT .sp-flag { width: 56px; height: 56px; }
-.sp-sT .sp-flag::before { font-size: 1.25rem; }
+.sp-sT { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: clamp(0.6875rem, 1.2vw, 0.8125rem); font-weight: 650; text-align: center; overflow-wrap: break-word; }
+.sp-sT .sp-flag { width: 42px; height: 42px; }
+.sp-sT .sp-flag::before { font-size: 1rem; }
 .sp-sM { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.sp-sn { font-size: 1.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sp-sn.vs { font-size: 1.25rem; color: var(--muted); }
-.sp-sst { font-size: 0.8125rem; color: var(--muted); }
+.sp-sn { font-size: 1.375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sp-sn.vs { font-size: 1rem; color: var(--muted); }
+.sp-sst { font-size: 0.6875rem; color: var(--muted); }
 .sp-sst.live { color: var(--danger); font-weight: 700; }
 .sp-sM small { color: var(--muted); font-size: 0.75rem; }
-.sp-sven { margin-top: 8px; color: var(--muted); font-size: 0.8125rem; }
+.sp-sven { margin-top: 6px; color: var(--muted); font-size: 0.6875rem; }
 .sp-sb { flex: 1 1 auto; min-height: 0; }
-.sp-sb h4 { margin: 4px 0 6px; font-size: 0.9375rem; }
-.sp-sg h5 { margin: 8px 0 4px; color: var(--muted); font-size: 0.8125rem; font-weight: 700; overflow-wrap: anywhere; }
-.sp-sch { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; margin-bottom: 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); cursor: pointer; }
+.sp-sb h4 { margin: 2px 0 4px; font-size: 0.8125rem; }
+.sp-sg h5 { margin: 6px 0 3px; color: var(--muted); font-size: 0.6875rem; font-weight: 700; overflow-wrap: anywhere; }
+.sp-sch { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; margin-bottom: 4px; border-radius: 8px; font-size: 0.8125rem; background: rgba(255, 255, 255, 0.07); cursor: pointer; }
 .sp-sch .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
 .sp-sch small { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
-.sp-sch .ic { flex: none; width: 20px; height: 20px; color: var(--accent); }
-.sp-snote { margin: 4px 0; color: var(--muted); font-size: 0.875rem; }
+.sp-sch .ic { flex: none; width: 16px; height: 16px; color: var(--accent); }
+.sp-snote { margin: 3px 0; color: var(--muted); font-size: 0.75rem; }
 .sp-sempty { margin: auto; text-align: center; color: var(--muted); }
 .sp-sdet { flex: none; width: 100%; }
 /* bugün TV'de ekranı */
