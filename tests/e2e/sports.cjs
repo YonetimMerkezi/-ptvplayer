@@ -82,6 +82,7 @@ function fakeEspn() {
         { Sid: 'sl', Cnm: 'Turkey', Snm: 'Super Lig', Events: [e('t2', 'Galatasaray', 'Fenerbahce', 20, 0), e('t3', 'Besiktas', 'Trabzonspor', 17, 0, { Eps: "67'", Tr1: '1', Tr2: '0' })] },
         { Sid: 'br', Cnm: 'Brazil', Snm: 'Serie A', Events: [e('b1', 'Flamengo', 'Palmeiras', 22, 0, { Eps: "34'", Tr1: '1', Tr2: '0' })] },
         { Sid: 'ch', Cnm: 'England', Snm: 'Championship', Events: [e('c1', 'Leeds', 'Burnley', 20, 45, { ErnInf: 'Round 18' })] },
+        ...(st.lsExtra || []), // yalnız belirli denemeler ekler (ör. spor-tv.cjs: TFF 2. Lig grupları)
       ],
     };
   };

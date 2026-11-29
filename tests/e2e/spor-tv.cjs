@@ -12,9 +12,11 @@ async function sporTvSection({ browser, base, mock, ok, sleep, SHOTS }) {
   console.log('Spor · TV düzeni: üç sütun, kumanda');
   const espn = fakeEspn();
   const tvUrl = new URL('?tv=1', base).href;
-  const mk = async (vp, url) => {
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  const mk = async (vp, url, esp = espn) => {
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, hasTouch: false, locale: 'tr-TR' });
-    await espn.install(ctx);
+    await esp.install(ctx);
+    await ctx.route('**://lsm-static-prod.livescore.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
     const page = await ctx.newPage();
     const errs = [];
     page.on('pageerror', (e) => errs.push(String(e)));
@@ -46,6 +48,9 @@ async function sporTvSection({ browser, base, mock, ok, sleep, SHOTS }) {
   // ---- TV: 1280×720
   const T = await mk({ width: 1280, height: 720 }, tvUrl);
   const t = T.page;
+  // uygulamanın kendi rehber yüklemesi bittikten sonra sahte rehber yerleştirilir (yoksa geç biten yükleme onu ezer)
+  await t.waitForFunction(() => { const d = window.__iptv.S.epg.data; return d && d.map && Object.keys(d.map).length > 3; }, null, { timeout: 10000 }).catch(() => {});
+  await sleep(500);
   const chName = await t.evaluate(() => {
     const { S } = window.__iptv;
     const first = S.cat.live[0];
@@ -136,6 +141,42 @@ async function sporTvSection({ browser, base, mock, ok, sleep, SHOTS }) {
   await t.screenshot({ path: path.join(SHOTS, 'spor-tv-1280.png') });
   ok(!T.errs.length, 'TV: konsol/sayfa hatası yok' + (T.errs.length ? ': ' + T.errs.join(' | ').slice(0, 200) : ''));
   await T.ctx.close();
+
+
+  // ---- TV: TFF 2. Lig Beyaz/Kırmızı grup ayrı, LiveScore takım logosu
+  const e2 = fakeEspn();
+  e2.st.lsMode = 'data';
+  const dayKey = (() => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; })();
+  const lev = (eid, a, b, hh, o = {}) => ({ Eid: eid, Esd: `${dayKey}${String(hh).padStart(2, '0')}0000`, Eps: 'NS', T1: [{ Nm: a, ...(o.img ? { Img: o.img } : {}) }], T2: [{ Nm: b }] });
+  e2.st.lsExtra = [
+    { Sid: 'tff2w', Cnm: 'Turkey', Snm: '2nd Lig: White Group', Events: [lev('w1', 'Isparta 32 Spor', 'Kirklarelispor', 15, { img: 'enet/w1.png' })] },
+    { Sid: 'tff2r', Cnm: 'Turkey', Snm: '2nd Lig: Red Group', Events: [lev('r1', 'Karaman FK', 'Bursaspor', 15)] },
+  ];
+  const G = await mk({ width: 1280, height: 720 }, tvUrl, e2);
+  const g = G.page;
+  await g.evaluate(() => document.querySelector('.t-sport').click());
+  await g.waitForSelector('.sp-tvx .sp-m', { timeout: 10000 });
+  await g.waitForFunction(() => [...document.querySelectorAll('#sp-lgs .sp-lgb .nm')].some((e) => /2\. Lig · Beyaz/.test(e.textContent)), null, { timeout: 8000 }).catch(() => {});
+  const lgs2 = await g.$$eval('#sp-lgs .sp-lgb', (bs) => bs.map((b) => [b.querySelector('.nm').textContent, (b.querySelector('small') || {}).textContent || '']));
+  ok(lgs2.some((x) => x[0] === 'Türkiye 2. Lig · Beyaz' && x[1] === '1') && lgs2.some((x) => x[0] === 'Türkiye 2. Lig · Kırmızı' && x[1] === '1') && !lgs2.some((x) => x[0] === 'Türkiye 2. Lig'), 'TV: 2. Lig Beyaz ve Kırmızı grup ayrı satırlar (her biri kendi maç sayısıyla): ' + JSON.stringify(lgs2.filter((x) => /2\. Lig/.test(x[0]))));
+  await g.waitForFunction(() => [...document.querySelectorAll('.sp-m')].some((r) => /Isparta/.test(r.textContent)), null, { timeout: 8000 }).catch(() => {});
+  const logoSrc = await g.evaluate(() => { const r = [...document.querySelectorAll('.sp-m')].find((x) => /Isparta/.test(x.textContent)); const i = r && r.querySelector('img'); return i ? i.getAttribute('src') : ''; });
+  ok(/lsm-static-prod\.livescore\.com\/medium\/enet\/w1\.png$/.test(logoSrc), 'TV: LiveScore maçında takım logosu kaynağın rozetinden gelir: ' + logoSrc);
+  await g.evaluate(() => document.querySelector('#sp-lgs .sp-lgb[data-grup="kirmizi"]').focus());
+  await g.keyboard.press('Enter');
+  await sleep(900);
+  ok(await g.$eval('#sp-lgs .sp-lgb.on', (e) => e.dataset.lg === 'tff.2' && e.dataset.grup === 'kirmizi'), 'TV: Kırmızı Grup seçilince yalnız o satır seçili');
+  await g.waitForFunction(() => [...document.querySelectorAll('.sp-m')].some((r) => /Karaman/.test(r.textContent)), null, { timeout: 8000 }).catch(() => {});
+  const kr = await text(g, '.sp-m');
+  ok(kr.some((x) => /Karaman/.test(x)) && !kr.some((x) => /Isparta/.test(x)), 'TV: Kırmızı Grup görünümünde Beyaz Grup maçı yok: ' + kr.join(' | ').slice(0, 120));
+  await g.evaluate(() => document.querySelector('#sp-lgs .sp-lgb[data-grup="beyaz"]').focus());
+  await g.keyboard.press('Enter');
+  await g.waitForFunction(() => [...document.querySelectorAll('.sp-m')].some((r) => /Isparta/.test(r.textContent)), null, { timeout: 8000 }).catch(() => {});
+  const by = await text(g, '.sp-m');
+  ok(by.some((x) => /Isparta/.test(x)) && !by.some((x) => /Karaman/.test(x)), 'TV: Beyaz Grup görünümünde Kırmızı Grup maçı yok: ' + by.join(' | ').slice(0, 120));
+  await g.screenshot({ path: path.join(SHOTS, 'spor-tv-2lig.png') });
+  ok(!G.errs.length, 'TV 2. Lig: konsol/sayfa hatası yok' + (G.errs.length ? ': ' + G.errs.join(' | ').slice(0, 200) : ''));
+  await G.ctx.close();
 
   // ---- TV: 960×540 (1080p ekranda 2× yoğunluk)
   const S = await mk({ width: 960, height: 540 }, tvUrl);
