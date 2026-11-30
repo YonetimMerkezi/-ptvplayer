@@ -3635,6 +3635,7 @@ async function openToday() {
       toast,
       reminders: planApi,
       openFlow: openSeriesFlow,
+      play: (items, index) => playLive(items, index), // yeni arayüz: sağ paneldeki İzle / Kanalı aç
     });
   } catch (e) {
     toast('Bugün ekranı açılamadı: ' + ((e && e.message) || e));

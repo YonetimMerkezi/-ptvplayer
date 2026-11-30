@@ -557,4 +557,13 @@ export const EN_D = [
   ["‹ {0} tablosu", "‹ {0} table"],
   ["{0} · Puan durumu", "{0} · Standings"],
   ["Lig ve maç paneli", "League and match panel"],
+  ["CANLI · {0}", "LIVE · {0}"],
+  ["SIRADAKİ · {0}", "NEXT · {0}"],
+  ["BİTTİ · {0}", "ENDED · {0}"],
+  ["Kanalı aç", "Open channel"],
+  ["Hatırlatıcı açık", "Reminder on"],
+  ["Aynı anda yayında", "On at the same time"],
+  ["Listeden bir program seçin.", "Select a program from the list."],
+  ["Program paneli", "Program panel"],
+  ["Zaman", "Time"],
 ];

@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 208,
+    title: 'Bugün TV\'de yenilendi',
+    items: [
+      'Tür, gün ve zaman dilimi (Şimdi · Öğleden sonra · Akşam · Gece) tek bakışta çip şeritlerinde; üstteki büyük vitrin kalktı, listeye daha çok yer var',
+      'Programlar dilimlere bölünmüş kompakt satırlarla: saat, kanal logosu, program adı ve yayındakilerde ilerleme çubuğu',
+      'Sağ panel: seçili programın açıklaması, süresi, İzle / Hatırlat / seçenek düğmeleri ve aynı anda başka kanalda yayınlananlar; dar ekranda panel yerine satıra dokununca alttan açılır',
+    ],
+  },
+  {
     id: 207,
     title: 'Spor sayfası yenilendi',
     items: [

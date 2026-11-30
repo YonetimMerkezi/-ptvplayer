@@ -1,11 +1,10 @@
 // "Bugün TV'de" ekranı: TV rehberinden bugünün (ya da yarının) spor, film ve dizi programları saatleriyle; kanallar seçilebilir.
 // Modül ilk kullanımda yüklenir (app.js openToday).
 import { needPro } from './membership.js';
-import { loc } from './i18n.js';
+import { loc, lang } from './i18n.js';
 import { esc, fmtClock, fold } from './util.js';
 import { $, icon, logo, openPage, openSheet } from './ui.js';
 import { KINDS, todayRows, todaySlots, dayStart, normalizeChannels, channelKind, kindOf, seriesTitleKey } from './today.js';
-import { mountShowcase, lcHtml, lcSizes } from './showcase.js';
 import { keyOf } from './film-lookup.js';
 import { loadSeriesWeek, dayIndex, isSportsChannel } from './series-flow.js';
 import { istDayStart, IST_MS } from './epg-free.js';
@@ -37,8 +36,10 @@ export function openToday(env) {
   let epgError = '';
   let filmSource = { loaded: false, loading: false, films: [], entries: [], channels: [], error: '' };
   let filmLoadToken = 0;
-  let sc = null; // yeni arayüz: sayfa içi vitrin (showcase.js)
-  let slotRows = new Map(); // satır kimliği → o dilimin program kutuları
+  let slot = 'all'; // yeni arayüz: zaman dilimi çipi (all | now | morning | noon | evening | night)
+  let selKey = ''; // yeni arayüz: sağ panelde gösterilen program (`kanal|başlangıç`)
+  let tdRows = []; // yeni arayüz: listede çizilen programlar (sağ panel ve seçim bunlardan)
+  let ptrAt = 0; // son parmak/fare basışı: odak onun yüzünden geldiyse panel seçimi odakla değişmez, tıklama yürütür
 
   async function refreshFilmSource() {
     if (!env.net || filmSource.loading) return;
@@ -81,8 +82,14 @@ export function openToday(env) {
     sub: dayDate(day),
     lead: `<span class="pg-ico" aria-hidden="true">${icon('tv')}</span>`,
     actions: `<button class="icon-btn pg-hb" id="td-search" aria-label="Ara" aria-pressed="false">${icon('search')}</button><button class="icon-btn pg-hb" id="td-cal" aria-label="Gün seç">${icon('cal')}</button>`,
-    cls: 'td-pg',
-    html: `<div class="td-kinds" id="td-kinds" role="group" aria-label="Tür"></div>
+    cls: env.nui ? 'td-pg td-nx' : 'td-pg',
+    html: env.nui
+      // Yeni arayüz: üstte tür + gün seçici ve kanal süzgeci, altında zaman dilimi çipleri, altında program listesi | seçili programın paneli
+      ? `<div class="td-nh"><div class="td-seg" id="td-kinds" role="group" aria-label="Tür"></div><div class="td-seg" id="td-days" role="group" aria-label="Gün"></div><span class="td-ext" id="td-ext"></span></div>
+      <div class="td-sbar" id="td-sbar" hidden><input id="td-s" type="search" placeholder="Program veya kanal ara…" autocomplete="off" aria-label="Program veya kanal ara"></div>
+      <div class="chips td-slots" id="td-opts" role="group" aria-label="Zaman"></div>
+      <div class="td-nb"><section class="td-nl"><div id="td-list" class="td-list"></div></section><aside class="td-nside" id="td-side" aria-label="Program paneli"></aside></div>`
+      : `<div class="td-kinds" id="td-kinds" role="group" aria-label="Tür"></div>
       <div class="td-sbar" id="td-sbar" hidden><input id="td-s" type="search" placeholder="Program veya kanal ara…" autocomplete="off" aria-label="Program veya kanal ara"></div>
       <div class="td-bar"><div class="chips" id="td-opts" role="group" aria-label="Süzgeç"></div></div>
       <div id="td-list" class="td-list"></div>`,
@@ -181,13 +188,13 @@ export function openToday(env) {
   }
 
   // Çizim her seferinde listeyi baştan kurar; odaktaki öğe silinince kumanda imleci kaybolup başa atlıyordu. Odak aynı öğeye (satır, sekme, süzgeç) geri verilir.
-  const ROW_SEL = '.td-r[data-k]';
+  const ROW_SEL = '.td-r[data-k], .td-nr[data-k]';
   function focusKey() {
     const a = document.activeElement;
     if (!a || !root.contains(a) || a === document.body) return null;
     const row = a.closest(ROW_SEL);
     if (row) return { row: row.dataset.k, i: Number(row.dataset.i), more: !!a.closest('[data-more]') };
-    for (const sel of ['[data-kind]', '[data-day]', '[data-past]', '[data-pick]', '[data-film-pick]', '[data-film-refresh]']) {
+    for (const sel of ['[data-kind]', '[data-day]', '[data-past]', '[data-pick]', '[data-film-pick]', '[data-film-refresh]', '[data-slot]', '[data-act]', '[data-alt]']) {
       const n = a.closest(sel);
       if (n) {
         const attr = sel.slice(1, -1);
@@ -267,29 +274,34 @@ export function openToday(env) {
       counts: { ...resAll.counts, film: resFilm.counts.film },
       truncated: kind === 'film' ? resFilm.truncated : resAll.truncated,
     };
-    q('#td-kinds').innerHTML = KINDS.map(([id, label]) => `<button class="td-k${id === kind ? ' on' : ''}" data-kind="${id}"${id === kind ? ' data-autofocus aria-pressed="true"' : ' aria-pressed="false"'}>${icon(KIND_ICON[id])}<span>${label}</span><small>${res.counts[id]}</small></button>`).join('');
-    // Sekme adları sığmıyorsa (dar ekran, büyük yazı ölçeği) simgeler gizlenir; adın kırpılması simgeden önemlidir.
-    const kindsEl = q('#td-kinds');
-    kindsEl.classList.remove('compact');
-    if ([...kindsEl.querySelectorAll('.td-k span')].some((n) => n.scrollWidth > n.clientWidth)) kindsEl.classList.add('compact');
-    q('#td-opts').innerHTML =
-      `<button class="chip${day === 0 ? ' on' : ''}" data-day="0">${icon('cal')} Bugün</button><button class="chip${day === 1 ? ' on' : ''}" data-day="1">${icon('cal')} Yarın</button>` +
-      (day >= 2 ? `<button class="chip on" data-day="${day}">${icon('cal')} ${esc(dayLabel(day))}</button>` : '') +
-      (day === 0 ? `<button class="chip${past ? ' on' : ''}" data-past aria-pressed="${past}">${icon('check')} Bitenler</button>` : '') +
-      `<button class="chip" data-pick>${icon('tv')} Kanallar${sel.length ? `<small>${sel.length}</small>` : ''}${icon('down')}</button>` +
-      (kind === 'film' ? `<button class="chip" data-film-pick>Film kanalları<small>${filmSel == null ? 'Otomatik' : filmSel.length}</small></button>` : '');
+    const map = byId();
+    const slots = env.nui ? todaySlots(res.rows.filter((r) => map.get(r.id))) : null;
+    if (env.nui) paintBarsNui(res, slots);
+    else {
+      q('#td-kinds').innerHTML = KINDS.map(([id, label]) => `<button class="td-k${id === kind ? ' on' : ''}" data-kind="${id}"${id === kind ? ' data-autofocus aria-pressed="true"' : ' aria-pressed="false"'}>${icon(KIND_ICON[id])}<span>${label}</span><small>${res.counts[id]}</small></button>`).join('');
+      // Sekme adları sığmıyorsa (dar ekran, büyük yazı ölçeği) simgeler gizlenir; adın kırpılması simgeden önemlidir.
+      const kindsEl = q('#td-kinds');
+      kindsEl.classList.remove('compact');
+      if ([...kindsEl.querySelectorAll('.td-k span')].some((n) => n.scrollWidth > n.clientWidth)) kindsEl.classList.add('compact');
+      q('#td-opts').innerHTML =
+        `<button class="chip${day === 0 ? ' on' : ''}" data-day="0">${icon('cal')} Bugün</button><button class="chip${day === 1 ? ' on' : ''}" data-day="1">${icon('cal')} Yarın</button>` +
+        (day >= 2 ? `<button class="chip on" data-day="${day}">${icon('cal')} ${esc(dayLabel(day))}</button>` : '') +
+        (day === 0 ? `<button class="chip${past ? ' on' : ''}" data-past aria-pressed="${past}">${icon('check')} Bitenler</button>` : '') +
+        `<button class="chip" data-pick>${icon('tv')} Kanallar${sel.length ? `<small>${sel.length}</small>` : ''}${icon('down')}</button>` +
+        (kind === 'film' ? `<button class="chip" data-film-pick>Film kanalları<small>${filmSel == null ? 'Otomatik' : filmSel.length}</small></button>` : '');
+    }
     page.setTitle(`${dayLabel(day)} TV’de`);
     page.setSub(dayDate(day));
     const el = q('#td-list');
     if (!ready) {
-      dropSc();
+      clearNui();
       el.innerHTML = epgLoading
         ? '<div class="empty"><h3>Programlar yükleniyor…</h3><p>Spor yayınları, TV rehberi ve diğer içerikler hazırlanıyor.</p></div>'
         : `<div class="empty"><h3>TV rehberi yok</h3><p>${esc(epgError || 'Programlar TV rehberinden gelir. Ayarlar > TV rehberi bölümünden rehber adresi ekleyin ya da listenizin rehberini yenileyin.')}</p></div>`;
       return;
     }
     if (!res.rows.length) {
-      dropSc();
+      clearNui();
       const what = KIND_EMPTY[kind];
       if (needle) {
         el.innerHTML = `<div class="empty"><h3>Sonuç yok</h3><p>“${esc(term.trim())}” ile eşleşen ${what} programı bulunamadı.</p></div>`;
@@ -298,9 +310,7 @@ export function openToday(env) {
       el.innerHTML = `<div class="empty"><h3>${esc(dayLabel(day))} ${what} programı yok</h3><p>${sel.length ? 'Seçili kanallarda bulunamadı. “Kanallar” düğmesinden başka kanal seçebilir ya da tümünü gösterebilirsiniz.' : 'Rehberde bu türde program bulunamadı.'}${day === 0 && !past ? ' Bitenleri görmek için “Bitenler”e dokunun.' : ''}</p></div>`;
       return;
     }
-    const map = byId();
-    if (env.nui) return paintNui(res, map, t);
-    dropSc();
+    if (env.nui) return paintNui(res, slots, map, t);
     const reminders = reminderIds();
     const sourceNote = kind === 'film' && day === 0 && externalFilmDay
       ? '<p class="hint" style="padding:0 12px 8px">Kaynak: TV Yayın Akışı · ' + filmSource.films.length + ' yayın / ' + filmSource.channels.length + ' eşleşen kanal</p>'
@@ -320,57 +330,146 @@ export function openToday(env) {
     el._rows = res.rows;
   }
 
-  // ---- yeni arayüz: üstte odaktaki programın bandı, altında zaman dilimi satırları (Şimdi yayında · Sabah · Öğleden sonra · Akşam · Gece)
-  function dropSc() {
-    if (!sc) return;
-    sc.destroy();
-    sc = null;
-    const el = q('#td-list');
-    el.classList.remove('td-sc');
-    el.style.removeProperty('--cap-lines');
-  }
+  // ---- yeni arayüz: solda zaman dilimlerine bölünmüş program satırları, sağda seçili programın paneli
+  // Panel: canlı pencere alanı (kanal logosu, CANLI/SIRADAKİ rozeti, saat), ad, tür · süre · ilerleme, açıklama, eylemler (İzle / Hatırlat / ⋯), aynı anda yayındaki diğer kanallar.
+  // Dar ekranda panel yoktur: satıra dokununca aynı içerik alttan açılan pencerede görünür.
   const progMins = (p) => Math.max(1, Math.round((p.e - p.s) / 60000));
-  function nuiHeroHtml(x) {
-    const it = x.it;
-    const p = x.p;
-    const upcoming = x.state === 'next' && env.reminders;
-    const has = upcoming && reminderIds().has(planId('rem', it.id, p.s, env.sourceId ? env.sourceId() : 'today'));
-    const kicker = x.state === 'now' ? '<b class="hero-live"><i></i>ŞİMDİ</b>' : `<b class="hero-r">${esc(fmtClock(p.s))} – ${esc(fmtClock(p.e))}</b>`;
-    const meta = [it.name, p.c ? p.c.split(' / ')[0] : '', p.u ? '' : `${progMins(p)} dk`].filter(Boolean);
-    return `<div class="hero-logo">${it.logo ? `<img src="${esc(it.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(String(it.name || '?').slice(0, 2).toUpperCase())}</span>`}</div><div class="sc-x"><h2 class="hero-t">${esc(p.t || 'Program')}</h2><div class="hero-m">${kicker}${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</div>${p.d ? `<p class="hero-p">${esc(p.d)}</p>` : ''}<div class="sc-btns"><button class="hero-b hero-b-play" data-sc="detail">${icon('info')}<span>Ayrıntılar</span></button>${upcoming ? `<button class="hero-b" data-sc="remind">${icon('bell')}<span>${has ? 'Hatırlatıcıyı kaldır' : 'Hatırlatıcı kur'}</span></button>` : ''}</div></div>`;
+  // Sayı içeren kısa metinler dile göre kurulur ("{0} dk" gibi genel kalıplar kullanıcı içeriğini de çevirirdi)
+  const L = (tr, en) => (lang() === 'en' ? en : tr);
+  const minText = (m) => L(`${m} dk`, `${m} min`);
+  const durText = (ms) => {
+    const m = Math.max(1, Math.round(ms / 60000));
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    return m < 60 ? minText(m) : L(`${h} sa${r ? ` ${r} dk` : ''}`, `${h} h${r ? ` ${r} min` : ''}`);
+  };
+  const realCh = (x) => !String(x.ch).startsWith('film-source:');
+  const panelOn = () => {
+    const el = q('#td-side');
+    return !!el && el.offsetWidth > 0;
+  };
+  const byPtr = () => Date.now() - ptrAt < 600;
+  let tdAll = []; // yeni arayüz: görünen türün tüm zaman dilimlerindeki programlar ("aynı anda yayında" için)
+  let selT = 0;
+  function clearNui() {
+    if (!env.nui) return;
+    tdRows = [];
+    tdAll = [];
+    selKey = '';
+    const side = q('#td-side');
+    if (side) side.innerHTML = '';
+  }
+  function paintBarsNui(res, slots) {
+    q('#td-kinds').innerHTML = KINDS.map(([id, label]) => `<button class="chip${id === kind ? ' on' : ''}" data-kind="${id}"${id === kind ? ' data-autofocus aria-pressed="true"' : ' aria-pressed="false"'}>${icon(KIND_ICON[id])}<span>${label}</span><small>${res.counts[id]}</small></button>`).join('');
+    q('#td-days').innerHTML =
+      `<button class="chip${day === 0 ? ' on' : ''}" data-day="0">Bugün</button><button class="chip${day === 1 ? ' on' : ''}" data-day="1">Yarın</button>` +
+      (day >= 2 ? `<button class="chip on" data-day="${day}">${esc(dayLabel(day))}</button>` : '') +
+      (day === 0 ? `<button class="chip${past ? ' on' : ''}" data-past aria-pressed="${past}">Bitenler</button>` : '');
+    q('#td-ext').innerHTML =
+      `<button class="chip" data-pick>${icon('tv')}<span>Kanallar</span>${sel.length ? `<small>${sel.length}</small>` : ''}</button>` +
+      (kind === 'film' ? `<button class="chip" data-film-pick><span>Film kanalları</span><small>${filmSel == null ? 'Otomatik' : filmSel.length}</small></button>` : '');
+    if (slot !== 'all' && !slots.some((x) => x.id === slot)) slot = 'all';
+    const live = slots.find((x) => x.id === 'now');
+    q('#td-opts').innerHTML = !slots.length ? '' :
+      (live ? `<button class="chip live${slot === 'now' ? ' on' : ''}" data-slot="now"><i></i>Şimdi<small>${live.rows.length}</small></button>` : '') +
+      `<button class="chip${slot === 'all' ? ' on' : ''}" data-slot="all">Tümü<small>${slots.reduce((n, x) => n + x.rows.length, 0)}</small></button>` +
+      slots.filter((x) => x.id !== 'now').map((x) => `<button class="chip${slot === x.id ? ' on' : ''}" data-slot="${x.id}">${esc(x.name)}<small>${x.rows.length}</small></button>`).join('');
+  }
+  function nrowHtml(x, i, reminders) {
+    const { it, p } = x;
+    const live = x.state === 'now';
+    const pct = live ? Math.min(100, Math.max(0, Math.round(((now() - p.s) / Math.max(1, p.e - p.s)) * 100))) : 0;
+    const bell = x.state === 'next' && !!env.reminders && realCh(x) && Number.isFinite(p.s);
+    const has = bell && reminders.has(planId('rem', it.id, p.s, env.sourceId ? env.sourceId() : 'today'));
+    const sub = [it.name, p.c ? p.c.split(' / ')[0] : '', live || p.u ? '' : minText(progMins(p))].filter(Boolean).join(' · ');
+    return `<div class="td-nr ${x.state}${x.key === selKey ? ' sel' : ''}" role="button" tabindex="0" data-i="${i}" data-k="${esc(x.key)}"><span class="td-nt">${live ? '<b class="td-nlive"><i></i>ŞİMDİ</b>' : ''}<time>${esc(fmtClock(p.s))}</time></span>${logo(it.logo, it.name)}<span class="td-nm"><b>${esc(p.t || 'Program')}</b><small>${esc(sub)}</small>${live ? `<i class="td-np" style="--p:${pct}%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><u></u></i>` : ''}</span><span class="td-ne">${bell ? `<button class="td-nbell${has ? ' on' : ''}" type="button" tabindex="-1" data-bell aria-label="${has ? 'Hatırlatıcıyı kaldır' : 'Hatırlatıcı kur'}">${icon('bell')}</button>` : ''}</span></div>`;
+  }
+  function panelHtml(x) {
+    const { it, p } = x;
+    const t = now();
+    const live = x.state === 'now';
+    const past = x.state === 'past';
+    const pct = live ? Math.min(100, Math.max(0, Math.round(((t - p.s) / Math.max(1, p.e - p.s)) * 100))) : 0;
+    const real = realCh(x);
+    const bell = !live && !past && !!env.reminders && real && Number.isFinite(p.s) && p.s > t;
+    const has = bell && reminderIds().has(planId('rem', it.id, p.s, env.sourceId ? env.sourceId() : 'today'));
+    const badge = live ? `<b class="td-nbadge live"><i></i>CANLI · ${esc(it.name)}</b>` : `<b class="td-nbadge">${past ? 'BİTTİ' : 'SIRADAKİ'} · ${esc(it.name)}</b>`;
+    const genre = p.c ? p.c.split(' / ')[0] : '';
+    const meta = (genre ? `<span>${esc(genre)}</span>` : '') + (p.u ? '' : `<span>${minText(progMins(p))}</span>`) +
+      (live ? `<span class="td-npr"><i style="--p:${pct}%"><u></u></i>${L(`%${pct}`, `${pct}%`)} · ${esc(durText(p.e - t))} ${L('kaldı', 'left')}</span>` : past ? '' : `<span class="td-npr">${esc(durText(p.s - t))} ${L('sonra', 'from now')}</span>`);
+    const acts = [];
+    if (live && real && env.play) acts.push(`<button class="td-pa" type="button" data-act="watch">${icon('play')}<span>İzle</span><small>${esc(it.name)}</small></button>`);
+    if (bell) acts.push(`<button class="td-pa" type="button" data-act="remind">${icon('bell')}<span>${has ? 'Hatırlatıcı açık' : 'Hatırlat'}</span></button>`);
+    if (!live && real && env.play) acts.push(`<button class="td-pa" type="button" data-act="watch">${icon('play')}<span>Kanalı aç</span></button>`);
+    acts.push(`<button class="td-pa dots" type="button" data-act="more" aria-label="Seçenekler">${icon('dots')}</button>`);
+    const same = fold(p.t || '');
+    const seen = new Set();
+    const alts = same ? tdAll.filter((y) => y.ch !== x.ch && fold(y.p.t || '') === same && Math.abs(y.p.s - p.s) <= 45 * 60e3 && !seen.has(y.ch) && seen.add(y.ch)).slice(0, 4) : [];
+    return `<div class="td-npv"><div class="td-nscr"><div class="td-nbig">${it.logo ? `<img src="${esc(it.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(String(it.name || '?').slice(0, 3).toUpperCase())}</span>`}</div>${badge}<span class="td-ntime">${esc(fmtClock(p.s))} – ${esc(fmtClock(p.e))}</span></div></div>
+      <div class="td-npb"><h3>${esc(p.t || 'Program')}</h3><div class="td-nmeta">${meta}</div><div class="td-nacts">${acts.map((a, i) => (i === 0 ? a.replace('class="td-pa', 'class="td-pa go') : a)).join('')}</div>${p.d ? `<p class="td-nd">${esc(p.d)}</p>` : ''}
+      ${alts.length ? `<h4>Aynı anda yayında <small>${L(`${alts.length} kanal`, `${alts.length} channels`)}</small></h4><div class="td-nalt">${alts.map((y) => `<button class="td-na" type="button" data-alt="${esc(y.key)}">${logo(y.it.logo, y.it.name)}<span>${esc(y.it.name)}</span><small>${esc(fmtClock(y.p.s))}</small></button>`).join('')}</div>` : ''}</div>`;
+  }
+  function drawSide() {
+    const side = q('#td-side');
+    if (!env.nui || !side || !panelOn()) return;
+    const x = tdRows.find((r) => r.key === selKey);
+    side.innerHTML = x ? panelHtml(x) : '<div class="td-sempty"><p>Listeden bir program seçin.</p></div>';
+  }
+  function markSel() {
+    for (const r of root.querySelectorAll('.td-nr')) r.classList.toggle('sel', r.dataset.k === selKey);
   }
   function openProgram(x) {
-    if (String(x.ch).startsWith('film-source:')) return env.toast && env.toast('Bu yayın akışındaki kanal canlı listenizde bulunmuyor.', 2500);
+    if (!realCh(x)) return env.toast && env.toast('Bu yayın akışındaki kanal canlı listenizde bulunmuyor.', 2500);
     env.programSheet(x.it, x.p);
   }
-  function paintNui(res, map, t) {
+  // Panelin eylemleri (sağ panelde ve dar ekrandaki alt pencerede aynı)
+  function panelAct(act, x) {
+    if (act === 'watch') return env.play && env.play([x.it], 0);
+    if (act === 'remind') return toggleReminder(x.it, x.p);
+    if (act === 'more') return moreSheet(x.it, x.p);
+  }
+  function openPanelSheet(x) {
+    let cur = x;
+    const sh = openSheet({ title: (cur.p.t || 'Program').slice(0, 60), html: `<div class="td-nsheet">${panelHtml(cur)}</div>` });
+    const box = sh.el.querySelector('.td-nsheet');
+    sh.el.addEventListener('click', (e) => {
+      const alt = e.target.closest('[data-alt]');
+      if (alt) {
+        const y = tdAll.find((r) => r.key === alt.dataset.alt);
+        if (y) {
+          cur = y;
+          box.innerHTML = panelHtml(cur);
+          sh.setTitle((cur.p.t || 'Program').slice(0, 60));
+        }
+        return;
+      }
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'remind') {
+        toggleReminder(cur.it, cur.p);
+        box.innerHTML = panelHtml(cur);
+        return;
+      }
+      sh.close();
+      panelAct(b.dataset.act, cur);
+    });
+  }
+  function paintNui(res, slots, map, t) {
     const el = q('#td-list');
-    const slots = todaySlots(res.rows.filter((r) => map.get(r.id)));
-    slotRows = new Map(slots.map((s) => [s.id, s.rows.map((r) => ({ id: `${r.id}|${r.p.s}`, ch: r.id, it: map.get(r.id), p: r.p, state: r.state }))]));
-    el.classList.add('td-sc');
-    if (!sc) {
-      el.innerHTML = '';
-      sc = mountShowcase(el, {
-        itemsOf: (row) => slotRows.get(row.id) || [],
-        titleHtml: (row) => `<span>${esc(row.name)}</span>`,
-        renderCard: (x, r, c) => {
-          const n = now();
-          const pct = x.state === 'now' ? ((n - x.p.s) / Math.max(1, x.p.e - x.p.s)) * 100 : null;
-          return lcHtml({ attrs: `data-r="${r}" data-c="${c}"`, logo: x.it.logo, name: x.it.name, title: x.p.t || 'Program', sub: `${fmtClock(x.p.s)} · ${x.it.name}`, pct, badge: x.state === 'now' ? 'ŞİMDİ' : '', cls: x.state === 'past' ? 'past' : '', tl2: true });
-        },
-        paint: nuiHeroHtml,
-        onOpen: openProgram,
-        onMore: () => env.toast && env.toast('Çok program var; “Kanallar” düğmesiyle kanalları seçerek daraltın.', 2600),
-        onLongPress: (x) => x.it && !String(x.ch).startsWith('film-source:') && moreSheet(x.it, x.p),
-        onHero: (a, x) => {
-          if (a === 'remind') return toggleReminder(x.it, x.p);
-          openProgram(x);
-        },
-        sizes: (el, w, h) => lcSizes(el, w, h, 3), // ad alanı 3 satır: program adı 2 satıra kadar, altında saat · kanal
-        cap: 100, // bir dilimdeki program kutuları (fazlası "Tümünü gör" kutusunda; "Kanallar" süzgeciyle daraltılır)
-      });
+    const shown = slot === 'all' ? slots : slots.filter((x) => x.id === slot);
+    const mk = (r) => ({ key: `${r.id}|${r.p.s}`, ch: r.id, it: map.get(r.id), p: r.p, state: r.state });
+    tdAll = slots.flatMap((x) => x.rows.map(mk));
+    tdRows = shown.flatMap((x) => x.rows.map(mk));
+    if (!tdRows.some((x) => x.key === selKey)) {
+      // Seçili program yoksa (tür, gün ya da dilim değişti) öne çıkan program: canlı olan, yoksa ilk yaklaşan
+      const pick = tdRows.find((x) => x.state === 'now') || tdRows.find((x) => x.state === 'next') || tdRows[0];
+      selKey = pick ? pick.key : '';
     }
-    sc.setRows(slots.map((s) => ({ id: s.id, name: s.name, count: s.rows.length })), true);
+    const reminders = reminderIds();
+    let i = 0;
+    el.innerHTML = shown.map((x) => `<h4 class="td-gh">${esc(x.name)}<small>${x.rows.length}</small></h4>${x.rows.map(() => nrowHtml(tdRows[i], i++, reminders)).join('')}`).join('') +
+      (res.truncated ? '<p class="hint td-more">Çok program var; ilk 400 gösteriliyor. Kanalları seçerek daraltın.</p>' : '');
+    drawSide();
   }
 
   function pick(filmOnly = false) {
@@ -522,9 +621,49 @@ export function openToday(env) {
     draw();
   });
 
+  root.addEventListener('pointerdown', () => {
+    ptrAt = Date.now();
+  }, true);
   root.addEventListener('click', (e) => {
     if (e.target.closest('#td-search')) return toggleSearch();
     if (e.target.closest('#td-cal')) return pickDay();
+    const sl = e.target.closest('[data-slot]');
+    if (sl) {
+      slot = sl.dataset.slot;
+      return draw();
+    }
+    const pa = e.target.closest('#td-side [data-act]');
+    if (pa) {
+      const x = tdRows.find((r) => r.key === selKey);
+      return x && panelAct(pa.dataset.act, x);
+    }
+    const alt = e.target.closest('#td-side [data-alt]');
+    if (alt) {
+      const y = tdAll.find((r) => r.key === alt.dataset.alt);
+      if (!y) return;
+      if (!tdRows.some((r) => r.key === y.key)) slot = 'all'; // başka dilimdeyse tüm dilimler gösterilir
+      selKey = y.key;
+      draw();
+      const row = [...root.querySelectorAll('.td-nr')].find((r) => r.dataset.k === y.key);
+      if (row) {
+        row.scrollIntoView({ block: 'nearest' });
+        row.focus({ preventScroll: true });
+      }
+      return;
+    }
+    const nr = e.target.closest('.td-nr');
+    if (nr) {
+      const x = tdRows.find((r) => r.key === nr.dataset.k);
+      if (!x) return;
+      if (e.target.closest('[data-bell]')) return toggleReminder(x.it, x.p);
+      if (!panelOn()) return openPanelSheet(x);
+      // Panel açıkken: parmak/fare ilk dokunuşta panelde seçer; seçili satıra (ya da kumandada Tamam'a) yeniden basınca program ayrıntıları açılır
+      const same = selKey === x.key;
+      selKey = x.key;
+      markSel();
+      if (!same && e.detail > 0) return drawSide();
+      return openProgram(x);
+    }
     const k = e.target.closest('[data-kind]');
     if (k) {
       kind = k.dataset.kind;
@@ -554,11 +693,51 @@ export function openToday(env) {
     }
   });
   root.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('td-r')) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && (e.target.classList.contains('td-r') || e.target.classList.contains('td-nr'))) {
       e.preventDefault();
       e.target.click();
     }
+    // Yeni arayüz (kumanda): satırdan Sağ → sağ panelin ilk eylemi, panelden Sol → seçili satır (dpad.js aynı hizada aday yoksa alttaki satıra sarardı)
+    if (env.nui && panelOn() && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.closest) {
+      const to = e.key === 'ArrowRight' ? (e.target.closest('.td-nr') ? q('#td-side [data-act]') : null) : e.target.closest('#td-side') ? q('.td-nr.sel') || q('.td-nr') : null;
+      if (to) {
+        e.preventDefault();
+        to.focus();
+      }
+    }
   });
+  // Yeni arayüz: odak bir satıra kumanda/klavye ile gelince sağ panel o programı gösterir (hızlı gezinmede her satır için çizilmez); dokunma/fare tıklamayla seçer
+  root.addEventListener('focusin', (e) => {
+    if (!env.nui || byPtr() || !panelOn()) return;
+    const row = e.target.closest && e.target.closest('.td-nr');
+    if (!row || row.dataset.k === selKey) return;
+    selKey = row.dataset.k;
+    markSel();
+    clearTimeout(selT);
+    selT = setTimeout(() => root.isConnected && drawSide(), 120);
+  });
+  // Uzun basma (dokunmatik) / sağ tık: programın seçenekleri
+  root.addEventListener('contextmenu', (e) => {
+    const nr = env.nui && e.target.closest && e.target.closest('.td-nr');
+    if (!nr) return;
+    const x = tdRows.find((r) => r.key === nr.dataset.k);
+    if (!x || !realCh(x)) return;
+    e.preventDefault();
+    moreSheet(x.it, x.p);
+  });
+  // Yeni arayüz: ekran döndürülünce panel görünürlüğü değişir; panel yeniden eşitlenir
+  if (env.nui) {
+    let rzT = 0;
+    const onResize = () => {
+      if (!root.isConnected) return window.removeEventListener('resize', onResize);
+      clearTimeout(rzT);
+      rzT = setTimeout(() => {
+        markSel();
+        drawSide();
+      }, 150);
+    };
+    window.addEventListener('resize', onResize);
+  }
 
   draw();
   // Sayfa açılır açılmaz üç veri kaynağı birlikte başlatılır: EPG (spor), film yayın akışı ve haftalık dizi akışı.

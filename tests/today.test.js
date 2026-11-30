@@ -177,14 +177,32 @@ test('todaySlots: şimdi yayında önce, kalanlar Sabah/Öğleden sonra/Akşam/G
   assert.deepEqual(todaySlots([row('x', 0, 'next'), row('y', 12, 'next'), row('z', 17, 'next'), row('w', 21, 'next')]).map((s) => s.id), ['morning', 'noon', 'evening', 'night']);
 });
 
-test('Bugün TV\'de (yeni arayüz): vitrin + zaman dilimi satırları, eski liste korunur, odak/bant/uzun basma bağları', () => {
+test('Bugün TV\'de (yeni arayüz): dilim çipleri + satırlar + sağ panel, eski liste korunur, odak/kumanda/dokunma bağları', () => {
   const ui = readFileSync(new URL('../www/js/today-ui.js', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../www/js/app.js', import.meta.url), 'utf8');
-  assert.match(ui, /import \{ mountShowcase, lcHtml, lcSizes \} from '\.\/showcase\.js'/);
-  assert.match(ui, /if \(env\.nui\) return paintNui\(res, map, t\);\n\s+dropSc\(\);/); // eski liste yolu bozulmadan sürer
-  assert.match(ui, /todaySlots\(res\.rows\.filter/);
-  assert.match(ui, /sc\.setRows\(slots\.map/);
-  assert.match(ui, /onLongPress: \(x\) => x\.it && !String\(x\.ch\)\.startsWith\('film-source:'\) && moreSheet/);
-  assert.match(ui, /data-sc="remind"/);
+  const css = readFileSync(new URL('../www/css/app.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(ui, /showcase\.js/); // vitrin bandı kalktı: sağ panel var
+  assert.match(ui, /cls: env\.nui \? 'td-pg td-nx' : 'td-pg'/);
+  assert.match(ui, /if \(env\.nui\) paintBarsNui\(res, slots\);\n\s+else \{/); // eski sekme/çip çubuğu klasik yolda aynen sürer
+  assert.match(ui, /if \(env\.nui\) return paintNui\(res, slots, map, t\);/);
+  assert.match(ui, /todaySlots\(res\.rows\.filter\(\(r\) => map\.get\(r\.id\)\)\)/);
+  assert.match(ui, /const ROW_SEL = '\.td-r\[data-k\], \.td-nr\[data-k\]'/);
+  // panel: canlı → İzle, yaklaşan → Hatırlat; dar ekranda aynı içerik alttan pencerede
+  assert.match(ui, /data-act="watch"/);
+  assert.match(ui, /data-act="remind"/);
+  assert.match(ui, /if \(!panelOn\(\)\) return openPanelSheet\(x\)/);
+  // dokunma/fare: ilk dokunuş panelde seçer, ikincisi ayrıntıyı açar; kumandada odak seçer, Tamam ayrıntıyı açar
+  assert.match(ui, /if \(!same && e\.detail > 0\) return drawSide\(\);/);
+  assert.match(ui, /if \(!env\.nui \|\| byPtr\(\) \|\| !panelOn\(\)\) return;/);
+  assert.match(ui, /e\.key === 'ArrowRight' \? \(e\.target\.closest\('\.td-nr'\) \? q\('#td-side \[data-act\]'\)/);
+  // eski liste (klasik satır, üç nokta, zil) bozulmadan
+  assert.match(ui, /class="td-r \$\{state\}"/);
+  assert.match(ui, /data-more aria-label="Seçenekler"/);
   assert.match(app, /m\.openToday\(\{\n\s+nui: nuiOn\(\),/);
+  assert.match(app, /play: \(items, index\) => playLive\(items, index\)/);
+  // stil: vitrin kuralları gitti, yeni arayüz sınıfları eklendi; sarı dolguda koyu yazı
+  assert.doesNotMatch(css, /\.td-list\.td-sc|\.td-pg \.sc-hero/);
+  assert.match(css, /\.td-nx \.td-seg \.chip\.on \{ background: var\(--accent\); color: var\(--accent-ink\); \}/);
+  assert.match(css, /\.td-pa\.go \{ background: var\(--accent\); border-color: var\(--accent\); color: var\(--accent-ink\); \}/);
+  assert.match(css, /html\.kbd \.td-nr:focus \{/);
 });
