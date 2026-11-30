@@ -273,7 +273,8 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const list = candidates(scope);
     const pref = list.find((e) => e.matches('[data-autofocus]'));
     if (pref) return pref;
-    const content = list.filter((e) => !e.closest('[data-close], .pg-bar, .sheet-h, #bar, #tabs, #searchbar, #rail') && e.tagName !== 'INPUT' && e.tagName !== 'SELECT');
+    // .nui-top: anasayfanın sağ üstündeki simgeler (mikrofon, arama, planlananlar, kumanda) giriş odağı olmaz; vitrin / ilk kart varken ilk ok onlara atlamasın
+    const content = list.filter((e) => !e.closest('[data-close], .pg-bar, .sheet-h, #bar, #tabs, #searchbar, #rail, .nui-top') && e.tagName !== 'INPUT' && e.tagName !== 'SELECT');
     return content[0] || list[0] || null;
   }
 

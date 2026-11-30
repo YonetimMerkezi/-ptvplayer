@@ -1,7 +1,7 @@
 // Gözatma düzeni (kaynak + tür başına): kategori sırası, liste sıralaması ve kullanıcı klasörleri. Saf mantık: durum dışarıda saklanır,
 // her işlem yeni bir düzen nesnesi döndürür. Kategori taşıma Android ile ortak www/js/cats.js'ten, liste sıralama www/js/sort.js'ten gelir.
 //
-// duzen = { sira: 'default'|'az'|'za'|'new'|'old'|'rate', order: ['g:<kimlik>' | 'f:<klasör>'], klasorler: [{ id, name, items: [öğe özeti] }] }
+// duzen = { sira: 'default'|'az'|'za'|'new'|'old'|'rate'|'yearnew'|'yearold', order: ['g:<kimlik>' | 'f:<klasör>'], klasorler: [{ id, name, items: [öğe özeti] }] }
 // Kategori kimliği "g:<id>", klasör kimliği "f:<id>"; ekrandaki kategori satırının id'si kategori için sağlayıcıdaki id, klasör için "f:<id>".
 import { arrange, move } from '../../www/js/cats.js';
 import { sortItems, SORTS, isSortMode } from '../../www/js/sort.js';
@@ -9,7 +9,7 @@ import { sortItems, SORTS, isSortMode } from '../../www/js/sort.js';
 export { SORTS };
 export const siraAdi = (k) => (SORTS.filter((x) => x[0] === k)[0] || SORTS[0])[1];
 // Üst çubuk başlığı için kısa ad
-const KISA = { az: 'A→Z', za: 'Z→A', new: 'Yeni önce', old: 'Eski önce', rate: 'Puan' };
+const KISA = { az: 'A→Z', za: 'Z→A', new: 'Yeni önce', old: 'Eski önce', rate: 'Puan', yearnew: 'Yıl: yeni önce', yearold: 'Yıl: eski önce' };
 export const siraKisa = (k) => KISA[k] || '';
 
 export const bosDuzen = () => ({ sira: 'default', order: [], klasorler: [] });

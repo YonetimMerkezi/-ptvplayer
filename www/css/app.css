@@ -642,7 +642,8 @@ a.btn { text-decoration: none; }
 #privacy-link { margin-left: 8px; }
 .btn.danger { background: #3a1d22; color: #fecaca; }
 .btn.sm { min-height: 36px; padding: 0 14px; font-size: 0.875rem; }
-.btn[disabled] { opacity: 0.5; }
+.btn[disabled],
+.btn[aria-disabled="true"] { opacity: 0.5; }
 
 .page { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 24px; }
 .seg { display: flex; gap: 6px; padding: 4px 12px 10px; flex: none; }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sortItems, isSortMode, SORTS } from '../www/js/sort.js';
+import { sortItems, isSortMode, SORTS, itemYear } from '../www/js/sort.js';
 
 const names = (l) => l.map((x) => x.name);
 
@@ -44,4 +44,12 @@ test('puan: yüksekten düşüğe; puanı olmayanlar sona, eşitler listedeki s�
   const l = [{ name: 'a', rating: 3.5 }, { name: 'b' }, { name: 'c', rating: '4.8' }, { name: 'd', rating: 3.5 }, { name: 'e', rating: 0 }];
   assert.deepEqual(names(sortItems(l, 'rate')), ['c', 'a', 'd', 'b', 'e']);
   assert.ok(isSortMode('rate'));
+});
+
+test('yıl: addaki (2019) / [2019] / sondaki 2019 ya da yıl alanı; yılı bilinmeyenler iki yönde de sonda', () => {
+  const l = [{ name: 'a (2019)' }, { name: 'b' }, { name: 'c [2005]' }, { name: 'd 2021' }, { name: '1917' }, { name: 'e (1999) HD' }, { name: 'f', year: '2012-05-01' }];
+  assert.deepEqual(l.map(itemYear), [2019, 0, 2005, 2021, 0, 1999, 2012]); // “1917” adın tamamıdır: yıl sayılmaz
+  assert.deepEqual(names(sortItems(l, 'yearnew')), ['d 2021', 'a (2019)', 'f', 'c [2005]', 'e (1999) HD', 'b', '1917']);
+  assert.deepEqual(names(sortItems(l, 'yearold')), ['e (1999) HD', 'c [2005]', 'f', 'a (2019)', 'd 2021', 'b', '1917']);
+  assert.ok(isSortMode('yearnew') && isSortMode('yearold'));
 });

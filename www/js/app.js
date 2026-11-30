@@ -1025,7 +1025,7 @@ function rowItems(kind, row) {
 function shelfTile(kind, row, r, c) {
   const at = `role="button" tabindex="0" data-r="${r}" data-c="${c}"`;
   if (kind === 'lock') return `<div class="sh-more sh-lock" ${at} data-lock><span class="sh-more-i">${icon('lock')}</span><b>Kilitli</b><small>Tamam ile şifre gir</small></div>`;
-  if (kind === 'sort') return `<div class="sh-more sh-edit" ${at} data-sort><span class="sh-more-i">${icon('sort')}</span><b>Kategorileri sırala</b><small>A → Z, en yeni, içerik sayısı</small></div>`;
+  if (kind === 'sort') return `<div class="sh-more sh-edit" ${at} data-sort><span class="sh-more-i">${icon('sort')}</span><b>Sırala</b><small>Kategoriler ve içerikler</small></div>`;
   if (kind === 'edit') return `<div class="sh-more sh-edit" ${at} data-edit><span class="sh-more-i">${icon('sliders')}</span><b>Kategorileri düzenle</b><small>Sırala, gizle, klasör oluştur</small></div>`;
   return `<div class="sh-more" ${at} data-more><span class="sh-more-i">${icon('chev-r')}</span><b>Tümünü gör</b><small>${row.count}</small></div>`;
 }
@@ -1224,7 +1224,7 @@ function wireCatbar(kind) {
     setDisplayMode(kind, displayMode(kind, scope) === 'grid' ? 'list' : 'grid', scope);
   });
   // TV: kategori listesinde kategorileri, kategori içinde içerikleri sıralar
-  $('#cat-sort').addEventListener('click', () => (browseMode(kind) === 'items' ? sortSheet(kind) : catSortSheet(kind)));
+  $('#cat-sort').addEventListener('click', () => (browseMode(kind) === 'items' ? sortSheet(kind) : sortMenuSheet(kind)));
   $('#cat-new').addEventListener('click', () => nameSheet(kind));
   $('#cat-reset').addEventListener('click', () => resetSheet(kind));
 }
@@ -1850,7 +1850,7 @@ function mountList(kind, mode = 'items') {
         S.catEdit = true;
         refreshList();
       },
-      onSort: () => catSortSheet(kind),
+      onSort: () => sortMenuSheet(kind),
       onFocusItem: (it) => heroActive(kind, 'rows') && hero.focus(it),
       // Dokunmatikte (telefon) odak yoktur: vitrin, en üstteki satırın ilk yapımını gösterir ve kaydırdıkça değişir
       onTopItem: (it) => !isTvUi() && !document.documentElement.classList.contains('kbd') && heroActive(kind, 'rows') && hero.focus(it),
@@ -1983,13 +1983,36 @@ function fillEmpty(empty, kind, mode, all) {
   if (b) b.addEventListener('click', () => refreshCatalog());
 }
 
-// Sıralama seçimi (A→Z, Z→A, eklenme zamanı)
-function sortSheet(kind) {
-  const hint = S.source && S.source.type === 'xtream' ? '' : '<p class="hint">Bu listede eklenme tarihi bulunmuyor; “eklenme” seçenekleri listedeki sıraya göre çalışır (sona eklenen yeni sayılır).</p>';
-  const rated = kind !== 'live' && (S.cat[CAT_KEY[kind]] || []).some((i) => Number(i.rating) > 0); // puan yalnız film/dizide ve listede puan varsa
+// İçerik sıralaması seçenekleri: puan yalnız film/dizide ve listede puan varsa, yıl yalnız film/dizide
+const contentSorts = (kind) => {
+  const rated = kind !== 'live' && (S.cat[CAT_KEY[kind]] || []).some((i) => Number(i.rating) > 0);
+  return SORTS.filter(([k]) => (k !== 'rate' || rated) && (kind !== 'live' || !k.startsWith('year')));
+};
+
+// Vitrindeki ve kategori listesindeki "Sırala": önce neyin sıralanacağı seçilir (kategoriler ya da kategori içindeki içerikler)
+function sortMenuSheet(kind) {
+  const cur = (list, k) => (list.find(([x]) => x === k) || list[0])[1];
   const sh = openSheet({
     title: 'Sırala',
-    html: SORTS.filter(([k]) => k !== 'rate' || rated).map(([k, label]) => `<button class="list-item" data-s="${k}"><span class="t">${esc(label)}</span>${S.sort[kind] === k ? tick() : ''}</button>`).join('') + hint,
+    html:
+      `<button class="list-item" data-m="cat"><span class="t">Kategorileri sırala<small>${esc(cur(CAT_SORTS, catSortMode(kind)))}</small></span>${icon('chev-r')}</button>` +
+      `<button class="list-item" data-m="items"><span class="t">Kategori içindeki içerikleri sırala<small>${esc(cur(contentSorts(kind), S.sort[kind]))}</small></span>${icon('chev-r')}</button>`,
+    mount: (body) =>
+      body.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-m]');
+        if (!b) return;
+        sh.close();
+        (b.dataset.m === 'cat' ? catSortSheet : sortSheet)(kind);
+      }),
+  });
+}
+
+// Sıralama seçimi (A→Z, Z→A, eklenme zamanı, puan, yıl)
+function sortSheet(kind) {
+  const hint = S.source && S.source.type === 'xtream' ? '' : '<p class="hint">Bu listede eklenme tarihi bulunmuyor; “eklenme” seçenekleri listedeki sıraya göre çalışır (sona eklenen yeni sayılır).</p>';
+  const sh = openSheet({
+    title: 'Sırala',
+    html: contentSorts(kind).map(([k, label]) => `<button class="list-item" data-s="${k}"><span class="t">${esc(label)}</span>${S.sort[kind] === k ? tick() : ''}</button>`).join('') + hint,
     mount: (body) =>
       body.addEventListener('click', (e) => {
         const b = e.target.closest('[data-s]');
@@ -6874,8 +6897,14 @@ function updateSheet(info) {
       const bar = $('#up-bar', body);
       const msg = $('#up-msg', body);
       $('#up-later', body).addEventListener('click', () => api.close());
+      // Düğme `disabled` yapılmaz: odaktaki öğe devre dışı kalınca Android WebView odağı sol menüye atıyor, menü genişleyip düğmeyi kapatıyordu.
+      // Bunun yerine aria-disabled ile “bekliyor” görünür; odak düğmede kalır (bitince de gövdeye düştüyse geri alınır).
+      const wait = (on) => {
+        go.setAttribute('aria-disabled', on ? 'true' : 'false');
+        if (!on && (!document.activeElement || document.activeElement === document.body)) go.focus();
+      };
       const install = async () => {
-        go.disabled = true;
+        wait(true);
         try {
           const r = await nativePlugin.installApk({ path });
           msg.textContent = r && r.needsPermission
@@ -6885,13 +6914,13 @@ function updateSheet(info) {
         } catch (e) {
           msg.textContent = 'Kurulum başlatılamadı: ' + e.message;
         }
-        go.disabled = false;
+        wait(false);
       };
       go.addEventListener('click', async () => {
-        if (busy) return;
+        if (busy || go.getAttribute('aria-disabled') === 'true') return;
         if (path) return install();
         busy = true;
-        go.disabled = true;
+        wait(true);
         bar.hidden = false;
         msg.textContent = 'İndiriliyor…';
         let handle = null;
@@ -6904,7 +6933,7 @@ function updateSheet(info) {
           path = (await retry(() => nativePlugin.downloadApk({ url: info.apkUrl }))).path;
         } catch (e) {
           msg.textContent = 'İndirilemedi: ' + explainError(e);
-          go.disabled = false;
+          wait(false);
           go.textContent = 'Yeniden dene';
           busy = false;
           return;

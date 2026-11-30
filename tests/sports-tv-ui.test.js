@@ -87,3 +87,13 @@ test('Maç ayrıntısı: kompakt yatay skor kartı; olay satırı genel .home/.a
   assert.match(css, /#sd-body \{ display: contents; \}/);
   assert.match(css, /\.sd-sc \{ white-space: nowrap;/);
 });
+
+test('sağdaki maç paneli: aşağı/yukarı ok panelin içinde gezer, sola maç listesine atlamaz', () => {
+  assert.match(ui, /import \{ scrollStep \} from '\.\/dpad\.js';/);
+  const blok = ui.slice(ui.indexOf("if ((tvUi || (nui && sideOn())) && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.closest) {"));
+  assert.ok(blok.length > 100, 'dikey ok bloğu yok');
+  const b = blok.slice(0, blok.indexOf('Left/Right') > 0 ? blok.indexOf('Left/Right') : 2500);
+  assert.match(b, /e\.target\.closest\('\.sp-sch, \.sp-sdet, \.sp-stab, \.sp-sback'\)/); // yalnız panelin kendi öğeleri
+  assert.match(b, /scrollStep\(body, up \? 'up' : 'down'\)/); // içerik uzunsa panel kayar
+  assert.match(b, /e\.preventDefault\(\);\n\s+if \(to !== here\) to\.focus\(\);\n\s+return;/); // ok tuşu hiçbir koşulda dpad'in sol sütuna atlamasına kalmaz
+});

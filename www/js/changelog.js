@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 213,
+    title: 'Spor paneli, güncelleme ve sıralama düzeltmeleri',
+    items: [
+      'Spor: sağdaki maç ayrıntısında aşağı/yukarı ok panelin içinde gezer ve uzun içeriği kaydırır; artık sola, maç listesine atlamaz',
+      'Güncelleme sayfası: indirme bitince “Yüklemeyi başlat” düğmesi sol menünün altında kalmaz, odak düğmede durur',
+      'Anasayfa açılınca odak mikrofon/arama simgelerine değil vitrine ya da ilk karta gelir',
+      'Sırala: vitrindeki kutu kategorileri ya da kategori içindeki içerikleri sıralatır; film ve dizilerde “Yıl” sıralaması eklendi',
+    ],
+  },
+  {
     id: 212,
     title: 'Sol menüye Bugün TV’de eklendi',
     items: [

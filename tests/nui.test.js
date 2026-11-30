@@ -195,3 +195,28 @@ test('menü gezinmesi: bölüm seçilince menü simge şeridine döner ve odak i
   assert.doesNotMatch(dpad, /lower = dir === 'right'/, 'satır sonunda alt/üst satıra sarma yok');
   assert.match(dpad, /Sağ\/sol ok satır değiştirmez/);
 });
+
+test('Güncelle sayfası: düğme devre dışı bırakılmaz (odak sol menüye kaçmasın), aria-disabled ile beklenir', () => {
+  const app = kaynak('www/js/app.js');
+  const f = app.slice(app.indexOf('function updateSheet(info) {'), app.indexOf('// ------------------------------------------------------------------ yayın kayıtları (Android)'));
+  assert.doesNotMatch(f, /go\.disabled/);
+  assert.match(f, /go\.setAttribute\('aria-disabled', on \? 'true' : 'false'\);/);
+  assert.match(f, /if \(busy \|\| go\.getAttribute\('aria-disabled'\) === 'true'\) return;/);
+  assert.match(f, /if \(!on && \(!document\.activeElement \|\| document\.activeElement === document\.body\)\) go\.focus\(\);/);
+  assert.match(kaynak('www/css/app.css'), /\.btn\[disabled\],\n\.btn\[aria-disabled="true"\] \{ opacity: 0\.5; \}/);
+});
+
+test('anasayfa: giriş odağı sağ üstteki simgelere (mikrofon, arama…) değil vitrine / ilk karta düşer', () => {
+  const dpad = kaynak('www/js/dpad.js');
+  assert.match(dpad, /#searchbar, #rail, \.nui-top'\) && e\.tagName !== 'INPUT'/);
+  assert.match(kaynak('www/js/app.js'), /<div class="nui-top">/); // simgeler hâlâ yukarı okla erişilebilir (odaklanabilir düğmeler)
+});
+
+test('Sırala: vitrindeki kutu önce kategoriler mi içerikler mi sorar; içerik sıralamasında yıl seçenekleri film/dizide var, canlıda yok', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /onSort: \(\) => sortMenuSheet\(kind\),/);
+  assert.match(app, /\(browseMode\(kind\) === 'items' \? sortSheet\(kind\) : sortMenuSheet\(kind\)\)/);
+  assert.match(app, /\(b\.dataset\.m === 'cat' \? catSortSheet : sortSheet\)\(kind\);/);
+  assert.match(app, /SORTS\.filter\(\(\[k\]\) => \(k !== 'rate' \|\| rated\) && \(kind !== 'live' \|\| !k\.startsWith\('year'\)\)\)/);
+  assert.match(app, /<b>Sırala<\/b><small>Kategoriler ve içerikler<\/small>/);
+});

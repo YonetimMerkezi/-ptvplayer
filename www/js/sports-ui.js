@@ -2,6 +2,7 @@
 // Mantık sports.js'te; burada yalnız ekran var. Uygulama ilk açıldığında yüklenmez (ana ekrandan "Spor"a basınca yüklenir).
 import { needPro, hasPro } from './membership.js';
 import { esc, fmtClock, fold } from './util.js';
+import { scrollStep } from './dpad.js';
 import { $, icon, openPage, openSheet } from './ui.js';
 import { MATCH_LEADS, MATCH_LEAD_DEFAULT, leadLabel, matchPlanId, canRemind, makeMatchPlan } from './plan.js';
 import {
@@ -1557,6 +1558,36 @@ export function openSports(env) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.sp-m, .sp-nm, .sp-sch, .sp-sback')) {
       e.preventDefault();
       e.target.click();
+    }
+    // Sağ panelde Aşağı/Yukarı panelin içinde kalır. dpad.js Android'in odak bulucusu gibi çalışır: soldaki bir maç satırı panelin düğmesinden "daha yakın" kalınca
+    // (ya da panel gövdesi salt okunur olunca: Olaylar, Kadro, İstatistik, Puan durumu) odağı panelden çıkarıp maç listesine atardı. Sıra: [‹ lig tablosu] → sekmeler → kanallar → Maç ayrıntısı;
+    // odaklanabilir öğe kalmayınca gövde yarım panel adımlarla kaydırılır, odak yerinde kalır.
+    if ((tvUi || (nui && sideOn())) && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.closest) {
+      const here = e.target.closest('.sp-sch, .sp-sdet, .sp-stab, .sp-sback');
+      if (here) {
+        const up = e.key === 'ArrowUp';
+        const body = q('#sp-sbd');
+        const items = body ? [...body.querySelectorAll('.sp-sch, .sp-sdet')].filter((x) => x.offsetParent) : []; // gizli sekmenin eski kanalları sayılmaz
+        const tab = q('.sp-stab.on') || q('.sp-stab');
+        const scroll = () => body && scrollStep(body, up ? 'up' : 'down'); // en çok yarım panel; sonda kalır
+        let to = here;
+        if (here.matches('.sp-sback')) to = up ? here : tab || here;
+        else if (here.matches('.sp-stab')) {
+          if (up) {
+            if (body && !items.length && body.scrollTop > 1) scroll();
+            else to = q('.sp-sback') || here;
+          } else if (items.length) to = items[0];
+          else scroll();
+        } else {
+          const i = items.indexOf(here);
+          if (up) to = items[i - 1] || tab || here;
+          else if (items[i + 1]) to = items[i + 1];
+          else scroll();
+        }
+        e.preventDefault();
+        if (to !== here) to.focus();
+        return;
+      }
     }
     // TV / yeni arayüz: sütunlar arası geçiş. dpad.js yan yana sütunlarda sağ/sol oku, aynı hizada aday yoksa alttaki satıra sarar (maç satırından Sağ, sağ panel yerine
     // bir alt maça giderdi); burada hedef belli: (TV: lig listesi →) seçili maç → sağ panel (kanallar / sekmeler / tam tablo), ters yönde geri. preventDefault ile dpad.js aynı tuşu işlemez.
