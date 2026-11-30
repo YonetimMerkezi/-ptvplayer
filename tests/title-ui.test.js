@@ -366,7 +366,7 @@ test('telefon vitrini: otomatik görünüm vitrinli satır; vitrinde Oynat/Bilgi
   assert.doesNotMatch(app, /isTvUi\(\) \? 'rows' : 'classic'/);
   assert.match(app, /data-hero=\\?"play\\?"/);
   assert.match(app, /data-hero=\\?"info\\?"/);
-  assert.match(app, /b\.dataset\.hero === 'play' && kind === 'movie'\) return startPlay/);
+  assert.match(app, /b\.dataset\.hero === 'play' && (it\.)?kind === 'movie'\) return startPlay/);
   const css = kaynak('www/css/app.css');
   assert.match(css, /^\.hero-btns \{ display: none; \}/m, 'TV\'de düğme yok');
   assert.match(css, /#hero \.hero-b-play \{ color: var\(--accent-ink, #0a1118\)/, 'vurgu dolgusunda koyu yazı');

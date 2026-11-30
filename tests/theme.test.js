@@ -154,7 +154,8 @@ test('çok renkli temalarda vurgu rengi bölüme göre: her sekme ve her tam say
   assert.ok(sinif.size >= 15, 'sayfa sınıfları bulunamadı');
   const secici = css.match(/html\[data-multi\]\[data-sec\], html\[data-multi\] :is\(([^)]*)\) \{/);
   assert.ok(secici, 'sayfa vurgu kuralı yok');
-  for (const c of sinif) assert.ok(bilerek.has(c) || secici[1].includes('.' + c), `sayfa rengi tanımsız: ${c} (CSS'e ekleyin ya da testte bilerek ayırın)`);
+  // lc-… : vitrin kutusu sınıfları (library-ui'daki kutu tanımlarında da `cls:` yazılır); sayfa değildir
+  for (const c of sinif) assert.ok(/^lc-/.test(c) || bilerek.has(c) || secici[1].includes('.' + c), `sayfa rengi tanımsız: ${c} (CSS'e ekleyin ya da testte bilerek ayırın)`);
   // Dolgu üstü yazı koyu kalır
   assert.match(css, /--accent: var\(--pc\); --accent-ink: #0a1118;/);
 });

@@ -35,7 +35,7 @@ import { THEMES, DEFAULT_THEME, applyTheme, cleanProThemes, isProTheme, previewU
 import { initDpad } from './dpad.js';
 import { createHero, heroModel, heroCellW } from './hero.js';
 import { Shelves, shelfSizes, ROW_CAPS, SHELF_CAP, normalizeRowCap } from './shelves.js';
-import { lcHtml, lcSizes, lcSetup, LC_RATIO } from './showcase.js';
+import { mountShowcase, posterSizes, lcHtml, lcSizes, lcSetup, LC_RATIO } from './showcase.js';
 import { TV_MODES, DEFAULT_TV_MODE, normalizeTvMode, resolveTv } from './tvmode.js';
 import { BUFFER_LEVELS, DEFAULT_BUFFER, normalizeBuffer } from './buffer.js';
 import { DECODER_MODES, DEFAULT_DECODER, normalizeDecoder } from './decoder.js';
@@ -88,7 +88,7 @@ import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
 import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroKindOf } from './nui.js';
 import { createHeroStage } from './hero-stage.js';
-import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml } from './title-ui.js';
+import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml, releaseCardHtml, releaseRows, releaseHeroHtml, releaseNotes } from './title-ui.js';
 import { searchActors } from './people-search.js';
 import { LOCAL_SRC, buildPlaylist } from './local-media.js';
 import { createLibrary } from './library-ui.js';
@@ -2892,10 +2892,43 @@ function ensureHomeNew() {
     }
   });
 }
+// Yeni arayüz: vizyon vitrini. Üstte odaktaki filmin bandı (afiş, ad, Oynat / Fragman ve bilgi), altında afiş satırları (listede olanlar, olmayanlar).
+// Adlar Türkçeleşince ve afişler gelince satırlar odak korunarak yeniden kurulur.
+function mountReleasesNui(body, films, note) {
+  body.innerHTML = '<div class="nw-sc"></div><p class="nw-note" hidden></p>';
+  const noteEl = body.lastChild;
+  noteEl.textContent = note;
+  noteEl.hidden = !note;
+  let data = new Map();
+  const sc = mountShowcase(body.firstChild, {
+    itemsOf: (row) => data.get(row.id) || [],
+    titleHtml: (row) => `<span>${esc(row.name)}</span>`,
+    renderCard: (it, r, c) => releaseCardHtml(it.f, it.f.inLib, `data-r="${r}" data-c="${c}"`),
+    paint: (it) => releaseHeroHtml(it.f),
+    onOpen: (it) => openTitleInfo(it.f),
+    onMore: () => {},
+    onHero: (act, it) => {
+      const own = act === 'play' && inLibrary(it.f);
+      if (!own) return openTitleInfo(it.f);
+      return own.kind === 'movie' ? startPlay(own, { ctx: movieCtx(own) }) : openSeries(own);
+    },
+    sizes: (el, w, h) => posterSizes(el, w, h, normalizeCaption(store.pref('set.caption', DEFAULT_CAPTION))),
+    cap: 60,
+  });
+  const paint = (keep) => {
+    for (const f of films) f.inLib = !!inLibrary(f);
+    const rows = releaseRows(films);
+    data = new Map(rows.map((r) => [r.id, r.items]));
+    sc.setRows(rows.map((r) => ({ id: r.id, name: r.name, count: r.items.length })), keep);
+  };
+  paint(false);
+  return paint;
+}
 function openNewReleases() {
   if (kidActive()) return;
+  const nui = nuiOn();
   return openPage({
-    cls: 'dt-pg ac-pg',
+    cls: nui ? 'dt-pg ac-pg nw-nui' : 'dt-pg ac-pg',
     title: 'Vizyondaki filmler',
     html: actorLoadingHtml('Vizyondaki filmler'),
     mount: async (body) => {
@@ -2907,6 +2940,12 @@ function openNewReleases() {
       }
       if (!body.isConnected) return;
       const films = newHome.films;
+      if (nui && films.length) {
+        const again = mountReleasesNui(body, films, releaseNotes({ sources: sourcesNote(newHome.sources), stale: newHome.stale, fallback: newHome.fallback }).join(' · '));
+        enrichTrNames(films, () => { if (body.isConnected) again(true); });
+        fillVizyonPosters(() => { if (body.isConnected) again(true); });
+        return;
+      }
       const paint = () => {
         for (const f of films) f.inLib = !!inLibrary(f);
         const top = body.scrollTop;

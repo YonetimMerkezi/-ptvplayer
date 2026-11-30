@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 202,
+    title: 'Yeni arayüz: tüm sayfalar vitrin yapısında',
+    items: [
+      'Bugün TV’de, Spor, Medya merkezi, Favoriler ve Vizyondakiler de aynı dilde: üstte odaktaki öğenin vitrini (program, maç, dosya ya da film), altında yatay kayan satırlar. Her sayfada kutu boyu ekrana göre ayarlanır; metinler ve odak halkası taşmaz',
+      'Bugün TV’de zaman dilimlerine (şimdi yayında, sabah, öğleden sonra, akşam, gece) ayrılır; Spor lig ve gün satırlarıyla, Medya merkezi klasör/video/fotoğraf satırlarıyla açılır',
+      'Vizyondakiler: listende olan filmler önce, “Oynat” ile hemen açılır; olmayanlara dokununca fragman ve bilgi gelir. Telefonun yatay ekranında vitrin yerine satırlar tüm yüksekliği kullanır',
+      'Eski arayüz yine Ayarlar › Genel ayarlar › Yeni arayüz anahtarından seçilir',
+    ],
+  },
+  {
     id: 201,
     title: 'Yeni arayüz: Canlı TV ve Radyo vitrinli satırlar',
     items: [

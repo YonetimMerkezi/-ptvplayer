@@ -252,11 +252,20 @@ export const actorLoadingHtml = (name, photo = '') => `<div class="ac"><div clas
 
 // ---- vizyondaki filmler: ana sayfa satırı ve tüm liste ----
 // films: [{ imdbId, type, name, year, poster }]; inLibOf(film) → listede mi
+// Vizyondaki film kutusu (ana sayfa satırı ve yeni arayüz sayfası aynı işaretlemeyi kullanır); attrs: ek öznitelikler (data-r / data-c)
+export function releaseCardHtml(f, inLib = false, attrs = '') {
+  return `<div class="card nw" role="button" tabindex="0" ${attrs} data-nid="${esc(f.id || f.imdbId)}" aria-label="${esc(f.name)}"><div class="poster"><div class="ph">${esc(initialsOf(f.name))}</div>${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}${inLib ? '<span class="nw-tag">Listende</span>' : ''}</div><div class="cap">${esc(f.name)}</div></div>`;
+}
 export function releasesRowHtml(films, inLibOf = () => false) {
   if (!films || !films.length) return '';
-  const cards = films.slice(0, 12).map((f) => `<div class="card nw" role="button" tabindex="0" data-nid="${esc(f.id || f.imdbId)}" aria-label="${esc(f.name)}"><div class="poster"><div class="ph">${esc(initialsOf(f.name))}</div>${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}${inLibOf(f) ? '<span class="nw-tag">Listende</span>' : ''}</div><div class="cap">${esc(f.name)}</div></div>`).join('');
+  const cards = films.slice(0, 12).map((f) => releaseCardHtml(f, inLibOf(f))).join('');
   const more = `<div class="sh-more" role="button" tabindex="0" data-go="new"><span class="sh-more-i">${ic('chev-r')}</span><b>Tümünü gör</b></div>`;
   return `<section class="home-row nw-row" data-reveal><div class="home-row-h"><b>🎬 Vizyondaki filmler</b></div><div class="home-row-s" data-hrow>${cards}${more}</div></section>`;
+}
+
+// Sayfa altındaki uyarı/kaynak satırları (klasik sayfa ve yeni arayüz vitrini aynı metni gösterir)
+export function releaseNotes(info = {}) {
+  return [info.fallback ? 'Sinema siteleri alınamadığı için genel yeni çıkanlar listesi gösteriliyor.' : '', info.stale ? 'Güncel liste alınamadı; son kaydedilen gösteriliyor.' : '', info.sources || ''].filter(Boolean);
 }
 
 // films: [{ ..., inLib }]; info: { sources: "Beyazperde 62 · …" (kaynak özeti), stale, fallback }
@@ -264,8 +273,30 @@ export function releasesPageHtml(films, info = {}) {
   if (!films || !films.length) return '<div class="ac"><div class="empty"><p>Şu an gösterilecek film bulunamadı.</p></div></div>';
   const local = films.some((f) => f.local);
   const lead = local ? 'Türkiye sinemalarında vizyondaki filmler.' : 'Yeni çıkan filmler.';
-  const notes = [info.fallback ? 'Sinema siteleri alınamadığı için genel yeni çıkanlar listesi gösteriliyor.' : '', info.stale ? 'Güncel liste alınamadı; son kaydedilen gösteriliyor.' : '', info.sources || ''].filter(Boolean);
+  const notes = releaseNotes(info);
   return `<div class="ac"><p class="ac-note">${lead} Listendekiler “Oynat”; olmayanlara dokununca fragman ve bilgi açılır.</p><div class="ac-grid">${films.map((f, i) => filmCardHtml(f, i)).join('')}</div>${notes.map((n) => `<p class="ac-note ac-src">${esc(n)}</p>`).join('')}</div>`;
+}
+
+// ---- yeni arayüz: vizyon vitrini (üstte odaktaki filmin bandı, altında afiş satırları)
+// Listede olanlar önce (hemen oynatılır), sonra olmayanlar (fragman ve bilgi); biri boşsa tek satır. Her öğe { id, f }.
+export function releaseRows(films) {
+  const list = (films || []).map((f) => ({ id: String(f.id || f.imdbId), f }));
+  if (!list.length) return [];
+  const lib = list.filter((x) => x.f.inLib);
+  const rest = list.filter((x) => !x.f.inLib);
+  if (!lib.length || !rest.length) return [{ id: 'all', name: (films || []).some((f) => f.local) ? 'Vizyondaki filmler' : 'Yeni çıkanlar', items: list }];
+  return [
+    { id: 'lib', name: 'Listende olanlar', items: lib },
+    { id: 'rest', name: 'Listende olmayanlar', items: rest },
+  ];
+}
+export function releaseHeroHtml(f) {
+  const img = f.poster ? `<img src="${esc(f.poster)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+  const meta = [f.type === 'series' ? 'Dizi' : 'Film', f.year || ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('');
+  const btns = f.inLib
+    ? `<button class="hero-b hero-b-play" data-sc="play">${ic('play')}<span>${f.type === 'series' ? 'İzle' : 'Oynat'}</span></button><button class="hero-b" data-sc="open">${ic('info')}<span>Ayrıntı</span></button>`
+    : `<button class="hero-b hero-b-play" data-sc="open">${ic('play')}<span>Fragman ve bilgi</span></button>`;
+  return `<div class="nw-hp"><i>${esc(initialsOf(f.name))}</i>${img}</div><div class="sc-x"><h2 class="hero-t">${esc(f.name)}</h2><div class="hero-m"><b class="hero-r">${f.inLib ? 'Listende' : 'Listende yok'}</b>${meta}</div><div class="sc-btns">${btns}</div></div>`;
 }
 
 // ---- listede olmayan yapım için bilgi ekranı (Cinemeta ayrıntısından) ----

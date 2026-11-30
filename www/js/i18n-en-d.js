@@ -544,4 +544,10 @@ export const EN_D = [
   ["WebDAV, SMB ya da DLNA / UPnP paylaşımı ekleyin", "Add a WebDAV, SMB or DLNA / UPnP share"],
   ["şarkılar, sanatçılar, albümler, favoriler", "songs, artists, albums, favourites"],
   ["Çok dosya var; yukarıdaki arama kutusunu kullanın", "There are many files; use the search box above"],
+  ["Listende olanlar", "In your list"],
+  ["Listende olmayanlar", "Not in your list"],
+  ["Yeni çıkanlar", "New releases"],
+  ["Fragman ve bilgi", "Trailer and info"],
+  ["Sinema siteleri alınamadığı için genel yeni çıkanlar listesi gösteriliyor.", "Cinema sites could not be reached, so a general list of new releases is shown."],
+  ["Güncel liste alınamadı; son kaydedilen gösteriliyor.", "The current list could not be fetched; the last saved one is shown."],
 ];

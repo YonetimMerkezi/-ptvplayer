@@ -76,7 +76,7 @@ test('Canlı TV (yeni arayüz): vitrinli satırlar, favoriler satırı, splitOn,
   assert.match(app, /paintLiveHero\(lhb, hero\.current\)/, 'rehber yenilenince vitrin tazelenir');
   const css = kaynak('www/css/app.css');
   assert.match(css, /\.sh \.lc \{ flex: none; width: var\(--sh-w\); height: var\(--sh-h\); \}/);
-  assert.match(css, /html\.kbd \.card:focus, html\.kbd \.lc:focus, html\.kbd \.sh-more:focus/, 'kanal kutusunun odak halkası kartla aynı');
+  assert.match(css, /html\.kbd \.card:focus, html\.kbd \.lc:focus, (html\.kbd \.mc:focus, )?html\.kbd \.sh-more:focus/, 'kanal kutusunun odak halkası kartla aynı');
   assert.match(css, /html\[data-lite\]\.kbd \.card:focus, html\[data-lite\]\.kbd \.lc:focus/, 'hafif modda da halka var');
   assert.match(css, /\.lc-cap \{[^}]*height: var\(--lc-cap, 40px\);/, 'ad alanı ölçülen yükseklikte: kutu taşmaz');
   assert.match(css, /\.lc-cap b \{[^}]*text-overflow: ellipsis; white-space: nowrap;/, 'uzun kanal adı kırpılır');

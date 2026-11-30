@@ -1136,7 +1136,7 @@ html.tv .pg { padding-top: calc(var(--safe-t) + 14px); padding-bottom: calc(var(
 .ac-card b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.8125rem; line-height: 1.3; overflow-wrap: anywhere; }
 .ac-card small { color: var(--muted); font-size: 0.7rem; }
 /* Vizyondaki filmler: afişler dikey (16:9 kırpma yok); "Listende" etiketi dolgu üstünde koyu yazı */
-.nw-tag { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 10px; background: var(--accent); color: var(--accent-ink, #0a1118); font-size: 0.6875rem; font-weight: 800; }
+.nw-tag { position: absolute; left: 5px; bottom: 5px; max-width: calc(100% - 10px); box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 5px; border-radius: 10px; background: var(--accent); color: var(--accent-ink, #0a1118); font-size: 0.625rem; font-weight: 800; }
 .ac-note { margin: 0 0 12px; color: var(--muted); font-size: 0.875rem; }
 .ac-card em { display: flex; align-items: center; gap: 4px; font-style: normal; font-size: 0.75rem; font-weight: 700; color: var(--accent); }
 .ac-card em .ic { width: 14px; height: 14px; }
@@ -3061,3 +3061,13 @@ html.kbd .sc-btns .hero-b:focus { transform: scale(1.05); box-shadow: 0 0 0 1px 
 .lb-hl { flex: none; position: relative; width: 7.2em; aspect-ratio: 16 / 10; display: grid; place-items: center; overflow: hidden; border-radius: 0.7em; border: 1px solid var(--line); background: var(--raised); }
 .lb-hl .lb-th { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; }
 .lb-hi .ic { width: 2.4em; height: 2.4em; color: var(--accent); }
+
+/* Vizyondakiler (yeni arayüz): üstte odaktaki filmin bandı + afiş satırları */
+.nw-nui .pg-body { display: flex; flex-direction: column; overflow: hidden; }
+.nw-nui .sc-hero { height: clamp(112px, 24vh, 190px); }
+@media (max-width: 600px) { .nw-nui .sc-hero { height: auto; min-height: 132px; } .nw-nui .sc-hero .hero-t { -webkit-line-clamp: 2; line-height: 1.2; } .nw-hp { height: 110px; } }
+.nw-hp { flex: none; position: relative; height: 100%; max-height: 100%; aspect-ratio: 2 / 3; display: grid; place-items: center; overflow: hidden; border-radius: 0.6em; border: 1px solid var(--line); background: var(--raised); font-weight: 800; color: var(--muted); }
+.nw-hp i { font-style: normal; font-size: 1.4em; }
+.nw-hp img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.nw-note { flex: none; margin: 4px 16px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; color: var(--muted); }
+.nw-note[hidden] { display: none; }

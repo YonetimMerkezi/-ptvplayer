@@ -4,7 +4,7 @@
 import { Shelves, SHELF_CAP, shelfSizes } from './shelves.js';
 import { icon } from './ui.js';
 import { esc } from './util.js';
-import { CAP_FS, captionPx } from './caption.js';
+import { CAP_FS, DEFAULT_CAPTION, captionPx } from './caption.js';
 
 const isKbd = () => document.documentElement.classList.contains('kbd');
 
@@ -75,6 +75,18 @@ export function mountShowcase(host, o) {
       host.textContent = '';
     },
   };
+}
+
+// ---- Dikey afiş kutusu (.card): ad alanının satır sayısı ayardan (want) gelir; geniş ekranda en çok 2 satır, dar ekranda ayardaki kadar ve biraz küçük yazı.
+// Kutu yüksekliği ad alanını da içerir (CSS --cap-lines ile aynı formül), afiş sıkışmaz. el: satırların kabı (CSS değişkenleri buraya yazılır).
+export function posterSizes(el, w, h, want = DEFAULT_CAPTION) {
+  const narrow = w < 700;
+  const lines = narrow ? want : Math.min(2, want);
+  const fs = narrow ? 0.75 : CAP_FS;
+  const scale = Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16);
+  el.style.setProperty('--cap-lines', String(lines || DEFAULT_CAPTION));
+  el.style.setProperty('--cap-fs', fs + 'rem');
+  return shelfSizes({ viewW: w, viewH: h, scale, capPx: captionPx(lines, scale, fs) });
 }
 
 // ---- Yatay "program/kanal kutusu" (.lc): logo alanı + altında iki satır (başlık, alt başlık); isteğe bağlı rozet, ilerleme çubuğu ve favori yıldızı.

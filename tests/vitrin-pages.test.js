@@ -45,3 +45,63 @@ test('Medya merkezi (yeni arayüz): ana ekran ve klasör içi vitrin; kutular kl
   assert.match(ui, /<h4 class="lb-h">Cihaz klasörleri<\/h4>/);
   assert.match(ui, /<button class="btn sm" data-act="addfolder">/);
 });
+
+test('Vizyondakiler (yeni arayüz): listede olanlar önce, biri boşsa tek satır; bant düğmeleri; eski sayfa korunur', async () => {
+  const { releaseRows, releaseHeroHtml, releaseCardHtml, releaseNotes, releasesPageHtml } = await import('../www/js/title-ui.js');
+  const f = (id, o = {}) => ({ id, name: 'Film ' + id, year: '2025', type: 'movie', poster: '', local: true, inLib: false, ...o });
+  // karışık: iki satır, her satırda yalnız kendi filmleri; sıra korunur
+  const rows = releaseRows([f('a', { inLib: true }), f('b'), f('c', { inLib: true }), f('d')]);
+  assert.deepEqual(rows.map((r) => [r.id, r.name, r.items.map((x) => x.id)]), [['lib', 'Listende olanlar', ['a', 'c']], ['rest', 'Listende olmayanlar', ['b', 'd']]]);
+  // hepsi listede olmayan / hepsi listede: tek satır; Türkiye listesi "Vizyondaki filmler", yedek liste "Yeni çıkanlar"
+  assert.deepEqual(releaseRows([f('a'), f('b')]).map((r) => [r.id, r.name, r.items.length]), [['all', 'Vizyondaki filmler', 2]]);
+  assert.deepEqual(releaseRows([f('a', { inLib: true, local: false })]).map((r) => [r.id, r.name]), [['all', 'Yeni çıkanlar']]);
+  assert.deepEqual(releaseRows([]), []);
+  // kimlik: id yoksa imdbId kullanılır; öğe filmi taşır
+  const x = releaseRows([{ imdbId: 'tt1', name: 'X', type: 'movie' }])[0].items[0];
+  assert.equal(x.id, 'tt1');
+  assert.equal(x.f.imdbId, 'tt1');
+  // bant: listedeki film "Oynat"/"İzle" + "Ayrıntı", listede olmayan yalnız "Fragman ve bilgi"; ad kaçırılır
+  const own = releaseHeroHtml(f('a', { inLib: true, name: '<b>A</b>' }));
+  assert.match(own, /data-sc="play"[^>]*>.*Oynat/s);
+  assert.match(own, /data-sc="open"[^>]*>.*Ayrıntı/s);
+  assert.doesNotMatch(own, /<b>A<\/b>/);
+  assert.match(releaseHeroHtml(f('s', { inLib: true, type: 'series' })), /<span>İzle<\/span>/);
+  const off = releaseHeroHtml(f('b'));
+  assert.doesNotMatch(off, /data-sc="play"/);
+  assert.match(off, /data-sc="open"[^>]*>.*Fragman ve bilgi/s);
+  // kutu: ek öznitelikler (data-r/data-c) kutuya yazılır; listede etiketi yalnız listedekinde
+  assert.match(releaseCardHtml(f('a'), true, 'data-r="1" data-c="2"'), /class="card nw"[^>]*data-r="1" data-c="2"[^>]*data-nid="a"/);
+  assert.equal((releaseCardHtml(f('a'), true).match(/nw-tag/g) || []).length, 1);
+  assert.equal((releaseCardHtml(f('a'), false).match(/nw-tag/g) || []).length, 0);
+  // uyarı satırları klasik sayfayla aynı metinleri kullanır
+  assert.deepEqual(releaseNotes({ fallback: true, stale: true, sources: 'Beyazperde 62' }).length, 3);
+  assert.match(releasesPageHtml([f('a')], { stale: true }), /Güncel liste alınamadı; son kaydedilen gösteriliyor\./);
+  // bağlar
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /cls: nui \? 'dt-pg ac-pg nw-nui' : 'dt-pg ac-pg'/);
+  assert.match(app, /if \(nui && films\.length\) \{\n\s+const again = mountReleasesNui\(/);
+  assert.match(app, /posterSizes\(el, w, h, normalizeCaption\(store\.pref\('set\.caption', DEFAULT_CAPTION\)\)\)/);
+  assert.match(app, /body\.addEventListener\('click', \(e\) => \{\n\s+const c = e\.target\.closest\('\[data-film\]'\)/); // klasik sayfa kalır
+  const css = kaynak('www/css/app.css');
+  assert.match(css, /\.nw-hp \{[^}]*aspect-ratio: 2 \/ 3/);
+  assert.match(css, /\.nw-tag \{[^}]*color: var\(--accent-ink, #0a1118\)/); // dolgu üstünde koyu yazı
+});
+
+test('poster kutusu ölçüsü (posterSizes): ad alanı satırı ayardan; geniş ekranda en çok 2 satır, dar ekranda ayardaki kadar küçük yazıyla', async () => {
+  const props = new Map();
+  globalThis.document = { documentElement: {} };
+  globalThis.getComputedStyle = () => ({ fontSize: '16px' });
+  const { posterSizes } = await import('../www/js/showcase.js');
+  const el = { style: { setProperty: (k, v) => props.set(k, v) } };
+  const wide = posterSizes(el, 960, 300, 3);
+  assert.equal(props.get('--cap-lines'), '2');
+  assert.equal(props.get('--cap-fs'), '0.8125rem');
+  const narrow = posterSizes(el, 390, 600, 3);
+  assert.equal(props.get('--cap-lines'), '3');
+  assert.equal(props.get('--cap-fs'), '0.75rem');
+  // kutu yüksekliği ad alanını içerir: afiş en az 1,5 oranında kalır
+  assert.ok(wide.ch >= Math.round(wide.cw * 1.5));
+  assert.ok(narrow.ch >= Math.round(narrow.cw * 1.5));
+  delete globalThis.document;
+  delete globalThis.getComputedStyle;
+});
