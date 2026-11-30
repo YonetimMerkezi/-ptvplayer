@@ -550,4 +550,11 @@ export const EN_D = [
   ["Fragman ve bilgi", "Trailer and info"],
   ["Sinema siteleri alınamadığı için genel yeni çıkanlar listesi gösteriliyor.", "Cinema sites could not be reached, so a general list of new releases is shown."],
   ["Güncel liste alınamadı; son kaydedilen gösteriliyor.", "The current list could not be fetched; the last saved one is shown."],
+  ["Tarih seç", "Select date"],
+  ["{0} maç", "{0} matches"],
+  ["Tam tablo", "Full table"],
+  ["Canlı maç yok", "No live matches"],
+  ["‹ {0} tablosu", "‹ {0} table"],
+  ["{0} · Puan durumu", "{0} · Standings"],
+  ["Lig ve maç paneli", "League and match panel"],
 ];

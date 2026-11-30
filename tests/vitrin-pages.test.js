@@ -6,25 +6,31 @@ import { readFileSync } from 'node:fs';
 
 const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('Spor (yeni arayüz): tek düzen, lig/gün satırları, maç kutusu, bant düğmeleri; 3 sütunlu TV düzeni yalnız eski arayüzde', () => {
+test('Spor (yeni arayüz): kompakt gün/lig satırları, solda maç listesi, sağda lig puan durumu ya da maç paneli; 3 sütunlu TV düzeni yalnız eski arayüzde', () => {
   const ui = kaynak('www/js/sports-ui.js');
   const app = kaynak('www/js/app.js');
   assert.match(ui, /const tvUi = !nui && \(env\.tv != null/); // yeni arayüzde sütun düzeni yok
-  assert.match(ui, /cls: tvUi \? 'sp-pg sp-tvx' : nui \? 'sp-pg sp-nui' : 'sp-pg'/);
-  assert.match(ui, /html: tvUi \? tvHtml : phoneHtml/);
-  assert.match(ui, /if \(nui\) \{\n\s+\/\/ Satırlar: lig bölümleri/);
+  assert.match(ui, /cls: tvUi \? 'sp-pg sp-tvx' : nui \? 'sp-pg sp-nx' : 'sp-pg'/);
+  assert.match(ui, /html: tvUi \? tvHtml : nui \? nuiHtml : phoneHtml/);
+  const nh = ui.slice(ui.indexOf('const nuiHtml'), ui.indexOf('const page = openPage'));
+  for (const id of ['sp-days', 'sp-upd', 'sp-ref', 'sp-tab', 'sp-lgs', 'sp-list', 'sp-side', 'sp-sa', 'sp-sk', 'sp-emb']) assert.ok(nh.includes(`id="${id}"`), id);
+  assert.match(ui, /if \(nui\) \{\n\s+\/\/ Bölümler: lig başlıkları/);
   assert.match(ui, /if \(nui\) \{\n\s+\/\/ Satırlar: haftanın günleri/);
-  assert.match(ui, /const putList = \(list, html\) => \{\n\s+dropSc\(list\);/); // boş/hata durumları vitrini bırakır
-  assert.equal((ui.match(/\bput\(list,/g) || []).length, 1); // liste yazımı yalnız putList içinden (vitrini bırakarak)
   assert.match(ui, /const stateRank = \(m\) => \(m\.state === 'in' \? 0/); // canlı önce
-  assert.match(ui, /data-sc="watch"/);
-  assert.match(ui, /data-sc="detail"/);
-  assert.match(ui, /data-sc="remind"/);
-  assert.match(ui, /querySelectorAll\('\.sp-m, \.mc'\)/); // hatırlatıcı zili kutularda da güncellenir
+  assert.match(ui, /const LIVE_CHIP = '__live'/); // Canlı çipi
+  assert.match(ui, /data-daymenu/); // Dün/Bugün/Yarın dışındaki günler tarih menüsünde
+  assert.match(ui, /function ligStandHtml\(id\)/); // seçili ligin puan durumu sağ panelde
+  assert.match(ui, /if \(tid && !selId\) \{/); // maç seçili değilken panel puan durumu
+  assert.match(ui, /data-sclr/); // maç panelinden lige dönüş
+  assert.match(ui, /e\.detail > 0/); // parmak/fare ilk dokunuşta panelde seçer, kumanda Tamam'ı ayrıntıyı açar
+  assert.match(ui, /querySelectorAll\('\.sp-m, \.sp-nm'\)/); // hatırlatıcı zili iki satır türünde güncellenir
+  assert.ok(!/mountShowcase|shelfSizes|heroChs|scMap/.test(ui), 'vitrin bandı kalıntısı yok');
   assert.match(app, /m\.openSports\(\{\n\s+nui: nuiOn\(\),/);
   const css = kaynak('www/css/app.css');
-  assert.match(css, /\.sh \.mc \{ flex: none; width: var\(--sh-w\); height: var\(--sh-h\); \}/);
-  assert.equal((css.match(/html\.kbd \.mc:focus/g) || []).length, 2); // odak halkası ve parıltı
+  assert.match(css, /\.sp-nm \{ display: grid; grid-template-columns: 46px/);
+  assert.match(css, /@media \(max-width: 699px\) \{\n\s+\.sp-nb \{ display: flex; \}\n\s+\.sp-nl \{ flex: 1; \}\n\s+\.sp-nx \.sp-nside \{ display: none; \}/); // dar ekranda panel yok
+  assert.ok(!/\.sp-nui\b|\.mc\b|\.sp-hx\b/.test(css), 'eski vitrin bandı CSS’i kaldırıldı');
+  assert.equal((css.match(/html\.kbd \.sp-nm:focus/g) || []).length, 1); // odak halkası
 });
 
 test('Medya merkezi (yeni arayüz): ana ekran ve klasör içi vitrin; kutular klasik data-… özniteliklerini taşır, eski ekran korunur', () => {

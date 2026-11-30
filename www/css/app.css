@@ -299,7 +299,7 @@ input, select, textarea { font: inherit; color: var(--text); }
 html.kbd :focus { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow: 0 0 0 1px var(--ring-edge); scroll-margin: 16px; }
 /* Arama/yazı kutuları: kutuya özgü kurallar (.field input:focus …) halkayı siliyordu; kumandada beyaz halka her zaman görünür */
 html.kbd input:focus, html.kbd select:focus, html.kbd textarea:focus { outline: 2px solid var(--ring); outline-offset: 0; box-shadow: none; }
-html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .lc:focus, html.kbd .mc:focus, html.kbd .sh-more:focus { outline: none; transform: scale(1.04); box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring), 0 0 26px 4px var(--accent-soft); z-index: 2; }
+html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .lc:focus, html.kbd .sh-more:focus { outline: none; transform: scale(1.04); box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring), 0 0 26px 4px var(--accent-soft); z-index: 2; }
 html.kbd .row:focus, html.kbd .list-item:focus, html.kbd .chk:focus, html.kbd .sp-m:focus, html.kbd .td-r:focus, html.kbd .td-c:focus { outline: none; background: var(--ring-bg); box-shadow: inset 0 0 0 2px var(--ring), inset 0 0 0 3px var(--ring-edge); }
 html.kbd .icon-btn:focus, html.kbd .sp-act:focus, html.kbd .big-btn:focus, html.kbd .tool:focus, html.kbd .mp-chip:focus, html.kbd .swatch:focus, html.kbd .act:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); outline: none; }
 /* Odaktaki düğme uzaktan da seçilir: halkaya ek olarak dolgu tersine döner (beyaz dolgu, koyu simge) ve biraz büyür. Seçili (.on) düğme kendi dolgusunu korur, yalnız halka + büyüme alır */
@@ -1595,7 +1595,7 @@ html[data-lite][data-motion="full"] *:not(.spinner):not(.spin):not(.hs-dot):not(
 /* Gölge yalnız odaktaki öğede kalır: kumanda halkası gölgeyle çizildiği için hafif modda (TV kutularında otomatik açılır) imleç yoksa kaybolurdu */
 html[data-lite] *:not(:focus), html[data-lite] *::before, html[data-lite] *::after { box-shadow: none !important; }
 /* hafif modda tek tek odak halkası: ışıma (bulanık gölge) yok, yalnız düz halka */
-html[data-lite].kbd .tile:focus, html[data-lite].kbd .set-tile:focus, html[data-lite].kbd .card:focus, html[data-lite].kbd .lc:focus, html[data-lite].kbd .mc:focus, html[data-lite].kbd .sh-more:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
+html[data-lite].kbd .tile:focus, html[data-lite].kbd .set-tile:focus, html[data-lite].kbd .card:focus, html[data-lite].kbd .lc:focus, html[data-lite].kbd .sh-more:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
 html[data-lite].kbd .tl-prog:focus { box-shadow: inset 0 0 0 3px var(--ring-edge); }
 html[data-lite].kbd .lk-k:focus, html[data-lite].kbd .lk-x:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
 html[data-lite] .mq { text-overflow: ellipsis; }
@@ -1686,9 +1686,8 @@ html.kbd .sp-stab:focus { outline: none; position: relative; z-index: 3; box-sha
 .sp-stb th { padding: 2px 3px; color: var(--muted); font-weight: 600; text-align: center; }
 .sp-stb td { padding: 3px 3px; text-align: center; border-top: 1px solid var(--line); }
 .sp-stb .t { text-align: left; }
-.sp-stb td.t { display: flex; align-items: center; gap: 5px; min-width: 0; }
-.sp-stb td.t img { width: 14px; height: 14px; object-fit: contain; flex: none; }
-.sp-stb td.t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-stb td.t { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-stb td.t img { width: 14px; height: 14px; margin-right: 5px; object-fit: contain; vertical-align: middle; }
 .sp-stb tr.hi { background: rgba(255, 255, 255, 0.12); font-weight: 700; }
 .sp-scard { flex: none; text-align: center; }
 .sp-slg { margin-bottom: 6px; color: var(--muted); font-size: 0.75rem; overflow-wrap: anywhere; }
@@ -2869,7 +2868,7 @@ html.kbd .sp-cat .sp-name:focus { background: var(--ring-bg); }
   0%, 100% { box-shadow: inset 0 0 0 3px var(--ring), inset 0 0 0 4px var(--ring-edge), inset 0 0 18px var(--accent-soft); }
   50% { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 4px var(--ring), inset 0 0 40px var(--accent); }
 }
-html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .lc:focus, html.kbd .mc:focus, html.kbd .sh-more:focus { animation: focus-glow 1.5s ease-in-out infinite; background-image: linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 22%, transparent)); }
+html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .lc:focus, html.kbd .sh-more:focus { animation: focus-glow 1.5s ease-in-out infinite; background-image: linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 22%, transparent)); }
 html.kbd .row.cat.vis:focus::after, html.kbd .cat-tile.vis:focus::after { animation: focus-ring-cat 1.5s ease-in-out infinite; }
 html.kbd .row.cat.vis:focus .cat-art, html.kbd .cat-tile.vis:focus .cat-art { filter: brightness(1.5) saturate(1.4); }
 html.kbd .row.cat.vis:focus, html.kbd .cat-tile.vis:focus { background: color-mix(in srgb, var(--accent) 38%, #070b14); }
@@ -2966,7 +2965,6 @@ html[data-nui] .nui-home #hero { padding-left: 4px; }
 /* Yeni arayüz: Canlı TV — yatay kanal kutusu (logo alanı + altında ad ve şimdiki program) */
 .lc { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box; min-width: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; cursor: pointer; }
 .sh .lc { flex: none; width: var(--sh-w); height: var(--sh-h); }
-.sh .mc { flex: none; width: var(--sh-w); height: var(--sh-h); }
 .lc-art { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; background: linear-gradient(135deg, var(--raised), var(--surface)); }
 .lc-logo { width: 64%; height: 68%; display: grid; place-items: center; font-size: 1.5rem; font-weight: 800; color: var(--muted); overflow: hidden; }
 .lc-logo img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
@@ -3066,34 +3064,108 @@ html.kbd .sc-btns .hero-b:focus { transform: scale(1.05); box-shadow: 0 0 0 1px 
 }
 @media (max-width: 600px) { .td-pg .sc-hero .hero-t { -webkit-line-clamp: 2; line-height: 1.2; } .td-pg .sc-hero .hero-p { display: none; } }
 
-/* Spor (yeni arayüz): lig satırları + maç kutusu (.mc) + vitrin bandında iki takım */
-.sp-nui .sp-list { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-.sp-srcn { flex: none; }
-.sp-srcn:empty { display: none; }
-.sp-nui .sc-hero { height: clamp(112px, 24vh, 190px); }
-.mc { position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; padding: 5px 9px 6px; gap: 2px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; cursor: pointer; }
-.mc.on { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
-.mc.done { opacity: 0.8; }
-.mc-h { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 24px; font-size: 0.75rem; font-weight: 800; color: var(--muted); }
-.mc-st { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mc-st.live { color: var(--danger); }
-.mc-st i { display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.4em; border-radius: 50%; background: currentColor; vertical-align: 0.05em; }
-.mc .sp-bell { flex: none; width: 28px; height: 24px; margin: 0 -3px 0 0; }
-.mc-s { flex: none; display: flex; align-items: center; gap: 7px; min-height: 25px; font-size: 0.875rem; }
-.mc-s .sp-flag { flex: none; width: 21px; height: 21px; }
-.mc-s b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-.mc-s i { flex: none; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
-.mc-f { flex: 1 1 auto; min-height: 0; display: flex; align-items: flex-end; }
-.mc-ch { max-width: 100%; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 7px; overflow: hidden; background: rgba(255, 255, 255, 0.14); font-size: 0.6875rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
-.mc-ch img { display: block; max-height: 16px; max-width: 74px; object-fit: contain; }
-.mc-ch.none { padding: 0; background: transparent; color: var(--muted); font-weight: 600; }
-.sp-hx { display: flex; flex-direction: column; justify-content: center; }
-.sp-hv { display: flex; align-items: center; gap: 0.9em; min-width: 0; margin: 0.1em 0 0.3em; }
-.sp-hT { display: flex; align-items: center; gap: 0.5em; min-width: 0; font-size: 1.15em; font-weight: 800; }
-.sp-hT b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sp-hT .sp-flag { flex: none; width: 1.9em; height: 1.9em; }
-.sp-hS { flex: none; padding: 0.1em 0.7em; border-radius: 0.5em; background: rgba(255, 255, 255, 0.12); font-size: 1.2em; font-variant-numeric: tabular-nums; }
-@media (max-width: 600px) { .sp-nui .sc-hero { height: auto; min-height: 132px; } .sp-hT { font-size: 1em; } .sp-hv { gap: 0.5em; } }
+/* Spor (yeni arayüz): üstte gün seçici + tek satır lig çipleri, solda kompakt maç satırları, sağda panel (seçili ligin puan durumu / seçili maçın ayrıntısı) */
+.sp-nx .pg-body { padding: 0 12px 8px; }
+.sp-nh { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.sp-nh small { flex: 1 1 0; min-width: 0; margin-left: auto; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.75rem; cursor: pointer; }
+.sp-nh .icon-btn { flex: none; width: 34px; height: 34px; }
+.sp-nh .sp-table-btn { display: none; flex: none; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.8125rem; font-weight: 600; }
+.sp-nh .sp-table-btn svg { width: 16px; height: 16px; flex: none; }
+.sp-seg { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.sp-seg::-webkit-scrollbar { display: none; }
+.sp-nx .sp-seg .chip { min-height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; font-weight: 650; }
+.sp-nx .sp-seg .chip.on { background: var(--accent); color: var(--accent-ink); }
+.sp-nx .sp-seg .chip small { margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: inline-grid; place-items: center; font-size: 0.6875rem; font-weight: 800; background: rgba(0, 0, 0, 0.22); opacity: 1; }
+.sp-nx .sp-seg .chip.on small { background: rgba(0, 0, 0, 0.18); color: var(--accent-ink); }
+.sp-seg .sp-dm { display: inline-flex; align-items: center; gap: 5px; }
+.sp-seg .sp-dm .ic { width: 15px; height: 15px; }
+.sp-nx #sp-days.hf { flex: 1 1 auto; }
+.sp-nx #sp-days.hf .chip { flex: none; }
+.sp-nlg { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.sp-nx .sp-nlg.chips { margin: 0 -8px; padding: 6px 8px 5px; }
+.sp-nx .chip.live { color: #ff8a8d; border-color: rgba(229, 56, 59, 0.45); background: rgba(229, 56, 59, 0.1); }
+.sp-nx .chip.live i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 3px rgba(229, 56, 59, 0.22); vertical-align: 0.05em; }
+.sp-nx .chip.live.on { background: var(--danger); border-color: var(--danger); color: #fff; }
+.sp-nx .chip.live.on i { background: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.28); }
+.sp-nb { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 12px; padding-top: 2px; }
+.sp-nl { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.sp-nx .sp-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 2px 3px 18px; }
+.sp-nx .sp-list::-webkit-scrollbar { display: none; }
+.sp-nx .sp-dh { display: flex; align-items: baseline; gap: 8px; margin: 10px 4px 5px; font-size: 0.9375rem; font-weight: 750; letter-spacing: 0; color: var(--text); }
+.sp-nx .sp-dh:first-child { margin-top: 2px; }
+.sp-nx .sp-dh small { color: var(--muted); font-size: 0.72rem; font-weight: 500; }
+.sp-nx .sp-nside { min-width: 0; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); padding: 8px 10px; }
+.sp-nx .sp-nside .sp-sbd { padding-right: 1px; }
+.sp-nx .sp-sbh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
+.sp-nx .sp-sbh h4 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9375rem; font-weight: 750; }
+.sp-nx .sp-sbh .chip { min-height: 26px; padding: 0 10px; font-size: 0.75rem; }
+.sp-nx .sp-sback { flex: none; align-self: flex-start; min-height: 26px; padding: 0 10px; margin-bottom: 2px; border: 0; border-radius: 13px; background: rgba(255, 255, 255, 0.07); color: var(--muted); font: inherit; font-size: 0.75rem; font-weight: 650; }
+.sp-nx .sp-stb { font-size: 0.72rem; }
+.sp-nx .sp-stb td { padding: 4px 3px; }
+.sp-nx .sp-stb td.t { font-weight: 650; }
+.sp-nx .sp-stb td.t img { width: 16px; height: 16px; margin-right: 6px; }
+.sp-nx .sp-stb tr.hi { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+/* maç satırı: durum/saat | iki takım alt alta | skor | yayın kanalı | zil */
+.sp-nm { display: grid; grid-template-columns: 46px minmax(0, 1fr) 22px auto auto; align-items: center; gap: 8px; min-height: 46px; padding: 4px 8px 4px 6px; margin-bottom: 5px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); cursor: pointer; }
+.sp-nm.on { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+.sp-nm.done { opacity: 0.82; }
+.sp-nm.sel { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sx-t { text-align: center; font-size: 0.75rem; color: var(--muted); font-weight: 700; line-height: 1.15; }
+.sx-t b { font-weight: 700; }
+.sx-live { color: var(--danger); }
+.sx-live i { display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.35em; border-radius: 50%; background: currentColor; vertical-align: 0.05em; }
+.sx-tm { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 0.8125rem; font-weight: 650; }
+.sx-tn { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.sx-tn b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.sx-tn .sp-flag { width: 17px; height: 17px; }
+.sx-tn .sp-flag::before { font-size: 0.5rem; }
+.sx-tn .sp-fv { margin: 0 -2px 0 0; }
+.sx-sc { display: flex; flex-direction: column; gap: 3px; text-align: center; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.sx-sc b { min-height: 17px; line-height: 17px; font-weight: 800; }
+.sp-nm .sp-cb { width: auto; min-width: 40px; max-width: 74px; height: 28px; padding: 2px 7px; border-radius: 8px; font-size: 0.625rem; }
+.sp-nm .sp-cb img { max-height: 20px; }
+.sp-nm .sp-cb span { -webkit-line-clamp: 2; }
+.sp-nm .sp-bell { margin: 0 -3px 0 0; width: 30px; height: 28px; }
+html.kbd .sp-nm:focus { outline: none; background: var(--ring-bg); box-shadow: inset 0 0 0 2px var(--ring), inset 0 0 0 3px var(--ring-edge); }
+html.kbd .sp-nm.sel:not(:focus) { box-shadow: inset 0 0 0 1px var(--accent); }
+html.kbd .sp-sback:focus { outline: none; position: relative; z-index: 3; box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
+.sp-daylist { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.sp-dl { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.05); color: var(--text); font: inherit; font-weight: 600; text-align: left; }
+.sp-dl small { color: var(--muted); font-weight: 500; }
+.sp-dl.on { background: var(--accent); color: var(--accent-ink); }
+.sp-dl.on small { color: inherit; opacity: 0.85; }
+/* dar ekran: panel yok (puan durumu üstteki düğmeyle açılır); satıra dokunmak doğrudan ayrıntıyı açar */
+@media (max-width: 699px) {
+  .sp-nb { display: flex; }
+  .sp-nl { flex: 1; }
+  .sp-nx .sp-nside { display: none; }
+  .sp-nh .sp-table-btn { display: inline-flex; }
+}
+@media (max-width: 480px) {
+  .sp-nh { flex-wrap: wrap; row-gap: 2px; }
+  .sp-nh small { order: 1; flex: 1 1 0; text-align: left; margin-left: 0; }
+  .sp-nh .sp-table-btn { order: 2; }
+  .sp-nh .icon-btn { order: 2; }
+  .sp-nh .sp-seg { order: 3; flex: 1 1 100%; }
+  .sp-nx .sp-seg .chip { flex: 1 1 auto; justify-content: center; }
+}
+/* kısa yatay ekran (telefon): gün seçici ve lig çipleri tek satırda, durum yazısı gizli */
+@media (max-height: 460px) and (min-width: 600px) {
+  .sp-nx .pg-body { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 8px; padding: 0 10px 6px; }
+  .sp-nx .sp-nh { grid-column: 1; grid-row: 1; min-height: 36px; }
+  .sp-nx .sp-nh small { display: none; }
+  .sp-nx .sp-nlg { grid-column: 2; grid-row: 1; align-self: center; }
+  .sp-nx .sp-nb { grid-column: 1 / -1; grid-row: 2; }
+  .sp-nx .sp-nlg.chips { padding: 3px 8px; }
+  .sp-nm { min-height: 38px; padding-top: 2px; padding-bottom: 2px; margin-bottom: 4px; gap: 6px; border-radius: 11px; }
+  .sx-tm { gap: 0; font-size: 0.75rem; }
+  .sx-tn .sp-flag { width: 15px; height: 15px; }
+  .sx-t { font-size: 0.6875rem; }
+  .sx-sc { gap: 0; font-size: 0.75rem; }
+  .sx-sc b { min-height: 16px; line-height: 16px; }
+  .sp-nm .sp-cb { height: 24px; }
+  .sp-nx .sp-dh { margin: 6px 4px 3px; font-size: 0.8125rem; }
+}
 .sc-btns .hero-b small { max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85em; font-weight: 600; opacity: 0.8; }
 .sc-btns .hero-b small::before { content: '· '; }
 

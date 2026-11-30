@@ -9,8 +9,8 @@ const css = kaynak('www/css/app.css');
 
 test('TV düzeni yalnız TV kipinde kurulur; telefon sayfası aynı kalır', () => {
   assert.match(ui, /const tvUi = !nui && \(env\.tv != null \? !!env\.tv : document\.documentElement\.classList\.contains\('tv'\)\);/); // yeni arayüzde sütunlu düzen yok (vitrin)
-  assert.match(ui, /cls: tvUi \? 'sp-pg sp-tvx' : nui \? 'sp-pg sp-nui' : 'sp-pg',/);
-  assert.match(ui, /html: tvUi \? tvHtml : phoneHtml,/);
+  assert.match(ui, /cls: tvUi \? 'sp-pg sp-tvx' : nui \? 'sp-pg sp-nx' : 'sp-pg',/);
+  assert.match(ui, /html: tvUi \? tvHtml : nui \? nuiHtml : phoneHtml,/);
   assert.match(ui, /const phoneHtml = `<div class="sp-top">/);
 });
 
@@ -23,6 +23,7 @@ test('TV düzeni: canlı sayaç, sütun geçişi, kanal Tamam ve odak korunumu',
   assert.match(ui, /function lgsTvHtml\(all, chips, favN, sayi\)/);
   assert.match(ui, /class="lv"/);
   assert.match(ui, /if \(inLg\) to = q\('\.sp-m\.sel'\)/);
+  assert.match(ui, /\(tvUi \|\| \(nui && sideOn\(\)\)\) && \(e\.key === 'ArrowRight'/); // yeni arayüzde de satır ↔ panel geçişi
   assert.match(ui, /play\(g\.channels\.map\(\(c\) => c\.item\), ci\)/);
   assert.match(ui, /sch: a\.dataset\.sch/);
 });

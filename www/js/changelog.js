@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 207,
+    title: 'Spor sayfası yenilendi',
+    items: [
+      'Gün seçimi tek bir hap şeridinde (Dün · Bugün · Yarın · Tarih), lig çipleri tek satırda; üstte yer kaplamaz, yeni bir "Canlı" çipi var',
+      'Maçlar iki takım alt alta, skor ve yayın kanalıyla kompakt satırlar; ligler bölüm başlığı olarak ayrılır',
+      'Sağ panel: bir lig seçiliyse puan durumu, bir maça dokununca skor, yayın, olaylar, kadro ve istatistik; dar ekranda panel yerine Puan durumu düğmesi',
+    ],
+  },
+  {
     id: 206,
     title: 'Canlı TV vitrininde kanalın yayını, daha okunur kutu adları',
     items: [
