@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 203,
+    title: 'Yeni arayüz: TV Rehberi ve Ayarlar aynı dilde',
+    items: [
+      'TV Rehberi’nde kategoriler vitrin kutuları gibi ızgarada; TV’de bir bakışta çok daha fazla kategori görünür, kumandayla her yöne gezilir. Zaman çizelgesi aynı kaldı',
+      'Ayarlar’da bölüm başlıkları diğer sayfalardaki satır başlıklarıyla aynı görünümde',
+      'Eski arayüz yine Ayarlar › Genel ayarlar › Yeni arayüz anahtarından seçilir',
+    ],
+  },
+  {
     id: 202,
     title: 'Yeni arayüz: tüm sayfalar vitrin yapısında',
     items: [

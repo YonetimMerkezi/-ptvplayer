@@ -657,6 +657,8 @@ a.btn { text-decoration: none; }
 .src p { margin: 2px 0; color: var(--muted); font-size: 0.8125rem; word-break: break-all; }
 .src .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .sect { margin: 18px 4px 8px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+/* Yeni arayüz: Ayarlar'daki bölüm başlıkları satır başlıklarıyla aynı (kalın, büyük harf yok) */
+html[data-nui] .page > .sect { margin: 20px 4px 10px; font-size: 1.0625rem; font-weight: 750; text-transform: none; letter-spacing: 0; color: var(--text); }
 
 /* alt sayfalar */
 .sheet-back { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,0.55); z-index: 40; display: flex; align-items: flex-end; justify-content: center; animation: fade 0.15s ease-out; }
@@ -1470,6 +1472,16 @@ html.kbd .tl-prog:focus { background:var(--ring-bg); box-shadow:inset 0 0 0 3px 
 .gp-desc.muted { color:var(--muted); }
 .gp-btns { display:flex; gap:8px; flex-wrap:wrap; }
 html.tv .guide-category-head { min-height:68px; }
+/* Rehber (yeni arayüz): kategoriler vitrin kutuları gibi ızgarada (simge solda, ad ve kanal sayısı yanında); program arama sonuçları ve boş durum tam genişlik; zaman çizelgesi aynı kalır */
+html[data-nui] .guide-categories:not(.tlmode) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); grid-auto-rows: min-content; align-content: start; gap: 10px; }
+html[data-nui] .guide-categories:not(.tlmode) > :not(.guide-category-head) { grid-column: 1 / -1; }
+html[data-nui] .guide-category-head { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "i t" "i c"; align-items: center; column-gap: 12px; row-gap: 2px; width: auto; min-width: 0; min-height: 72px; padding: 10px 14px; }
+html[data-nui] .guide-category-head .guide-category-icon { grid-area: i; width: 40px; height: 40px; }
+html[data-nui] .guide-category-head .guide-category-icon .ic { width: 32px; height: 32px; }
+html[data-nui] .guide-category-head .guide-category-title { grid-area: t; }
+html[data-nui] .guide-category-head .guide-category-count { grid-area: c; overflow: hidden; text-overflow: ellipsis; }
+html[data-nui] .guide-category-head .chev { display: none; }
+@media (max-width: 600px) { html[data-nui] .guide-categories:not(.tlmode) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } html[data-nui] .guide-category-head { min-height: 62px; padding: 8px 10px; column-gap: 8px; } html[data-nui] .guide-category-head .guide-category-icon { width: 30px; height: 30px; } html[data-nui] .guide-category-head .guide-category-icon .ic { width: 26px; height: 26px; } html[data-nui] .guide-category-head .guide-category-title { font-size: 0.9375rem; } }
 html.kbd .guide-category-head:focus { outline:none; box-shadow:inset 0 0 0 2px var(--ring), inset 0 0 0 3px var(--ring-edge); background:var(--ring-bg); }
 /* Yayın kalitesi: kanal seçici düzeni (.pk-pg) üstüne sonuç şeridi; liste tek kaydırma alanı */
 .health-pg .hint { margin:0 0 8px; }

@@ -105,3 +105,21 @@ test('poster kutusu ölçüsü (posterSizes): ad alanı satırı ayardan; geniş
   delete globalThis.document;
   delete globalThis.getComputedStyle;
 });
+
+test('TV Rehberi ve Ayarlar (yeni arayüz): yalnız görünüm dili; kategori kutuları ızgarada, zaman çizelgesi ve klasik düzen korunur', () => {
+  const css = kaynak('www/css/app.css');
+  // kategori listesi yalnız yeni arayüzde ve zaman çizelgesi kipinde değilken ızgara olur
+  assert.match(css, /html\[data-nui\] \.guide-categories:not\(\.tlmode\) \{ display: grid; grid-template-columns: repeat\(auto-fill, minmax\(min\(100%, 13rem\), 1fr\)\);/);
+  assert.match(css, /html\[data-nui\] \.guide-categories:not\(\.tlmode\) > :not\(\.guide-category-head\) \{ grid-column: 1 \/ -1; \}/, 'program arama sonuçları ve boş durum tam genişlik');
+  assert.match(css, /html\[data-nui\] \.guide-category-head \.chev \{ display: none; \}/);
+  assert.match(css, /@media \(max-width: 600px\) \{ html\[data-nui\] \.guide-categories:not\(\.tlmode\) \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/, 'telefon dikeyde iki sütun');
+  // klasik düzen (eski arayüz) olduğu gibi: dikey liste
+  assert.match(css, /^\.guide-categories \{ flex:1; min-height:0; display:flex; flex-direction:column;/m);
+  assert.match(css, /^\.guide-categories\.tlmode \{ overflow:hidden;/m);
+  // kategori düğmesi odak halkası ızgarada da çalışır (kumanda geometriyle gezer; Rehber yalnız zaman çizelgesinde kendi tuş işleyicisini kullanır)
+  assert.match(css, /html\.kbd \.guide-category-head:focus \{ outline:none; box-shadow:inset 0 0 0 2px var\(--ring\)/);
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /const el = e\.target\.closest && e\.target\.closest\('\.tl-prog, \.tl-ch'\);/);
+  // Ayarlar bölüm başlıkları satır başlığı dilinde
+  assert.match(css, /html\[data-nui\] \.page > \.sect \{[^}]*font-weight: 750; text-transform: none;/);
+});
