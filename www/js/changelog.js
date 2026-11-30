@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 214,
+    title: 'Fragman oynarken kenardaki kırmızılık giderildi',
+    items: [
+      'Telefonda dikey modda vitrinde fragman oynarken ekranın iki kenarında beliren kırmızı şeritler kalktı',
+      'Aynı hatadan dolayı fragman oynarken yazı boyutu ve sayfadaki küçük noktalar da bozulabiliyordu; bunlar da düzeldi',
+    ],
+  },
+  {
     id: 213,
     title: 'Spor paneli, güncelleme ve sıralama düzeltmeleri',
     items: [

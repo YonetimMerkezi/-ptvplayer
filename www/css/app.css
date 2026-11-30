@@ -3015,14 +3015,15 @@ html.kbd .lc-fav.on { display: grid; width: 22px; height: 22px; background: tran
 .lc.bad .lc-cap small { color: #f59e0b; }
 /* Canlı TV vitrini: logo + ad + şimdiki program (film alanları yok) */
 html.hero-ch #hero { background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 88%); border-radius: 0 0 18px 0; }
-.hero-ch { display: flex; align-items: center; gap: 1.1em; min-height: 0; }
+div.hero-ch { display: flex; align-items: center; gap: 1.1em; min-height: 0; }
 .hero-logo { flex: none; display: grid; place-items: center; width: 5.6em; height: 5.6em; border: 1px solid var(--line); border-radius: 0.8em; background: var(--raised); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); overflow: hidden; color: var(--muted); font-weight: 800; }
 .hero-logo > span { font-size: 1.7em; }
 .hero-logo > img { display: block; width: 84%; height: 84%; object-fit: contain; }
 .hero-ch-x { flex: 1; min-width: 0; }
 .hero-k { height: 1.8em; margin-bottom: 0.15em; }
-.hero-live i { display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.45em; border-radius: 50%; background: #fff; vertical-align: 0.05em; }
-.hero-live { align-self: center; padding: 0 0.6em; border-radius: 0.4em; font-size: 0.8em; line-height: 1.8em; letter-spacing: 0.05em; font-weight: 800; color: #fff; background: #dc2626; }
+/* CANLI rozeti: html.hero-live (fragman oynuyor) ve html.hero-ch (kanal vitrini) durum sınıflarıyla aynı adı taşır; yalın .hero-live / .hero-ch yazılırsa <html> kırmızı dolgu ve kenar boşluğu alır, sayfadaki her <i> rozet noktasına döner. Bu yüzden etiketle sınırlı. */
+b.hero-live i { display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.45em; border-radius: 50%; background: #fff; vertical-align: 0.05em; }
+b.hero-live { align-self: center; padding: 0 0.6em; border-radius: 0.4em; font-size: 0.8em; line-height: 1.8em; letter-spacing: 0.05em; font-weight: 800; color: #fff; background: #dc2626; }
 .hero-bar { max-width: 22em; height: 4px; margin: 0.15em 0 0.4em; border-radius: 2px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
 .hero-bar i { display: block; height: 100%; background: var(--accent); }
 @media (max-height: 640px) { .hero-logo { width: 4.6em; height: 4.6em; } }

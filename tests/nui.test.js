@@ -220,3 +220,21 @@ test('Sırala: vitrindeki kutu önce kategoriler mi içerikler mi sorar; içerik
   assert.match(app, /SORTS\.filter\(\(\[k\]\) => \(k !== 'rate' \|\| rated\) && \(kind !== 'live' \|\| !k\.startsWith\('year'\)\)\)/);
   assert.match(app, /<b>Sırala<\/b><small>Kategoriler ve içerikler<\/small>/);
 });
+
+test('CSS: <html> durum sınıflarıyla aynı adlı yalın seçici yok (hero-live rozeti <html>e kırmızı dolgu ve boşluk veriyordu)', () => {
+  const css = kaynak('www/css/app.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const js = ['app', 'hero-live', 'hero-stage', 'hero-trailer', 'nui', 'dpad'].map((f) => kaynak('www/js/' + f + '.js')).join('\n');
+  const durum = new Set([...js.matchAll(/(?:documentElement|root)\.classList\.(?:add|toggle|remove)\('([a-z0-9-]+)'/g)].map((m) => m[1]));
+  assert.ok(durum.has('hero-live') && durum.has('hero-ch'), 'durum sınıfları bulunamadı');
+  const kotu = [];
+  for (const m of css.matchAll(/(?:^|\})\s*([^{}@]+)\{/g)) {
+    for (const parca of m[1].split(',')) {
+      const k = parca.trim().split(/[\s>+~]+/)[0]; // yalnız ilk parça <html> (kök) olabilir; sonrakilerin atası vardır
+      const c = /^\.([a-z0-9-]+)/.exec(k); // etiketsiz, #kimliksiz, :not() olmayan: <html> de eşleşir
+      if (c && durum.has(c[1]) && !/^\.(?:tv|kbd)$/.test(k)) kotu.push(parca.trim());
+    }
+  }
+  assert.deepEqual(kotu, [], 'yalın durum sınıfı seçicisi: ' + kotu.join(' | '));
+  assert.match(css, /b\.hero-live \{ align-self: center; padding: 0 0\.6em;/);
+  assert.match(css, /div\.hero-ch \{ display: flex;/);
+});
