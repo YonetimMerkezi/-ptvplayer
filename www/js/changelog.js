@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 211,
+    title: 'Spor: odak, sekmeler ve maç ayrıntısı',
+    items: [
+      'Spor sayfasına girince odak ilk maçta başlar',
+      'Sağ paneldeki Skor, Olaylar, Kadro, İstatistik, Puan durumu sekmelerinde sol/sağ ok sekmeler arasında gezer; yalnız ilk sekmeden Sol maç listesine döner',
+      'Maç ayrıntısı yeniden tasarlandı: kompakt skor kartı, düzenli bölümler, geniş ekranda iki sütun',
+      'Ayrıntıda ev sahibi olayları fazladan boşlukla görünüyordu; düzeltildi',
+    ],
+  },
+  {
     id: 210,
     title: 'Fragman, menü ve sayfa girişleri düzeltildi',
     items: [

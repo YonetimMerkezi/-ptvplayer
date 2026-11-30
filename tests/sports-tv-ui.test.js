@@ -47,3 +47,43 @@ test('TV sağ panel: sekmeler, gömülü ayrıntı, puan durumu; ayrıntı modü
   for (const k of ['t-olay', 't-kadro', 't-ist']) assert.ok(det.includes(`sd-sec ${k}`), k);
   assert.match(css, /\.sp-emb\[data-tab="olay"\] \.sd-sec:not\(\.t-olay\)/);
 });
+
+test('Spor (yeni arayüz): sayfaya girişte odak ilk maçta; gün çiplerinde data-autofocus yok', () => {
+  assert.match(ui, /function nrowHtml\(m, first = false\)/);
+  assert.match(ui, /data-id="\$\{esc\(m\.id\)\}"\$\{first \? ' data-autofocus' : ''\}>/);
+  assert.match(ui, /nrowHtml\(e\[0\], n\+\+ === 0\)/, 'listenin yalnız ilk satırı işaretlenir');
+  // gün seçici (nui): ne kısa gün çipleri ne tarih düğmesi odağı çeker
+  const nuiDay = ui.slice(ui.indexOf('// Kompakt gün seçici'), ui.indexOf('    } else {\n      const strip = dayStrip(t);')); // klasik gün şeridi (nui dışı) ayrı dal
+  assert.ok(nuiDay.includes('data-day="${d}">'), 'gün çipi');
+  assert.doesNotMatch(nuiDay, /data-autofocus/);
+});
+
+test('Spor sağ panel: sekmelerde sol/sağ ok sekmeler arasında gezer; yalnız ilk sekmeden Sol maç listesine döner', () => {
+  assert.match(ui, /const tabs = t\.closest\('\.sp-stab'\) \? \[\.\.\.root\.querySelectorAll\('\.sp-stab'\)\] : null;/);
+  assert.match(ui, /if \(ti >= 0 && \(e\.key === 'ArrowRight' \|\| ti > 0\)\) \{/);
+  assert.match(ui, /to = tabs\[ti \+ \(e\.key === 'ArrowRight' \? 1 : -1\)\] \|\| t;/, 'sondan sonra Sağ yerinde kalır');
+  assert.match(ui, /\} else if \(inSide\) to = q\('\.sp-m\.sel, \.sp-nm\.sel'\) \|\| q\(ROWS\);/, 'ilk sekme / kanal / tam tablo: Sol listeye döner');
+});
+
+test('Maç ayrıntısı: kompakt yatay skor kartı; olay satırı genel .home/.away sınıflarıyla çakışmaz; olay + istatistik/kadro iki sütun', () => {
+  const det = kaynak('www/js/sports-detail-ui.js');
+  // yan panel kartı: üstte lig · stadyum ve durum, altta tek satır "ad + logo | skor | logo + ad"
+  assert.match(ui, /<div class="sp-slg"><span class="lg">\$\{esc\(where\)\}<\/span><b class="sp-sst/);
+  assert.match(ui, /<div class="sp-sT h"><span>\$\{esc\(m\.home\.label\)\}<\/span>\$\{logo\(m\.home, m\.away\)\}<\/div>/);
+  assert.doesNotMatch(ui, /sp-sven/);
+  assert.match(css, /\.sp-stabs \{ flex: none; display: flex; gap: 2px;/); // tek parça sekme şeridi
+  assert.match(css, /\.sp-stab \{ flex: 1 1 auto; min-width: 0;/);
+  // tam sayfa: lig satırı + yenile düğmesi aynı satırda; takip yalnız yıldız
+  assert.match(det, /<div class="sd-hl"><div class="sd-lg" id="sd-lg"><\/div><button class="icon-btn" id="sd-ref"/);
+  assert.match(det, /<div class="sd-team h">\$\{follow\('home'\)\}<span class="sd-tn">/);
+  assert.doesNotMatch(det, /<span>\$\{on \? 'Takipte' : 'Takip et'\}<\/span>/);
+  // ev sahibi/deplasman olay satırı: .home ana ekran sınıfıdır (padding 10px 28px 16px) — olay satırı sd-h / sd-a kullanır
+  assert.match(det, /e\.side === 'home' \? 'sd-h' : e\.side === 'away' \? 'sd-a' : 'mid'/);
+  assert.doesNotMatch(det, /class="sd-e \$\{e\.side \|\| 'mid'\}/);
+  // iki sütun: olaylar solda; yayın, istatistik, kadro sağda (yalnız olay ile istatistik/kadro birlikte varken)
+  assert.match(det, /box\.classList\.toggle\('two', !!\(el\.querySelector\('\.t-olay'\) && el\.querySelector\('\.t-ist, \.t-kadro'\)\)\);/);
+  assert.match(css, /\.sd\.two \.t-olay \{ grid-column: 1; grid-row: 2 \/ 6; align-self: start; \}/);
+  assert.match(css, /\.sd\.two \.t-kadro \{ grid-column: 2; grid-row: 4; \}/);
+  assert.match(css, /#sd-body \{ display: contents; \}/);
+  assert.match(css, /\.sd-sc \{ white-space: nowrap;/);
+});

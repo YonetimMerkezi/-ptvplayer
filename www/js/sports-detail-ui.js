@@ -92,7 +92,7 @@ export function openMatchDetail(env, m, opts = {}) {
 
   const embed = !!opts.mount;
   const markup = `<div class="sd">
-      <div class="sd-head"><button class="icon-btn" id="sd-ref" aria-label="Ayrıntıyı yenile">${icon('refresh')}</button><div id="sd-top"></div><div class="sd-rem" id="sd-rem"></div></div>
+      <div class="sd-head"><div class="sd-hl"><div class="sd-lg" id="sd-lg"></div><button class="icon-btn" id="sd-ref" aria-label="Ayrıntıyı yenile">${icon('refresh')}</button></div><div id="sd-top"></div><div class="sd-rem" id="sd-rem"></div></div>
       <section class="sd-sec" id="sd-bc"></section>
       <div id="sd-body"></div>
       <small class="sd-upd" id="sd-upd" aria-live="polite"></small>
@@ -130,12 +130,13 @@ export function openMatchDetail(env, m, opts = {}) {
     const follow = (side) => {
       if (!env.fav) return '';
       const on = env.fav.on(m[side]);
-      return `<button class="sd-fol${on ? ' on' : ''}" data-follow="${side}" aria-pressed="${on}" aria-label="${on ? 'Takipten çıkar' : 'Takip et'}: ${esc(m[side].label)}">${icon(on ? 'star-on' : 'star')}<span>${on ? 'Takipte' : 'Takip et'}</span></button>`;
+      return `<button class="sd-fol${on ? ' on' : ''}" data-follow="${side}" aria-pressed="${on}" aria-label="${on ? 'Takipten çıkar' : 'Takip et'}: ${esc(m[side].label)}">${icon(on ? 'star-on' : 'star')}</button>`;
     };
-    q('#sd-top').innerHTML = `<div class="sd-lg">${esc(lgName)}${m.round ? ` <small>· ${esc(m.round)}</small>` : ''}</div>
-      <div class="sd-teams"><div class="sd-team">${teamLogo(m.home, m.away)}<span>${esc(m.home.label)}</span>${follow('home')}</div>
+    q('#sd-lg').innerHTML = `${esc(lgName)}${m.round ? ` <small>· ${esc(m.round)}</small>` : ''}`;
+    // Tek satır: [takip] ev sahibi adı + logo | skor ve durum | logo + deplasman adı [takip]
+    q('#sd-top').innerHTML = `<div class="sd-teams"><div class="sd-team h">${follow('home')}<span class="sd-tn">${esc(m.home.label)}</span>${teamLogo(m.home, m.away)}</div>
         <div class="sd-mid">${mid}<span class="${stClass}">${stText}</span>${pen}</div>
-        <div class="sd-team">${teamLogo(m.away, m.home)}<span>${esc(m.away.label)}</span>${follow('away')}</div></div>
+        <div class="sd-team a">${teamLogo(m.away, m.home)}<span class="sd-tn">${esc(m.away.label)}</span>${follow('away')}</div></div>
       ${meta.length ? `<div class="sd-meta">${meta.map(esc).join(' · ')}</div>` : ''}`;
     if (had) {
       const b = q(`#sd-top [data-follow="${had}"]`);
@@ -199,7 +200,7 @@ export function openMatchDetail(env, m, opts = {}) {
       .map((e) => {
         if (e.mark) return `<div class="sd-e mark"><div class="sd-mk">${esc(MARK_LABEL[e.kind] || '')}${e.score ? ` · ${esc(e.score)}` : ''}</div></div>`;
         const txt = `<div class="sd-et">${eventIcon(e.kind)}<span>${eventText(e)}</span></div>`;
-        return `<div class="sd-e ${e.side || 'mid'}"><div class="sd-eh">${e.side === 'home' ? txt : ''}</div><div class="sd-em">${esc(e.minute)}</div><div class="sd-ea">${e.side === 'away' ? txt : ''}${e.side === '' ? txt : ''}</div></div>`;
+        return `<div class="sd-e ${e.side === 'home' ? 'sd-h' : e.side === 'away' ? 'sd-a' : 'mid'}"><div class="sd-eh">${e.side === 'home' ? txt : ''}</div><div class="sd-em">${esc(e.minute)}</div><div class="sd-ea">${e.side === 'away' ? txt : ''}${e.side === '' ? txt : ''}</div></div>`;
       })
       .join('');
     return `<section class="sd-sec t-olay"><h4>Olaylar</h4><div class="sd-evs">${rows}</div></section>`;
@@ -241,7 +242,9 @@ export function openMatchDetail(env, m, opts = {}) {
 
   function drawBody() {
     const el = q('#sd-body');
+    const box = root.querySelector('.sd');
     if (!data) {
+      box.classList.remove('two');
       el.innerHTML = loading
         ? '<p class="sd-note">Ayrıntılar yükleniyor…</p>'
         : err
@@ -257,6 +260,8 @@ export function openMatchDetail(env, m, opts = {}) {
         : data.src === 'ls'
           ? `${data.empty ? `<p class="sd-note">${pre ? 'Kadro genelde maçtan yaklaşık 1 saat önce açıklanır; açıklanınca burada görünür. Olaylar maç başlayınca eklenir.' : 'Bu maç için ayrıntı verisi bulunamadı.'}</p>` : ''}${!data.events.length && data.evNote && hasGoals() ? `<p class="hint sd-diag">Olaylar alınamadı (LiveScore: ${esc(data.evNote)})</p>` : ''}${data.evWarn ? `<p class="hint sd-diag">${esc(data.evWarn)}</p>` : ''}`
         : data.empty ? `<p class="sd-note">${pre ? 'Kadro genelde maçtan yaklaşık 1 saat önce açıklanır; açıklanınca burada görünür. Olaylar maç başlayınca eklenir.' : 'Bu maç için ayrıntı verisi bulunamadı.'}</p>` : '');
+    // Olaylar ile istatistik/kadro birlikte varsa geniş ekranda iki sütun (solda olaylar; sağda yayın, istatistik, kadro); yoksa tek sütun
+    box.classList.toggle('two', !!(el.querySelector('.t-olay') && el.querySelector('.t-ist, .t-kadro')));
   }
 
   function drawStatus() {

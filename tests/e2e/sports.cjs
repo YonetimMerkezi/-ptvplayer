@@ -325,14 +325,14 @@ async function sportsSection({ browser, base, mock, ok, sleep, SHOTS }) {
   const has = (t, ...parts) => parts.every((p) => t.includes(p));
   ok(evs.length === 4 && has(evs[0], "12'", 'Cenk Tosun', '1–0') && has(evs[1], "30'", 'Uğurcan') && has(evs[2], 'Devre arası', '1–0') && has(evs[3], "60'", 'Rafa Silva', 'Semih'), 'ayrıntı: gol (skorla), kart, devre arası, değişiklik olayları (' + evs.join(' | ') + ')');
   ok((await a.$$eval('.sd-sub .in b', (e) => e.map((x) => x.textContent))).join() === 'Rafa Silva' && (await a.$$eval('.sd-sub .out', (e) => e.map((x) => x.textContent.trim()))).join().includes('Semih'), 'ayrıntı: oyuncu değişikliğinde giren ve çıkan ayrı yazılır');
-  ok(await a.$$eval('.sd-e.home', (e) => e.length) === 2 && (await a.$$eval('.sd-e.away', (e) => e.length)) === 1, 'ayrıntı: olaylar takımına göre sol/sağda');
+  ok(await a.$$eval('.sd-e.sd-h', (e) => e.length) === 2 && (await a.$$eval('.sd-e.sd-a', (e) => e.length)) === 1, 'ayrıntı: olaylar takımına göre sol/sağda');
   // istatistik verilmez (ESPN yanıtında olsa da): bölümler yalnız Yayın, Olaylar, Kadro
   const secs = await a.$$eval('.sd-sec h4', (e) => e.map((x) => x.textContent.trim()));
   ok(secs.join() === 'Yayın,Olaylar,Kadro' && !(await a.$('.sd-s, .sd-bar')) && !/Topla oynama|İstatistik/i.test(await a.evaluate(() => document.querySelector('.sd-pg').innerText)), 'ayrıntı: istatistik bölümü yok (bölümler: ' + secs.join(', ') + ')');
   // kompakt tasarım: küçük bayrak, tek satırlık olay ~30 px, kadro iki sütun ve küçük yazı
   const dens = await a.evaluate(() => {
     const px = (el, p) => parseFloat(getComputedStyle(el)[p]);
-    const goal = document.querySelector('.sd-e.home');
+    const goal = document.querySelector('.sd-e.sd-h');
     const li = document.querySelector('.sd-lu li');
     return {
       flag: document.querySelector('.sd-team .sp-flag').getBoundingClientRect().height,
@@ -506,7 +506,7 @@ async function sportsSection({ browser, base, mock, ok, sleep, SHOTS }) {
   const evTxt = await e.textContent('.sd-evs');
   ok(/23'/.test(evTxt) && /Deneme Golcü/.test(evTxt) && /1–0/.test(evTxt), 'LiveScore maçında gol dakikası ve oyuncu görünür: ' + evTxt);
   // takım alanı olmayan özette (1-0): golü atan takımın tarafında (ev sahibi solda) durur
-  ok(!!(await e.$('.sd-e.home .sd-eh .sd-et')) && !(await e.$('.sd-e.away')) && !(await e.$('.sd-e.mid')), 'gol ev sahibi (sol) sütununda');
+  ok(!!(await e.$('.sd-e.sd-h .sd-eh .sd-et')) && !(await e.$('.sd-e.sd-a')) && !(await e.$('.sd-e.mid')), 'gol ev sahibi (sol) sütununda');
   ok(/yalnız gol bilgisi var/.test(await e.textContent('#sd-body')) && espn.st.lsDetail.length >= 1 && espn.st.summaryCalls.length === sumBefore, 'not: yalnız gol bilgisi; ESPN ayrıntısı yine istenmedi');
   await e.goBack();
   await e.waitForFunction(() => !document.querySelector('.sd-pg'), null, { timeout: 4000 });

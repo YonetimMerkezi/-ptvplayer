@@ -549,11 +549,12 @@ export function openSports(env) {
     const has = m.home.score != null && m.away.score != null;
     const mid = has ? `<b class="sp-sn">${esc(m.home.score)} – ${esc(m.away.score)}</b>` : `<b class="sp-sn vs">${noScore(m, now()) ? '– –' : fmtClock(m.t)}</b>`;
     const pen = has && m.home.pen != null && m.away.pen != null && m.state === 'post' ? `<small>Penaltılar ${esc(m.home.pen)}–${esc(m.away.pen)}</small>` : '';
-    const st = m.state === 'in' || done ? m.text || '' : noScore(m, now()) ? 'Skor yok' : `${dayLabel(dayStart(m.t), now())} · ${fmtClock(m.t)}`;
+    const st = m.state === 'in' || done ? m.text || '' : noScore(m, now()) ? 'Skor yok' : dayLabel(dayStart(m.t), now()); // saat ortadaki skor yerinde görünür
     const back = nui && ligTableId() ? `<button class="sp-sback" data-sclr>‹ ${esc((TABLE_LEAGUES_ALL.find((l) => l.id === lg) || {}).name || 'Lig')} tablosu</button>` : '';
-    return `${back}<div class="sp-scard"><div class="sp-slg">${esc(lgLine(m))}</div>
-      <div class="sp-st3"><div class="sp-sT">${logo(m.home, m.away)}<span>${esc(m.home.label)}</span></div><div class="sp-sM">${mid}<span class="sp-sst${m.state === 'in' ? ' live' : ''}">${esc(st)}</span>${pen}</div><div class="sp-sT">${logo(m.away, m.home)}<span>${esc(m.away.label)}</span></div></div>
-      ${m.venue ? `<div class="sp-sven">${esc(m.venue)}</div>` : ''}</div>
+    // Kompakt skor kartı: üstte lig · stadyum solda, durum sağda; altta tek satırda "ev sahibi adı + logo | skor | logo + deplasman adı"
+    const where = [lgLine(m), m.venue].filter(Boolean).join(' · ');
+    return `${back}<div class="sp-scard"><div class="sp-slg"><span class="lg">${esc(where)}</span><b class="sp-sst${m.state === 'in' ? ' live' : ''}">${esc(st)}</b></div>
+      <div class="sp-st3"><div class="sp-sT h"><span>${esc(m.home.label)}</span>${logo(m.home, m.away)}</div><div class="sp-sM">${mid}${pen}</div><div class="sp-sT a">${logo(m.away, m.home)}<span>${esc(m.away.label)}</span></div></div></div>
       <div class="sp-stabs" role="tablist" aria-label="Maç bilgisi">${SIDE_TABS.map(([id, n]) => `<button class="sp-stab${id === sideTab ? ' on' : ''}" role="tab" aria-selected="${id === sideTab}" data-stab="${id}">${n}</button>`).join('')}</div>`;
   };
   function skorHtml(m, groups) {
@@ -730,10 +731,10 @@ export function openSports(env) {
       const quick = strip.slice(0, 3);
       const seg = (d) => {
         const n = chipsFor(matchesOnDay(matches, d)).all;
-        return `<button class="chip${d === day ? ' on' : ''}" data-day="${d}"${d === day ? ' data-autofocus' : ''}>${esc(dayLabel(d, t))}${n ? `<small>${n}</small>` : ''}</button>`;
+        return `<button class="chip${d === day ? ' on' : ''}" data-day="${d}">${esc(dayLabel(d, t))}${n ? `<small>${n}</small>` : ''}</button>`;
       };
       const far = !quick.includes(day);
-      put(q('#sp-days'), quick.map(seg).join('') + `<button class="chip sp-dm${far ? ' on' : ''}" data-daymenu aria-haspopup="dialog"${far ? ' data-autofocus' : ''}>${icon('cal')}<span>${far ? esc(dayLabel(day, t)) : 'Tarih'}</span></button>`);
+      put(q('#sp-days'), quick.map(seg).join('') + `<button class="chip sp-dm${far ? ' on' : ''}" data-daymenu aria-haspopup="dialog">${icon('cal')}<span>${far ? esc(dayLabel(day, t)) : 'Tarih'}</span></button>`);
     } else {
       const strip = dayStrip(t);
       put(q('#sp-days'), strip
@@ -898,17 +899,18 @@ export function openSports(env) {
   // ---- yeni arayüz: solda maç listesi (lig ya da gün başlıklarıyla bölünmüş kompakt satırlar); sağdaki panel drawSide'da ----
   // Satır: durum/saat | iki takım (alt alta) | skor | yayın kanalı. Grup içinde önce canlı maçlar, sonra yaklaşanlar, en sonda bitenler (saat sırası korunur).
   const stateRank = (m) => (m.state === 'in' ? 0 : m.state === 'post' || m.off ? 2 : 1);
-  function nrowHtml(m) {
+  function nrowHtml(m, first = false) {
     const live = m.state === 'in';
     const done = m.state === 'post' || !!m.off;
     const has = m.home.score != null && m.away.score != null;
     const st = live ? `<b class="sx-live"><i></i>${esc(m.text || 'Canlı')}</b>` : done ? `<b>${esc(m.text || 'MS')}</b>` : noScore(m, now()) ? '<b>Skor yok</b>' : `<b>${fmtClock(m.t)}</b>`;
     const team = (side, other) => `<span class="sx-tn">${favs.length && isFavSide(favs, side) ? '<i class="sp-fv" aria-label="Takip ediliyor">★</i>' : ''}${logoHtml(sideLogo(side, other, (n) => badgeOf(n, 'small')), side.label, esc)}<b>${esc(side.label)}</b></span>`;
-    return `<div class="sp-nm${live ? ' on' : ''}${done ? ' done' : ''}" role="button" tabindex="0" data-id="${esc(m.id)}"><span class="sx-t">${st}</span><span class="sx-tm">${team(m.home, m.away)}${team(m.away, m.home)}</span><span class="sx-sc">${has ? `<b>${esc(m.home.score)}</b><b>${esc(m.away.score)}</b>` : ''}</span>${chBox(m)}${bellHtml(m)}</div>`;
+    return `<div class="sp-nm${live ? ' on' : ''}${done ? ' done' : ''}" role="button" tabindex="0" data-id="${esc(m.id)}"${first ? ' data-autofocus' : ''}><span class="sx-t">${st}</span><span class="sx-tm">${team(m.home, m.away)}${team(m.away, m.home)}</span><span class="sx-sc">${has ? `<b>${esc(m.home.score)}</b><b>${esc(m.away.score)}</b>` : ''}</span>${chBox(m)}${bellHtml(m)}</div>`;
   }
   function drawNuiList(list, secs, tail = '') {
+    let n = 0; // listenin ilk satırı (n === 0): sayfaya girişte odak buraya gelir (gün/lig çiplerine değil)
     const body = secs
-      .map((x) => `<h4 class="sp-dh">${esc(x.name)}<small>${x.matches.length}</small></h4>${x.matches.map((m, i) => [m, i]).sort((a, b) => stateRank(a[0]) - stateRank(b[0]) || a[1] - b[1]).map((e) => nrowHtml(e[0])).join('')}`)
+      .map((x) => `<h4 class="sp-dh">${esc(x.name)}<small>${x.matches.length}</small></h4>${x.matches.map((m, i) => [m, i]).sort((a, b) => stateRank(a[0]) - stateRank(b[0]) || a[1] - b[1]).map((e) => nrowHtml(e[0], n++ === 0)).join('')}`)
       .join('');
     put(list, sourceNote() + body + tail + (favs.length ? '' : '<p class="hint sp-more">Bir maça dokunup takım adının yanındaki ★ ile takımı takip edebilirsiniz; maçları için hatırlatıcı otomatik kurulur.</p>'));
   }
@@ -1564,7 +1566,12 @@ export function openSports(env) {
       const inRow = !!t.closest(ROWS);
       const inSide = !!t.closest('.sp-sch, .sp-sdet, .sp-stab, .sp-sback, [data-fulltab]');
       let to = null;
-      if (e.key === 'ArrowRight') {
+      const tabs = t.closest('.sp-stab') ? [...root.querySelectorAll('.sp-stab')] : null;
+      const ti = tabs ? tabs.indexOf(t.closest('.sp-stab')) : -1;
+      if (ti >= 0 && (e.key === 'ArrowRight' || ti > 0)) {
+        // Sağ paneldeki sekme şeridi (Skor · Olaylar · Kadro · İstatistik · Puan durumu): oklar sekmeler arasında gezer; sondan sonra Sağ yerinde kalır
+        to = tabs[ti + (e.key === 'ArrowRight' ? 1 : -1)] || t;
+      } else if (e.key === 'ArrowRight') {
         if (inLg) to = q('.sp-m.sel') || q('.sp-m');
         else if (inRow) to = q('#sp-sk:not([hidden]) .sp-sch') || q('.sp-stab.on') || q('[data-fulltab]'); // gizli sekmenin eski kanalları atlanır
       } else if (inSide) to = q('.sp-m.sel, .sp-nm.sel') || q(ROWS);

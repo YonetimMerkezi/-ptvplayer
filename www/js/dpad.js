@@ -478,6 +478,17 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
   let leaveUntil = 0; // sol menüden bölüme geçildi: bu zamana kadar odak menüdeyse içeriğe taşınır
   // Yerleşim kendiliğinden odak verdiği öğe: kullanıcı kıpırdamadıkça içerik geç dolarsa (dizi/film sayfası yüklenirken yalnız Geri düğmesi vardır) ilk içerik öğesine taşınır
   let landed = null;
+  // Sayfa veri gelince odaktaki öğeyi yeniden çizerse (ör. Spor: gün çipleri) eski öğe DOM'dan düşer, yenisi odağı alır; bu kullanıcı kıpırdaması değildir.
+  // Öğe, veri öznitelikleri/kimliğiyle tanınır (öznitelik ve kimliği olmayan öğe için tanıma yapılmaz).
+  let landedSig = '';
+  const sigOf = (el) => {
+    const d = Object.entries(el.dataset || {}).filter(([k]) => k !== 'autofocus').map(([k, v]) => `${k}=${v}`).join('&');
+    return el.id || d ? `${el.tagName}#${el.id}?${d}` : '';
+  };
+  const land = (el) => {
+    landed = el;
+    landedSig = el ? sigOf(el) : '';
+  };
   doc.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') landed = null; }, true); // yön tuşu yer değiştirmezse (içerik yok) kıpırdama sayılmaz; Tamam/boşluk seçimdir
   doc.addEventListener('pointerdown', () => { landed = null; }, true);
   const ensure = () => {
@@ -487,12 +498,13 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     if (!scope) return;
     const a = doc.activeElement;
     const rail = railOf(scope);
+    if (landed && !landed.isConnected && landedSig && a && a.isConnected && sigOf(a) === landedSig) land(a); // yeniden çizim: aynı öğenin yeni kopyası
     if (landed && a !== landed) landed = null; // odak başka yere gitti: kullanıcı kıpırdadı
     if (landed && a === landed && a.isConnected && scope.contains(a)) {
       const better = initialIn(scope);
       if (better && better !== a && !(rail && rail.contains(better)) && visible(better)) {
         focusEl(better, scope);
-        landed = better;
+        land(better);
       }
       return;
     }
@@ -504,7 +516,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       if (to && !rail.contains(to)) {
         leaveUntil = 0;
         focusEl(to, scope);
-        landed = kept ? null : to;
+        land(kept ? null : to);
       }
       return;
     }
@@ -514,7 +526,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const target = kept ? t : initialIn(scope);
     if (target) {
       focusEl(target, scope);
-      landed = kept ? null : target; // kaldığın yere dönüş (kayıtlı odak) sayılmaz: yalnız "ilk öğe" ataması içerik gelince yenilenir
+      land(kept ? null : target); // kaldığın yere dönüş (kayıtlı odak) sayılmaz: yalnız "ilk öğe" ataması içerik gelince yenilenir
     }
   };
   const schedule = () => {

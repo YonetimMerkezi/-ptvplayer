@@ -517,8 +517,11 @@ test('bağlantı: sayfaya girince odak ilk içerik öğesine gelir; film/dizi sa
   const dpad = kaynak('www/js/dpad.js');
   // sayfa yüklenirken yalnız Geri düğmesi vardır: yerleşimin verdiği odak, kullanıcı kıpırdamadıkça içerik gelince ilk içerik öğesine (ya da data-autofocus'a) taşınır
   assert.match(dpad, /if \(landed && a !== landed\) landed = null;/);
-  assert.match(dpad, /const better = initialIn\(scope\);\n\s+if \(better && better !== a && !\(rail && rail\.contains\(better\)\) && visible\(better\)\) \{\n\s+focusEl\(better, scope\);/);
-  assert.match(dpad, /landed = kept \? null : target;/, 'kaldığın yere dönüş (kayıtlı odak) taşınmaz');
+  assert.match(dpad, /const better = initialIn\(scope\);\n\s+if \(better && better !== a && !\(rail && rail\.contains\(better\)\) && visible\(better\)\) \{\n\s+focusEl\(better, scope\);\n\s+land\(better\);/);
+  assert.match(dpad, /land\(kept \? null : target\);/, 'kaldığın yere dönüş (kayıtlı odak) taşınmaz');
+  // sayfa veri gelince odaktaki öğeyi yeniden çizerse (Spor gün çipleri) eski öğe düşer: aynı kimlikli yeni kopya aynı atama sayılır, kullanıcı kıpırdamış sayılmaz
+  assert.match(dpad, /if \(landed && !landed\.isConnected && landedSig && a && a\.isConnected && sigOf\(a\) === landedSig\) land\(a\);/);
+  assert.match(dpad, /return el\.id \|\| d \? `\$\{el\.tagName\}#\$\{el\.id\}\?\$\{d\}` : '';/, 'öznitelik ve kimliği olmayan öğe tanınmaz');
   assert.match(dpad, /e\.key === 'Enter' \|\| e\.key === ' '\) landed = null;/);
 });
 
