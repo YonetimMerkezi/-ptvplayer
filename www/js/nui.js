@@ -13,6 +13,7 @@ const ITEMS = [
   ['movies', 'movie', 'Filmler', 0],
   ['series', 'series', 'Diziler', 0],
   ['guide', 'guide', 'TV Rehberi', 1],
+  ['today', 'cal', 'Bugün TV’de', 1],
   ['sport', 'ball', 'Spor', 1],
   ['radio', 'radio', 'Radyo', 1],
   ['local', 'folder', 'Medya merkezi', 1],

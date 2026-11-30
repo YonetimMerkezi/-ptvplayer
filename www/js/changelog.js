@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 212,
+    title: 'Sol menüye Bugün TV’de eklendi',
+    items: [
+      'Sol menüde TV Rehberi’nin altında Bugün TV’de bölümü var; çocuk modunda da görünür',
+      'Bugün TV’de açıkken menüde bulunulan bölüm olarak işaretlenir, sol okla dönünce odak aynı öğede kalır',
+    ],
+  },
+  {
     id: 211,
     title: 'Spor: odak, sekmeler ve maç ayrıntısı',
     items: [

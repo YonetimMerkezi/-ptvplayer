@@ -5,10 +5,12 @@ import { NUI_ROW_MAX, HERO_ROTATE_MS, HERO_ROTATE_MAX, railItems, railActive, ra
 
 const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('sol menü: Radyo ve Medya merkezi var; Medya merkezi yalnız Android uygulamasında; çocuk modunda ikisi de yok, Ayarlar yerine Çıkış', () => {
+test('sol menü: Bugün TV’de TV Rehberi’nin yanında (çocuk modunda da var); Radyo ve Medya merkezi var; Medya merkezi yalnız Android uygulamasında; çocuk modunda ikisi de yok, Ayarlar yerine Çıkış', () => {
   const ids = (o) => railItems(o).map((x) => x.id);
-  assert.deepEqual(ids({ native: true }), ['home', 'live', 'movies', 'series', 'guide', 'sport', 'radio', 'local', 'favs', 'search', 'sources']);
+  assert.deepEqual(ids({ native: true }), ['home', 'live', 'movies', 'series', 'guide', 'today', 'sport', 'radio', 'local', 'favs', 'search', 'sources']);
   assert.ok(ids({ native: false }).includes('radio') && !ids({ native: false }).includes('local'));
+  assert.ok(ids({ kid: true, native: true }).includes('today'));
+  assert.deepEqual(railItems({}).find((x) => x.id === 'today'), { id: 'today', icon: 'cal', label: 'Bugün TV’de', group: 1 });
   const kid = railItems({ kid: true, native: true });
   assert.ok(!kid.some((x) => x.id === 'radio' || x.id === 'local'));
   assert.deepEqual(kid.find((x) => x.id === 'sources'), { id: 'sources', icon: 'lock', label: 'Çıkış', group: 2 });
@@ -19,7 +21,7 @@ test('sol menü: Canlı TV ikinci sırada; üç grup (ana bölümler · medya ve
   assert.equal(items[1].id, 'live');
   assert.equal(items[1].label, 'Canlı TV');
   const groups = items.map((x) => x.group);
-  assert.deepEqual(groups, [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2]);
+  assert.deepEqual(groups, [0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2]);
   assert.ok(groups.every((g, i) => i === 0 || g >= groups[i - 1]), 'grup numaraları azalmaz: ayraç yalnız değişimde çizilir');
   assert.ok(railItems({}).every((x) => x.group >= 0 && x.icon && x.label));
 });
