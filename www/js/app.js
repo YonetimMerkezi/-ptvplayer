@@ -42,7 +42,7 @@ import { DECODER_MODES, DEFAULT_DECODER, normalizeDecoder } from './decoder.js';
 import { AUDIO_LANGS, SUB_LANGS, normalizeAudioLang, normalizeSubLang } from './langpref.js';
 import { expiryInfo, expiryText, expiryPlan, PLAN_DAYS } from './expiry.js';
 import { LITE_MODES, DEFAULT_LITE, normalizeLite, applyLite } from './lite.js';
-import { CAPTION_LINES, DEFAULT_CAPTION, CAP_FS, normalizeCaption, captionPx, applyCaption } from './caption.js';
+import { CAPTION_LINES, DEFAULT_CAPTION, rowCapFs, normalizeCaption, captionPx, applyCaption } from './caption.js';
 import { RECONNECT_MODES, STALL_LEVELS, DEFAULT_RECONNECT, DEFAULT_STALL, normalizeReconnect, normalizeStall, retryPolicy } from './retry.js';
 import { LIVE_FORMATS, DEFAULT_LIVE_FMT, normalizeLiveFmt, cleanFmtMap, rememberFmt, orderLive, preferFor } from './livefmt.js';
 import { createPinPad } from './lockui.js';
@@ -88,6 +88,7 @@ import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
 import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroKindOf } from './nui.js';
 import { createHeroStage } from './hero-stage.js';
+import { createHeroLive } from './hero-live.js';
 import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml, releaseCardHtml, releaseRows, releaseHeroHtml, releaseNotes } from './title-ui.js';
 import { searchActors } from './people-search.js';
 import { LOCAL_SRC, buildPlaylist } from './local-media.js';
@@ -376,6 +377,7 @@ const pui = createPlayerUI({
     onPreviewEnd: () => syncHole(), // önizleme/küçük oynatıcı kapandı: video deliği kapanır
     onPreviewStep: (d) => previewStep(d),
     onClose: () => {
+      heroPvCtl.resume(); // Canlı TV vitrini: tam ekrandan dönünce odaktaki kanalın yayını yeniden başlar
       multiResume(); // tam ekrandan dönünce çoklu ekran kutuları yeniden başlar
       scheduleOrientation(900); // yön kilidi kalkınca dönüş bitsin, sonra düzen farklıysa liste yeniden kurulur
     },
@@ -462,6 +464,7 @@ player.on((st) => {
     if (st.item && st.item.kind === 'live' && (!S.pv || S.pv.id !== st.item.id)) setPv(st.item); // tam ekranda kanal değişti
     setSpStatus(st);
   }
+  if ($('#hero-pv')) heroPvStatus(st);
   if (st.status !== 'idle' || !S.list || !TAB_KIND[S.tab] || !$('#list')) return;
   if (S.listMode === 'cats') refreshList(true);
   else S.list.refreshRows();
@@ -1324,17 +1327,79 @@ function paintHero(it, info, final) {
 }
 // Canlı TV vitrini (yeni arayüz): logo, kanal adı, kategorisi, şimdiki program + ilerleme, sonraki program. Rehber yoksa yalnız kanal.
 function paintLiveHero(box, it) {
+  document.documentElement.classList.toggle('hero-pvon', heroPvAllowed()); // yayın penceresi için yer ayrılır (CSS): vitrin sağda pencere, solda kanal bilgisi
   const m = liveHeroModel(it, S.epg.nowNext(it));
   const logoHtml = m.logo ? `<img src="${esc(m.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(m.title.slice(0, 2).toUpperCase())}</span>`;
   const nowHtml = m.now
     ? `<div class="hero-m"><b class="hero-r">${esc(m.now.t)}</b><span>${esc(fmtClock(m.now.s))} – ${esc(fmtClock(m.now.e))}</span></div><div class="hero-bar"><i style="width:${Math.round(m.progress * 100)}%"></i></div>${m.now.d ? `<p class="hero-p">${esc(m.now.d)}</p>` : m.next ? `<p class="hero-p"><b>Sonra</b> ${esc(fmtClock(m.next.s))} ${esc(m.next.t)}</p>` : ''}`
     : `<div class="hero-m"><span>${setting('epgRows') ? 'Program bilgisi yok' : 'Program rehberi kapalı'}</span></div>`;
   box.innerHTML =
+    `<div class="hero-pv" id="hero-pv" aria-hidden="true"><div class="hero-pv-s"></div></div>` +
     `<div class="hero-ch"><div class="hero-logo">${logoHtml}</div><div class="hero-ch-x"><div class="hero-m hero-k"><b class="hero-live"><i></i>CANLI</b>${m.group ? `<span>${esc(m.group)}</span>` : ''}</div><h2 class="hero-t">${esc(m.title)}</h2>${nowHtml}</div></div>` +
     // Telefonda (dokunmatik) vitrinin altında düğmeler; TV'de CSS gizler, kumanda kutuya odaklanır
     `<div class="hero-btns"><button class="hero-b hero-b-play" data-hero="play">${icon('play')}<span>İzle</span></button><button class="hero-b" data-hero="epg">${icon('list')}<span>Rehber</span></button><button class="hero-b" data-hero="fav">${icon(isFav(it) ? 'star-on' : 'star')}<span>${isFav(it) ? 'Favoride' : 'Favori'}</span></button></div>`;
   paintHeroBg([]);
+  heroPvCtl.focus(it); // TV: odakta kısa bir süre bekleyince kanalın yayını vitrindeki pencerede başlar
+  if (heroPvMode() && pui.isPreviewing()) layoutPreview(); // vitrin yeniden çizildi: pencere aynı yerde yeniden ölçülür
+  heroPvStatus(player.state());
 }
+
+// ---- Canlı TV vitrininde yayın (yeni arayüz, TV kipi): odaktaki kanalın yayını vitrinin sağındaki pencerede oynar (fragman yerine).
+// hero-live.js zamanlar; pencere, bölmeli ekranın önizleme altyapısıdır (Android'de yerel görünüm, video deliği; webOS'ta <video>).
+// Ayar: "Önizleme oynat". Sayfa/pencere/tam ekran açıkken ve uygulama arka plandayken durur; tam ekrandan dönünce odaktaki kanalla sürer.
+const heroPvMode = () => S.tab === 'live' && liveVitrin('live') && isTvUi() && !splitOn();
+const heroPvAllowed = () => heroPvMode() && !!S.source && setting('autoPreview') && !kidActive();
+const heroPvBlocked = () => {
+  const t = topLayer();
+  return document.visibilityState === 'hidden' || (!!t && t !== 'tab') || heroBusy();
+};
+const heroPvSlotOk = () => {
+  const el = $('#hero-pv');
+  return !!el && el.offsetWidth > 0 && el.offsetHeight > 0;
+};
+const heroPvOn = (it) => !!S.pv && !!it && S.pv.id === it.id && pui.isPreviewing();
+const heroPvCtl = createHeroLive({
+  can: (it) => !!it && it.kind === 'live' && heroPvAllowed() && !heroPvBlocked() && heroPvSlotOk(),
+  active: heroPvOn,
+  start: heroPvStart,
+  stop: heroPvStop,
+});
+function heroPvStart(it) {
+  const items = liveCtxOf(it);
+  const targets = targetsOf(it);
+  if (!targets.length) return;
+  const ctx = { items, index: Math.max(0, items.findIndex((x) => x.id === it.id)), play: (x, i) => startPlay(x, { ctx: { ...ctx, index: i } }) };
+  S.pv = it;
+  pui.preview(it, targets, { ctx });
+  layoutPreview();
+  heroPvStatus(player.state());
+}
+function heroPvStop() {
+  if (splitOn() || S.miniplayer || !pui.isPreviewing()) return; // tam ekran ya da küçük oynatıcı kapanmaz
+  S.pv = null;
+  pui.endPreview().then(syncHole);
+  heroPvStatus({ status: 'idle' });
+}
+function heroPvStatus(st) {
+  const el = $('#hero-pv .hero-pv-s');
+  if (!el) return;
+  if (!pui.isPreviewing()) el.innerHTML = '';
+  else if (st.status === 'loading' || st.status === 'buffering') el.innerHTML = '<div class="spinner"></div>';
+  else if (st.status === 'error') el.innerHTML = `<span>${esc(st.error || 'Yayın açılamadı')}</span>`;
+  else el.innerHTML = '';
+}
+// Pencere önizlenen kanalda ise dokunma/Tamam tam ekran yapar (yayın kesilmez); değilse kanalı doğrudan tam ekran açar.
+function playLiveVitrin(items, index) {
+  const it = items[index];
+  if (it && heroPvMode() && heroPvOn(it)) return pui.expand();
+  playLive(items, index);
+}
+// Üstte sayfa/pencere açılınca yayın durur, kapanınca odaktaki kanalla yeniden başlar (katman olayı olmadığından saniyede bir bakılır)
+setInterval(() => {
+  if (!heroPvMode()) return;
+  if (heroPvBlocked()) heroPvCtl.pause();
+  else if (!pui.isPreviewing()) heroPvCtl.resume();
+}, 1000);
 // Vitrinden oynatırken kanal ↑↓ aynı kategoride sürsün (favori ya da son izlenen satırından da olsa kanalın kendi kategorisi)
 const liveCtxOf = (it) => (S.group.live != null && S.items.some((x) => x.id === it.id) ? S.items : itemsOfGroup('live', groupKey(it.group || 'Diğer')));
 function restoreHeroBtn(box, sel) {
@@ -1433,7 +1498,8 @@ function heroOff() {
   heroTrailer.cancel();
   hero.stop();
   paintHeroBg([]);
-  document.documentElement.classList.remove('hero-rows', 'hero-home', 'hero-ch'); // yeni arayüz ana sayfası da kapanır
+  document.documentElement.classList.remove('hero-rows', 'hero-home', 'hero-ch', 'hero-pvon'); // yeni arayüz ana sayfası da kapanır
+  heroPvCtl.stop(); // kanal vitrini kapandı: vitrindeki yayın da durur
 }
 
 // Yeni arayüz vitrin dönüşü: kumandaya ya da ekrana HERO_ROTATE_MS boyunca dokunulmazsa vitrin sıradaki yapıma geçer. Oynatıcı ya da pencere açıkken,
@@ -1495,7 +1561,7 @@ function heroSync(kind, mode, forceOn) {
       if (b && b.dataset.hero === 'fav') return toggleFav(it);
       if (document.documentElement.classList.contains('kbd')) return;
       const ctx = liveCtxOf(it);
-      return playLive(ctx, Math.max(0, ctx.findIndex((x) => x.id === it.id)));
+      return playLiveVitrin(ctx, Math.max(0, ctx.findIndex((x) => x.id === it.id)));
     }
     if (b && b.dataset.hero === 'sound') return toggleHeroSound();
     if (b && b.dataset.hero === 'trailer') return toggleHeroTrailer();
@@ -1529,8 +1595,7 @@ const heroBusy = () => !!document.querySelector('#sheets > *') || document.body.
 // Telefon: dikey ekranda vitrinli satırlar açıkken de çalışır (üstteki yapımda bekleyince vitrin alanında sessiz oynar; sinema kipi yok, liste kaydırılabilir kalır)
 const phoneVitrin = () => !isTvUi() && document.documentElement.classList.contains('hero-on') && document.documentElement.classList.contains('hero-rows') && !!(window.matchMedia && window.matchMedia('(orientation: portrait)').matches);
 // Elle "Fragmanı oynat": otomatik oynatma ayarından bağımsız; yine de çocuk modunda, sayfa/oynatıcı açıkken ve arka planda çalışmaz.
-const shortScreen = () => !!(window.matchMedia && window.matchMedia('(max-height: 460px)').matches); // kısa ekranda vitrin gizlidir (CSS): görünmeyen fragman çalmasın
-const heroTrailerCan = () => !shortScreen() && (isTvUi() || phoneVitrin()) && !kidActive() && !heroBusy() && document.visibilityState !== 'hidden';
+const heroTrailerCan = () => (isTvUi() || phoneVitrin()) && !kidActive() && !heroBusy() && document.visibilityState !== 'hidden';
 const heroTrailerOn = () => heroTrailerCan() && trailerAutoOn();
 // Fragman kimlikleri: sağlayıcı → Cinemeta → YouTube araması (ayar açıksa). Hepsi önbellekli; aynı yapıma yeniden odaklanınca anında gelir.
 async function heroTrailerIds(it) {
@@ -1627,7 +1692,6 @@ document.addEventListener('keydown', (e) => {
 for (const ev of ['pointerdown', 'touchstart', 'touchmove', 'wheel']) document.addEventListener(ev, (e) => { if (e.target && e.target.closest && e.target.closest('#hero-snd-float')) return; heroTrailer.activity(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') heroTrailer.cancel(); });
 if (window.matchMedia) {
-  window.matchMedia('(max-height: 460px)').addEventListener('change', () => { if (!heroTrailerOn()) heroTrailer.cancel(); });
   // Telefon yatay çevrilince vitrin kapanır: fragman da kesilir; dikeye dönünce vitrin yine odaktaki yapımı gösteriyorsa bekleme yeniden başlar
   window.matchMedia('(orientation: portrait)').addEventListener('change', () => {
     if (!heroTrailerOn()) heroTrailer.cancel();
@@ -1722,7 +1786,7 @@ function mountList(kind, mode = 'items') {
         // geniş ekranda vitrin tam adı gösterir: ad en çok 2 satır. Dar ekranda (telefon) vitrin yok: ad ayardaki satır sayısı kadar, biraz küçük yazıyla
         const narrow = w < 700;
         const lines = narrow ? want : Math.min(2, want);
-        const fs = narrow ? 0.75 : CAP_FS;
+        const fs = rowCapFs(narrow);
         el.style.setProperty('--cap-lines', String(lines || DEFAULT_CAPTION));
         el.style.setProperty('--cap-fs', fs + 'rem');
         return shelfSizes({ viewW: w, viewH: h, scale: Math.max(1, remScale()), capPx: captionPx(lines, remScale(), fs) });
@@ -1734,7 +1798,7 @@ function mountList(kind, mode = 'items') {
       onOpen: (it, row, ev) => {
         if (!lv) return kind === 'movie' ? openMovie(it) : openSeries(it);
         if (ev && ev.target.closest('[data-fav]')) return toggleFav(it);
-        playLive(rowItems('live', row), Math.max(0, rowItems('live', row).findIndex((x) => x.id === it.id)));
+        playLiveVitrin(rowItems('live', row), Math.max(0, rowItems('live', row).findIndex((x) => x.id === it.id)));
       },
       onMore: (row) => enterGroup(kind, row.id),
       onLock: (row) => ensureUnlocked(kind, row.id).then((ok) => ok && refreshList(true)),
@@ -1790,7 +1854,7 @@ function mountList(kind, mode = 'items') {
         if (ev.target.closest('[data-fav]')) return toggleFav(it);
         if (ev.target.closest('[data-epg]')) return epgSheet(it);
         if (splitOn() && S.tab === 'live') return onSplitTap(i);
-        playLive(S.items, i);
+        playLiveVitrin(S.items, i);
       },
       onLongPress: longPress,
     });
@@ -2096,17 +2160,17 @@ function liveTile(it, i) {
   return `<div class="live-tile" role="button" tabindex="0" data-i="${i}"><div class="live-tile-logo">${logoHtml}</div><b>${esc(it.name)}</b><button class="live-tile-fav${fav ? ' on' : ''}" data-fav aria-label="Favori">${icon(fav ? 'star-on' : 'star')}</button></div>`;
 }
 // ---- Yeni arayüz: Canlı TV kanal kutusu (yatay, logolu; ortak kutu showcase.js'te). Altında kanal adı ve şimdiki program (rehber varsa); logonun altında ince ilerleme çubuğu.
-const liveShelfSizes = (el, w, h) => lcSizes(el, w, h);
+const liveShelfSizes = (el, w, h) => lcSizes(el, w, h, 3); // ad alanı 3 satır: kanal adı 2 satıra kadar uzar, altında şimdiki program
 const liveCellW = (viewW) => Math.max(132, Math.min(220, Math.round(viewW / (viewW < 700 ? 2.8 : 6.4))));
 function liveCardH(cw) {
   const el = $('#list');
-  const px = el ? lcSetup(el, window.innerWidth < 700).px : captionPx(2, remScale());
+  const px = el ? lcSetup(el, window.innerWidth < 700, 3).px : captionPx(3, remScale());
   return Math.round(cw * LC_RATIO + px);
 }
 function liveCard(it, attrs) {
   const bad = isBad(it.id);
   const nn = setting('epgRows') ? S.epg.nowNext(it) : { now: null };
-  return lcHtml({ attrs, logo: it.logo, name: it.name, title: it.name, sub: bad ? 'Çalışmıyor olabilir' : nn.now ? nn.now.t : it.group || '', pct: nn.now ? nn.progress * 100 : null, fav: isFav(it), cls: bad ? 'bad' : '' });
+  return lcHtml({ attrs, logo: it.logo, name: it.name, title: it.name, sub: bad ? 'Çalışmıyor olabilir' : nn.now ? nn.now.t : it.group || '', pct: nn.now ? nn.progress * 100 : null, fav: isFav(it), cls: bad ? 'bad' : '', tl2: true });
 }
 // Uzun basma / menü tuşu: favori, program rehberi, kanal bilgisi, klasör; "Son izlenen" satırından açıldıysa listeden kaldırma da
 function liveItemSheet(it, fromRecent) {
@@ -3377,7 +3441,7 @@ function mountFavRows() {
     sizes: (w, h) => {
       const narrow = w < 700;
       const lines = narrow ? want : Math.min(2, want);
-      const fs = narrow ? 0.75 : CAP_FS;
+      const fs = rowCapFs(narrow);
       el.style.setProperty('--cap-lines', String(lines || DEFAULT_CAPTION));
       el.style.setProperty('--cap-fs', fs + 'rem');
       return shelfSizes({ viewW: w, viewH: h, scale: Math.max(1, remScale()), capPx: captionPx(lines, remScale(), fs) });
@@ -4469,6 +4533,11 @@ function previewRect() {
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
   }
+  const hp = heroPvMode() ? $('#hero-pv') : null; // Canlı TV vitrini (yeni arayüz): yayın vitrinin sağındaki pencerede
+  if (hp) {
+    const r = hp.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
+  }
   if (S.miniplayer) {
     const w = Math.min(220, Math.round(window.innerWidth * 0.43));
     const h = Math.round(w * 9 / 16);
@@ -4628,6 +4697,7 @@ function onSlotTap() {
 // Önizlenen kanalı değiştir (tam ekranda kanal değişince ya da önizlemeye dönünce)
 function setPv(it) {
   S.pv = it;
+  if (heroPvMode()) return heroPvCtl.focus(heroPvCtl.current()); // vitrin yayını: odaktaki kanal esastır, tam ekrandan dönünce o kanala geçilir
   if (S.list) {
     S.list.refreshRows();
     const i = S.items.findIndex((x) => x.id === it.id);
@@ -6055,7 +6125,7 @@ function generalSheet() {
       setCard('Canlı TV', 'tv', [
         chkRow('epgRows', 'Program bilgisi', 'Kanal listesinde şu an yayındaki program ve ilerleme çubuğu'),
         chkRow('numbers', 'Kanal numaraları', 'Yatay ekrandaki Canlı TV listesinde'),
-        chkRow('autoPreview', 'Önizleme oynat', 'Yatay ekranda kanala dokununca küçük pencerede açılır; kapalıyken doğrudan tam ekran'),
+        chkRow('autoPreview', 'Önizleme oynat', 'Yatay ekranda kanala dokununca küçük pencerede açılır; TV kipinde Canlı TV vitrininde odaktaki kanalın yayını oynar; kapalıyken doğrudan tam ekran'),
       ]) +
       setCard('Film ve diziler', 'movie', [
         selRow('g-mv', 'Film ve dizi ekranı', 'Otomatik: Vitrinli satırlar (telefonda dikeyken ve TV’de). Vitrinli satırlar: yatay kayan kategoriler, üstte odaktaki yapımın vitrini', optionsHtml(MV_VIEWS, MV_VIEWS.some(([k]) => k === store.pref('set.mvView', 'auto')) ? store.pref('set.mvView', 'auto') : 'auto'), true),

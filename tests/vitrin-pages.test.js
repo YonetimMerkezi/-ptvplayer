@@ -95,10 +95,10 @@ test('poster kutusu ölçüsü (posterSizes): ad alanı satırı ayardan; geniş
   const el = { style: { setProperty: (k, v) => props.set(k, v) } };
   const wide = posterSizes(el, 960, 300, 3);
   assert.equal(props.get('--cap-lines'), '2');
-  assert.equal(props.get('--cap-fs'), '0.8125rem');
+  assert.equal(props.get('--cap-fs'), '0.72rem');
   const narrow = posterSizes(el, 390, 600, 3);
   assert.equal(props.get('--cap-lines'), '3');
-  assert.equal(props.get('--cap-fs'), '0.75rem');
+  assert.equal(props.get('--cap-fs'), '0.68rem');
   // kutu yüksekliği ad alanını içerir: afiş en az 1,5 oranında kalır
   assert.ok(wide.ch >= Math.round(wide.cw * 1.5));
   assert.ok(narrow.ch >= Math.round(narrow.cw * 1.5));

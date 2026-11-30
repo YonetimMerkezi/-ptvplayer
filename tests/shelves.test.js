@@ -25,9 +25,9 @@ test('shelfSizes: alçak TV görünümünde (960×540, vitrinin altı) kutu okun
   assert.ok(295 - s.rowH >= s.title, 'alttaki sıranın başlığı görünür');
 });
 
-test('shelfSizes: telefon ~3,3 kutu; yazı ölçeği başlık ve boşluğu büyütür', () => {
+test('shelfSizes: telefon ~3,5 kutu; yazı ölçeği başlık ve boşluğu büyütür', () => {
   const p = shelfSizes({ viewW: 390, viewH: 700 });
-  assert.equal(p.cw, Math.round(390 / 3.75));
+  assert.equal(p.cw, Math.round(390 / 3.5));
   const a = shelfSizes({ viewW: 1280, viewH: 384, scale: 1 });
   const b = shelfSizes({ viewW: 1280, viewH: 384, scale: 1.3 });
   assert.ok(b.title > a.title && b.pad > a.pad);
@@ -40,7 +40,7 @@ test('shelfSizes: yatay telefon (dar ama alçak kutu, ~690×290) dikey telefon g
   assert.ok(yatay.rowH <= 290 * 0.85, `alttaki sıranın başlığına yer kalır (${yatay.rowH} px)`);
   // dikey telefon bu değişiklikten etkilenmez: ~3,3 kutu
   const dikey = shelfSizes({ viewW: 390, viewH: 700 });
-  assert.equal(dikey.cw, Math.round(390 / 3.75));
+  assert.equal(dikey.cw, Math.round(390 / 3.5));
 });
 
 test('nextCell: sağ-sol satır içinde, kenarda yutulur', () => {

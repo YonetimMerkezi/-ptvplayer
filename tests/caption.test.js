@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAPTION_LINES, DEFAULT_CAPTION, CAP_FS, normalizeCaption, captionPx, applyCaption } from '../www/js/caption.js';
+import { CAPTION_LINES, DEFAULT_CAPTION, CAP_FS, ROW_CAP_FS, ROW_CAP_FS_NARROW, rowCapFs, normalizeCaption, captionPx, applyCaption } from '../www/js/caption.js';
 
 test('kutudaki ad: seçenekler ve varsayılan 3 satır', () => {
   assert.deepEqual(CAPTION_LINES.map(([n]) => n), [0, 2, 3, 5]);
@@ -38,5 +38,9 @@ test('captionPx: ad yazısı küçülünce (telefon satırları 0,75 rem) alan s
   assert.equal(captionPx(3, 1, 0.75), Math.round((3 * 1.25 * 0.75 + 1.0625) * 16)); // 61 px
   assert.ok(captionPx(3, 1, 0.75) < captionPx(3, 1));
   assert.equal(captionPx(0, 1, 0.75), 0);
+  // vitrinli satırlarda ad yazısı sayfa varsayılanından küçük (uzun adlar kesilmesin); dar ekranda daha da küçük
+  assert.ok(ROW_CAP_FS < CAP_FS && ROW_CAP_FS_NARROW < ROW_CAP_FS);
+  assert.equal(rowCapFs(false), ROW_CAP_FS);
+  assert.equal(rowCapFs(true), ROW_CAP_FS_NARROW);
   assert.equal(captionPx(3, 1.3, 0.75), Math.round((3 * 1.25 * 0.75 + 1.0625) * 16 * 1.3)); // yazı ölçeği çarpar
 });

@@ -579,7 +579,6 @@ html.tv.hero-live .hero-p { -webkit-line-clamp: 1; } /* üstteki bilgi satırın
 /* Telefonda vitrin yalnız yatayken ve kumanda/klavye kullanılırken görünür; dokunmatikte yer açılır */
 /* Telefonda vitrin: dikeyde yalnız vitrinli satır görünümünde (html.hero-rows) çıkar; yatayda yer dar olduğundan yalnız kumanda/klavye ile */
 @media (orientation: landscape) { html:not(.tv):not(.kbd) #hero, html:not(.tv):not(.kbd) #hero-bg { display: none !important; } }
-@media (orientation: landscape) and (max-height: 460px) { #hero, #hero-bg, #hero-dots { display: none !important; } } /* kısa ekranda vitrin satırlara yer bırakır (kumanda/TV arayüzü de olsa) */
 @media not all and (orientation: landscape) { html:not(.tv):not(.hero-rows) #hero, html:not(.tv):not(.hero-rows) #hero-bg { display: none !important; } }
 /* Telefon, dikey: görsel üstte tam genişlikte durur ve aşağı doğru sayfaya karışır; yazı görselin alt kenarında */
 @media (orientation: portrait) {
@@ -2997,6 +2996,16 @@ html.hero-ch #hero { background: linear-gradient(100deg, color-mix(in srgb, var(
 .hero-bar { max-width: 22em; height: 4px; margin: 0.15em 0 0.4em; border-radius: 2px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
 .hero-bar i { display: block; height: 100%; background: var(--accent); }
 @media (max-height: 640px) { .hero-logo { width: 4.6em; height: 4.6em; } }
+/* Canlı TV vitrininde yayın penceresi (TV kipi, "Önizleme oynat" açıkken; app.js heroPv*): solda kanal bilgisi, sağda odaktaki kanalın yayını.
+   Yerel Android'de görüntü sayfanın arkasındaki video yüzeyinde oynar: pencerenin üstünde dolgu çizilmez (html.native-preview). */
+.hero-pv { display: none; }
+html.hero-ch.hero-pvon #hero { position: relative; max-width: none; }
+html.hero-ch.hero-pvon #hero .hero-ch { max-width: 64%; }
+html.hero-ch.hero-pvon .hero-pv { display: block; position: absolute; top: 50%; right: 14px; width: calc(36% - 26px); max-height: calc(100% - 12px); aspect-ratio: 16 / 9; transform: translateY(-50%); box-sizing: border-box; background: rgba(0, 0, 0, 0.5); outline: 1px solid rgba(255, 255, 255, 0.14); overflow: hidden; }
+html.native-preview .hero-pv { background: transparent; }
+.hero-pv-s { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; padding: 0 0.6em; text-align: center; font-size: 0.8em; line-height: 1.3; color: #fff; pointer-events: none; }
+.hero-pv-s:empty { display: none; }
+.hero-pv-s .spinner { width: 1.9em; height: 1.9em; }
 
 /* Yeni arayüz: sayfa içi vitrin (showcase.js) — üstte odaktaki öğenin bandı, altında yatay kayan satırlar. Radyo, Bugün TV'de, Spor, Medya merkezi… */
 .sc { flex: 1; min-height: 0; display: flex; flex-direction: column; }

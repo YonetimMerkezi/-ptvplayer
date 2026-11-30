@@ -24,9 +24,9 @@ export function shelfSizes({ viewW, viewH, scale = 1, capPx = 46, ratio = 1.5, a
   // genişlikten bulunan boy ekrana sığmaz, tek satır bile görünmez.
   const narrow = viewW < 700 && viewH >= viewW * 0.7;
   // ratio: kutunun yüksekliği/genişliği (afiş 1,5; kanal kutusu yatay ~0,62). across: görünümde yan yana kutu sayısı { narrow, wide }.
-  const per = across ? (narrow ? across.narrow : across.wide) : narrow ? 3.75 : 8.6;
+  const per = across ? (narrow ? across.narrow : across.wide) : narrow ? 3.5 : 7.8;
   const byWidth = viewW / per;
-  const byHeight = (viewH * 0.8 - title - pad - capPx) / ratio;
+  const byHeight = (viewH * 0.84 - title - pad - capPx) / ratio; // satır görünümün %84ü: altındaki satırın başlığı yine görünür
   const cw = Math.round(clamp(narrow ? byWidth : Math.min(byWidth, byHeight), Math.max(minW, low ? 72 : 84), maxW));
   const ch = Math.round(cw * ratio + capPx);
   return { cw, ch, title, pad, rowH: title + pad + ch };

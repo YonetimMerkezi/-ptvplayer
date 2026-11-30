@@ -4,7 +4,7 @@
 import { Shelves, SHELF_CAP, shelfSizes } from './shelves.js';
 import { icon } from './ui.js';
 import { esc } from './util.js';
-import { CAP_FS, DEFAULT_CAPTION, captionPx } from './caption.js';
+import { rowCapFs, DEFAULT_CAPTION, captionPx } from './caption.js';
 
 const isKbd = () => document.documentElement.classList.contains('kbd');
 
@@ -82,7 +82,7 @@ export function mountShowcase(host, o) {
 export function posterSizes(el, w, h, want = DEFAULT_CAPTION) {
   const narrow = w < 700;
   const lines = narrow ? want : Math.min(2, want);
-  const fs = narrow ? 0.75 : CAP_FS;
+  const fs = rowCapFs(narrow);
   const scale = Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16);
   el.style.setProperty('--cap-lines', String(lines || DEFAULT_CAPTION));
   el.style.setProperty('--cap-fs', fs + 'rem');
@@ -92,10 +92,10 @@ export function posterSizes(el, w, h, want = DEFAULT_CAPTION) {
 // ---- Yatay "program/kanal kutusu" (.lc): logo alanı + altında iki satır (başlık, alt başlık); isteğe bağlı rozet, ilerleme çubuğu ve favori yıldızı.
 // Canlı TV, Bugün TV'de, Spor gibi sayfalar aynı kutuyu paylaşır. Ad alanı yüksekliği ölçülür (CSS: --lc-cap, --lc-fs), kutu taşmaz.
 export const LC_RATIO = 0.62; // kutu yüksekliği/genişliği (logo alanı); ad alanı bunun altına eklenir
-export const LC_SIZE = { ratio: LC_RATIO, across: { narrow: 2.7, wide: 6.2 }, minW: 118, maxW: 250 };
+export const LC_SIZE = { ratio: LC_RATIO, across: { narrow: 2.6, wide: 5.6 }, minW: 124, maxW: 250 };
 // lines: ad alanındaki satır sayısı (2: başlık + alt başlık; 3: başlık 2 satıra kadar uzar — program adları uzundur)
 export function lcSetup(el, narrow, lines = 2) {
-  const fs = narrow ? 0.75 : CAP_FS;
+  const fs = rowCapFs(narrow);
   const scale = Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16);
   const px = captionPx(lines, scale, fs);
   el.style.setProperty('--lc-fs', fs + 'rem');

@@ -10,6 +10,10 @@ export const DEFAULT_CAPTION = 3;
 
 // Yazı 0,8125 rem (--cap-fs ile değişebilir) × 1,25 satır aralığı; üst/alt boşluk toplam 1,0625 rem
 export const CAP_FS = 0.8125;
+// Vitrinli satırlarda (Shelves: film, dizi, kanal kutuları) ad yazısı biraz küçük, kutu biraz geniş: uzun adlar kesilmeden sığar
+export const ROW_CAP_FS = 0.72;
+export const ROW_CAP_FS_NARROW = 0.68;
+export const rowCapFs = (narrow) => (narrow ? ROW_CAP_FS_NARROW : ROW_CAP_FS);
 const LINE_K = 1.25;
 const PAD_REM = 1.0625;
 

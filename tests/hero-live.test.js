@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHeroLive, DELAY_MS } from '../www/js/hero-live.js';
+
+function setup(over = {}) {
+  const log = [];
+  let now = 0;
+  const timers = [];
+  const state = { canPlay: true, playing: null };
+  const hl = createHeroLive({
+    can: () => state.canPlay,
+    active: (it) => state.playing === it.id,
+    start: (it) => {
+      state.playing = it.id;
+      log.push('start ' + it.id);
+    },
+    stop: () => {
+      if (state.playing != null) log.push('stop');
+      state.playing = null;
+    },
+    setTimer: (f, ms) => {
+      timers.push({ f, at: now + ms, id: timers.length + 1, live: true });
+      return timers.length;
+    },
+    clearTimer: (id) => {
+      const t = timers[id - 1];
+      if (t) t.live = false;
+    },
+    ...over,
+  });
+  const tick = (ms) => {
+    now += ms;
+    for (const t of timers) if (t.live && t.at <= now) { t.live = false; t.f(); }
+  };
+  return { hl, log, tick, state };
+}
+const ch = (id) => ({ id, kind: 'live' });
+
+test('odak kanala gelince DELAY_MS sonra yayın başlar; hızlı gezerken yalnız son kanal açılır', () => {
+  const { hl, log, tick } = setup();
+  hl.focus(ch('a'));
+  tick(DELAY_MS - 100);
+  assert.deepEqual(log, []);
+  hl.focus(ch('b')); // bekleme yeniden başlar
+  tick(DELAY_MS - 100);
+  assert.deepEqual(log, []);
+  tick(200);
+  assert.deepEqual(log, ['start b']);
+});
+
+test('eski yayın yenisi başlayana dek sürer (araya stop girmez); aynı kanala yeniden odak yeni başlatma yapmaz', () => {
+  const { hl, log, tick } = setup();
+  hl.focus(ch('a'));
+  tick(DELAY_MS);
+  hl.focus(ch('b'));
+  assert.deepEqual(log, ['start a']);
+  tick(DELAY_MS);
+  assert.deepEqual(log, ['start a', 'start b']);
+  hl.focus(ch('b'));
+  tick(DELAY_MS * 2);
+  assert.deepEqual(log, ['start a', 'start b']);
+});
+
+test('oynatılamıyorsa (ayar kapalı / çocuk modu) açık yayın kapanır ve bekleyen başlatma iptal olur', () => {
+  const { hl, log, tick, state } = setup();
+  hl.focus(ch('a'));
+  tick(DELAY_MS);
+  state.canPlay = false;
+  hl.focus(ch('b'));
+  assert.deepEqual(log, ['start a', 'stop']);
+  tick(DELAY_MS * 3);
+  assert.deepEqual(log, ['start a', 'stop']);
+  assert.equal(hl.pending(), false);
+});
+
+test('kanal olmayan öğe (film) yayın başlatmaz', () => {
+  const { hl, log, tick } = setup();
+  hl.focus({ id: 'm', kind: 'movie' });
+  tick(DELAY_MS * 2);
+  assert.deepEqual(log, []);
+});
+
+test('pause: yayın durur, odaktaki kanal hatırlanır; resume ile engel kalkınca yeniden başlar', () => {
+  const { hl, log, tick, state } = setup();
+  hl.focus(ch('a'));
+  tick(DELAY_MS);
+  state.canPlay = false;
+  hl.pause();
+  assert.deepEqual(log, ['start a', 'stop']);
+  assert.equal(hl.current().id, 'a');
+  tick(DELAY_MS * 2);
+  state.canPlay = true;
+  hl.resume();
+  tick(DELAY_MS);
+  assert.deepEqual(log, ['start a', 'stop', 'start a']);
+});
+
+test('resume: yayın zaten odaktaki kanaldaysa hiçbir şey yapmaz', () => {
+  const { hl, log, tick } = setup();
+  hl.focus(ch('a'));
+  tick(DELAY_MS);
+  hl.resume();
+  tick(DELAY_MS * 2);
+  assert.deepEqual(log, ['start a']);
+});
+
+test('stop: vitrin kapanınca yayın durur, bekleyen başlatma ve hatırlanan kanal silinir', () => {
+  const { hl, log, tick } = setup();
+  hl.focus(ch('a'));
+  tick(DELAY_MS);
+  hl.focus(ch('b'));
+  hl.stop();
+  tick(DELAY_MS * 3);
+  assert.deepEqual(log, ['start a', 'stop']);
+  assert.equal(hl.current(), null);
+  hl.resume();
+  tick(DELAY_MS * 2);
+  assert.deepEqual(log, ['start a', 'stop']);
+});
+
+test('bekleme dolduğunda koşul değiştiyse (tam ekran açıldı) başlatılmaz', () => {
+  const { hl, log, tick, state } = setup();
+  hl.focus(ch('a'));
+  state.canPlay = false;
+  tick(DELAY_MS * 2);
+  assert.deepEqual(log, []);
+});

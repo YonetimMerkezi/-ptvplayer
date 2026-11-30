@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 206,
+    title: 'Canlı TV vitrininde kanalın yayını, daha okunur kutu adları',
+    items: [
+      'Canlı TV vitrininde (TV kipi) odaktaki kanalın yayını sağdaki pencerede oynar; Tamam ya da dokunuş yayını kesmeden tam ekran yapar (Ayarlar → Önizleme oynat)',
+      'Yatay telefonda TV kipinde vitrinin üstündeki fragman alanı geri geldi',
+      'Film, dizi ve kanal kutularında afişler biraz büyüdü, ad yazısı küçüldü; kanal adları iki satıra kadar kesilmeden yazılır',
+    ],
+  },
+  {
     id: 205,
     title: 'Sol menüde kumanda gezinmesi düzeldi',
     items: [

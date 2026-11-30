@@ -77,7 +77,7 @@ export const EN_B = [
   ["Kanal numaraları", "Channel numbers"],
   ["Yatay ekrandaki Canlı TV listesinde", "In the landscape Live TV list"],
   ["Önizleme oynat", "Preview playback"],
-  ["Yatay ekranda kanala dokununca küçük pencerede açılır; kapalıyken doğrudan tam ekran", "In landscape, tapping a channel opens it in a small window; when off it goes straight to full screen"],
+  ["Yatay ekranda kanala dokununca küçük pencerede açılır; TV kipinde Canlı TV vitrininde odaktaki kanalın yayını oynar; kapalıyken doğrudan tam ekran", "In landscape, tapping a channel opens it in a small window; in TV mode the Live TV showcase plays the focused channel; when off it goes straight to full screen"],
   ["Film ve diziler", "Movies and series"],
   ["Film ve dizi ekranı", "Movie and series screen"],
   ["Otomatik: Vitrinli satırlar (telefonda dikeyken ve TV’de). Vitrinli satırlar: yatay kayan kategoriler, üstte odaktaki yapımın vitrini", "Automatic: Showcase rows (portrait on phone and on TV). Showcase rows: horizontally scrolling categories with the focused title's showcase on top"],
