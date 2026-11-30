@@ -277,14 +277,24 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     return content[0] || list[0] || null;
   }
 
+  // Yeni arayüzün sol menüsü (#rail) uygulama kabuğunun (#app) ve alt sayfaların (.pg) yanında, kapsamın dışında durur; kumanda her ikisinden de menüye girer.
+  const railOf = (scope) => {
+    const inside = scope.querySelector('#rail');
+    if (inside) return inside;
+    const out = scope.id === 'app' || (scope.classList && scope.classList.contains('pg') && !scope.classList.contains('over-player')) ? doc.getElementById('rail') : null;
+    return out && !out.hidden ? out : null;
+  };
+
   function move(dir, from) {
     const scope = scopeEl();
     if (!scope) return false;
-    const cur = from && scope.contains(from) ? from : null;
+    const cur = from && (scope.contains(from) || (from.closest && from.closest('#rail') && railOf(scope))) ? from : null;
     let list = candidates(scope);
+    const railEl = railOf(scope);
+    if (railEl && !scope.contains(railEl)) list = list.concat(candidates(railEl));
     if (!list.length) return false;
     // Sol menü ile içerik ayrı bölgelerdir: yukarı/aşağı ok menüden içeriğe (ya da içerikten menüye) atlamaz
-    const railBox = cur && scope.querySelector('#rail');
+    const railBox = cur && railEl;
     if (railBox && (dir === 'up' || dir === 'down') && visible(railBox)) {
       const inRail = railBox.contains(cur);
       list = list.filter((e) => railBox.contains(e) === inRail);
@@ -303,7 +313,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       return i < 0 ? null : arr[i];
     };
     // Yeni arayüzün sol menüsü (#rail): menüdeyken sağ ok içerikte kaldığın yere döner; içeriğin en solundayken sol ok menüye girer.
-    const rail = scope.querySelector('#rail');
+    const rail = railEl;
     const railOn = !!rail && visible(rail);
     if (railOn && dir === 'right' && rail.contains(cur)) {
       const back = memory.get(scope);
@@ -386,6 +396,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       if (sc && (!target || !sc.contains(target) || !beyond(rectOf(target), curRect, dir)) && scrollStep(sc, dir)) return true;
     }
     if (!target) return false;
+    if (railOn && rail.contains(target) && !rail.contains(cur)) return toRail(); // menüye hangi öğeden girilirse girilsin odak bulunulan bölümün öğesine gelir
     focusEl(target, scope);
     return true;
   }
@@ -472,7 +483,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const scope = scopeEl();
     if (!scope) return;
     const a = doc.activeElement;
-    if (a && a !== doc.body && scope.contains(a) && visible(a)) return;
+    if (a && a !== doc.body && (scope.contains(a) || (railOf(scope) || { contains: () => false }).contains(a)) && visible(a)) return; // alt sayfa açıkken menü şeridindeki odak da yerinde kalır
     const t = memory.get(scope);
     const target = t && t.isConnected && visible(t) ? t : initialIn(scope);
     if (target) focusEl(target, scope);

@@ -516,11 +516,7 @@ export const EN_D = [
   ["Ana sayfa", "Home"],
   ["Radyo", "Radio"],
   ["Ana menü", "Main menu"],
-  ["Daralt", "Collapse"],
-  ["Genişlet", "Expand"],
-  ["Menüyü daralt", "Collapse menu"],
-  ["Menüyü genişlet", "Expand menu"],
   ["Ana sayfada menüyü gizle", "Hide the menu on the home page"],
-  ["Yeni arayüz açıkken, TV’de ana sayfada menü görünmez ve vitrin tam genişlikte kalır. Menüye sol okla girilir; diğer sayfalarda menü hep görünür", "With the new interface on, the menu is hidden on the TV home page so the showcase stays full width. Press left to bring the menu in; on other pages the menu is always shown"],
+  ["Yeni arayüz açıkken, TV’de ana sayfada menü şeridi görünmez ve vitrin tam genişlikte kalır. Menüye sol okla girilir; diğer sayfalarda menü hep görünür", "With the new interface on, the menu strip is hidden on the TV home page so the showcase stays full width. Press left to bring the menu in; on other pages the menu is always shown"],
   ["Favori kanallar önde, sonra son izlenenler", "Favourite channels first, then recently watched"],
 ];

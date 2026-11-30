@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 200,
+    title: 'Yeni arayüz: menü her sayfada simge şeridi',
+    items: [
+      'Sol menü her sayfada dar bir simge şeridi olarak durur; Bugün TV’de, Spor, Medya merkezi gibi alt sayfalar da şeridin sağından başlar',
+      'Üzerine gelince ya da kumandayla sol okla odaklanınca vitrinin ve sayfanın üstüne binerek etiketlerle genişler, içeriği itmez. Kumandayla girişte odak bulunduğunuz bölümde başlar',
+      'Telefonun yatay ekranında da 11 öğe kesilmeden sığar; çalan müzik ya da radyo için şeritte dalga simgesi görünür',
+      'Önceki sürümdeki “Daralt” düğmesi kalktı: şerit tek davranıştır',
+    ],
+  },
+  {
     id: 199,
     title: 'Yeni arayüz: menü düzeldi, ana sayfa ayarlanabilir',
     items: [

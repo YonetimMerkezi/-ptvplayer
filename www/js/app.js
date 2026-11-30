@@ -1604,6 +1604,9 @@ document.addEventListener('keydown', (e) => {
   };
   const mo = new MutationObserver(sync);
   mo.observe($('#sheets'), { childList: true });
+  // Üstte alt sayfa (.pg) açıkken menü şeridi görünür kalır, sayfa şeridin sağından başlar; ana sayfada gizli menü de o sırada geri gelir (CSS html[data-pg])
+  const syncPg = () => document.documentElement.toggleAttribute('data-pg', !!document.querySelector('#sheets > .pg:not(.over-player):not(.is-closing)'));
+  new MutationObserver(syncPg).observe($('#sheets'), { childList: true, attributes: true, attributeFilter: ['class'], subtree: true });
   mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 }
@@ -3970,18 +3973,11 @@ function renderHome(v) {
 }
 
 // ---- Yeni arayüz: sol menü (#rail) + vitrinli ana sayfa. Mantık nui.js'te; burada yalnız DOM ve bağlantılar.
-// Menü yatay ekranda (TV, tablet, yan telefon) görünür; dikey telefonda alt sekmeler kalır. Varsayılan etiketli menüdür (renkleri temadan gelir,
-// öğeler ekran yüksekliğine sığacak kadar küçülür); en alttaki “Daralt” düğmesi yalnız simgeli şeride çevirir (üzerine gelince ya da kumanda
-// odağı girince etiketlerle açılır, içeriği itmez). TV'de “Ana sayfada menüyü gizle” açıksa ana sayfada menü hiç görünmez, vitrin tam genişlikte
-// kalır; sol ok menüyü içeri kaydırır. Müzik ya da radyo çalarken menünün altında “şimdi çalıyor” kutusu görünür.
-const RAIL_MINI_KEY = 'nui.mini';
+// Menü yatay ekranda (TV, tablet, yan telefon) her sayfada dar simge şeridi olarak görünür (alt sayfalar da şeridin sağından başlar); dikey telefonda alt sekmeler kalır.
+// Üzerine gelince ya da kumandayla sol okla odaklanınca vitrinin ve içeriğin üstüne binerek etiketlerle genişler, içeriği itmez; renkleri temadan gelir, öğeler
+// ekran yüksekliğine sığacak kadar küçülür. TV'de “Ana sayfada menüyü gizle” açıksa ana sayfada şerit de görünmez (vitrin tam genişlikte); sol ok menüyü içeri kaydırır.
+// Müzik ya da radyo çalarken menünün altında “şimdi çalıyor” kutusu görünür.
 let railSig = '';
-const railMini = () => !!store.pref(RAIL_MINI_KEY, !isTvUi()); // TV'de etiketli, telefon ve tabletin yatay ekranında (dar) simge şeridi başlar
-function railFoldHtml() {
-  const mini = railMini();
-  const label = mini ? 'Genişlet' : 'Daralt';
-  return `${icon(mini ? 'chev-r' : 'chev-l')}<span>${label}</span>`;
-}
 function syncRail() {
   const rail = $('#rail');
   if (!rail) return;
@@ -3989,7 +3985,6 @@ function syncRail() {
   const root = document.documentElement;
   root.toggleAttribute('data-nui', on);
   root.toggleAttribute('data-nui-hide', on && setting('newUiHideHome') && S.tab === 'home');
-  root.toggleAttribute('data-rail-mini', on && railMini());
   if (!on) {
     rail.hidden = true;
     rail.innerHTML = '';
@@ -4004,13 +3999,8 @@ function syncRail() {
       if (n) return n.dataset.rnow === 'play' ? player.toggle() : $('#mm-open').click();
       const b = e.target.closest('[data-rail]');
       if (!b) return;
-      if (b.dataset.rail === 'fold') {
-        store.setPref(RAIL_MINI_KEY, !railMini());
-        root.toggleAttribute('data-rail-mini', railMini());
-        b.innerHTML = railFoldHtml(); // düğmenin kendisi yerinde kalır: kumanda odağı kaybolmaz
-        b.setAttribute('aria-label', railMini() ? 'Menüyü genişlet' : 'Menüyü daralt');
-        return;
-      }
+      // Üstte alt sayfa (ör. Bugün TV'de, Spor, Ayarlar alt sayfası) açıkken menüden bölüme geçmek önce o sayfaları kapatır
+      for (let n = 0; n < 20 && topLayer() && topLayer() !== 'tab'; n++) popLayer();
       if (b.dataset.rail === 'search') return globalSearch();
       goTo(b.dataset.rail);
     });
@@ -4022,8 +4012,7 @@ function syncRail() {
     railSig = sig;
     rail.innerHTML =
       items.map((x, i) => `${i && x.group !== items[i - 1].group ? '<i class="rail-sep"></i>' : ''}<button class="rail-it" type="button" data-rail="${x.id}" aria-label="${esc(x.label)}">${icon(x.icon)}<span>${esc(x.label)}</span></button>`).join('') +
-      `<i class="rail-sep"></i><div id="rail-now" hidden><button class="rn-open" type="button" data-rnow="open" aria-label="Müzik çaları aç"><i class="rn-eq"><u></u><u></u><u></u></i><span><b></b><small></small></span></button><button class="rn-play" type="button" data-rnow="play" aria-label="Oynat/Duraklat"></button></div>` +
-      `<button class="rail-it rail-fold" type="button" data-rail="fold" aria-label="${railMini() ? 'Menüyü genişlet' : 'Menüyü daralt'}">${railFoldHtml()}</button>`;
+      `<div id="rail-now" hidden><button class="rn-open" type="button" data-rnow="open" aria-label="Müzik çaları aç"><i class="rn-eq"><u></u><u></u><u></u></i><span><b></b><small></small></span></button><button class="rn-play" type="button" data-rnow="play" aria-label="Oynat/Duraklat"></button></div>`;
     syncRailNow();
   }
   const cur = railActive(S.tab);
@@ -5869,7 +5858,7 @@ function generalSheet() {
       ]) +
       setCard('Ana ekran', 'home', [
         chkRow('newUi', 'Yeni arayüz', 'Yatay ekranda (TV, tablet) solda simge menüsü; üzerine gelince ya da kumandayla odaklanınca açılır. Ana sayfa vitrinli olur: üstte vitrin, altında yatay kayan satırlar. Telefonda dikeyken alt sekmeler kalır', 'rows'),
-        chkRow('newUiHideHome', 'Ana sayfada menüyü gizle', 'Yeni arayüz açıkken, TV’de ana sayfada menü görünmez ve vitrin tam genişlikte kalır. Menüye sol okla girilir; diğer sayfalarda menü hep görünür'),
+        chkRow('newUiHideHome', 'Ana sayfada menüyü gizle', 'Yeni arayüz açıkken, TV’de ana sayfada menü şeridi görünmez ve vitrin tam genişlikte kalır. Menüye sol okla girilir; diğer sayfalarda menü hep görünür'),
         btnRow('g-hord', 'Bölüm sırası', isDefaultOrder(normalizeOrder(store.pref(homeOrderKey(nuiOn() ? 'nui' : 'classic'), []), nuiOn() ? 'nui' : 'classic'), nuiOn() ? 'nui' : 'classic') ? 'Varsayılan sıra; örn. Vizyondakileri üste taşıyabilirsiniz' : 'Özel sıra', 'Düzenle'),
       ]) +
       setCard('Son izlenenler', 'history', [
