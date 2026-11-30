@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 201,
+    title: 'Yeni arayüz: Canlı TV ve Radyo vitrinli satırlar',
+    items: [
+      'Canlı TV de filmler gibi: üstte odaktaki kanalın vitrini (logo, kategori, şimdi oynayan program ve ilerleme), altında kategorilerin yatay kayan kanal satırları. Soldaki önizleme paneli yeni arayüzde yoktur; Tamam kanalı tam ekran açar',
+      'Satırların en üstünde “Favoriler” ve “Son izlenen” satırları; uzun basınca (kumandada menü tuşu) favori, program rehberi, kanal bilgisi ve klasör menüsü açılır',
+      'Radyo & Müzik sayfası da aynı yapıda: üstte odaktaki radyonun vitrini, altında tür satırları. “Tümünü gör” ve arama düz liste açar; geri oku önce satırlara döner',
+      'Eski arayüz yine Ayarlar › Genel ayarlar › Yeni arayüz anahtarından seçilir',
+    ],
+  },
+  {
     id: 200,
     title: 'Yeni arayüz: menü her sayfada simge şeridi',
     items: [

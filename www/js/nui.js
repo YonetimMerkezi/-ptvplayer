@@ -91,3 +91,33 @@ export function railNow(st) {
   if (!it || !it.audio || !['playing', 'paused', 'buffering', 'loading'].includes(st.status)) return null;
   return { name: String(it.name || it.title || ''), sub: st.status === 'paused' ? 'Duraklatıldı' : st.status === 'playing' ? 'Çalıyor' : 'Yükleniyor…', playing: st.status === 'playing' };
 }
+
+// Canlı TV vitrini: odaktaki kanalın adı, kategorisi, şimdiki ve sonraki programı. nn: EpgView.nowNext(it) sonucu (rehber yoksa şimdi/sonraki null).
+// Yıl, puan gibi film alanları yoktur; zamanlar ms olarak verilir, biçimi çağıran yapar.
+export function liveHeroModel(it, nn) {
+  const n = nn || {};
+  const now = n.now || null;
+  const next = n.next || null;
+  return {
+    title: String((it && it.name) || ''),
+    group: String((it && it.group) || ''),
+    logo: (it && it.logo) || '',
+    now: now ? { t: String(now.t || ''), d: String(now.d || ''), s: now.s, e: now.e } : null,
+    next: next ? { t: String(next.t || ''), s: next.s } : null,
+    progress: now ? Math.min(1, Math.max(0, Number(n.progress) || 0)) : 0,
+  };
+}
+
+// Canlı TV satırlarının başına gelen "Favoriler" satırı: favori kanallar (gizli/kilitli kategoridekiler görünmez), kayıt sırasıyla; yinelenmez.
+export function liveFavList(favs, resolveFn, visibleIds) {
+  const seen = new Set();
+  const out = [];
+  for (const f of favs || []) {
+    if (!f || f.kind !== 'live') continue;
+    const it = resolveFn(f);
+    if (!it || seen.has(it.id) || (visibleIds && !visibleIds.has(it.id))) continue;
+    seen.add(it.id);
+    out.push(it);
+  }
+  return out;
+}

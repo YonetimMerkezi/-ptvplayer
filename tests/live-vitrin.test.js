@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { liveHeroModel, liveFavList } from '../www/js/nui.js';
+import { shelfSizes } from '../www/js/shelves.js';
+
+const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+
+test('kanal vitrini modeli: ad, kategori, logo, şimdiki program ve ilerleme; rehber yoksa yalnız kanal', () => {
+  const it = { id: 'c1', name: 'TRT 1', group: 'Ulusal', logo: 'http://x/l.png' };
+  const m = liveHeroModel(it, { now: { t: 'Haber', d: 'Özet', s: 10, e: 20 }, next: { t: 'Dizi', s: 20 }, progress: 0.4 });
+  assert.equal(m.title, 'TRT 1');
+  assert.equal(m.group, 'Ulusal');
+  assert.equal(m.logo, 'http://x/l.png');
+  assert.deepEqual(m.now, { t: 'Haber', d: 'Özet', s: 10, e: 20 });
+  assert.deepEqual(m.next, { t: 'Dizi', s: 20 });
+  assert.equal(m.progress, 0.4);
+  const none = liveHeroModel({ id: 'c2', name: 'X' }, { now: null, next: null, progress: 0 });
+  assert.equal(none.now, null);
+  assert.equal(none.progress, 0);
+  assert.equal(none.group, '');
+  assert.equal(liveHeroModel({ name: 'Y' }, null).now, null, 'rehber hiç yoksa da çökmez');
+  assert.equal(liveHeroModel({ name: 'Y' }, { now: { t: 'A', s: 1, e: 2 }, progress: 9 }).progress, 1, 'ilerleme 0–1 arasına kısılır');
+});
+
+test('Favoriler satırı: yalnız canlı favoriler, kayıt sırasıyla, yinelenmez; gizli/kilitli kategorideki ve katalogda olmayan görünmez', () => {
+  const cat = { a: { id: 'a', name: 'A' }, b: { id: 'b', name: 'B' }, h: { id: 'h', name: 'H' } };
+  const favs = [{ id: 'b', kind: 'live' }, { id: 'film', kind: 'movie' }, { id: 'a', kind: 'live' }, { id: 'b', kind: 'live' }, { id: 'yok', kind: 'live' }, { id: 'h', kind: 'live' }];
+  const out = liveFavList(favs, (f) => cat[f.id] || null, new Set(['a', 'b']));
+  assert.deepEqual(out.map((x) => x.id), ['b', 'a']);
+  assert.deepEqual(liveFavList(null, () => null, null), []);
+  assert.deepEqual(liveFavList(favs, (f) => cat[f.id] || null, null).map((x) => x.id), ['b', 'a', 'h'], 'görünür kimlik kümesi verilmezse süzme yok');
+});
+
+test('shelfSizes: yatay kanal kutusu (oran 0,62) afiş kutusundan geniş ve alçaktır; varsayılan davranış değişmez', () => {
+  const poster = shelfSizes({ viewW: 960, viewH: 300, capPx: 46 });
+  assert.deepEqual(poster, shelfSizes({ viewW: 960, viewH: 300, capPx: 46, ratio: 1.5, across: null, minW: 0, maxW: 210 }), 'yeni parametrelerin varsayılanı eski ölçüyü verir');
+  const live = shelfSizes({ viewW: 960, viewH: 300, capPx: 40, ratio: 0.62, across: { narrow: 2.7, wide: 6.2 }, minW: 118, maxW: 250 });
+  assert.ok(live.cw > poster.cw, 'kanal kutusu daha geniş');
+  assert.ok(live.ch < live.cw + 40, 'yükseklik = genişlik × 0,62 + ad alanı');
+  assert.ok(live.rowH <= 300 * 0.8 + 1, 'satır görünümün %80ini geçmez (bir satır tam görünür)');
+  const phone = shelfSizes({ viewW: 400, viewH: 800, capPx: 40, ratio: 0.62, across: { narrow: 2.7, wide: 6.2 }, minW: 118, maxW: 250 });
+  assert.ok(phone.cw >= 118 && phone.cw <= 250);
+  assert.ok(Math.abs(phone.cw - 400 / 2.7) < 2, 'telefonda ekranda ~2,7 kutu görünür (üçüncüsü yarım kalır, kayacağı belli olur)');
+  const tiny = shelfSizes({ viewW: 860, viewH: 200, capPx: 40, ratio: 0.62, across: { narrow: 2.7, wide: 6.2 }, minW: 118, maxW: 250 });
+  assert.ok(tiny.cw >= 118, 'en küçük genişlik korunur');
+});
+
+test('Canlı TV (yeni arayüz): vitrinli satırlar, favoriler satırı, splitOn, kanal kutusu ve vitrin bağları', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /const splitOn = \(\) => S\.split && !nuiOn\(\);/, 'yeni arayüzde sol listeli önizleme bölmesi yok');
+  assert.doesNotMatch(app.replace(/const splitOn = [^\n]*/, ''), /\bS\.split\b[^\n]*(&& S\.tab === 'live'|\.list && S\.pv)/, 'S.split doğrudan değil splitOn() ile okunur');
+  assert.match(app, /const liveVitrin = \(kind\) => kind === 'live' && nuiOn\(\);/);
+  assert.match(app, /if \(liveVitrin\(kind\)\) return !S\.catEdit && !S\.catFilter \? 'rows' : 'cats';/, 'Canlı TV de film gibi satır kipinde; düzenleme ve kategori süzgeci klasik listeyi açar');
+  assert.match(app, /if \(liveVitrin\(kind\)\) return mode === 'rows' \|\| mode === 'items';/, 'kanal vitrini satırlarda ve kategori içinde açık');
+  assert.match(app, /if \(kind === 'live'\) \{\s*const n = favLiveItems\(\)\.length;\s*if \(n\) out\.unshift\(\{ id: '__fav', name: 'Favoriler', count: n, special: true \}\);/, 'Favoriler en üst satır');
+  assert.match(app, /g === '__fav'\) return favLiveItems\(\)/);
+  assert.match(app, /g === '__top' \|\| g === '__fav';/, 'Favoriler kendi sırası olan özel liste');
+  assert.match(app, /function liveCard\(it, attrs\)/);
+  assert.match(app, /lv \? liveCard\(it, `data-r="\$\{r\}" data-c="\$\{c\}"`\)/, 'satırlarda kanal kutusu');
+  assert.match(app, /if \(lv\) return liveShelfSizes\(el, w, h\);/);
+  assert.match(app, /ratio: LIVE_RATIO, across: \{ narrow: 2\.7, wide: 6\.2 \}/);
+  assert.match(app, /\.\.\.\(lv \? \{[\s\S]*?fitRow: true, snapRow: true,[\s\S]*?render: \(it, i\) => liveCard\(it, `data-i="\$\{i\}"`\)/, 'kategori içi de vitrinin altında kutu ızgarası');
+  assert.match(app, /items:\$\{liveVitrin\(kind\) \? 'vitrin' : displayMode\(kind\)\}/, 'liste anahtarı: yerleşim değişince baştan kurulur');
+  assert.match(app, /if \(it\.kind === 'live'\) return paintLiveHero\(box, it\);/, 'canlı kutuda fragman/puan yok');
+  assert.match(app, /function paintLiveHero\(box, it\)[\s\S]*liveHeroModel\(it, S\.epg\.nowNext\(it\)\)[\s\S]*paintHeroBg\(\[\]\);/);
+  assert.match(app, /classList\.toggle\('hero-ch', on && kind === 'live'\)/);
+  assert.match(app, /'hero-rows', 'hero-home', 'hero-ch'/, 'vitrin kapanınca sınıf da kalkar');
+  assert.match(app, /const liveCtxOf = \(it\) =>/, 'vitrinden oynatınca kanal ↑↓ kendi kategorisinde sürer');
+  assert.match(app, /if \(S\.list && it\.kind === 'live' && S\.tab === 'live' && liveVitrin\('live'\)\) refreshList\(true\);/, 'favori değişince Favoriler satırı da güncellenir');
+  assert.match(app, /closest\('\.card, \.media-row, \.lc'\)/, 'kutuya odak vitrini izler');
+  assert.match(app, /\(liveVitrin\(kind\) && mode === 'items'\); \/\/ yeni arayüzde kanallar hep kutu ızgarasıdır/, 'liste/ızgara düğmesi gizli');
+  assert.match(app, /if \(S\.source && S\.tab === 'live' && !nuiOn\(\)\) renderTab\(\);/, 'yön değişince yeni arayüzde Canlı TV baştan kurulmaz');
+  assert.match(app, /function liveItemSheet\(it, fromRecent\)/, 'uzun basma menüsü (favori, rehber, bilgi, klasör)');
+  assert.match(app, /paintLiveHero\(lhb, hero\.current\)/, 'rehber yenilenince vitrin tazelenir');
+  const css = kaynak('www/css/app.css');
+  assert.match(css, /\.sh \.lc \{ flex: none; width: var\(--sh-w\); height: var\(--sh-h\); \}/);
+  assert.match(css, /html\.kbd \.card:focus, html\.kbd \.lc:focus, html\.kbd \.sh-more:focus/, 'kanal kutusunun odak halkası kartla aynı');
+  assert.match(css, /html\[data-lite\]\.kbd \.card:focus, html\[data-lite\]\.kbd \.lc:focus/, 'hafif modda da halka var');
+  assert.match(css, /\.lc-cap \{[^}]*height: var\(--lc-cap, 40px\);/, 'ad alanı ölçülen yükseklikte: kutu taşmaz');
+  assert.match(css, /\.lc-cap b \{[^}]*text-overflow: ellipsis; white-space: nowrap;/, 'uzun kanal adı kırpılır');
+  assert.match(css, /html\.kbd \.lc-fav \{ display: none; \}/, 'kumandada yıldız düğmesi odak çalmaz');
+  assert.match(css, /\.hero-logo > img \{/, 'logo kuralı iç içe radyo logosunu bozmaz');
+});
+
+test('Radyo (yeni arayüz): sayfa içi vitrin + tür satırları; arama ve tür listesi düz liste; geri oku önce satırlara döner', () => {
+  const r = kaynak('www/js/radio-ui.js');
+  assert.match(r, /import \{ mountShowcase \} from '\.\/showcase\.js';/);
+  assert.match(r, /cls: env\.nui \? 'rd-pg rd-nui' : 'rd-pg'/);
+  assert.match(r, /const rowsView = \(\) => !!env\.nui && !flat && !query\.trim\(\);/);
+  assert.match(r, /if \(fav\.length\) rows\.push\(\{ id: 'fav', name: 'Favoriler'/, 'Favoriler satırı varsa en üstte');
+  assert.match(r, /for \(const g of genreChips\(all\)\) rows\.push/, 'her tür bir satır');
+  assert.match(r, /if \(all\.length && rowsView\(\)\) return drawRows\(\);\s*dropRows\(\);/);
+  assert.match(r, /onMore: \(row\) => \{\s*flat = true;/, '"Tümünü gör" o türün düz listesini açar');
+  assert.match(r, /if \(env\.nui\) page\.onBack = \(\) => \(!rowsView\(\) && all\.length && !loading && !error \? \(backToRows\(\), true\) : false\);/);
+  assert.match(r, /bar\.hidden = rowsView\(\) && all\.length > 0;/, 'satırlarda çip çubuğu yok');
+  assert.match(r, /if \(env\.nui\) chips\.unshift\(`<button class="chip\$\{rowsView\(\) \? ' on' : ''\}" data-rows>Satırlar<\/button>`\);/);
+  assert.match(r, /onLongPress: \(st\) => \{\s*favToggle\(st\);/, 'uzun basma favori');
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /openRadioPage\(\{ store, nui: nuiOn\(\),/);
+});
+
+test('sayfa içi vitrin (showcase.js): bant + Shelves; odak bandı boyar, dokunmatikte üst satır; bant düğmeleri ve dokunuş', () => {
+  const s = kaynak('www/js/showcase.js');
+  assert.match(s, /import \{ Shelves, SHELF_CAP, shelfSizes \} from '\.\/shelves\.js';/);
+  assert.match(s, /onFocusItem: \(it, row\) => paint\(it, row\),/);
+  assert.match(s, /onTopItem: \(it, row\) => !isKbd\(\) && paint\(it, row\),/);
+  assert.match(s, /e\.target\.closest\('\[data-sc\]'\)/);
+  assert.match(s, /if \(!isKbd\(\)\) o\.onHero\('open', cur\.it, cur\.row\);/, 'kumandada bantın kendisi eylem yapmaz; dokunmatikte açar');
+  assert.match(s, /destroy\(\) \{\s*sh\.destroy\(\);/);
+  const css = kaynak('www/css/app.css');
+  assert.match(css, /\.sc-hero \{ flex: none;[^}]*height: clamp\(116px, 28vh, 210px\);/);
+  assert.match(css, /@media \(max-height: 460px\) \{ html:not\(\.kbd\) \.sc-hero \{ display: none; \} \}/, 'telefon yatayda bant gizli: satırlar tüm yüksekliği kullanır');
+  assert.match(css, /@media \(max-width: 600px\) \{ \.sc-hero \{ font-size: 14px;/, 'dar ekranda bant yazısı küçülür, taşmaz');
+  assert.match(css, /html\.kbd \.sc-btns \.hero-b:focus \{/, 'bant düğmelerinde odak halkası');
+});

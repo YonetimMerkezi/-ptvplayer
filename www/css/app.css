@@ -299,7 +299,7 @@ input, select, textarea { font: inherit; color: var(--text); }
 html.kbd :focus { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow: 0 0 0 1px var(--ring-edge); scroll-margin: 16px; }
 /* Arama/yazı kutuları: kutuya özgü kurallar (.field input:focus …) halkayı siliyordu; kumandada beyaz halka her zaman görünür */
 html.kbd input:focus, html.kbd select:focus, html.kbd textarea:focus { outline: 2px solid var(--ring); outline-offset: 0; box-shadow: none; }
-html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .sh-more:focus { outline: none; transform: scale(1.04); box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring), 0 0 26px 4px var(--accent-soft); z-index: 2; }
+html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .lc:focus, html.kbd .sh-more:focus { outline: none; transform: scale(1.04); box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring), 0 0 26px 4px var(--accent-soft); z-index: 2; }
 html.kbd .row:focus, html.kbd .list-item:focus, html.kbd .chk:focus, html.kbd .sp-m:focus, html.kbd .td-r:focus, html.kbd .td-c:focus { outline: none; background: var(--ring-bg); box-shadow: inset 0 0 0 2px var(--ring), inset 0 0 0 3px var(--ring-edge); }
 html.kbd .icon-btn:focus, html.kbd .sp-act:focus, html.kbd .big-btn:focus, html.kbd .tool:focus, html.kbd .mp-chip:focus, html.kbd .swatch:focus, html.kbd .act:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); outline: none; }
 /* Odaktaki düğme uzaktan da seçilir: halkaya ek olarak dolgu tersine döner (beyaz dolgu, koyu simge) ve biraz büyür. Seçili (.on) düğme kendi dolgusunu korur, yalnız halka + büyüme alır */
@@ -1582,7 +1582,7 @@ html[data-lite][data-motion="full"] *:not(.spinner):not(.spin):not(.hs-dot):not(
 /* Gölge yalnız odaktaki öğede kalır: kumanda halkası gölgeyle çizildiği için hafif modda (TV kutularında otomatik açılır) imleç yoksa kaybolurdu */
 html[data-lite] *:not(:focus), html[data-lite] *::before, html[data-lite] *::after { box-shadow: none !important; }
 /* hafif modda tek tek odak halkası: ışıma (bulanık gölge) yok, yalnız düz halka */
-html[data-lite].kbd .tile:focus, html[data-lite].kbd .set-tile:focus, html[data-lite].kbd .card:focus, html[data-lite].kbd .sh-more:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
+html[data-lite].kbd .tile:focus, html[data-lite].kbd .set-tile:focus, html[data-lite].kbd .card:focus, html[data-lite].kbd .lc:focus, html[data-lite].kbd .sh-more:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
 html[data-lite].kbd .tl-prog:focus { box-shadow: inset 0 0 0 3px var(--ring-edge); }
 html[data-lite].kbd .lk-k:focus, html[data-lite].kbd .lk-x:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
 html[data-lite] .mq { text-overflow: ellipsis; }
@@ -2856,7 +2856,7 @@ html.kbd .sp-cat .sp-name:focus { background: var(--ring-bg); }
   0%, 100% { box-shadow: inset 0 0 0 3px var(--ring), inset 0 0 0 4px var(--ring-edge), inset 0 0 18px var(--accent-soft); }
   50% { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 4px var(--ring), inset 0 0 40px var(--accent); }
 }
-html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .sh-more:focus { animation: focus-glow 1.5s ease-in-out infinite; background-image: linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 22%, transparent)); }
+html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .lc:focus, html.kbd .sh-more:focus { animation: focus-glow 1.5s ease-in-out infinite; background-image: linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 22%, transparent)); }
 html.kbd .row.cat.vis:focus::after, html.kbd .cat-tile.vis:focus::after { animation: focus-ring-cat 1.5s ease-in-out infinite; }
 html.kbd .row.cat.vis:focus .cat-art, html.kbd .cat-tile.vis:focus .cat-art { filter: brightness(1.5) saturate(1.4); }
 html.kbd .row.cat.vis:focus, html.kbd .cat-tile.vis:focus { background: color-mix(in srgb, var(--accent) 38%, #070b14); }
@@ -2949,3 +2949,55 @@ html.tv[data-nui-hide]:not([data-pg]) #rail:focus-within { transform: none; }
 html.tv .nui-top { position: absolute; top: 6px; right: 14px; z-index: 4; min-height: 0; padding: 0; }
 /* Yatay dokunmatik ekranda vitrin gizlendiğinden satırlar tüm yüksekliği kullanır; vitrinli ana sayfada vitrin görünürse yazı soldaki menüye çarpmaz */
 html[data-nui] .nui-home #hero { padding-left: 4px; }
+
+/* Yeni arayüz: Canlı TV — yatay kanal kutusu (logo alanı + altında ad ve şimdiki program) */
+.lc { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box; min-width: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; cursor: pointer; }
+.sh .lc { flex: none; width: var(--sh-w); height: var(--sh-h); }
+.lc-art { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; background: linear-gradient(135deg, var(--raised), var(--surface)); }
+.lc-logo { width: 64%; height: 68%; display: grid; place-items: center; font-size: 1.5rem; font-weight: 800; color: var(--muted); overflow: hidden; }
+.lc-logo img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.lc-fav { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; color: #fff; background: rgba(0, 0, 0, 0.5); }
+.lc-fav .ic { width: 16px; height: 16px; }
+.lc-fav.on { color: var(--gold); }
+html.kbd .lc-fav { display: none; } /* kumandada yıldıza gidilmez: uzun basma/menü tuşu menüsünde favori vardır; yıldız yalnız durumu gösterir */
+html.kbd .lc-fav.on { display: grid; width: 22px; height: 22px; background: transparent; }
+.lc-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.16); }
+.lc-bar i { display: block; height: 100%; background: var(--accent); }
+.lc-cap { flex: none; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; height: var(--lc-cap, 40px); min-width: 0; padding: 3px 9px; font-size: var(--lc-fs, 0.8125rem); line-height: 1.25; }
+.lc-cap b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.lc-cap small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92em; color: var(--muted); }
+.lc.bad .lc-cap small { color: #f59e0b; }
+/* Canlı TV vitrini: logo + ad + şimdiki program (film alanları yok) */
+html.hero-ch #hero { background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 88%); border-radius: 0 0 18px 0; }
+.hero-ch { display: flex; align-items: center; gap: 1.1em; min-height: 0; }
+.hero-logo { flex: none; display: grid; place-items: center; width: 5.6em; height: 5.6em; border: 1px solid var(--line); border-radius: 0.8em; background: var(--raised); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); overflow: hidden; color: var(--muted); font-weight: 800; }
+.hero-logo > span { font-size: 1.7em; }
+.hero-logo > img { display: block; width: 84%; height: 84%; object-fit: contain; }
+.hero-ch-x { flex: 1; min-width: 0; }
+.hero-k { height: 1.8em; margin-bottom: 0.15em; }
+.hero-live i { display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.45em; border-radius: 50%; background: #fff; vertical-align: 0.05em; }
+.hero-live { align-self: center; padding: 0 0.6em; border-radius: 0.4em; font-size: 0.8em; line-height: 1.8em; letter-spacing: 0.05em; font-weight: 800; color: #fff; background: #dc2626; }
+.hero-bar { max-width: 22em; height: 4px; margin: 0.15em 0 0.4em; border-radius: 2px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+.hero-bar i { display: block; height: 100%; background: var(--accent); }
+@media (max-height: 640px) { .hero-logo { width: 4.6em; height: 4.6em; } }
+
+/* Yeni arayüz: sayfa içi vitrin (showcase.js) — üstte odaktaki öğenin bandı, altında yatay kayan satırlar. Radyo, Bugün TV'de, Spor, Medya merkezi… */
+.sc { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sc-hero { flex: none; display: flex; align-items: center; gap: 1.1em; height: clamp(116px, 28vh, 210px); box-sizing: border-box; margin: 0 0 4px; padding: 6px 16px; overflow: hidden; border-radius: 18px; font-size: clamp(14px, 2.3vh, 22px); background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 18%, transparent), transparent 90%); }
+.sc-hero[hidden] { display: none; }
+.sc-hero .hero-t { -webkit-line-clamp: 1; }
+.sc-hero .hero-m { height: 1.8em; margin-bottom: 0.15em; }
+.sc-hero .hero-logo .rd-logo { width: 100%; height: 100%; border-radius: 0; }
+.sc-hero .hero-logo .rd-logo i { font-size: 1.9em; }
+.sc-x { flex: 1; min-width: 0; }
+.sc-btns { display: flex; gap: 0.7em; margin-top: 0.5em; }
+.sc-btns .hero-b { display: flex; align-items: center; gap: 0.5em; min-height: 2.4em; padding: 0 1.1em; border: 0; border-radius: 0.7em; font: inherit; font-weight: 750; color: var(--text); background: rgba(255, 255, 255, 0.14); }
+.sc-btns .hero-b .ic { width: 1.2em; height: 1.2em; }
+.sc-btns .hero-b-play { color: var(--accent-ink, #0a1118); background: var(--accent); } /* vurgu dolgusunda koyu mürekkep (sarıda beyaz yazı olmaz) */
+html.kbd .sc-btns .hero-b:focus { transform: scale(1.05); box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); outline: none; }
+.sc-rows { flex: 1; min-height: 0; }
+.rd-list.rd-sc { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.rd-nui .rd-card.now .cap { color: var(--accent); }
+@media (max-height: 460px) { .sc-hero { height: 116px; } .sc-hero .hero-k { display: none; } .sc-hero .hero-logo { width: 4.4em; height: 4.4em; } }
+@media (max-width: 600px) { .sc-hero { font-size: 14px; padding: 6px 12px; } .sc-btns { flex-wrap: wrap; } }
+@media (max-height: 460px) { html:not(.kbd) .sc-hero { display: none; } } /* telefon yatay: yer dar, satırlar tüm yüksekliği kullanır (kumandada bant kalır) */

@@ -2,6 +2,8 @@
 import { esc, fmtClock, hashId } from './util.js';
 import { icon, openPage } from './ui.js';
 import { RADIO_COUNTRIES, RADIO_SRC_KEY, genreChips, filterStations, radioFavs, isRadioFav, toggleRadioFav } from './radio.js';
+import { mountShowcase } from './showcase.js';
+import { CAP_FS, captionPx } from './caption.js';
 
 const SHOW = 120; // liste bir seferde bu kadar satır çizer; kalanı "Daha fazla" ile gelir
 const HOME_MAX = 12;
@@ -37,7 +39,7 @@ export function radioRowHtml(favs, items) {
   return `<section class="home-row" data-reveal><div class="home-row-h"><b>📻 Radyo &amp; Müzik</b></div><div class="home-row-s rd-s" data-hrow>${cards}${more}</div></section>`;
 }
 
-// env: { store, country(), setCountry(cc), load(cc, force) → { items, at, stale }, play(station, list), toast(msg), playingId?(), listStations() → listedeki radyolar }
+// env: { store, country(), setCountry(cc), load(cc, force) → { items, at, stale }, play(station, list), toast(msg), playingId?(), listStations() → listedeki radyolar, nui? → yeni arayüz: vitrin + tür satırları }
 // Listede radyo kanalı varsa ekran onlarla açılır; internet dizini yedek kaynaktır ("İnternet radyoları"). Listede hiç yoksa doğrudan internet dizini yüklenir.
 export function openRadio(env) {
   const listed = typeof env.listStations === 'function' ? env.listStations() : [];
@@ -51,10 +53,12 @@ export function openRadio(env) {
   let query = '';
   let shown = SHOW;
   let country = env.country();
+  let flat = false; // yeni arayüzde: true iken satırlar yerine düz liste (bir türün tamamı, arama); false iken vitrin + tür satırları
+  let sc = null; // sayfa içi vitrin (showcase.js)
 
   const page = openPage({
     title: 'Radyo & Müzik',
-    cls: 'rd-pg',
+    cls: env.nui ? 'rd-pg rd-nui' : 'rd-pg',
     html: `<div class="gd-search"><label class="gd-sbox">${icon('search')}<input id="rd-q" type="search" placeholder="Radyo ara" autocomplete="off" enterkeyhint="search"></label><select id="rd-cc" class="rd-cc" aria-label="Ülke"${src === 'list' ? ' hidden' : ''}>${RADIO_COUNTRIES.map(([cc, n]) => `<option value="${cc}"${cc === country ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div><div class="chips" id="rd-src" role="group" aria-label="Kaynak"></div><div class="chips" id="rd-chips" role="group" aria-label="Tür"></div><small class="rd-upd" id="rd-upd" aria-live="polite"></small><div class="rd-list" id="rd-list"></div>`,
   });
   const q = (s) => page.el.querySelector(s);
@@ -62,6 +66,81 @@ export function openRadio(env) {
   const favs = () => radioFavs(env.store);
   const base = () => (genre === 'fav' ? favs() : all);
   const current = () => filterStations(base(), { genre: genre === 'fav' ? '' : genre, query });
+
+  // ---- yeni arayüz: vitrin (odaktaki radyo) + yatay tür satırları. Arama ve bir türün tamamı düz listede açılır.
+  const rowsView = () => !!env.nui && !flat && !query.trim();
+  const rowsOfRadio = () => {
+    const rows = [];
+    const fav = favs();
+    if (fav.length) rows.push({ id: 'fav', name: 'Favoriler', count: fav.length });
+    for (const g of genreChips(all)) rows.push({ id: g.id, name: g.label, count: g.n });
+    if (all.length) rows.push({ id: '', name: 'Tüm radyolar', count: all.length });
+    return rows;
+  };
+  const rowStations = (row) => (row.id === 'fav' ? favs() : filterStations(all, { genre: row.id }));
+  const heroHtml = (st) => {
+    const fav = isRadioFav(env.store, st.id);
+    const meta = [subOf(st), st.country || ''].filter(Boolean).join(' · ');
+    return `<div class="hero-logo">${stationLogo(st)}</div><div class="sc-x"><div class="hero-m hero-k"><b class="hero-live"><i></i>CANLI</b><span>Radyo</span></div><h2 class="hero-t">${esc(st.name)}</h2><div class="hero-m"><span>${esc(meta || 'İnternet radyosu')}</span></div><div class="sc-btns"><button class="hero-b hero-b-play" data-sc="play">${icon('play')}<span>Dinle</span></button><button class="hero-b" data-sc="fav">${icon(fav ? 'star-on' : 'star')}<span>${fav ? 'Favoride' : 'Favori'}</span></button></div></div>`;
+  };
+  const favToggle = (st) => {
+    const on = toggleRadioFav(env.store, st);
+    env.toast(on ? 'Favori radyolara eklendi' : 'Favori radyolardan çıkarıldı', 1600);
+    return on;
+  };
+  function drawRows() {
+    const box = q('#rd-list');
+    box.classList.add('rd-sc');
+    if (!sc) {
+      const fs = CAP_FS;
+      box.style.setProperty('--cap-lines', '2');
+      sc = mountShowcase(box, {
+        itemsOf: rowStations,
+        titleHtml: (row) => `<span>${esc(row.name)}</span>`,
+        renderCard: (st, r, c) => `<div class="card rd-card${env.playingId && env.playingId() === st.id ? ' now' : ''}" role="button" tabindex="0" data-r="${r}" data-c="${c}"><div class="poster">${stationLogo(st)}</div><div class="cap">${esc(st.name)}</div></div>`,
+        paint: heroHtml,
+        onOpen: (st, row) => {
+          const list = rowStations(row);
+          env.play(st, list.length > 300 ? list.slice(0, 300) : list);
+        },
+        onMore: (row) => {
+          flat = true;
+          genre = row.id;
+          shown = SHOW;
+          drawChips();
+          drawList();
+        },
+        // Uzun basma / menü tuşu: favori
+        onLongPress: (st) => {
+          favToggle(st);
+          drawChips();
+          drawRows();
+        },
+        onHero: (a, st, row) => {
+          if (a === 'fav') {
+            favToggle(st);
+            sc.setRows(rowsOfRadio(), true);
+            sc.paint(st, row);
+            const b = box.querySelector('[data-sc="fav"]');
+            if (b && document.documentElement.classList.contains('kbd')) b.focus({ preventScroll: true });
+            return;
+          }
+          const list = row ? rowStations(row) : [st];
+          env.play(st, list.length > 300 ? list.slice(0, 300) : list);
+        },
+        size: { ratio: 1, capPx: captionPx(2, Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16), fs), across: { narrow: 3.4, wide: 7.4 }, minW: 96, maxW: 190 },
+      });
+    }
+    sc.setRows(rowsOfRadio(), true);
+  }
+  const dropRows = () => {
+    if (!sc) return;
+    sc.destroy();
+    sc = null;
+    const box = q('#rd-list');
+    box.classList.remove('rd-sc');
+    box.style.removeProperty('--cap-lines');
+  };
 
   // Kaynak seçimi yalnız listede radyo varsa görünür: "Listem" öncelikli, "İnternet radyoları" yedek
   function drawSrc() {
@@ -73,7 +152,10 @@ export function openRadio(env) {
     const fav = favs().length;
     const chips = [`<button class="chip${genre === '' ? ' on' : ''}" data-g="">Tümü${all.length ? `<small>${all.length}</small>` : ''}</button>`, `<button class="chip${genre === 'fav' ? ' on' : ''}" data-g="fav">${icon('star')}Favoriler${fav ? `<small>${fav}</small>` : ''}</button>`];
     for (const g of genreChips(all)) chips.push(`<button class="chip${genre === g.id ? ' on' : ''}" data-g="${g.id}">${esc(g.label)}<small>${g.n}</small></button>`);
-    q('#rd-chips').innerHTML = chips.join('');
+    if (env.nui) chips.unshift(`<button class="chip${rowsView() ? ' on' : ''}" data-rows>Satırlar</button>`);
+    const bar = q('#rd-chips');
+    bar.innerHTML = chips.join('');
+    bar.hidden = rowsView() && all.length > 0; // vitrin satırlarında çip çubuğu yok: türler zaten satırlardır
   }
 
   function row(st, i) {
@@ -85,6 +167,7 @@ export function openRadio(env) {
   function drawList() {
     const box = q('#rd-list');
     const upd = q('#rd-upd');
+    if (loading || error) dropRows();
     if (loading) {
       upd.textContent = '';
       box.innerHTML = '<p class="rd-msg">Radyolar yükleniyor…</p>';
@@ -95,8 +178,10 @@ export function openRadio(env) {
       box.innerHTML = `<p class="rd-msg">${esc(error)}</p><button class="btn" data-retry>Tekrar dene</button>`;
       return;
     }
-    const list = current();
     upd.textContent = src === 'list' ? `${all.length} radyo · listenizden` : stale ? `Çevrimdışı liste · ${fmtClock(at)}` : at ? `${all.length} radyo · liste ${fmtClock(at)}` : '';
+    if (all.length && rowsView()) return drawRows();
+    dropRows();
+    const list = current();
     if (!list.length) {
       box.innerHTML = `<p class="rd-msg">${genre === 'fav' ? 'Henüz favori radyo yok. Yıldıza dokunarak ekle.' : 'Bu aramayla radyo bulunamadı.'}</p>`;
       return;
@@ -134,6 +219,7 @@ export function openRadio(env) {
       env.store.setPref(RADIO_SRC_KEY, src);
       genre = '';
       query = '';
+      flat = false;
       shown = SHOW;
       q('#rd-q').value = '';
       drawSrc();
@@ -150,9 +236,11 @@ export function openRadio(env) {
       drawChips();
       return load(false);
     }
+    if (e.target.closest('[data-rows]')) return backToRows();
     const c = e.target.closest('[data-g]');
     if (c) {
       genre = c.dataset.g;
+      flat = true; // bir türün (ya da tümünün) düz listesi
       shown = SHOW;
       drawChips();
       return drawList();
@@ -184,6 +272,7 @@ export function openRadio(env) {
   q('#rd-q').addEventListener('input', (e) => {
     query = e.target.value;
     shown = SHOW;
+    if (env.nui) drawChips(); // arama başlayınca satırlar düz listeye, silinince geri satırlara döner; çip çubuğu buna uyar
     drawList();
   });
   q('#rd-cc').addEventListener('change', (e) => {
@@ -191,9 +280,22 @@ export function openRadio(env) {
     env.setCountry(country);
     genre = '';
     query = '';
+    flat = false;
     q('#rd-q').value = '';
     load(false);
   });
+
+  // Yeni arayüz: düz listeden (bir tür ya da arama) geri oku önce vitrin satırlarına döner; satırlardayken sayfayı kapatır
+  function backToRows() {
+    flat = false;
+    genre = '';
+    query = '';
+    shown = SHOW;
+    q('#rd-q').value = '';
+    drawChips();
+    drawList();
+  }
+  if (env.nui) page.onBack = () => (!rowsView() && all.length && !loading && !error ? (backToRows(), true) : false);
 
   drawSrc();
   drawChips();
