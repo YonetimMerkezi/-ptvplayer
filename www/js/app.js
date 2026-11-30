@@ -85,14 +85,14 @@ import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, f
 import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
-import { NUI_ROW_MAX, railItems, railActive, liveRowItems, heroPick, heroKindOf } from './nui.js';
+import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, heroList, nextHero, heroKindOf } from './nui.js';
 import { createHeroStage } from './hero-stage.js';
 import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml } from './title-ui.js';
 import { searchActors } from './people-search.js';
 import { LOCAL_SRC, buildPlaylist } from './local-media.js';
 import { createLibrary } from './library-ui.js';
 import { homeContinue, homeRecent, statusText, RECENT_TABS, recentLatest, recentTabPick } from './home-extras.js';
-import { normalizeOrder, moveSection, isDefaultOrder, sectionLabel, HOME_SECTIONS } from './home-order.js';
+import { normalizeOrder, moveSection, isDefaultOrder, sectionLabel, sectionsOf, homeOrderKey } from './home-order.js';
 import { cleanTitle } from './titleclean.js';
 import { hueOf } from './music-order.js';
 import { PRO_FEATURES, PREVIEWS, TIERS, TRIAL_DAYS, BILLING_READY, setBillingReady, enforced, memberState, canUse, canUseApp, proFeature, stateText, normalizePreview, setProGate, needPro } from './membership.js';
@@ -124,7 +124,7 @@ const staleCatalogMs = () => hoursMs('auto.cat', 12);
 const staleEpgMs = () => hoursMs('auto.epg', 6);
 // Varsayılanı açık olmayan ayarlar: fragman kendiliğinden oynamaz (zayıf TV kutularını yorar); "Fragmanı oynat" düğmesiyle elle başlar.
 const SETTING_DEFAULTS = { trailerAuto: false };
-const UI_DEFAULTS = { newUi: false }; // Yeni arayüz de varsayılan kapalıdır
+const UI_DEFAULTS = { newUi: false, newUiHideHome: false }; // Yeni arayüz ve “ana sayfada menüyü gizle” varsayılan kapalıdır
 const settingDefault = (k) => (Object.prototype.hasOwnProperty.call(SETTING_DEFAULTS, k) ? SETTING_DEFAULTS[k] : Object.prototype.hasOwnProperty.call(UI_DEFAULTS, k) ? UI_DEFAULTS[k] : true);
 const setting = (k, d = settingDefault(k)) => store.pref('set.' + k, d);
 // Yazı boyutu (Ayarlar → Genel ayarlar): tüm metinler rem ile yazıldığından kök ölçek yeter; sabit yükseklikli listeler de ölçeklenir.
@@ -1277,6 +1277,7 @@ function paintHero(it, info, final) {
   const box = $('#hero');
   if (!box || box.hidden) return;
   heroTrailer.focus(it); // TV: odakta bir süre bekleyince fragman başlar
+  syncHeroDots(it);
   const m = heroModel(it, info);
   // Odak vitrindeki bir düğmedeyken (kumandayla Fragmanı oynat / Sesi aç) yeniden çizim düğmeyi yok eder: odak kaybolur, ensure() seçimi kutulara geri çekerdi.
   // Çizimden sonra aynı düğme odaklanır (ayrıntı gelince, liste yenilenince ya da ses durumu değişince de kumanda düğmede kalır).
@@ -1390,11 +1391,52 @@ function paintHeroBg(urls, nWide = urls.length) {
 }
 
 function heroOff() {
+  heroRotStop();
   document.documentElement.classList.remove('hero-on');
   heroTrailer.cancel();
   hero.stop();
   paintHeroBg([]);
   document.documentElement.classList.remove('hero-rows', 'hero-home'); // yeni arayüz ana sayfası da kapanır
+}
+
+// Yeni arayüz vitrin dönüşü: kumandaya ya da ekrana HERO_ROTATE_MS boyunca dokunulmazsa vitrin sıradaki yapıma geçer. Oynatıcı ya da pencere açıkken,
+// fragman oynarken ve ana sayfadan çıkılınca beklenir/durur. Vitrinin altındaki sayfa noktaları listedeki yerini gösterir.
+const heroRot = { list: [], timer: 0, last: 0 };
+document.addEventListener('keydown', () => { heroRot.last = Date.now(); }, true);
+document.addEventListener('pointerdown', () => { heroRot.last = Date.now(); }, true);
+document.addEventListener('touchstart', () => { heroRot.last = Date.now(); }, { capture: true, passive: true });
+document.addEventListener('wheel', () => { heroRot.last = Date.now(); }, { capture: true, passive: true });
+function heroRotStop() {
+  clearTimeout(heroRot.timer);
+  heroRot.timer = 0;
+  heroRot.list = [];
+}
+function heroRotArm(ms = HERO_ROTATE_MS) {
+  clearTimeout(heroRot.timer);
+  heroRot.timer = heroRot.list.length > 1 ? setTimeout(heroRotTick, Math.max(300, ms)) : 0;
+}
+function heroRotTick() {
+  heroRot.timer = 0;
+  if (S.tab !== 'home' || heroRot.list.length < 2) return;
+  const t = topLayer();
+  const idle = Date.now() - heroRot.last;
+  if (document.hidden || (t && t !== 'tab') || document.documentElement.classList.contains('hero-live') || document.body.classList.contains('player-open')) return heroRotArm();
+  if (idle < HERO_ROTATE_MS) return heroRotArm(HERO_ROTATE_MS - idle); // dokunulduktan sonra tam süre beklenir
+  const nx = nextHero(heroRot.list, hero.current);
+  if (nx) hero.focus(nx);
+  heroRotArm();
+}
+function syncHeroDots(it) {
+  const box = $('#hero-dots');
+  if (!box) return;
+  const list = heroRot.list;
+  if (list.length < 2) {
+    box.innerHTML = '';
+    return;
+  }
+  if (box.children.length !== list.length) box.innerHTML = list.map(() => '<i></i>').join('');
+  const at = it ? list.findIndex((x) => x.id === it.id) : -1;
+  [...box.children].forEach((d, i) => d.classList.toggle('on', i === at));
 }
 
 // Liste (yeniden) çizilince: vitrin bu kategori için açık mı? Açıksa ilk kutu gösterilir (kumandada odak zaten ilk kutuya gelir).
@@ -3924,18 +3966,30 @@ function renderHome(v) {
   };
   tickClock();
   fillSurprise();
-  if (nuiOn()) nuiHeroInit(v, heroPick(cont, fresh, freshSeries));
+  if (nuiOn()) nuiHeroInit(v, heroList([cont, fresh, freshSeries]));
 }
 
 // ---- Yeni arayüz: sol menü (#rail) + vitrinli ana sayfa. Mantık nui.js'te; burada yalnız DOM ve bağlantılar.
-// Menü yatay ekranda (TV, tablet, yan telefon) görünür; dikey telefonda alt sekmeler kalır. Normalde yalnız simgeler; üzerine gelince ya da
-// kumanda odağı girince etiketlerle açılır (CSS :hover / :focus-within), içeriği itmez, üstüne biner.
+// Menü yatay ekranda (TV, tablet, yan telefon) görünür; dikey telefonda alt sekmeler kalır. Varsayılan etiketli menüdür (renkleri temadan gelir,
+// öğeler ekran yüksekliğine sığacak kadar küçülür); en alttaki “Daralt” düğmesi yalnız simgeli şeride çevirir (üzerine gelince ya da kumanda
+// odağı girince etiketlerle açılır, içeriği itmez). TV'de “Ana sayfada menüyü gizle” açıksa ana sayfada menü hiç görünmez, vitrin tam genişlikte
+// kalır; sol ok menüyü içeri kaydırır. Müzik ya da radyo çalarken menünün altında “şimdi çalıyor” kutusu görünür.
+const RAIL_MINI_KEY = 'nui.mini';
 let railSig = '';
+const railMini = () => !!store.pref(RAIL_MINI_KEY, !isTvUi()); // TV'de etiketli, telefon ve tabletin yatay ekranında (dar) simge şeridi başlar
+function railFoldHtml() {
+  const mini = railMini();
+  const label = mini ? 'Genişlet' : 'Daralt';
+  return `${icon(mini ? 'chev-r' : 'chev-l')}<span>${label}</span>`;
+}
 function syncRail() {
   const rail = $('#rail');
   if (!rail) return;
   const on = nuiOn() && !!S.source && !memBlocked();
-  document.documentElement.toggleAttribute('data-nui', on);
+  const root = document.documentElement;
+  root.toggleAttribute('data-nui', on);
+  root.toggleAttribute('data-nui-hide', on && setting('newUiHideHome') && S.tab === 'home');
+  root.toggleAttribute('data-rail-mini', on && railMini());
   if (!on) {
     rail.hidden = true;
     rail.innerHTML = '';
@@ -3946,8 +4000,17 @@ function syncRail() {
   if (!rail.dataset.bound) {
     rail.dataset.bound = '1';
     rail.addEventListener('click', (e) => {
+      const n = e.target.closest('[data-rnow]');
+      if (n) return n.dataset.rnow === 'play' ? player.toggle() : $('#mm-open').click();
       const b = e.target.closest('[data-rail]');
       if (!b) return;
+      if (b.dataset.rail === 'fold') {
+        store.setPref(RAIL_MINI_KEY, !railMini());
+        root.toggleAttribute('data-rail-mini', railMini());
+        b.innerHTML = railFoldHtml(); // düğmenin kendisi yerinde kalır: kumanda odağı kaybolmaz
+        b.setAttribute('aria-label', railMini() ? 'Menüyü genişlet' : 'Menüyü daralt');
+        return;
+      }
       if (b.dataset.rail === 'search') return globalSearch();
       goTo(b.dataset.rail);
     });
@@ -3957,11 +4020,29 @@ function syncRail() {
   if (sig !== railSig) {
     // Yalnız öğe kümesi değişince yeniden kurulur: sekme değişince odaktaki menü düğmesi yok olmasın
     railSig = sig;
-    rail.innerHTML = items.map((x) => `<button class="rail-it" type="button" data-rail="${x.id}" aria-label="${esc(x.label)}">${icon(x.icon)}<span>${esc(x.label)}</span></button>`).join('');
+    rail.innerHTML =
+      items.map((x, i) => `${i && x.group !== items[i - 1].group ? '<i class="rail-sep"></i>' : ''}<button class="rail-it" type="button" data-rail="${x.id}" aria-label="${esc(x.label)}">${icon(x.icon)}<span>${esc(x.label)}</span></button>`).join('') +
+      `<i class="rail-sep"></i><div id="rail-now" hidden><button class="rn-open" type="button" data-rnow="open" aria-label="Müzik çaları aç"><i class="rn-eq"><u></u><u></u><u></u></i><span><b></b><small></small></span></button><button class="rn-play" type="button" data-rnow="play" aria-label="Oynat/Duraklat"></button></div>` +
+      `<button class="rail-it rail-fold" type="button" data-rail="fold" aria-label="${railMini() ? 'Menüyü genişlet' : 'Menüyü daralt'}">${railFoldHtml()}</button>`;
+    syncRailNow();
   }
   const cur = railActive(S.tab);
-  for (const b of rail.children) b.classList.toggle('cur', b.dataset.rail === cur);
+  for (const b of rail.querySelectorAll('[data-rail]')) b.classList.toggle('cur', b.dataset.rail === cur);
 }
+
+// Menü altındaki “şimdi çalıyor”: yalnız müzik ya da radyo çalarken (ya da duraklatılmışken) görünür; adına basınca çalar açılır.
+function syncRailNow(st = player.state()) {
+  const box = $('#rail-now');
+  if (!box) return;
+  const n = railNow(st);
+  box.hidden = !n;
+  if (!n) return;
+  $('b', box).textContent = n.name;
+  $('small', box).textContent = n.sub;
+  $('.rn-play', box).innerHTML = icon(n.playing ? 'pause' : 'play');
+  box.classList.toggle('on', n.playing);
+}
+player.on(syncRailNow);
 
 // Vitrin: odaktaki film/dizi kutusunu üstte gösterir. Canlı kanal ve radyo kutusu vitrini değiştirmez.
 function nuiFocusIn(e) {
@@ -3980,11 +4061,12 @@ function nuiHeroClick(e) {
   if (b && b.dataset.hero === 'play' && it.kind === 'movie') return startPlay(it, { ctx: movieCtx(it) });
   return it.kind === 'movie' ? openMovie(it) : openSeries(it);
 }
-function nuiHeroInit(v, first) {
+function nuiHeroInit(v, list) {
   const box = $('#hero', v);
   if (!box) return;
   v.removeEventListener('focusin', nuiFocusIn);
   v.addEventListener('focusin', nuiFocusIn);
+  const first = list[0];
   if (!first) {
     box.hidden = true;
     return;
@@ -3994,20 +4076,28 @@ function nuiHeroInit(v, first) {
   document.documentElement.classList.add('hero-on', 'hero-rows', 'hero-home');
   hero.reset();
   hero.stop();
+  heroRot.list = list;
+  heroRot.last = Date.now();
   hero.focus(first);
+  heroRotArm();
 }
 function nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status }) {
   const cap = (list) => list.slice(0, NUI_ROW_MAX);
-  const live = liveRowItems(recentItems('live'), visibleAll('live'));
-  const rows = [
-    homeRow('▶️ Kaldığın yerden devam et', cap(cont), 'continue'),
-    homeRow('🔴 Canlı TV', live, 'live'),
-    homeRow('✨ Son eklenen filmler', cap(fresh), 'movies'),
-    homeRow('📺 Son eklenen diziler', cap(freshSeries), 'series'),
-    `<div id="home-new">${kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f))}</div>`,
-    `<div id="home-picks">${homePicksHtml()}</div>`,
-    `<div id="home-radio">${kidActive() ? '' : radioRowHtml(radioFavs(store), homeRadioItems())}</div>`,
-  ].join('');
+  // Canlı TV satırı: önce favori kanallar (gizli/kilitli kategorideki favori görünmez), sonra son izlenenler, sonra listenin ilk kanalları
+  const visLive = visibleAll('live');
+  const visIds = new Set(visLive.map((x) => x.id));
+  const favLive = store.favs(sid()).filter((f) => f.kind === 'live').map((f) => resolve(f, 'live')).filter((x) => x && visIds.has(x.id));
+  const live = liveRowItems(recentItems('live'), visLive, NUI_ROW_MAX, favLive);
+  // Satır sırası Ayarlar → Genel → “Bölüm sırası”ndan değişir (yeni arayüzün kendi sırası; durum çubuğu ve alt bilgi hep sabit)
+  const sections = {
+    continue: homeRow('▶️ Kaldığın yerden devam et', cap(cont), 'continue'),
+    live: homeRow('🔴 Canlı TV', live, 'live'),
+    fresh: homeRow('✨ Son eklenen filmler', cap(fresh), 'movies') + homeRow('📺 Son eklenen diziler', cap(freshSeries), 'series'),
+    new: `<div id="home-new">${kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f))}</div>`,
+    picks: `<div id="home-picks">${homePicksHtml()}</div>`,
+    radio: `<div id="home-radio">${kidActive() ? '' : radioRowHtml(radioFavs(store), homeRadioItems())}</div>`,
+  };
+  const rows = normalizeOrder(store.pref(homeOrderKey('nui'), []), 'nui').map((id) => sections[id] || '').join('');
   const top =
     `<div class="nui-top">${nativePlugin && nativePlugin.voiceSearch ? `<button class="icon-btn" id="h-mic" aria-label="Sesle ara">${icon('mic')}</button>` : ''}` +
     `<button class="icon-btn" id="h-search" aria-label="Ara">${icon('search')}</button>` +
@@ -4021,7 +4111,7 @@ function nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status 
   const foot =
     `<div class="home-status">${icon('check')}<span><b>Bağlantı ve liste durumu</b><small>${esc(src.name)} · ${esc(status)}</small></span></div>` +
     `<div class="home-foot"><span${expInfo && expInfo.level !== 'ok' ? ' class="exp-warn"' : ''}>${exp ? 'Bitiş Tarihi: ' + esc(exp) + (expInfo ? ' · ' + expiryText(expInfo) : '') : ''}</span><button id="h-src">${icon('down')}<span>${esc(src.name)}</span></button><span>Giriş: ${esc(who)}</span></div>`;
-  return `<div class="home nui-home">${top}<div id="hero" hidden></div><div class="nui-rows">${rows}${bar}${foot}</div></div>`;
+  return `<div class="home nui-home">${top}<div id="hero" hidden></div><div id="hero-dots" aria-hidden="true"></div><div class="nui-rows">${rows}${bar}${foot}</div></div>`;
 }
 
 // Ana ekran kutuları ve kumanda renkli tuşları aynı yoldan açar.
@@ -5779,7 +5869,8 @@ function generalSheet() {
       ]) +
       setCard('Ana ekran', 'home', [
         chkRow('newUi', 'Yeni arayüz', 'Yatay ekranda (TV, tablet) solda simge menüsü; üzerine gelince ya da kumandayla odaklanınca açılır. Ana sayfa vitrinli olur: üstte vitrin, altında yatay kayan satırlar. Telefonda dikeyken alt sekmeler kalır', 'rows'),
-        btnRow('g-hord', 'Bölüm sırası', isDefaultOrder(normalizeOrder(store.pref('set.homeOrder', []))) ? 'Varsayılan sıra; örn. Vizyondakileri üste taşıyabilirsiniz' : 'Özel sıra', 'Düzenle'),
+        chkRow('newUiHideHome', 'Ana sayfada menüyü gizle', 'Yeni arayüz açıkken, TV’de ana sayfada menü görünmez ve vitrin tam genişlikte kalır. Menüye sol okla girilir; diğer sayfalarda menü hep görünür'),
+        btnRow('g-hord', 'Bölüm sırası', isDefaultOrder(normalizeOrder(store.pref(homeOrderKey(nuiOn() ? 'nui' : 'classic'), []), nuiOn() ? 'nui' : 'classic'), nuiOn() ? 'nui' : 'classic') ? 'Varsayılan sıra; örn. Vizyondakileri üste taşıyabilirsiniz' : 'Özel sıra', 'Düzenle'),
       ]) +
       setCard('Son izlenenler', 'history', [
         selRow('g-lim', 'Saklanan sayı', 'Son izlenenler listesinin sınırı', optionsHtml([[20, '20'], [40, '40'], [100, '100']], lim)),
@@ -7616,7 +7707,9 @@ async function toggleCatLock(kind, id) {
 
 // Ana ekran bölümlerinin sırası: bölümler yukarı/aşağı ya da en üste taşınır; ana ekran bir sonraki açılışta (ya da şu an açıksa hemen) yeni sırayla çizilir.
 function homeOrderSheet() {
-  const order = () => normalizeOrder(store.pref('set.homeOrder', []));
+  const ui = nuiOn() ? 'nui' : 'classic'; // yeni arayüzün ana sayfasının kendi bölümleri ve sırası vardır
+  const key = homeOrderKey(ui);
+  const order = () => normalizeOrder(store.pref(key, []), ui);
   openSheet({
     title: 'Ana ekran bölüm sırası',
     html: '<p class="hint">Bölümleri yukarı, aşağı ya da en üste taşıyın. Bağlantı durumu ve alt bilgi her zaman en altta kalır.</p><div id="ho-list"></div><div class="ho-foot"><button class="btn ghost" id="ho-reset" type="button">Varsayılan sıra</button></div>',
@@ -7625,12 +7718,12 @@ function homeOrderSheet() {
       const reset = $('#ho-reset', body);
       const draw = () => {
         box.innerHTML = order()
-          .map((id, i) => `<div class="rec-row fo-row ho-row" data-id="${id}"><div class="rec-play"><span class="t">${i + 1}. ${esc(sectionLabel(id))}</span><small>${esc((HOME_SECTIONS.find((x) => x.id === id) || {}).hint || '')}</small></div><button class="act" data-m="top" aria-label="En üste al">${icon('top')}</button><button class="act" data-m="up" aria-label="Yukarı">${icon('up')}</button><button class="act" data-m="down" aria-label="Aşağı">${icon('down')}</button></div>`)
+          .map((id, i) => `<div class="rec-row fo-row ho-row" data-id="${id}"><div class="rec-play"><span class="t">${i + 1}. ${esc(sectionLabel(id))}</span><small>${esc((sectionsOf(ui).find((x) => x.id === id) || {}).hint || '')}</small></div><button class="act" data-m="top" aria-label="En üste al">${icon('top')}</button><button class="act" data-m="up" aria-label="Yukarı">${icon('up')}</button><button class="act" data-m="down" aria-label="Aşağı">${icon('down')}</button></div>`)
           .join('');
-        reset.disabled = isDefaultOrder(order());
+        reset.disabled = isDefaultOrder(order(), ui);
       };
       const save = (list) => {
-        store.setPref('set.homeOrder', list);
+        store.setPref(key, list);
         draw();
         if (S.tab === 'home') renderTab();
       };
@@ -7638,7 +7731,7 @@ function homeOrderSheet() {
         const b = e.target.closest('[data-m]');
         const row = b && b.closest('[data-id]');
         if (!row) return;
-        save(moveSection(order(), row.dataset.id, b.dataset.m));
+        save(moveSection(order(), row.dataset.id, b.dataset.m, ui));
         const again = box.querySelector(`[data-id="${CSS.escape(row.dataset.id)}"] [data-m="${b.dataset.m}"]`);
         if (again && document.documentElement.classList.contains('kbd')) again.focus(); // kumandada odak taşınan satırın aynı düğmesinde kalır
       });

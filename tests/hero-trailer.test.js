@@ -253,7 +253,7 @@ const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 test('bağlantı: vitrin boyanınca fragman denetleyicisine bildirilir; vitrin kapanınca/sayfa-oynatıcı açılınca/arka planda kesilir; yalnız TV ve ayar açıkken', () => {
   const app = kaynak('www/js/app.js');
   assert.match(app, /if \(!box \|\| box\.hidden\) return;\n  heroTrailer\.focus\(it\);/, 'paintHero her boyamada odağı bildirir');
-  assert.match(app, /function heroOff\(\) \{\n  document\.documentElement\.classList\.remove\('hero-on'\);\n  heroTrailer\.cancel\(\);/);
+  assert.match(app, /function heroOff\(\) \{\n  heroRotStop\(\);\n  document\.documentElement\.classList\.remove\('hero-on'\);\n  heroTrailer\.cancel\(\);/);
   assert.match(app, /const heroTrailerCan = \(\) => \(isTvUi\(\) \|\| phoneVitrin\(\)\) && !kidActive\(\) && !heroBusy\(\) && document\.visibilityState !== 'hidden';\nconst heroTrailerOn = \(\) => heroTrailerCan\(\) && trailerAutoOn\(\);/, 'TV ya da telefon dikey vitrin, çocuk modu dışı, sayfa/oynatıcı yok; kendiliğinden oynama ayrıca ayara ve Pro\'ya bağlı');
   assert.match(app, /document\.querySelector\('#sheets > \*'\) \|\| document\.body\.classList\.contains\('player-open'\)/);
   assert.match(app, /visibilitychange', \(\) => \{ if \(document\.visibilityState === 'hidden'\) heroTrailer\.cancel\(\)/);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NUI_ROW_MAX, railItems, railActive, liveRowItems, heroPick, heroKindOf } from '../www/js/nui.js';
+import { NUI_ROW_MAX, HERO_ROTATE_MS, HERO_ROTATE_MAX, railItems, railActive, railNow, liveRowItems, heroPick, heroList, nextHero, heroKindOf } from '../www/js/nui.js';
 
 const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
@@ -11,7 +11,17 @@ test('sol menü: Radyo ve Medya merkezi var; Medya merkezi yalnız Android uygul
   assert.ok(ids({ native: false }).includes('radio') && !ids({ native: false }).includes('local'));
   const kid = railItems({ kid: true, native: true });
   assert.ok(!kid.some((x) => x.id === 'radio' || x.id === 'local'));
-  assert.deepEqual(kid.find((x) => x.id === 'sources'), { id: 'sources', icon: 'lock', label: 'Çıkış' });
+  assert.deepEqual(kid.find((x) => x.id === 'sources'), { id: 'sources', icon: 'lock', label: 'Çıkış', group: 2 });
+});
+
+test('sol menü: Canlı TV ikinci sırada; üç grup (ana bölümler · medya ve araçlar · kişisel) ayraçla ayrılır', () => {
+  const items = railItems({ native: true });
+  assert.equal(items[1].id, 'live');
+  assert.equal(items[1].label, 'Canlı TV');
+  const groups = items.map((x) => x.group);
+  assert.deepEqual(groups, [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2]);
+  assert.ok(groups.every((g, i) => i === 0 || g >= groups[i - 1]), 'grup numaraları azalmaz: ayraç yalnız değişimde çizilir');
+  assert.ok(railItems({}).every((x) => x.group >= 0 && x.icon && x.label));
 });
 
 test('menüde şu an açık öğe: sekme adı eşleşir, arama ve bilinmeyen sekme eşleşmez', () => {
@@ -21,7 +31,7 @@ test('menüde şu an açık öğe: sekme adı eşleşir, arama ve bilinmeyen sek
   assert.equal(railActive('multi'), '');
 });
 
-test('canlı TV satırı: önce son izlenenler, sonra listenin ilk kanalları; yinelenmez; en çok NUI_ROW_MAX', () => {
+test('canlı TV satırı: önce favori kanallar, sonra son izlenenler, sonra listenin ilk kanalları; yinelenmez; en çok NUI_ROW_MAX', () => {
   assert.equal(NUI_ROW_MAX, 12);
   const all = Array.from({ length: 40 }, (_, i) => ({ id: 'c' + i }));
   const rows = liveRowItems([all[5], all[2], all[5]], all);
@@ -31,6 +41,43 @@ test('canlı TV satırı: önce son izlenenler, sonra listenin ilk kanalları; y
   assert.ok(rows.every((x) => x.kind === 'live'));
   assert.deepEqual(liveRowItems([], []), []);
   assert.equal(liveRowItems(null, all, 3).length, 3);
+  // favoriler son izlenenlerin önüne geçer; hem favori hem son izlenen olan kanal bir kez, favori sırasıyla
+  const fav = liveRowItems([all[5], all[2]], all, NUI_ROW_MAX, [all[9], all[5]]);
+  assert.deepEqual(fav.slice(0, 4).map((x) => x.it.id), ['c9', 'c5', 'c2', 'c0']);
+  assert.equal(new Set(fav.map((x) => x.it.id)).size, fav.length);
+  assert.deepEqual(liveRowItems([], [], 12, [all[1]]).map((x) => x.it.id), ['c1']);
+});
+
+test('vitrin dönüşü: her listeden en çok 2 film/dizi, canlı atlanır, yinelenmez, en çok 6; sıradaki sona varınca başa sarar', () => {
+  assert.equal(HERO_ROTATE_MS, 8000);
+  assert.equal(HERO_ROTATE_MAX, 6);
+  const mk = (k, n, p) => Array.from({ length: n }, (_, i) => ({ kind: k, it: { id: p + i } }));
+  const list = heroList([mk('movie', 5, 'c'), [...mk('live', 2, 'l'), ...mk('movie', 5, 'f')], mk('series', 5, 's'), mk('movie', 5, 'x')]);
+  assert.deepEqual(list.map((x) => x.id), ['c0', 'c1', 'f0', 'f1', 's0', 's1']);
+  assert.deepEqual(heroList([mk('movie', 3, 'a'), mk('movie', 3, 'a')]).map((x) => x.id), ['a0', 'a1', 'a2'], 'aynı yapım iki kez gelmez; ikinci liste yeni olanı ekler');
+  assert.deepEqual(heroList([[{ kind: 'live', it: { id: 'l1' } }]]), []);
+  assert.deepEqual(heroList(null), []);
+  const l = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  assert.equal(nextHero(l, l[0]).id, 'b');
+  assert.equal(nextHero(l, l[2]).id, 'a', 'sondan başa sarar');
+  assert.equal(nextHero(l, { id: 'z' }).id, 'a', 'listede olmayan yapımdan ilkine geçer');
+  assert.equal(nextHero(l, null).id, 'a');
+  assert.equal(nextHero([l[0]], l[0]), null, 'tek yapımda dönecek yer yok');
+  assert.equal(nextHero([], null), null);
+});
+
+test('menü altı “şimdi çalıyor”: yalnız müzik/radyo (audio) çalarken ya da duraklatılmışken', () => {
+  const st = (status, item) => ({ status, item });
+  const song = { name: 'Gesi Bağları', audio: true };
+  assert.deepEqual(railNow(st('playing', song)), { name: 'Gesi Bağları', sub: 'Çalıyor', playing: true });
+  assert.deepEqual(railNow(st('paused', song)), { name: 'Gesi Bağları', sub: 'Duraklatıldı', playing: false });
+  assert.equal(railNow(st('buffering', song)).sub, 'Yükleniyor…');
+  assert.equal(railNow(st('loading', song)).sub, 'Yükleniyor…');
+  assert.equal(railNow(st('idle', song)), null);
+  assert.equal(railNow(st('error', song)), null);
+  assert.equal(railNow(st('playing', { name: 'Film', kind: 'movie' })), null, 'video çalarken gösterilmez');
+  assert.equal(railNow(st('playing', null)), null);
+  assert.equal(railNow(null), null);
 });
 
 test('vitrin: ilk film/dizi seçilir (devam → film → dizi); canlı kutu vitrini değiştirmez', () => {
@@ -47,14 +94,17 @@ test('vitrin: ilk film/dizi seçilir (devam → film → dizi); canlı kutu vitr
 
 test('bağlantı: ayar varsayılan kapalı, Pro kapılı; menü kabuğu, ana sayfa satır sırası ve D-pad geçişi yerinde', () => {
   const app = kaynak('www/js/app.js');
-  assert.match(app, /const UI_DEFAULTS = \{ newUi: false \};/);
+  assert.match(app, /const UI_DEFAULTS = \{ newUi: false, newUiHideHome: false \};/);
   assert.match(app, /const nuiOn = \(\) => setting\('newUi'\) && proOk\('rows'\);/);
   assert.match(app, /chkRow\('newUi', 'Yeni arayüz', '[^']*', 'rows'\)/);
   assert.match(app, /if \(nu && !needPro\('rows'\)\) return;/, 'Pro olmadan açılmaz');
-  // satır sırası: devam, canlı, filmler, diziler, vizyon, şaşırt beni/karar veremedin, radyo
-  const i = (s) => app.indexOf(s, app.indexOf('function nuiHomeHtml'));
-  const order = ["'▶️ Kaldığın yerden devam et'", "'🔴 Canlı TV'", "'✨ Son eklenen filmler'", "'📺 Son eklenen diziler'", 'id="home-new"', 'id="home-picks"', 'id="home-radio"'].map(i);
-  assert.ok(order.every((x) => x > 0) && order.every((x, k) => k === 0 || x > order[k - 1]), 'satır sırası');
+  // satır sırası “Bölüm sırası” ayarından gelir (yeni arayüzün kendi kaydı); varsayılan: devam, canlı, filmler+diziler, vizyon, karar veremedin, radyo
+  const body = app.slice(app.indexOf('function nuiHomeHtml'), app.indexOf('// Ana ekran kutuları ve kumanda renkli tuşları'));
+  assert.match(body, /normalizeOrder\(store\.pref\(homeOrderKey\('nui'\), \[\]\), 'nui'\)\.map\(\(id\) => sections\[id\] \|\| ''\)\.join\(''\)/);
+  const order = ["continue: homeRow('▶️ Kaldığın yerden devam et'", "live: homeRow('🔴 Canlı TV'", "fresh: homeRow('✨ Son eklenen filmler'", "homeRow('📺 Son eklenen diziler'", 'id="home-new"', 'id="home-picks"', 'id="home-radio"'].map((x) => body.indexOf(x));
+  assert.ok(order.every((x) => x > 0) && order.every((x, k) => k === 0 || x > order[k - 1]), 'bölümler tanımlı');
+  assert.match(body, /liveRowItems\(recentItems\('live'\), visLive, NUI_ROW_MAX, favLive\)/, 'canlı satırda favoriler önde');
+  assert.match(body, /visIds\.has\(x\.id\)/, 'gizli/kilitli kategorideki favori satıra girmez');
   assert.match(app, /homeRow\('🔴 Canlı TV', live, 'live'\)/, 'her satırın sonunda Tümünü gör');
   assert.match(app, /v\.innerHTML = nuiOn\(\) \? nuiHomeHtml\(/);
   assert.match(app, /goTo\(b\.dataset\.rail\)/);
@@ -64,6 +114,36 @@ test('bağlantı: ayar varsayılan kapalı, Pro kapılı; menü kabuğu, ana say
   assert.match(dpad, /satırın başında sol ok sol menüye geçer/);
   assert.match(dpad, /#searchbar, #rail/, 'ilk odak menüde değil içerikte');
   const css = kaynak('www/css/app.css');
-  assert.match(css, /#rail:hover, #rail:focus-within \{ width:/, 'üzerine gelince ve odakla açılır');
-  assert.match(css, /html\.kbd \.rail-it:focus \{[^}]*box-shadow: inset/, 'odak halkası içeride, kırpılmaz');
+  assert.match(css, /html\[data-rail-mini\] #rail:hover, html\[data-rail-mini\] #rail:focus-within \{ width:/, 'daraltılmışken üzerine gelince ve odakla açılır');
+  assert.match(css, /html\.kbd \.rail-it:focus, html\.kbd \.rn-open:focus, html\.kbd \.rn-play:focus \{[^}]*box-shadow: inset/, 'odak halkası içeride, kırpılmaz');
+});
+
+test('menü: temadan boyanır, ekrana sığar, daraltılır; TV’de ana sayfada gizlenebilir; çalıyor kutusu ve vitrin noktaları bağlı', () => {
+  const css = kaynak('www/css/app.css');
+  const app = kaynak('www/js/app.js');
+  const rail = css.slice(css.indexOf('#rail { display: none; }'), css.indexOf('/* Ana sayfa: üstte vitrin'));
+  assert.doesNotMatch(rail, /rgba\(6, 10, 16/, 'sabit koyu renk yok: arka plan temanın --bg değerinden');
+  assert.match(rail, /#rail \{[^}]*background: color-mix\(in srgb, var\(--bg\)/);
+  assert.match(rail, /\.rail-it\.cur::before \{[^}]*background: var\(--accent\)/, 'seçili öğe tema renginde şerit');
+  assert.match(rail, /\.rail-it \{[^}]*flex: 0 1 2\.7rem; min-height: 0;/, 'öğeler ekran yüksekliğine sığacak kadar küçülür (Canlı TV kesilmesin)');
+  assert.match(rail, /html\[data-nui\]\[data-rail-mini\] \{ --rail-w: 3\.9rem; \}/, 'daraltılmış şerit');
+  assert.match(rail, /html\[data-rail-mini\] \.rail-it span \{ opacity: 0;/, 'etiket yalnız daraltılmışken gizlenir');
+  assert.match(rail, /html\.tv\[data-nui-hide\] #rail \{ transform: translateX\(-102%\); \}/, 'ana sayfada gizli menü');
+  assert.match(rail, /html\.tv\[data-nui-hide\] #rail:focus-within \{ transform: none;/, 'sol okla içeri kayar');
+  assert.match(rail, /html\.tv\[data-nui-hide\] #app \{ padding-left: calc\(var\(--safe-l\) \+ 14px\); \}/, 'gizliyken vitrin tam genişlikte');
+  assert.match(rail, /#rail-now \{[^}]*background: var\(--accent-soft\)/);
+  assert.match(css, /#hero-dots i\.on \{ width: 22px; background: var\(--accent\); \}/);
+  assert.match(app, /const UI_DEFAULTS = \{ newUi: false, newUiHideHome: false \};/);
+  assert.match(app, /root\.toggleAttribute\('data-nui-hide', on && setting\('newUiHideHome'\) && S\.tab === 'home'\)/);
+  assert.match(app, /chkRow\('newUiHideHome', 'Ana sayfada menüyü gizle'/);
+  assert.match(app, /const railMini = \(\) => !!store\.pref\(RAIL_MINI_KEY, !isTvUi\(\)\)/, 'TV’de etiketli, diğerlerinde daralmış başlar');
+  assert.match(app, /b\.dataset\.rail === 'fold'/);
+  assert.match(app, /player\.on\(syncRailNow\)/);
+  assert.match(app, /nuiHeroInit\(v, heroList\(\[cont, fresh, freshSeries\]\)\)/);
+  assert.match(app, /function heroRotTick\(\)[\s\S]*hero-live[\s\S]*nextHero\(heroRot\.list, hero\.current\)/, 'fragman oynarken dönmez');
+  assert.match(app, /function heroOff\(\) \{\s*heroRotStop\(\);/, 'ana sayfadan çıkınca dönüş durur');
+  assert.match(app, /syncHeroDots\(it\);/);
+  assert.match(app, /<div id="hero-dots" aria-hidden="true"><\/div>/);
+  const dpad = kaynak('www/js/dpad.js');
+  assert.match(dpad, /satırın başında sol ok sol menüye geçer/);
 });

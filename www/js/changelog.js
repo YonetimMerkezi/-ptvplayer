@@ -2,6 +2,19 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 199,
+    title: 'Yeni arayüz: menü düzeldi, ana sayfa ayarlanabilir',
+    items: [
+      'Sol menü artık ekrana sığıyor: TV’de Canlı TV ve Ayarlar kesilmiyordu, yalnız simge görünüyordu. Etiketler hep açık, öğeler üç grup halinde çizgiyle ayrılı; seçili bölüm tema renginde şeritle işaretlenir ve menü rengini temadan alır',
+      'Menünün en altındaki “Daralt” düğmesi menüyü yalnız simge şeridine çevirir (üzerine gelince ya da kumandayla odaklanınca açılır). Telefon ve tabletin yatay ekranında daralmış başlar',
+      'Genel ayarlar › Ana ekran › “Ana sayfada menüyü gizle”: TV’de ana sayfada menü görünmez, vitrin tam genişlikte kalır. Menüye sol okla girilir, diğer sayfalarda menü hep görünür',
+      'Bölüm sırası artık yeni arayüzün ana sayfa satırlarını da düzenler (Kaldığın yerden devam, Canlı TV, Son eklenenler, Vizyondakiler, Ne izleyeceğine karar veremedin mi, Radyo)',
+      'Canlı TV satırında önce favori kanallar, sonra son izlenenler gelir',
+      'Vitrin kumandaya dokunulmadığında 8 saniyede bir sıradaki yapıma geçer; altındaki sayfa noktaları yeri gösterir. Fragman oynarken ya da pencere açıkken dönmez',
+      'Müzik ya da radyo çalarken menünün altında “şimdi çalıyor” kutusu görünür; adına basınca çalar açılır, düğmesiyle duraklatılır',
+    ],
+  },
+  {
     id: 198,
     title: 'Yeni arayüz: sol menü ve vitrinli ana sayfa (isteğe bağlı)',
     items: [

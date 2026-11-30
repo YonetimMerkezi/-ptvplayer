@@ -2,33 +2,37 @@
 
 export const NUI_ROW_MAX = 12; // ana sayfadaki her satırda en çok bu kadar kutu; fazlası satır sonundaki “Tümünü gör” kutusundadır
 
-// Sol menü öğeleri: [kimlik, simge, ad]. Kimlik app.js goTo'sunun anladığı adlardır (home → ana sayfa, search → genel arama).
+export const HERO_ROTATE_MS = 8000; // kumandaya dokunulmadıkça vitrin bu sürede bir sıradaki yapıma geçer
+export const HERO_ROTATE_MAX = 6; // dönüşte en çok bu kadar yapım (vitrindeki sayfa noktaları kadar)
+
+// Sol menü öğeleri: [kimlik, simge, ad, grup]. Kimlik app.js goTo'sunun anladığı adlardır (home → ana sayfa, search → genel arama).
+// Grup numarası değişince menüde ince bir ayraç çizilir: ana bölümler · medya ve araçlar · kişisel.
 const ITEMS = [
-  ['home', 'home', 'Ana sayfa'],
-  ['live', 'tv', 'Canlı TV'],
-  ['movies', 'movie', 'Filmler'],
-  ['series', 'series', 'Diziler'],
-  ['guide', 'guide', 'TV Rehberi'],
-  ['sport', 'ball', 'Spor'],
-  ['radio', 'radio', 'Radyo'],
-  ['local', 'folder', 'Medya merkezi'],
-  ['favs', 'star-on', 'Favoriler'],
-  ['search', 'search', 'Ara'],
-  ['sources', 'gear', 'Ayarlar'],
+  ['home', 'home', 'Ana sayfa', 0],
+  ['live', 'tv', 'Canlı TV', 0],
+  ['movies', 'movie', 'Filmler', 0],
+  ['series', 'series', 'Diziler', 0],
+  ['guide', 'guide', 'TV Rehberi', 1],
+  ['sport', 'ball', 'Spor', 1],
+  ['radio', 'radio', 'Radyo', 1],
+  ['local', 'folder', 'Medya merkezi', 1],
+  ['favs', 'star-on', 'Favoriler', 2],
+  ['search', 'search', 'Ara', 2],
+  ['sources', 'gear', 'Ayarlar', 2],
 ];
 
 // kid: çocuk modu (radyo, medya merkezi yok; Ayarlar yerine çıkış); native: Android uygulaması (Medya merkezi yalnız orada var)
 export function railItems({ kid = false, native = false } = {}) {
-  return ITEMS.filter(([id]) => !(id === 'radio' && kid) && !(id === 'local' && (kid || !native))).map(([id, icon, label]) =>
-    id === 'sources' && kid ? { id, icon: 'lock', label: 'Çıkış' } : { id, icon, label }
+  return ITEMS.filter(([id]) => !(id === 'radio' && kid) && !(id === 'local' && (kid || !native))).map(([id, icon, label, group]) =>
+    id === 'sources' && kid ? { id, icon: 'lock', label: 'Çıkış', group } : { id, icon, label, group }
   );
 }
 
 // Menüde hangi öğe “şu an” sayılır (sekme adı → öğe kimliği); eşleşmezse ''.
 export const railActive = (tab) => (ITEMS.some(([id]) => id === tab) && tab !== 'search' ? tab : '');
 
-// Canlı TV satırı: önce son izlenen kanallar, sonra listenin ilk kanalları; aynı kanal bir kez, en çok max kutu.
-export function liveRowItems(recents, all, max = NUI_ROW_MAX) {
+// Canlı TV satırı: önce favori kanallar, sonra son izlenenler, sonra listenin ilk kanalları; aynı kanal bir kez, en çok max kutu.
+export function liveRowItems(recents, all, max = NUI_ROW_MAX, favs = []) {
   const out = [];
   const seen = new Set();
   const add = (it) => {
@@ -36,6 +40,7 @@ export function liveRowItems(recents, all, max = NUI_ROW_MAX) {
     seen.add(it.id);
     out.push({ kind: 'live', it });
   };
+  for (const it of favs || []) add(it);
   for (const it of recents || []) add(it);
   for (const it of all || []) {
     if (out.length >= max) break;
@@ -55,3 +60,34 @@ export function heroPick(...lists) {
 
 // Vitrin kutusuna odak: yalnız film/dizi kutusu vitrini değiştirir (canlı kanal ve radyo kutusu önceki yapımı bırakır). → 'movie' | 'series' | ''
 export const heroKindOf = (kind) => (kind === 'movie' || kind === 'series' ? kind : '');
+
+// Vitrin dönüşü: her listeden en çok perList film/dizi (canlı olan atlanır), yinelenmez, toplam en çok max. Böylece dönüş devam eden + yeni film + yeni dizi karışımıdır.
+export function heroList(lists, perList = 2, max = HERO_ROTATE_MAX) {
+  const out = [];
+  const seen = new Set();
+  for (const list of lists || []) {
+    let n = 0;
+    for (const x of list || []) {
+      if (n >= perList || out.length >= max) break;
+      if (!x || !x.it || x.it.id == null || !heroKindOf(x.kind) || seen.has(x.it.id)) continue;
+      seen.add(x.it.id);
+      out.push(x.it);
+      n++;
+    }
+  }
+  return out;
+}
+
+// Dönüşte sıradaki yapım: listede şu anki yapımın arkasındakini döner, sondaysa başa sarar; şu anki listede yoksa ilkini döner. Tek yapımda null (dönecek yer yok).
+export function nextHero(list, current) {
+  if (!Array.isArray(list) || list.length < 2) return null;
+  const i = current ? list.findIndex((x) => x.id === current.id) : -1;
+  return list[(i + 1) % list.length];
+}
+
+// Menü altındaki “şimdi çalıyor” kutusu: yalnız müzik ya da radyo (item.audio) çalarken/duraklatılmışken görünür. → { name, sub, playing } | null
+export function railNow(st) {
+  const it = st && st.item;
+  if (!it || !it.audio || !['playing', 'paused', 'buffering', 'loading'].includes(st.status)) return null;
+  return { name: String(it.name || it.title || ''), sub: st.status === 'paused' ? 'Duraklatıldı' : st.status === 'playing' ? 'Çalıyor' : 'Yükleniyor…', playing: st.status === 'playing' };
+}

@@ -2870,7 +2870,9 @@ html.kbd .row:not(.cat):focus, html.kbd .list-item:focus { background: color-mix
 /* ===== Yeni arayüz (Ayarlar › Genel ayarlar › Ana ekran › Yeni arayüz): sol menü + vitrinli ana sayfa ===== */
 #rail { display: none; }
 #rail[hidden] { display: none !important; }
-html[data-nui] { --rail-w: 3.9rem; --rail-wx: 13rem; }
+/* Menü etiketli açılır (TV varsayılanı); “Daralt” ile yalnız simge şeridi olur. Renkleri temadan gelir (--bg, --line, --accent, --muted). */
+html[data-nui] { --rail-w: 12rem; --rail-wx: 13rem; }
+html[data-nui][data-rail-mini] { --rail-w: 3.9rem; }
 @media (orientation: landscape) and (min-width: 640px) {
   html[data-nui] #rail { display: flex; }
   html[data-nui] #app { padding-left: calc(var(--safe-l) + var(--rail-w)); }
@@ -2878,23 +2880,57 @@ html[data-nui] { --rail-w: 3.9rem; --rail-wx: 13rem; }
 }
 html.tv[data-nui] #rail { display: flex; }
 html.tv[data-nui] #app { padding-left: calc(var(--safe-l) + var(--rail-w) + 14px); }
-#rail { position: fixed; top: 0; bottom: 0; left: 0; z-index: 8; flex-direction: column; justify-content: center; width: calc(var(--safe-l) + var(--rail-w)); padding: var(--safe-t) 0 var(--safe-b) var(--safe-l); overflow: hidden; background: rgba(6, 10, 16, 0.8); border-right: 1px solid var(--line); transition: width 0.16s ease; }
-/* Açılınca içeriği itmez, üstüne biner; yalnız genişlik animasyonu (zayıf TV kutularında ucuz) */
-#rail:hover, #rail:focus-within { width: calc(var(--safe-l) + var(--rail-wx)); background: rgba(6, 10, 16, 0.96); }
-.rail-it { flex: none; display: flex; align-items: center; gap: 0.95rem; height: 2.9rem; margin: 0.12rem 0.5rem; padding: 0 0.8rem; border-radius: 12px; color: var(--muted); text-align: left; white-space: nowrap; overflow: hidden; }
-.rail-it .ic { flex: none; width: 1.55rem; height: 1.55rem; }
-.rail-it span { font-size: 0.95rem; font-weight: 650; opacity: 0; transition: opacity 0.12s ease; }
-#rail:hover .rail-it span, #rail:focus-within .rail-it span { opacity: 1; }
+#rail { position: fixed; top: 0; bottom: 0; left: 0; z-index: 8; flex-direction: column; justify-content: center; width: calc(var(--safe-l) + var(--rail-w)); padding: var(--safe-t) 0 var(--safe-b) var(--safe-l); overflow: hidden; background: color-mix(in srgb, var(--bg) 90%, transparent); border-right: 1px solid var(--line); transition: width 0.16s ease, transform 0.16s ease; }
+/* Daraltılmışken açılınca içeriği itmez, üstüne biner; yalnız genişlik animasyonu (zayıf TV kutularında ucuz) */
+html[data-rail-mini] #rail:hover, html[data-rail-mini] #rail:focus-within { width: calc(var(--safe-l) + var(--rail-wx)); background: color-mix(in srgb, var(--bg) 97%, transparent); }
+/* Öğeler ekran yüksekliğine sığacak kadar küçülür (11 öğe 540 piksellik TV'de taşıp Canlı TV'yi kesiyordu); min-height: 0 küçülmeye izin verir */
+.rail-it { position: relative; flex: 0 1 2.7rem; min-height: 0; display: flex; align-items: center; gap: 0.75rem; margin: 0.1rem 0.5rem; padding: 0 0.7rem; border-radius: 12px; color: var(--muted); text-align: left; white-space: nowrap; overflow: hidden; }
+.rail-it .ic { flex: none; width: 1.45rem; height: 1.45rem; }
+.rail-it span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem; font-weight: 650; }
+html[data-rail-mini] .rail-it span { opacity: 0; transition: opacity 0.12s ease; }
+html[data-rail-mini] #rail:hover .rail-it span, html[data-rail-mini] #rail:focus-within .rail-it span { opacity: 1; }
 .rail-it.cur { color: var(--text); background: var(--accent-soft); }
+.rail-it.cur::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: var(--accent); } /* bulunulan bölüm: tema renginde şerit */
 .rail-it.cur .ic { color: var(--accent); }
 .rail-it:hover { color: var(--text); background: var(--ring-bg); }
+.rail-fold { opacity: 0.8; }
+.rail-sep { flex: none; display: block; height: 1px; margin: 0.28rem 1.1rem; background: var(--line); }
 /* Odak halkası satırın İÇİNDE çizilir (kenarda kırpılmasın) */
-html.kbd .rail-it:focus { outline: none; color: var(--text); background: var(--ring-bg); box-shadow: inset 0 0 0 3px var(--ring), inset 0 0 0 4px var(--ring-edge); }
+html.kbd .rail-it:focus, html.kbd .rn-open:focus, html.kbd .rn-play:focus { outline: none; color: var(--text); background: var(--ring-bg); box-shadow: inset 0 0 0 3px var(--ring), inset 0 0 0 4px var(--ring-edge); }
+/* Menü altında “şimdi çalıyor” (müzik/radyo çalarken) */
+#rail-now { flex: none; display: flex; align-items: center; gap: 0.2rem; margin: 0.1rem 0.5rem; padding: 0.2rem 0.3rem 0.2rem 0.5rem; border-radius: 12px; background: var(--accent-soft); color: var(--text); overflow: hidden; }
+#rail-now[hidden] { display: none; }
+.rn-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.6rem; min-height: 2rem; padding: 0 0.2rem; border-radius: 8px; color: inherit; text-align: left; }
+.rn-open span { min-width: 0; display: flex; flex-direction: column; }
+.rn-open b, .rn-open small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rn-open b { font-size: 0.8rem; line-height: 1.2; }
+.rn-open small { font-size: 0.68rem; line-height: 1.2; color: var(--muted); }
+.rn-play { flex: none; width: 1.9rem; height: 1.9rem; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--text); }
+.rn-play .ic { width: 1.1rem; height: 1.1rem; }
+.rn-eq { flex: none; display: flex; align-items: flex-end; gap: 2px; width: 1.2rem; height: 1rem; }
+.rn-eq u { display: block; width: 3px; height: 35%; border-radius: 1px; background: var(--accent); text-decoration: none; }
+#rail-now.on .rn-eq u { animation: rn-eq 0.9s ease-in-out infinite; }
+#rail-now.on .rn-eq u:nth-child(2) { animation-delay: 0.3s; }
+#rail-now.on .rn-eq u:nth-child(3) { animation-delay: 0.6s; }
+@keyframes rn-eq { 0%, 100% { height: 30%; } 50% { height: 100%; } }
+html[data-rail-mini] #rail-now { justify-content: center; padding-left: 0.3rem; }
+html[data-rail-mini] #rail-now .rn-open span { display: none; }
+html[data-rail-mini] #rail:hover #rail-now .rn-open span, html[data-rail-mini] #rail:focus-within #rail-now .rn-open span { display: flex; }
+html[data-rail-mini] #rail:not(:hover):not(:focus-within) .rn-play { display: none; }
+/* TV'de “Ana sayfada menüyü gizle”: ana sayfada menü görünmez (vitrin tam genişlikte); sol ok odağı menüye alır ve menü içeri kayar */
+html.tv[data-nui-hide] #app { padding-left: calc(var(--safe-l) + 14px); }
+html.tv[data-nui-hide] #rail { transform: translateX(-102%); }
+html.tv[data-nui-hide] #rail:focus-within { transform: none; background: color-mix(in srgb, var(--bg) 97%, transparent); box-shadow: 10px 0 28px rgba(0, 0, 0, 0.55); }
 
 /* Ana sayfa: üstte vitrin, altında yatay kayan satırlar */
 .home.nui-home { padding: 0; gap: 0; overflow: hidden; }
 .nui-home #hero { margin-left: 14px; }
 .nui-home #hero[hidden] { display: none; }
+/* Vitrin sayfa noktaları: dönüşteki yapım sayısı kadar; vitrinin sağ altında durur, yer kaplamaz. Etkin nokta tema renginde uzun */
+#hero-dots { flex: none; position: relative; z-index: 2; display: flex; justify-content: flex-end; gap: 6px; height: 8px; margin: -20px 18px 12px 0; pointer-events: none; }
+#hero-dots:empty, #hero[hidden] + #hero-dots { display: none; }
+#hero-dots i { display: block; width: 8px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.4); transition: width 0.2s ease, background 0.2s ease; }
+#hero-dots i.on { width: 22px; background: var(--accent); }
 .nui-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 8px 14px 12px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .nui-top { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-height: 44px; padding: var(--safe-t) 10px 0; }
 .nui-top .icon-btn { position: relative; background: rgba(0, 0, 0, 0.35); border-radius: 50%; }

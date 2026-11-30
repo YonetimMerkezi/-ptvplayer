@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { HOME_SECTIONS, DEFAULT_ORDER, normalizeOrder, moveSection, isDefaultOrder, sectionLabel } from '../www/js/home-order.js';
+import { HOME_SECTIONS, DEFAULT_ORDER, normalizeOrder, moveSection, isDefaultOrder, sectionLabel, sectionsOf, defaultOrderOf, homeOrderKey } from '../www/js/home-order.js';
 
 test('varsayılan sıra bugünkü ana ekran sırasıdır; kimlikler tekil ve etiketli', () => {
   assert.deepEqual(DEFAULT_ORDER, ['explore', 'tools', 'continue', 'recent', 'fresh', 'picks', 'new', 'radio']);
@@ -51,8 +51,9 @@ test('bağlantı: ana ekran bölümleri kayıtlı sırayla dizilir; ayarlarda s�
   for (const id of DEFAULT_ORDER) assert.match(app, new RegExp(`\\b${id}: `), `renderHome bölümü: ${id}`);
   assert.match(app, /btnRow\('g-hord', 'Bölüm sırası'/);
   assert.match(app, /function homeOrderSheet\(/);
-  assert.match(app, /save\(moveSection\(order\(\), row\.dataset\.id, b\.dataset\.m\)\)/);
-  assert.match(app, /store\.setPref\('set\.homeOrder', list\)/);
+  assert.match(app, /save\(moveSection\(order\(\), row\.dataset\.id, b\.dataset\.m, ui\)\)/);
+  assert.match(app, /store\.setPref\(key, list\)/);
+  assert.match(app, /const key = homeOrderKey\(ui\)/);
   assert.match(app, /reset\.addEventListener\('click', \(\) => save\(\[\]\)\)/, 'varsayılan sıraya dön');
 });
 
@@ -63,4 +64,34 @@ test('ana ekran: "Son eklenen" bölümü filmlerin yanında son eklenen dizileri
   assert.match(app, /const fresh = freshOf\('movie'\);\n\s+const freshSeries = freshOf\('series'\);/);
   assert.match(app, /fresh: homeRow\('✨ Son eklenen filmler', fresh, 'movies'\) \+ homeRow\('📺 Son eklenen diziler', freshSeries, 'series'\)/);
   assert.equal(DEFAULT_ORDER.filter((id) => id === 'fresh').length, 1, 'yeni bölüm kimliği eklenmedi');
+});
+
+test('yeni arayüz: kendi bölümleri, varsayılan sırası ve kayıt anahtarı var; klasik sıra etkilenmez', () => {
+  assert.deepEqual(defaultOrderOf('nui'), ['continue', 'live', 'fresh', 'new', 'picks', 'radio']);
+  assert.deepEqual(defaultOrderOf('classic'), DEFAULT_ORDER);
+  assert.deepEqual(defaultOrderOf(), DEFAULT_ORDER);
+  assert.deepEqual(sectionsOf('nui').map((s) => s.id).sort(), [...defaultOrderOf('nui')].sort(), 'sayfada gösterilen bölümler varsayılan sıradakilerle aynı');
+  assert.deepEqual(sectionsOf('classic').map((s) => s.id), DEFAULT_ORDER);
+  assert.ok(!sectionsOf('classic').some((s) => s.id === 'live'), 'Canlı TV satırı yalnız yeni arayüzde');
+  assert.ok(!sectionsOf('nui').some((s) => ['explore', 'tools', 'recent'].includes(s.id)), 'menü varken Keşfet, Hızlı erişim ve Son izlenenler satırı yok');
+  assert.equal(homeOrderKey('nui'), 'set.homeOrderNui');
+  assert.equal(homeOrderKey('classic'), 'set.homeOrder');
+  assert.equal(homeOrderKey(), 'set.homeOrder');
+  assert.ok(HOME_SECTIONS.every((s) => s.label && s.hint));
+  assert.deepEqual(normalizeOrder(null, 'nui'), defaultOrderOf('nui'));
+  assert.deepEqual(normalizeOrder(['radio', 'new', 'explore', 'continue', 'zzz', 'radio'], 'nui'), ['radio', 'new', 'picks', 'continue', 'live', 'fresh'], 'klasik kimlikler yeni arayüz sırasına girmez; eksikler varsayılan komşusunun arkasına');
+  assert.deepEqual(moveSection(null, 'new', 'top', 'nui'), ['new', 'continue', 'live', 'fresh', 'picks', 'radio']);
+  assert.deepEqual(moveSection(null, 'live', 'down', 'nui').slice(0, 3), ['continue', 'fresh', 'live']);
+  assert.equal(isDefaultOrder(null, 'nui'), true);
+  assert.equal(isDefaultOrder(moveSection(null, 'radio', 'top', 'nui'), 'nui'), false);
+  assert.equal(isDefaultOrder(defaultOrderOf('nui'), 'classic'), false, 'yeni arayüz sırası klasik için varsayılan değildir');
+});
+
+test('bağlantı: Bölüm sırası sayfası etkin ana ekranın bölümlerini ve kendi kaydını kullanır', () => {
+  const app = readFileSync(new URL('../www/js/app.js', import.meta.url), 'utf8');
+  assert.match(app, /const ui = nuiOn\(\) \? 'nui' : 'classic';/);
+  assert.match(app, /const key = homeOrderKey\(ui\);/);
+  assert.match(app, /store\.setPref\(key, list\);/);
+  assert.match(app, /moveSection\(order\(\), row\.dataset\.id, b\.dataset\.m, ui\)/);
+  assert.match(app, /sectionsOf\(ui\)\.find/);
 });
