@@ -23,6 +23,37 @@ const bolumOge = (item, e, sezon) => ({
   episodeNum: e.episodeNum,
 });
 
+// Dizide "Devam et": bu diziden en son izlenen bölüm (yarım kaldıysa kendisi, bittiyse sıradaki bölüm). Kayıt yoksa null: liste baştan başlar.
+// kayitlar: depo.recents (son izlenen başta); sezonlar: [{ season, episodes: [{ id }] }]. Sonuç: { si, ei } (sezon ve bölüm sırası).
+export function devamBolumu(kayitlar, dizi, sezonlar) {
+  let son = null;
+  for (let i = 0; i < kayitlar.length && !son; i++) {
+    const o = kayitlar[i].item;
+    if (o && o.kind === 'episode' && (dizi.seriesId != null ? String(o.seriesId) === String(dizi.seriesId) : o.seriesName === dizi.name)) son = kayitlar[i];
+  }
+  if (!son) return null;
+  let si = -1;
+  let ei = -1;
+  for (let a = 0; a < sezonlar.length && si < 0; a++) {
+    for (let b = 0; b < sezonlar[a].episodes.length; b++) {
+      if (sezonlar[a].episodes[b].id === son.item.id) {
+        si = a;
+        ei = b;
+        break;
+      }
+    }
+  }
+  if (si < 0) return null;
+  if (son.dur > 0 && son.pos >= son.dur - 30000) {
+    if (ei + 1 < sezonlar[si].episodes.length) ei++;
+    else if (si + 1 < sezonlar.length) {
+      si++;
+      ei = 0;
+    }
+  }
+  return { si, ei };
+}
+
 export function detailScreen({ item }) {
   const kok = el('div', 'screen detail');
   const src = ctx.store.active();
@@ -121,6 +152,12 @@ export function detailScreen({ item }) {
     });
     seasons.setItems(info.seasons);
     seasons.setActive(true);
+    // Sayfa açılınca odak doğrudan "devam edilecek" bölümde (film sayfasında Oynat/Devam et düğmesi gibi); kayıt yoksa ilk bölümde
+    const devam = devamBolumu(ctx.store.recents(sid), item, info.seasons);
+    if (devam) {
+      seasons.setIndex(devam.si);
+      eps.setIndex(devam.ei);
+    }
     odak('eps');
   };
   function odak(b) {
