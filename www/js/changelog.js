@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 209,
+    title: 'Ana sayfada kanalın yayını vitrinde',
+    items: [
+      'Ana sayfada odak Canlı TV satırındaki bir kanala geçince vitrinde o kanalın yayını ve şimdiki programı görünür; filmin fragmanı durur',
+      'Filmlere geri dönünce kanalın yayını kapanır ve vitrin yine filmi gösterir; kanalın üstünde dururken vitrin kendiliğinden filme geçmez',
+    ],
+  },
+  {
     id: 208,
     title: 'Bugün TV\'de yenilendi',
     items: [

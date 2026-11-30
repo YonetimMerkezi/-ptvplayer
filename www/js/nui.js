@@ -61,6 +61,10 @@ export function heroPick(...lists) {
 // Vitrin kutusuna odak: yalnız film/dizi kutusu vitrini değiştirir (canlı kanal ve radyo kutusu önceki yapımı bırakır). → 'movie' | 'series' | ''
 export const heroKindOf = (kind) => (kind === 'movie' || kind === 'series' ? kind : '');
 
+// Ana sayfada vitrini odaklanan kutu belirler: film/dizi kutusu yapımı, canlı kanal kutusu kanalı (şimdiki program + yayın penceresi) gösterir; radyo kutusu değiştirmez.
+// Dönüş listesi (heroList) hâlâ yalnız film/dizidir: canlı kanal vitrine kendiliğinden dönmez. → 'movie' | 'series' | 'live' | ''
+export const heroFocusKind = (kind) => (kind === 'live' ? 'live' : heroKindOf(kind));
+
 // Vitrin dönüşü: her listeden en çok perList film/dizi (canlı olan atlanır), yinelenmez, toplam en çok max. Böylece dönüş devam eden + yeni film + yeni dizi karışımıdır.
 export function heroList(lists, perList = 2, max = HERO_ROTATE_MAX) {
   const out = [];

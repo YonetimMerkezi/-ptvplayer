@@ -252,7 +252,8 @@ const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
 test('bağlantı: vitrin boyanınca fragman denetleyicisine bildirilir; vitrin kapanınca/sayfa-oynatıcı açılınca/arka planda kesilir; yalnız TV ve ayar açıkken', () => {
   const app = kaynak('www/js/app.js');
-  assert.match(app, /if \(!box \|\| box\.hidden\) return;\n(?:  if \(box\.hasAttribute\('data-mixed'\)\)[^\n]*\n)?  if \(it\.kind === 'live'\) return paintLiveHero\(box, it\);[^\n]*\n  heroTrailer\.focus\(it\);/, 'paintHero film/dizi boyamasında odağı bildirir (canlı kanal vitrini fragmansız ayrılır)');
+  assert.match(app, /if \(!box \|\| box\.hidden\) return;\n(?:  if \(box\.hasAttribute\('data-mixed'\)\)[^\n]*\n)?  if \(it\.kind === 'live'\) \{\n    heroTrailer\.cancel\(\);[^\n]*\n    syncHeroDots\(it\);\n    return paintLiveHero\(box, it\);[^\n]*\n  \}\n(?:  \/\/[^\n]*\n)?  heroPvCtl\.focus\(it\);\n  document\.documentElement\.classList\.remove\('hero-pvon'\);\n  heroTrailer\.focus\(it\);/, 'paintHero: kanala geçince fragman durur ve yayın penceresi açılır; filme dönünce yayın kapanıp fragman beklemesi başlar');
+  assert.match(app, /enabled: \(it\) => heroTrailerOn\(\) && !\(it && it\.kind === 'live'\)/, 'canlı kanal için fragman aranmaz');
   assert.match(app, /function heroOff\(\) \{\n  heroRotStop\(\);\n  document\.documentElement\.classList\.remove\('hero-on'\);\n  heroTrailer\.cancel\(\);/);
   assert.match(app, /const heroTrailerCan = \(\) => \(isTvUi\(\) \|\| phoneVitrin\(\)\) && !kidActive\(\) && !heroBusy\(\) && document\.visibilityState !== 'hidden';\nconst heroTrailerOn = \(\) => heroTrailerCan\(\) && trailerAutoOn\(\);/, 'TV ya da telefon dikey vitrin, çocuk modu dışı, sayfa/oynatıcı yok; kendiliğinden oynama ayrıca ayara ve Pro\'ya bağlı');
   assert.match(app, /document\.querySelector\('#sheets > \*'\) \|\| document\.body\.classList\.contains\('player-open'\)/);
@@ -479,7 +480,7 @@ test('bağlantı: fragman otomatik oynatma varsayılan KAPALI (ayar ekranı ve k
   assert.match(app, /data-hero="trailer"/);
   assert.match(app, /if \(b && b\.dataset\.hero === 'trailer'\) return toggleHeroTrailer\(\);/, 'kumanda Tamam\'ı (kbd) da çalışır: kbd dönüşünden önce');
   assert.match(app, /if \(trailerLocked\(\)\) return void needPro\('trailer'\);/, 'fragman Pro: kilitliyse Pro sayfası');
-  assert.match(app, /allowed: \(\) => heroTrailerCan\(\) && proOk\('trailer'\)/);
+  assert.match(app, /allowed: \(it\) => heroTrailerCan\(\) && proOk\('trailer'\) && !\(it && it\.kind === 'live'\)/);
   assert.match(app, /canUpgrade: \(\) => !document\.documentElement\.dataset\.lite/, 'hafif modda düşük kalite');
   assert.match(app, /kidActive\(\) \? '' : `<button class="hero-trb"/, 'çocuk modunda düğme yok');
   const css = kaynak('www/css/app.css');

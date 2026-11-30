@@ -86,7 +86,7 @@ import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, f
 import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
-import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroKindOf } from './nui.js';
+import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroKindOf, heroFocusKind } from './nui.js';
 import { createHeroStage } from './hero-stage.js';
 import { createHeroLive } from './hero-live.js';
 import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml, releaseCardHtml, releaseRows, releaseHeroHtml, releaseNotes } from './title-ui.js';
@@ -1300,7 +1300,14 @@ function paintHero(it, info, final) {
   const box = $('#hero');
   if (!box || box.hidden) return;
   if (box.hasAttribute('data-mixed')) document.documentElement.classList.toggle('hero-ch', it.kind === 'live');
-  if (it.kind === 'live') return paintLiveHero(box, it); // kanal vitrini: fragman, puan, özet yok; şimdiki program var
+  if (it.kind === 'live') {
+    heroTrailer.cancel(); // ana sayfada filmden kanala geçildi: süren fragman durur, yerine kanalın yayını gelir
+    syncHeroDots(it);
+    return paintLiveHero(box, it); // kanal vitrini: fragman, puan, özet yok; şimdiki program var
+  }
+  // Kanaldan filme dönüldü: vitrindeki canlı yayın kapanır, yayın penceresine ayrılan yer kalkar
+  heroPvCtl.focus(it);
+  document.documentElement.classList.remove('hero-pvon');
   heroTrailer.focus(it); // TV: odakta bir süre bekleyince fragman başlar
   syncHeroDots(it);
   const m = heroModel(it, info);
@@ -1347,7 +1354,8 @@ function paintLiveHero(box, it) {
 // ---- Canlı TV vitrininde yayın (yeni arayüz, TV kipi): odaktaki kanalın yayını vitrinin sağındaki pencerede oynar (fragman yerine).
 // hero-live.js zamanlar; pencere, bölmeli ekranın önizleme altyapısıdır (Android'de yerel görünüm, video deliği; webOS'ta <video>).
 // Ayar: "Önizleme oynat". Sayfa/pencere/tam ekran açıkken ve uygulama arka plandayken durur; tam ekrandan dönünce odaktaki kanalla sürer.
-const heroPvMode = () => S.tab === 'live' && liveVitrin('live') && isTvUi() && !splitOn();
+// Canlı TV sekmesinde ve (yeni arayüz) ana sayfada, vitrin bir canlı kanalı gösteriyorken yayın vitrindeki pencerede oynar
+const heroPvMode = () => ((S.tab === 'live' && liveVitrin('live')) || (S.tab === 'home' && nuiOn() && document.documentElement.classList.contains('hero-home'))) && isTvUi() && !splitOn();
 const heroPvAllowed = () => heroPvMode() && !!S.source && setting('autoPreview') && !kidActive();
 const heroPvBlocked = () => {
   const t = topLayer();
@@ -1523,7 +1531,8 @@ function heroRotTick() {
   if (S.tab !== 'home' || heroRot.list.length < 2) return;
   const t = topLayer();
   const idle = Date.now() - heroRot.last;
-  if (document.hidden || (t && t !== 'tab') || document.documentElement.classList.contains('hero-live') || document.body.classList.contains('player-open')) return heroRotArm();
+  const onLive = !!hero.current && hero.current.kind === 'live'; // kullanıcı canlı kanal satırında: vitrin onun yayınında kalır, filme dönmez
+  if (document.hidden || (t && t !== 'tab') || onLive || document.documentElement.classList.contains('hero-live') || document.body.classList.contains('player-open')) return heroRotArm();
   if (idle < HERO_ROTATE_MS) return heroRotArm(HERO_ROTATE_MS - idle); // dokunulduktan sonra tam süre beklenir
   const nx = nextHero(heroRot.list, hero.current);
   if (nx) hero.focus(nx);
@@ -1668,8 +1677,8 @@ $('#hero-snd-float')?.addEventListener('click', (e) => {
   toggleHeroSound();
 });
 const heroTrailer = createHeroTrailer({
-  enabled: () => heroTrailerOn(),
-  allowed: () => heroTrailerCan() && proOk('trailer'),
+  enabled: (it) => heroTrailerOn() && !(it && it.kind === 'live'), // canlı kanalın fragmanı olmaz (yayın penceresi var)
+  allowed: (it) => heroTrailerCan() && proOk('trailer') && !(it && it.kind === 'live'),
   notFound: () => { toast('Bu yapım için fragman bulunamadı', 2600); syncHeroTrailerBtn(); },
   resolve: heroTrailerIds,
   start: (ids) => heroStage.start(ids, { muted: !isTvUi() }),
@@ -4235,7 +4244,7 @@ function renderHome(v) {
     const hc = e.target.closest('[data-hid]');
     if (hc) {
       const it = S.idx[CAT_KEY[hc.dataset.hk]].get(hc.dataset.hid);
-      if (it) return hc.dataset.hk === 'live' ? playLive([it], 0) : hc.dataset.hk === 'series' ? openSeries(it) : openMovie(it);
+      if (it) return hc.dataset.hk === 'live' ? playLiveVitrin([it], 0) : hc.dataset.hk === 'series' ? openSeries(it) : openMovie(it);
     }
     if (e.target.closest('#h-set')) return setTab('sources');
     if (e.target.closest('#h-bell')) return plansSheet();
@@ -4315,17 +4324,23 @@ function syncRailNow(st = player.state()) {
 }
 player.on(syncRailNow);
 
-// Vitrin: odaktaki film/dizi kutusunu üstte gösterir. Canlı kanal ve radyo kutusu vitrini değiştirmez.
+// Vitrin: odaktaki film/dizi kutusunu ya da canlı kanalı (şimdiki program + yayın penceresi) üstte gösterir. Radyo kutusu vitrini değiştirmez.
 function nuiFocusIn(e) {
   const c = e.target.closest && e.target.closest('.nui-home [data-hid]');
-  if (!c || !heroKindOf(c.dataset.hk)) return;
+  if (!c || !heroFocusKind(c.dataset.hk)) return;
   const idx = S.idx[CAT_KEY[c.dataset.hk]];
   const it = idx && idx.get(c.dataset.hid);
-  if (it && !(hero.current && hero.current.id === it.id)) hero.focus(it);
+  if (it && !(hero.current && hero.current.id === it.id && hero.current.kind === it.kind)) hero.focus(it); // kanal ve film kimlikleri çakışabilir: tür de eşleşmeli
 }
 function nuiHeroClick(e) {
   const it = hero.current;
   const b = e.target.closest && e.target.closest('[data-hero]');
+  if (it && it.kind === 'live') {
+    if (b && b.dataset.hero === 'epg') return epgSheet(it);
+    if (b && b.dataset.hero === 'fav') return toggleFav(it);
+    if (document.documentElement.classList.contains('kbd')) return;
+    return playLiveVitrin([it], 0);
+  }
   if (b && b.dataset.hero === 'sound') return toggleHeroSound();
   if (b && b.dataset.hero === 'trailer') return toggleHeroTrailer();
   if (!it || document.documentElement.classList.contains('kbd')) return;
@@ -4344,6 +4359,7 @@ function nuiHeroInit(v, list) {
   }
   box.hidden = false;
   box.onclick = nuiHeroClick;
+  box.setAttribute('data-mixed', ''); // ana sayfa vitrini karışık: film/dizi düzeni ile canlı kanal düzeni odaktaki kutuya göre değişir (paintHero)
   document.documentElement.classList.add('hero-on', 'hero-rows', 'hero-home');
   hero.reset();
   hero.stop();

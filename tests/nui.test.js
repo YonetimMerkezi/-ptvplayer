@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NUI_ROW_MAX, HERO_ROTATE_MS, HERO_ROTATE_MAX, railItems, railActive, railNow, liveRowItems, heroPick, heroList, nextHero, heroKindOf } from '../www/js/nui.js';
+import { NUI_ROW_MAX, HERO_ROTATE_MS, HERO_ROTATE_MAX, railItems, railActive, railNow, liveRowItems, heroPick, heroList, nextHero, heroKindOf, heroFocusKind } from '../www/js/nui.js';
 
 const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
@@ -90,6 +90,12 @@ test('vitrin: ilk film/dizi seçilir (devam → film → dizi); canlı kutu vitr
   assert.equal(heroPick([l], []), null);
   assert.equal(heroKindOf('movie'), 'movie');
   assert.equal(heroKindOf('live'), '');
+  // ana sayfada odak vitrini belirler: canlı kanal da (yayın penceresi), radyo değil; dönüş listesi yine yalnız film/dizi
+  assert.equal(heroFocusKind('live'), 'live');
+  assert.equal(heroFocusKind('movie'), 'movie');
+  assert.equal(heroFocusKind('series'), 'series');
+  assert.equal(heroFocusKind('radio'), '');
+  assert.equal(heroFocusKind(undefined), '');
 });
 
 test('bağlantı: ayar varsayılan kapalı, Pro kapılı; menü kabuğu, ana sayfa satır sırası ve D-pad geçişi yerinde', () => {

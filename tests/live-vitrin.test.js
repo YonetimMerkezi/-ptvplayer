@@ -64,7 +64,7 @@ test('Canlı TV (yeni arayüz): vitrinli satırlar, favoriler satırı, splitOn,
   assert.match(kaynak('www/js/showcase.js'), /export const LC_SIZE = \{ ratio: LC_RATIO, across: \{ narrow: 2\.6, wide: 5\.6 \}, minW: 124, maxW: 250 \};/);
   assert.match(app, /\.\.\.\(lv \? \{[\s\S]*?fitRow: true, snapRow: true,[\s\S]*?render: \(it, i\) => liveCard\(it, `data-i="\$\{i\}"`\)/, 'kategori içi de vitrinin altında kutu ızgarası');
   assert.match(app, /items:\$\{liveVitrin\(kind\) \? 'vitrin' : displayMode\(kind\)\}/, 'liste anahtarı: yerleşim değişince baştan kurulur');
-  assert.match(app, /if \(it\.kind === 'live'\) return paintLiveHero\(box, it\);/, 'canlı kutuda fragman/puan yok');
+  assert.match(app, /return paintLiveHero\(box, it\); \/\/ kanal vitrini: fragman, puan, özet yok/, 'canlı kutuda fragman/puan yok');
   assert.match(app, /function paintLiveHero\(box, it\)[\s\S]*liveHeroModel\(it, S\.epg\.nowNext\(it\)\)[\s\S]*paintHeroBg\(\[\]\);/);
   assert.match(app, /classList\.toggle\('hero-ch', on && kind === 'live' && forceOn == null\)/);
   assert.match(app, /'hero-rows', 'hero-home', 'hero-ch'/, 'vitrin kapanınca sınıf da kalkar');
@@ -140,7 +140,8 @@ test('Canlı TV vitrininde yayın: yuva, önizleme dikdörtgeni, ayar, durma/sü
   assert.match(app, /classList\.remove\('hero-rows', 'hero-home', 'hero-ch', 'hero-pvon'\)/);
   assert.ok(!/classList\.(toggle|add|remove)\([^)]*'hero-pv'[,)]/.test(app), 'html üzerinde "hero-pv" sınıfı kullanılmaz');
   // yalnız yeni arayüz + TV kipi + ayar açık + çocuk modu değil; bölmeli ekran açıkken yok
-  assert.match(app, /const heroPvMode = \(\) => S\.tab === 'live' && liveVitrin\('live'\) && isTvUi\(\) && !splitOn\(\);/);
+  // Canlı TV sekmesinde ve yeni arayüz ana sayfasında (vitrin açıkken) çalışır
+  assert.match(app, /const heroPvMode = \(\) => \(\(S\.tab === 'live' && liveVitrin\('live'\)\) \|\| \(S\.tab === 'home' && nuiOn\(\) && document\.documentElement\.classList\.contains\('hero-home'\)\)\) && isTvUi\(\) && !splitOn\(\);/);
   assert.match(app, /const heroPvAllowed = \(\) => heroPvMode\(\) && !!S\.source && setting\('autoPreview'\) && !kidActive\(\);/);
   // önizleme penceresi vitrindeki yuvadır (bölmeli ekranın yuvasından sonra, küçük oynatıcıdan önce)
   const pr = app.slice(app.indexOf('function previewRect()'), app.indexOf('function updateMiniPlayerOverlay'));
@@ -155,7 +156,7 @@ test('Canlı TV vitrininde yayın: yuva, önizleme dikdörtgeni, ayar, durma/sü
   assert.ok(!ps.includes('pushRecent') && ps.includes('pui.preview(it, targets, { ctx })'));
   // Tamam/dokunma: pencere aynı kanaldaysa yayın kesilmeden tam ekran; kanal kutusu, vitrin ve ızgara aynı yolu kullanır
   assert.match(app, /if \(it && heroPvMode\(\) && heroPvOn\(it\)\) return pui\.expand\(\);/);
-  assert.equal((app.match(/playLiveVitrin\(/g) || []).length, 4, 'tanım + satırdaki kutu + ızgaradaki kutu + vitrin dokunuşu');
+  assert.equal((app.match(/playLiveVitrin\(/g) || []).length, 6, 'tanım + satırdaki kutu + ızgaradaki kutu + vitrin dokunuşu + ana sayfa kutusu + ana sayfa vitrin dokunuşu');
   // tam ekrandan dönünce (önizleme geri gelir) odaktaki kanal esastır
   assert.match(app, /if \(heroPvMode\(\)\) return heroPvCtl\.focus\(heroPvCtl\.current\(\)\);/);
   // CSS: yalnız hero-pvon iken yuva görünür; yerel görünümde (yayın sayfanın arkasında) yuvanın dolgusu yok
@@ -176,4 +177,26 @@ test('Canlı TV kanal kutusu: ad 2 satıra kadar uzar (ad alanı 3 satır), vitr
   assert.match(cap, /export const ROW_CAP_FS_NARROW = 0\.68;/);
   assert.equal((app.match(/const fs = rowCapFs\(narrow\);/g) || []).length, 2);
   assert.equal((kaynak('www/js/showcase.js').match(/const fs = rowCapFs\(narrow\);/g) || []).length, 2);
+});
+
+test('Ana sayfa (yeni arayüz): odaktaki canlı kanal vitrinde yayınlanır, filmin fragmanı durur; filme dönünce yayın kapanır', () => {
+  const app = kaynak('www/js/app.js');
+  const nui = kaynak('www/js/nui.js');
+  // canlı kanal kutusuna odak vitrini değiştirir (radyo değiştirmez); dönüş listesi hâlâ yalnız film/dizi
+  assert.match(nui, /export const heroFocusKind = \(kind\) => \(kind === 'live' \? 'live' : heroKindOf\(kind\)\);/);
+  assert.match(app, /if \(!c \|\| !heroFocusKind\(c\.dataset\.hk\)\) return;/);
+  assert.match(app, /hero\.current\.id === it\.id && hero\.current\.kind === it\.kind/, 'kanal ve film kimlikleri çakışsa da vitrin değişir');
+  // vitrin karışık: film düzeni ↔ kanal düzeni (hero-ch) odaktaki kutuya göre; kanala geçince süren fragman durur
+  assert.match(app, /box\.setAttribute\('data-mixed', ''\);/);
+  assert.match(app, /if \(it\.kind === 'live'\) \{\n    heroTrailer\.cancel\(\);/);
+  // yayın penceresi ana sayfada da açık: vitrin (hero-home) varken
+  assert.match(app, /S\.tab === 'home' && nuiOn\(\) && document\.documentElement\.classList\.contains\('hero-home'\)/);
+  // vitrin kanalda dururken dönüş filme atlamaz; Tamam/dokunma yayını kesmeden tam ekran yapar; vitrinde Rehber/Favori düğmeleri çalışır
+  assert.match(app, /const onLive = !!hero\.current && hero\.current\.kind === 'live';/);
+  assert.match(app, /return hc\.dataset\.hk === 'live' \? playLiveVitrin\(\[it\], 0\)|hc\.dataset\.hk === 'live' \? playLiveVitrin\(\[it\], 0\)/);
+  const click = app.slice(app.indexOf('function nuiHeroClick'), app.indexOf('function nuiHeroInit'));
+  assert.match(click, /if \(it && it\.kind === 'live'\) \{[\s\S]*epgSheet\(it\)[\s\S]*toggleFav\(it\)[\s\S]*playLiveVitrin\(\[it\], 0\)/);
+  assert.ok(click.indexOf("it.kind === 'live'") < click.indexOf('openMovie(it)'), 'canlı kanal film/dizi ayrıntısı olarak açılmaz');
+  // canlı kanal için fragman aranmaz (sayfa/pencere kapanınca ve yön değişince vitrin odağı yeniden denendiğinde de)
+  assert.match(app, /enabled: \(it\) => heroTrailerOn\(\) && !\(it && it\.kind === 'live'\)/);
 });
