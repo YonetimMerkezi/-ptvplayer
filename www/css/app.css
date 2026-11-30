@@ -299,7 +299,7 @@ input, select, textarea { font: inherit; color: var(--text); }
 html.kbd :focus { outline: 2px solid var(--ring); outline-offset: 1px; box-shadow: 0 0 0 1px var(--ring-edge); scroll-margin: 16px; }
 /* Arama/yazı kutuları: kutuya özgü kurallar (.field input:focus …) halkayı siliyordu; kumandada beyaz halka her zaman görünür */
 html.kbd input:focus, html.kbd select:focus, html.kbd textarea:focus { outline: 2px solid var(--ring); outline-offset: 0; box-shadow: none; }
-html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .lc:focus, html.kbd .sh-more:focus { outline: none; transform: scale(1.04); box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring), 0 0 26px 4px var(--accent-soft); z-index: 2; }
+html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .lc:focus, html.kbd .mc:focus, html.kbd .sh-more:focus { outline: none; transform: scale(1.04); box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring), 0 0 26px 4px var(--accent-soft); z-index: 2; }
 html.kbd .row:focus, html.kbd .list-item:focus, html.kbd .chk:focus, html.kbd .sp-m:focus, html.kbd .td-r:focus, html.kbd .td-c:focus { outline: none; background: var(--ring-bg); box-shadow: inset 0 0 0 2px var(--ring), inset 0 0 0 3px var(--ring-edge); }
 html.kbd .icon-btn:focus, html.kbd .sp-act:focus, html.kbd .big-btn:focus, html.kbd .tool:focus, html.kbd .mp-chip:focus, html.kbd .swatch:focus, html.kbd .act:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); outline: none; }
 /* Odaktaki düğme uzaktan da seçilir: halkaya ek olarak dolgu tersine döner (beyaz dolgu, koyu simge) ve biraz büyür. Seçili (.on) düğme kendi dolgusunu korur, yalnız halka + büyüme alır */
@@ -1582,7 +1582,7 @@ html[data-lite][data-motion="full"] *:not(.spinner):not(.spin):not(.hs-dot):not(
 /* Gölge yalnız odaktaki öğede kalır: kumanda halkası gölgeyle çizildiği için hafif modda (TV kutularında otomatik açılır) imleç yoksa kaybolurdu */
 html[data-lite] *:not(:focus), html[data-lite] *::before, html[data-lite] *::after { box-shadow: none !important; }
 /* hafif modda tek tek odak halkası: ışıma (bulanık gölge) yok, yalnız düz halka */
-html[data-lite].kbd .tile:focus, html[data-lite].kbd .set-tile:focus, html[data-lite].kbd .card:focus, html[data-lite].kbd .lc:focus, html[data-lite].kbd .sh-more:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
+html[data-lite].kbd .tile:focus, html[data-lite].kbd .set-tile:focus, html[data-lite].kbd .card:focus, html[data-lite].kbd .lc:focus, html[data-lite].kbd .mc:focus, html[data-lite].kbd .sh-more:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
 html[data-lite].kbd .tl-prog:focus { box-shadow: inset 0 0 0 3px var(--ring-edge); }
 html[data-lite].kbd .lk-k:focus, html[data-lite].kbd .lk-x:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
 html[data-lite] .mq { text-overflow: ellipsis; }
@@ -2856,7 +2856,7 @@ html.kbd .sp-cat .sp-name:focus { background: var(--ring-bg); }
   0%, 100% { box-shadow: inset 0 0 0 3px var(--ring), inset 0 0 0 4px var(--ring-edge), inset 0 0 18px var(--accent-soft); }
   50% { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 4px var(--ring), inset 0 0 40px var(--accent); }
 }
-html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .lc:focus, html.kbd .sh-more:focus { animation: focus-glow 1.5s ease-in-out infinite; background-image: linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 22%, transparent)); }
+html.kbd .tile:focus, html.kbd .set-tile:focus, html.kbd .card:focus, html.kbd .lc:focus, html.kbd .mc:focus, html.kbd .sh-more:focus { animation: focus-glow 1.5s ease-in-out infinite; background-image: linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent), color-mix(in srgb, var(--accent) 22%, transparent)); }
 html.kbd .row.cat.vis:focus::after, html.kbd .cat-tile.vis:focus::after { animation: focus-ring-cat 1.5s ease-in-out infinite; }
 html.kbd .row.cat.vis:focus .cat-art, html.kbd .cat-tile.vis:focus .cat-art { filter: brightness(1.5) saturate(1.4); }
 html.kbd .row.cat.vis:focus, html.kbd .cat-tile.vis:focus { background: color-mix(in srgb, var(--accent) 38%, #070b14); }
@@ -2953,6 +2953,7 @@ html[data-nui] .nui-home #hero { padding-left: 4px; }
 /* Yeni arayüz: Canlı TV — yatay kanal kutusu (logo alanı + altında ad ve şimdiki program) */
 .lc { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box; min-width: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; cursor: pointer; }
 .sh .lc { flex: none; width: var(--sh-w); height: var(--sh-h); }
+.sh .mc { flex: none; width: var(--sh-w); height: var(--sh-h); }
 .lc-art { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; background: linear-gradient(135deg, var(--raised), var(--surface)); }
 .lc-logo { width: 64%; height: 68%; display: grid; place-items: center; font-size: 1.5rem; font-weight: 800; color: var(--muted); overflow: hidden; }
 .lc-logo img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
@@ -3011,3 +3012,34 @@ html.kbd .sc-btns .hero-b:focus { transform: scale(1.05); box-shadow: 0 0 0 1px 
 .td-pg .sc-hero { height: clamp(104px, 22vh, 176px); }
 @media (max-height: 600px) { .td-pg .td-k { min-height: 44px; } .td-pg .td-kinds { padding-bottom: 6px; } .td-pg .chips { padding-bottom: 10px; } }
 @media (max-width: 600px) { .td-pg .sc-hero .hero-t { -webkit-line-clamp: 2; line-height: 1.2; } .td-pg .sc-hero .hero-p { display: none; } }
+
+/* Spor (yeni arayüz): lig satırları + maç kutusu (.mc) + vitrin bandında iki takım */
+.sp-nui .sp-list { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.sp-srcn { flex: none; }
+.sp-srcn:empty { display: none; }
+.sp-nui .sc-hero { height: clamp(112px, 24vh, 190px); }
+.mc { position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; padding: 5px 9px 6px; gap: 2px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden; cursor: pointer; }
+.mc.on { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); }
+.mc.done { opacity: 0.8; }
+.mc-h { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 24px; font-size: 0.75rem; font-weight: 800; color: var(--muted); }
+.mc-st { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-st.live { color: var(--danger); }
+.mc-st i { display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.4em; border-radius: 50%; background: currentColor; vertical-align: 0.05em; }
+.mc .sp-bell { flex: none; width: 28px; height: 24px; margin: 0 -3px 0 0; }
+.mc-s { flex: none; display: flex; align-items: center; gap: 7px; min-height: 25px; font-size: 0.875rem; }
+.mc-s .sp-flag { flex: none; width: 21px; height: 21px; }
+.mc-s b { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.mc-s i { flex: none; font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mc-f { flex: 1 1 auto; min-height: 0; display: flex; align-items: flex-end; }
+.mc-ch { max-width: 100%; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 7px; overflow: hidden; background: rgba(255, 255, 255, 0.14); font-size: 0.6875rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+.mc-ch img { display: block; max-height: 16px; max-width: 74px; object-fit: contain; }
+.mc-ch.none { padding: 0; background: transparent; color: var(--muted); font-weight: 600; }
+.sp-hx { display: flex; flex-direction: column; justify-content: center; }
+.sp-hv { display: flex; align-items: center; gap: 0.9em; min-width: 0; margin: 0.1em 0 0.3em; }
+.sp-hT { display: flex; align-items: center; gap: 0.5em; min-width: 0; font-size: 1.15em; font-weight: 800; }
+.sp-hT b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-hT .sp-flag { flex: none; width: 1.9em; height: 1.9em; }
+.sp-hS { flex: none; padding: 0.1em 0.7em; border-radius: 0.5em; background: rgba(255, 255, 255, 0.12); font-size: 1.2em; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .sp-nui .sc-hero { height: auto; min-height: 132px; } .sp-hT { font-size: 1em; } .sp-hv { gap: 0.5em; } }
+.sc-btns .hero-b small { max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85em; font-weight: 600; opacity: 0.8; }
+.sc-btns .hero-b small::before { content: '· '; }

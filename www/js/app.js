@@ -3451,6 +3451,7 @@ async function openSportsPage() {
   try {
     const m = await import('./sports-ui.js');
     m.openSports({
+      nui: nuiOn(),
       net,
       store,
       toast,

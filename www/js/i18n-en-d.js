@@ -530,4 +530,5 @@ export const EN_D = [
   ["Akşam", "Evening"],
   ["Gece", "Night"],
   ["Çok program var; “Kanallar” düğmesiyle kanalları seçerek daraltın.", "There are many programs; narrow down with the “Channels” button."],
+  ["Listeyi daraltmak için yukarıdan bir lig seçin.", "Pick a league above to narrow the list."],
 ];
