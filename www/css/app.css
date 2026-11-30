@@ -2898,12 +2898,12 @@ html.tv[data-nui] #app { padding-left: calc(var(--safe-l) + var(--rail-w) + 14px
 html.tv[data-nui] .pg:not(.over-player) { left: calc(var(--safe-l) + var(--rail-w)); padding-left: 0; }
 #rail { position: fixed; top: 0; bottom: 0; left: 0; z-index: 8; flex-direction: column; justify-content: center; width: calc(var(--safe-l) + var(--rail-w)); padding: var(--safe-t) 0 var(--safe-b) var(--safe-l); overflow: hidden; background: color-mix(in srgb, var(--bg) 90%, transparent); border-right: 1px solid var(--line); transition: width 0.16s ease, transform 0.16s ease; }
 /* Açılınca sayfaların (z 30) üstüne biner, alt pencerelerin (z 40) altında kalır; yalnız genişlik animasyonu (zayıf TV kutularında ucuz) */
-#rail:hover, #rail:focus-within { z-index: 35; width: calc(var(--safe-l) + var(--rail-wx)); background: var(--surface); box-shadow: 10px 0 28px rgba(0, 0, 0, 0.5); } /* açıkken tam opak: arkadaki yazı sızmaz */
+#rail:not(.fold):is(:hover, :focus-within) { z-index: 35; width: calc(var(--safe-l) + var(--rail-wx)); background: var(--surface); box-shadow: 10px 0 28px rgba(0, 0, 0, 0.5); } /* açıkken tam opak: arkadaki yazı sızmaz */
 /* Öğeler ekran yüksekliğine sığacak kadar küçülür (11 öğe kısa ekranda taşıyıp üstteki öğeleri kesiyordu); min-height: 0 küçülmeye izin verir, simge de yükseklikle ölçülür */
 .rail-it { position: relative; flex: 0 1 2.7rem; min-height: 0; display: flex; align-items: center; gap: 0.75rem; margin: 0.1rem 0.5rem; padding: 0 0.7rem; border-radius: 12px; color: var(--muted); text-align: left; white-space: nowrap; overflow: hidden; }
 .rail-it .ic { flex: none; width: min(1.45rem, 4.8vh); height: min(1.45rem, 4.8vh); }
 .rail-it span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem; font-weight: 650; opacity: 0; transition: opacity 0.12s ease; }
-#rail:hover .rail-it span, #rail:focus-within .rail-it span { opacity: 1; }
+#rail:not(.fold):is(:hover, :focus-within) .rail-it span { opacity: 1; }
 .rail-it.cur { color: var(--text); background: var(--accent-soft); }
 .rail-it.cur::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 3px; background: var(--accent); } /* bulunulan bölüm: tema renginde şerit */
 .rail-it.cur .ic { color: var(--accent); }
@@ -2925,9 +2925,9 @@ html.kbd .rail-it:focus, html.kbd .rn-open:focus, html.kbd .rn-play:focus { outl
 .rn-open small { font-size: 0.68rem; line-height: 1.2; color: var(--muted); }
 .rn-play { flex: none; display: none; width: 1.9rem; height: 1.9rem; align-items: center; justify-content: center; border-radius: 50%; color: var(--text); }
 .rn-play .ic { width: 1.1rem; height: 1.1rem; }
-#rail:hover #rail-now, #rail:focus-within #rail-now { justify-content: flex-start; padding-left: 0.5rem; }
-#rail:hover .rn-open span, #rail:focus-within .rn-open span { display: flex; }
-#rail:hover .rn-play, #rail:focus-within .rn-play { display: flex; }
+#rail:not(.fold):is(:hover, :focus-within) #rail-now { justify-content: flex-start; padding-left: 0.5rem; }
+#rail:not(.fold):is(:hover, :focus-within) .rn-open span { display: flex; }
+#rail:not(.fold):is(:hover, :focus-within) .rn-play { display: flex; }
 .rn-eq { flex: none; display: flex; align-items: flex-end; gap: 2px; width: 1.2rem; height: 1rem; }
 .rn-eq u { display: block; width: 3px; height: 35%; border-radius: 1px; background: var(--accent); text-decoration: none; }
 #rail-now.on .rn-eq u { animation: rn-eq 0.9s ease-in-out infinite; }
@@ -2942,7 +2942,7 @@ html.hero-cine #rail { opacity: 0; pointer-events: none; }
 /* TV'de “Ana sayfada menüyü gizle”: ana sayfada (üstte alt sayfa yokken) menü görünmez, vitrin tam genişlikte kalır; sol ok odağı menüye alır ve menü içeri kayar */
 html.tv[data-nui-hide]:not([data-pg]) #app { padding-left: calc(var(--safe-l) + 14px); }
 html.tv[data-nui-hide]:not([data-pg]) #rail { transform: translateX(-102%); }
-html.tv[data-nui-hide]:not([data-pg]) #rail:focus-within { transform: none; }
+html.tv[data-nui-hide]:not([data-pg]) #rail:not(.fold):focus-within { transform: none; }
 
 /* Ana sayfa: üstte vitrin, altında yatay kayan satırlar */
 .home.nui-home { padding: 0; gap: 0; overflow: hidden; }

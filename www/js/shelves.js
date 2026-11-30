@@ -32,6 +32,12 @@ export function shelfSizes({ viewW, viewH, scale = 1, capPx = 46, ratio = 1.5, a
   return { cw, ch, title, pad, rowH: title + pad + ch };
 }
 
+// Yeni arayüzün sol menüsü ekranda mı (satırın başında sol ok menüye geçer; menü yoksa tuş yutulur ve odak satırdan kaçmaz)
+const railShown = () => {
+  const r = typeof document !== 'undefined' && document.getElementById('rail');
+  return !!r && !r.hidden && r.offsetWidth > 0;
+};
+
 // Oka göre sıradaki hücre. lenOf(i): i. satırdaki hücre sayısı. null: kumanda bu tuşu başka yere bıraksın (üstte satır yok).
 // stay: kenarda, yer değişmez ama tuş yutulur (odak satırlardan kaçmasın).
 export function nextCell(lenOf, rows, r, c, key) {
@@ -433,6 +439,7 @@ export class Shelves {
     if (!/^Arrow(Left|Right|Up|Down)$/.test(ev.key) || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     const n = nextCell((i) => this._cells(i).len, this.items.length, r, c, ev.key);
     if (!n) return; // üst satır yok: kumandanın genel gezinmesi üst çubuğa geçirir
+    if (n.stay && ev.key === 'ArrowLeft' && railShown()) return; // en soldaki kutudan sol ok, sol menü varsa menüye geçer (dpad.js)
     ev.preventDefault();
     if (!n.stay) this.focusCell(n.r, n.c);
   }

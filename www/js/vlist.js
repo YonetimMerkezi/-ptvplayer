@@ -182,7 +182,9 @@ export class VirtualList {
       this.o.onLongPress(i, ev, cur);
       return;
     }
-    const step = { ArrowDown: this.cols, ArrowUp: -this.cols, ArrowRight: this.cols > 1 ? 1 : 0, ArrowLeft: this.cols > 1 ? -1 : 0 }[ev.key];
+    // Sağ/sol ok satır değiştirmez: satırın ucunda tuş kumandanın genel gezinmesine kalır (yandaki panel, sol menü); yoksa odak yerinde kalır
+    const col = i % this.cols;
+    const step = { ArrowDown: this.cols, ArrowUp: -this.cols, ArrowRight: this.cols > 1 && col < this.cols - 1 ? 1 : 0, ArrowLeft: this.cols > 1 && col > 0 ? -1 : 0 }[ev.key];
     if (!step) return;
     const n = i + step;
     if (n < 0 || n >= this.items.length) return;

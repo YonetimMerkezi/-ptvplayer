@@ -4210,11 +4210,17 @@ function syncRail() {
       if (n) return n.dataset.rnow === 'play' ? player.toggle() : $('#mm-open').click();
       const b = e.target.closest('[data-rail]');
       if (!b) return;
+      // Bir bölüm seçilince menü simge şeridine döner (fold: üzerinde duran fare/dokunma ve odak onu açık tutmaz), odak sağdaki sayfanın içine geçer
+      rail.classList.add('fold');
       // Üstte alt sayfa (ör. Bugün TV'de, Spor, Ayarlar alt sayfası) açıkken menüden bölüme geçmek önce o sayfaları kapatır
       for (let n = 0; n < 20 && topLayer() && topLayer() !== 'tab'; n++) popLayer();
       if (b.dataset.rail === 'search') return globalSearch();
       goTo(b.dataset.rail);
+      if (dpad.isKbd()) dpad.leaveRail();
+      else b.blur();
     });
+    rail.addEventListener('focusin', () => rail.classList.remove('fold')); // kumandayla (sol ok) ya da dokunuşla menüye dönülünce yeniden açılır
+    rail.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') rail.classList.remove('fold'); });
   }
   const items = railItems({ kid: kidActive(), native: !!nativePlugin });
   const sig = items.map((x) => x.id).join();

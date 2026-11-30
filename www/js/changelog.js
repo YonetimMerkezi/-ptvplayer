@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 205,
+    title: 'Sol menüde kumanda gezinmesi düzeldi',
+    items: [
+      'Menüden bir bölüm seçince menü simge şeridine küçülür, odak sağdaki sayfanın içine geçer',
+      'Sayfanın en solundaki öğeden sol ok her sayfada menüye geçer (Spor, Medya merkezi, Radyo, TV Rehberi, Bugün TV’de, Vizyondakiler, Canlı TV)',
+      'Sağ/sol ok artık alt ya da üst satıra geçmez; satırın ucunda odak yerinde kalır, satırlar arasında yukarı/aşağı okla gezilir',
+    ],
+  },
+  {
     id: 204,
     title: 'Yatay telefonda sayfalar satırlara yer bırakıyor',
     items: [

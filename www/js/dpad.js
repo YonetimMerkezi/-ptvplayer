@@ -327,6 +327,17 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       if (on) focusEl(on, scope);
       return true;
     };
+    // Sayfanın en solundaki öğeden (solunda aynı hizada başka öğe yok, kendisini içeren üst öğe de yok) sol ok her zaman menüye geçer:
+    // tam genişlikte satırlar, ızgaranın ilk sütunu, alt satıra sarılan düğmeler ve üst çubuktaki geri oku dahil.
+    if (railOn && dir === 'left' && !rail.contains(cur)) {
+      const peer = list.some((e) => {
+        if (e === cur || rail.contains(e) || e.contains(cur)) return false;
+        const r = rectOf(e);
+        return r.l < curRect.l - 1 && Math.min(r.b, curRect.b) - Math.max(r.t, curRect.t) > 2 && reachable(e, scope);
+      });
+      const outer = list.some((e) => e !== cur && !rail.contains(e) && e.contains(cur));
+      if (!peer && !outer) return toRail();
+    }
     // [data-hrow] (ana ekran şeritleri, çip sıraları): sağ/sol yalnız o satırda gezer; satırın sonunda alt/üst satıra geçmez, odak yerinde kalır.
     if (dir === 'left' || dir === 'right') {
       const hrow = cur.closest('[data-hrow]');
@@ -358,9 +369,8 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     // yoksa satırdaki göster/gizle düğmesinden sağa basınca kilit düğmesi atlanıp satırın kendisine dönülürdü.
     const notAncestor = (e) => e !== cur && !e.contains(cur);
     target = target || pass(list.filter((e) => notAncestor(e) && reachable(e, scope))) || pass(list.filter(notAncestor)) || pass(list.filter((e) => e !== cur && reachable(e, scope))) || pass(list.filter((e) => e !== cur));
-    // KÖK NEDEN DÜZELTMESİ: Alt satıra kırılan düğme sıralarında (ör. Tema rengi) satır sonunda sağ/sol okun gideceği aynı satırda aday kalmaz;
-    // pickNext o zaman satır dışındaki en yakın adayı seçiyordu ve imleç sağa yaslı üstteki seçiciye (g-rcap) sıçrıyordu. Kardeş düğmeler
-    // arasında satır sonunda bir sonraki (sol okta bir önceki) satıra sarılır; böylece alt satırdaki temalara da kumandayla ulaşılır.
+    // Sağ/sol ok satır değiştirmez: hedef yalnız aynı hizadaki (dikeyde çakışan) öğedir; satırın ucunda alt/üst satıra sarılmaz, odak yerinde kalır
+    // (satırın solunda menü varsa yukarıdaki kural menüye geçirir). Alt satırdaki öğelere aşağı/yukarı okla gidilir.
     if (dir === 'left' || dir === 'right') {
       const sameRow = (e) => e !== cur && Math.min(rectOf(e).b, curRect.b) - Math.max(rectOf(e).t, curRect.t) > 2;
       if (!target || !sameRow(target)) {
@@ -370,20 +380,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
           focusEl(outer, scope);
           return true;
         }
-        // Satır ekranın büyük bölümünü kaplıyorsa (tam genişlikte liste satırı) yanında başka öğe olamaz: sağ/sol ok yerinde kalır,
-        // alttaki/üstteki satıra atlamaz ve sarma kuralı da çalışmaz (o kural alt satıra kırılan dar düğme sıraları içindir).
-        const sr = rectOf(scope);
-        if (curRect.r - curRect.l >= 0.6 * (sr.r - sr.l)) return true;
-      }
-      if (!target || !sameRow(target)) {
-        const sibs = list.filter((e) => e.parentElement === cur.parentElement);
-        const at = sibs.indexOf(cur);
-        const nb = at < 0 ? null : sibs[at + (dir === 'right' ? 1 : -1)];
-        if (nb) {
-          const nr = rectOf(nb);
-          const lower = dir === 'right' ? nr.t >= curRect.b - 2 : nr.b <= curRect.t + 2;
-          if (lower) target = nb;
-        }
+        return true;
       }
     }
     // Dikey harekette odağı taşıyacak yer yoksa (içerik uzun bir yazı ise) ya da hedef kaydırma alanının dışındaysa, alan hâlâ o yöne kayabiliyorsa alan kaydırılır;
@@ -406,6 +403,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
   function onKey(e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const dir = DIRS[e.key];
+    if (dir) leaveUntil = 0; // ok tuşuna basıldı: menüden içeriğe otomatik geçiş artık gerekmez
     if (dir) setKbd(true); // oku başka bileşen (ör. TV rehberi çizelgesi) işlese de kumanda kipi açılır, odak halkası görünür
     if (e.defaultPrevented) return;
     const el = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : null;
@@ -477,13 +475,25 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
 
   // Ekran/katman değişince odak kaybolursa (öğe silindi) uygun yere taşı; dokunmatikte klavye açılmasın diye yalnız kumanda kipinde.
   let raf = 0;
+  let leaveUntil = 0; // sol menüden bölüme geçildi: bu zamana kadar odak menüdeyse içeriğe taşınır
   const ensure = () => {
     raf = 0;
     if (!kbd) return;
     const scope = scopeEl();
     if (!scope) return;
     const a = doc.activeElement;
-    if (a && a !== doc.body && (scope.contains(a) || (railOf(scope) || { contains: () => false }).contains(a)) && visible(a)) return; // alt sayfa açıkken menü şeridindeki odak da yerinde kalır
+    const rail = railOf(scope);
+    // Menüden bir bölüme geçilince (leaveRail) menü simge şeridine döner, odak açılan sayfanın içeriğine geçer; sayfa geç dolarsa değişiklikte yeniden denenir
+    if (leaveUntil > Date.now() && a && rail && rail.contains(a)) {
+      const t = memory.get(scope);
+      const to = t && t.isConnected && !rail.contains(t) && visible(t) ? t : initialIn(scope);
+      if (to && !rail.contains(to)) {
+        leaveUntil = 0;
+        focusEl(to, scope);
+      }
+      return;
+    }
+    if (a && a !== doc.body && (scope.contains(a) || (rail || { contains: () => false }).contains(a)) && visible(a)) return; // alt sayfa açıkken menü şeridindeki odak da yerinde kalır
     const t = memory.get(scope);
     const target = t && t.isConnected && visible(t) ? t : initialIn(scope);
     if (target) focusEl(target, scope);
@@ -505,6 +515,11 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     isKbd: () => kbd,
     move,
     ensure,
+    // Sol menüden bir bölüm seçildi: menü kapanır, odak sağdaki sayfanın içine geçer (sayfa geç dolsa da ~2 sn içinde)
+    leaveRail() {
+      leaveUntil = Date.now() + 2000;
+      schedule();
+    },
     setKbd,
     setTv,
     // Yerel kumanda tuşlarını (kanal +/-, medya, menü…) sayfadaki klavye olayına çevirir
