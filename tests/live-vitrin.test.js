@@ -111,7 +111,8 @@ test('sayfa içi vitrin (showcase.js): bant + Shelves; odak bandı boyar, dokunm
   assert.match(s, /destroy\(\) \{\s*sh\.destroy\(\);/);
   const css = kaynak('www/css/app.css');
   assert.match(css, /\.sc-hero \{ flex: none;[^}]*height: clamp\(116px, 28vh, 210px\);/);
-  assert.match(css, /@media \(max-height: 460px\) \{ html:not\(\.kbd\) \.sc-hero \{ display: none; \} \}/, 'telefon yatayda bant gizli: satırlar tüm yüksekliği kullanır');
+  assert.match(css, /@media \(max-height: 460px\) \{ \.sc-hero \{ display: none; \} \}/, 'kısa ekranda (telefon yatay; kumanda/TV arayüzü de olsa) bant gizli: satırlar tüm yüksekliği kullanır');
+  assert.match(css, /@media \(orientation: landscape\) and \(max-height: 460px\) \{ #hero, #hero-bg, #hero-dots \{ display: none !important; \} \}/, 'ana vitrin de kısa yatay ekranda her kipte gizli');
   assert.match(css, /@media \(max-width: 600px\) \{ \.sc-hero \{ font-size: 14px;/, 'dar ekranda bant yazısı küçülür, taşmaz');
   assert.match(css, /html\.kbd \.sc-btns \.hero-b:focus \{/, 'bant düğmelerinde odak halkası');
 });

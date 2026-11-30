@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 204,
+    title: 'Yatay telefonda sayfalar satırlara yer bırakıyor',
+    items: [
+      'Telefon yan çevrildiğinde afişler ve kutular küçüldü; her sayfada birden fazla satır görünür',
+      'Spor, Medya merkezi, TV Rehberi, Radyo ve Bugün TV’de sayfalarında üst bant, arama ve çipler sıkıştı; vitrin kısa ekranda gizlenir, böylece alttaki öğeler görünür',
+      'TV ve dikey telefon görünümü değişmedi',
+    ],
+  },
+  {
     id: 203,
     title: 'Yeni arayüz: TV Rehberi ve Ayarlar aynı dilde',
     items: [

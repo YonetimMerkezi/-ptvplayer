@@ -579,6 +579,7 @@ html.tv.hero-live .hero-p { -webkit-line-clamp: 1; } /* üstteki bilgi satırın
 /* Telefonda vitrin yalnız yatayken ve kumanda/klavye kullanılırken görünür; dokunmatikte yer açılır */
 /* Telefonda vitrin: dikeyde yalnız vitrinli satır görünümünde (html.hero-rows) çıkar; yatayda yer dar olduğundan yalnız kumanda/klavye ile */
 @media (orientation: landscape) { html:not(.tv):not(.kbd) #hero, html:not(.tv):not(.kbd) #hero-bg { display: none !important; } }
+@media (orientation: landscape) and (max-height: 460px) { #hero, #hero-bg, #hero-dots { display: none !important; } } /* kısa ekranda vitrin satırlara yer bırakır (kumanda/TV arayüzü de olsa) */
 @media not all and (orientation: landscape) { html:not(.tv):not(.hero-rows) #hero, html:not(.tv):not(.hero-rows) #hero-bg { display: none !important; } }
 /* Telefon, dikey: görsel üstte tam genişlikte durur ve aşağı doğru sayfaya karışır; yazı görselin alt kenarında */
 @media (orientation: portrait) {
@@ -1472,6 +1473,7 @@ html.kbd .tl-prog:focus { background:var(--ring-bg); box-shadow:inset 0 0 0 3px 
 .gp-desc.muted { color:var(--muted); }
 .gp-btns { display:flex; gap:8px; flex-wrap:wrap; }
 html.tv .guide-category-head { min-height:68px; }
+
 /* Rehber (yeni arayüz): kategoriler vitrin kutuları gibi ızgarada (simge solda, ad ve kanal sayısı yanında); program arama sonuçları ve boş durum tam genişlik; zaman çizelgesi aynı kalır */
 html[data-nui] .guide-categories:not(.tlmode) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); grid-auto-rows: min-content; align-content: start; gap: 10px; }
 html[data-nui] .guide-categories:not(.tlmode) > :not(.guide-category-head) { grid-column: 1 / -1; }
@@ -3013,9 +3015,8 @@ html.kbd .sc-btns .hero-b:focus { transform: scale(1.05); box-shadow: 0 0 0 1px 
 .sc-rows { flex: 1; min-height: 0; }
 .rd-list.rd-sc { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 .rd-nui .rd-card.now .cap { color: var(--accent); }
-@media (max-height: 460px) { .sc-hero { height: 116px; } .sc-hero .hero-k { display: none; } .sc-hero .hero-logo { width: 4.4em; height: 4.4em; } }
 @media (max-width: 600px) { .sc-hero { font-size: 14px; padding: 6px 12px; } .sc-btns { flex-wrap: wrap; } }
-@media (max-height: 460px) { html:not(.kbd) .sc-hero { display: none; } } /* telefon yatay: yer dar, satırlar tüm yüksekliği kullanır (kumandada bant kalır) */
+@media (max-height: 460px) { .sc-hero { display: none; } } /* kısa ekran (telefon yatay; TV arayüzü ya da kumanda kipi açık olsa da): satırlar tüm yüksekliği kullanır */
 .sc-hero .hero-p { margin: 0.3em 0 0; font-size: 1em; -webkit-line-clamp: 2; }
 @media (max-height: 640px) { .sc-hero .hero-p { display: none; } }
 .td-list.td-sc { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
@@ -3023,6 +3024,37 @@ html.kbd .sc-btns .hero-b:focus { transform: scale(1.05); box-shadow: 0 0 0 1px 
 /* Bugün TV'de: üstte tür + gün çipleri yer tuttuğu için bant daha alçak; satırlar (başlık + kutu) 540px TV'de bile tam görünür */
 .td-pg .sc-hero { height: clamp(104px, 22vh, 176px); }
 @media (max-height: 600px) { .td-pg .td-k { min-height: 44px; } .td-pg .td-kinds { padding-bottom: 6px; } .td-pg .chips { padding-bottom: 10px; } }
+/* Kısa ekran (yükseklik ≤ 460px: telefon yatay, TV arayüzü de olsa): sayfaların üst çubuğu, arama ve çip bantları sıkışır; satırlara yer kalır */
+@media (max-height: 460px) {
+  .pg-bar { min-height: 40px; }
+  .pg-bar h3, .pg-ttl h3 { font-size: 1rem; }
+  .pg-bar-rich { min-height: 46px; padding-top: 2px; padding-bottom: 2px; }
+  .pg-sub { display: none; }
+  .pg-ico { width: 34px; height: 34px; border-radius: 11px; border-width: 1.5px; }
+  .pg-ico .ic { width: 20px; height: 20px; }
+  .pg-bar .icon-btn { width: 36px; height: 36px; }
+  .gd-search { padding: 2px 0 6px; }
+  .gd-sbox { min-height: 40px; border-radius: 13px; }
+  .gd-sbox input { min-height: 36px; }
+  .gd-fbtn { width: 40px; height: 40px; border-radius: 13px; }
+  .rd-cc { min-height: 40px; border-radius: 13px; }
+  .guide-pg .chips { padding-bottom: 6px; }
+  .guide-pg .chip { min-height: 32px; }
+  .guide-now, .rd-upd { display: none; }
+  .td-pg .td-kinds { padding: 2px 4px 6px; gap: 6px; }
+  .td-pg .td-k { min-height: 38px; border-radius: 19px; }
+  .td-pg .td-k small { height: 20px; min-width: 20px; font-size: 0.72rem; }
+  .td-pg .chips { padding-top: 4px; padding-bottom: 6px; }
+  .td-pg .chip { min-height: 32px; }
+  .lb-search input { min-height: 36px; border-radius: 18px; font-size: 0.9375rem; }
+  .guide-pg .pg-body, .rd-pg .pg-body { padding-top: 0; }
+  .guide-categories { gap: 6px; }
+  html[data-nui] .guide-categories:not(.tlmode) { gap: 8px; }
+  html[data-nui] .guide-category-head { min-height: 56px; padding: 6px 12px; }
+  html[data-nui] .guide-category-head .guide-category-icon { width: 32px; height: 32px; }
+  html[data-nui] .guide-category-head .guide-category-icon .ic { width: 26px; height: 26px; }
+  html.tv .guide-category-head { min-height: 56px; }
+}
 @media (max-width: 600px) { .td-pg .sc-hero .hero-t { -webkit-line-clamp: 2; line-height: 1.2; } .td-pg .sc-hero .hero-p { display: none; } }
 
 /* Spor (yeni arayüz): lig satırları + maç kutusu (.mc) + vitrin bandında iki takım */

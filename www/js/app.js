@@ -1529,7 +1529,8 @@ const heroBusy = () => !!document.querySelector('#sheets > *') || document.body.
 // Telefon: dikey ekranda vitrinli satırlar açıkken de çalışır (üstteki yapımda bekleyince vitrin alanında sessiz oynar; sinema kipi yok, liste kaydırılabilir kalır)
 const phoneVitrin = () => !isTvUi() && document.documentElement.classList.contains('hero-on') && document.documentElement.classList.contains('hero-rows') && !!(window.matchMedia && window.matchMedia('(orientation: portrait)').matches);
 // Elle "Fragmanı oynat": otomatik oynatma ayarından bağımsız; yine de çocuk modunda, sayfa/oynatıcı açıkken ve arka planda çalışmaz.
-const heroTrailerCan = () => (isTvUi() || phoneVitrin()) && !kidActive() && !heroBusy() && document.visibilityState !== 'hidden';
+const shortScreen = () => !!(window.matchMedia && window.matchMedia('(max-height: 460px)').matches); // kısa ekranda vitrin gizlidir (CSS): görünmeyen fragman çalmasın
+const heroTrailerCan = () => !shortScreen() && (isTvUi() || phoneVitrin()) && !kidActive() && !heroBusy() && document.visibilityState !== 'hidden';
 const heroTrailerOn = () => heroTrailerCan() && trailerAutoOn();
 // Fragman kimlikleri: sağlayıcı → Cinemeta → YouTube araması (ayar açıksa). Hepsi önbellekli; aynı yapıma yeniden odaklanınca anında gelir.
 async function heroTrailerIds(it) {
@@ -1626,6 +1627,7 @@ document.addEventListener('keydown', (e) => {
 for (const ev of ['pointerdown', 'touchstart', 'touchmove', 'wheel']) document.addEventListener(ev, (e) => { if (e.target && e.target.closest && e.target.closest('#hero-snd-float')) return; heroTrailer.activity(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') heroTrailer.cancel(); });
 if (window.matchMedia) {
+  window.matchMedia('(max-height: 460px)').addEventListener('change', () => { if (!heroTrailerOn()) heroTrailer.cancel(); });
   // Telefon yatay çevrilince vitrin kapanır: fragman da kesilir; dikeye dönünce vitrin yine odaktaki yapımı gösteriyorsa bekleme yeniden başlar
   window.matchMedia('(orientation: portrait)').addEventListener('change', () => {
     if (!heroTrailerOn()) heroTrailer.cancel();

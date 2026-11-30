@@ -20,7 +20,9 @@ export function shelfSizes({ viewW, viewH, scale = 1, capPx = 46, ratio = 1.5, a
   const low = viewH < SHELF_LOW_H;
   const title = Math.round((low ? 30 : 34) * scale);
   const pad = Math.round((low ? 22 : 28) * scale); // şeridin üst+alt iç boşluğu: odak halkası ve büyüme kırpılmasın
-  const narrow = viewW < 700; // telefon: ekranda ~3,3 kutu (dördüncüsü yarım görünür, kayacağı belli olur)
+  // telefon (dikey): ekranda ~3,3 kutu (dördüncüsü yarım görünür, kayacağı belli olur). Yatay telefonda (görünüm alçak ve geniş) kutu boyu yüksekliğe göre hesaplanır:
+  // genişlikten bulunan boy ekrana sığmaz, tek satır bile görünmez.
+  const narrow = viewW < 700 && viewH >= viewW * 0.7;
   // ratio: kutunun yüksekliği/genişliği (afiş 1,5; kanal kutusu yatay ~0,62). across: görünümde yan yana kutu sayısı { narrow, wide }.
   const per = across ? (narrow ? across.narrow : across.wide) : narrow ? 3.75 : 8.6;
   const byWidth = viewW / per;

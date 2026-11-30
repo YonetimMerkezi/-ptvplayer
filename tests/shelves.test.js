@@ -33,6 +33,16 @@ test('shelfSizes: telefon ~3,3 kutu; yazı ölçeği başlık ve boşluğu büy�
   assert.ok(b.title > a.title && b.pad > a.pad);
 });
 
+test('shelfSizes: yatay telefon (dar ama alçak kutu, ~690×290) dikey telefon gibi büyük afiş çıkarmaz; sıra alana sığar', () => {
+  const o = { ratio: 0.62, across: { narrow: 2.7, wide: 6.2 }, minW: 118, maxW: 250, capPx: 56 };
+  const yatay = shelfSizes({ viewW: 690, viewH: 290, ...o });
+  assert.ok(yatay.cw <= 150, `afiş küçük (${yatay.cw} px)`);
+  assert.ok(yatay.rowH <= 290 * 0.85, `alttaki sıranın başlığına yer kalır (${yatay.rowH} px)`);
+  // dikey telefon bu değişiklikten etkilenmez: ~3,3 kutu
+  const dikey = shelfSizes({ viewW: 390, viewH: 700 });
+  assert.equal(dikey.cw, Math.round(390 / 3.75));
+});
+
 test('nextCell: sağ-sol satır içinde, kenarda yutulur', () => {
   const lens = [5, 3, 1];
   const len = (i) => lens[i];

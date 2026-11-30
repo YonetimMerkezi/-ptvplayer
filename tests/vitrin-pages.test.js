@@ -123,3 +123,14 @@ test('TV Rehberi ve Ayarlar (yeni arayüz): yalnız görünüm dili; kategori ku
   // Ayarlar bölüm başlıkları satır başlığı dilinde
   assert.match(css, /html\[data-nui\] \.page > \.sect \{[^}]*font-weight: 750; text-transform: none;/);
 });
+
+test('kısa ekran (yükseklik ≤ 460px): sayfa üst çubuğu ve arama/çip bantları sıkışır, bant gizli, dar-yatay kutu telefon dikey sayılmaz', () => {
+  const css = readFileSync(new URL('../www/css/app.css', import.meta.url), 'utf8');
+  const blok = css.match(/\/\* Kısa ekran \(yükseklik ≤ 460px[^\n]*\*\/\n@media \(max-height: 460px\) \{\n([\s\S]*?)\n\}\n/);
+  assert.ok(blok, 'kısa ekran bloğu var');
+  for (const kural of ['.pg-bar { min-height: 40px; }', '.pg-sub { display: none; }', '.gd-sbox {', '.guide-now, .rd-upd { display: none; }', '.lb-search input {']) {
+    assert.ok(blok[1].includes(kural), `kısa ekranda sıkışır: ${kural}`);
+  }
+  const sh = readFileSync(new URL('../www/js/shelves.js', import.meta.url), 'utf8');
+  assert.match(sh, /const narrow = viewW < 700 && viewH >= viewW \* 0\.7;/, 'yatay telefonda kutu boyu yüksekliğe göre');
+});
