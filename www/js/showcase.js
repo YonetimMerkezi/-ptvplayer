@@ -3,6 +3,8 @@
 // Saf ölçü/gezinme kuralları shelves.js'tedir; burada yalnız bant + satır yerleşimi ve odak → bant bağı vardır.
 import { Shelves, SHELF_CAP, shelfSizes } from './shelves.js';
 import { icon } from './ui.js';
+import { esc } from './util.js';
+import { CAP_FS, captionPx } from './caption.js';
 
 const isKbd = () => document.documentElement.classList.contains('kbd');
 
@@ -33,7 +35,7 @@ export function mountShowcase(host, o) {
   };
   const sh = new Shelves(box, {
     cap: o.cap || SHELF_CAP,
-    sizes: (w, h) => shelfSizes({ viewW: w, viewH: h, scale: 1, ...(o.size || {}) }),
+    sizes: (w, h) => (o.sizes ? o.sizes(box, w, h) : shelfSizes({ viewW: w, viewH: h, scale: 1, ...(o.size || {}) })),
     itemsOf: o.itemsOf,
     titleHtml: o.titleHtml,
     renderCard: (it, r, c) => o.renderCard(it, r, c, sh.items[r]),
@@ -60,9 +62,9 @@ export function mountShowcase(host, o) {
     // rows: [{ id, name, count, … }]; yeniden kurulunca bant ilk öğeyi gösterir (odaktaki öğe hâlâ varsa onu korur)
     setRows(rows, keep = false) {
       sh.setItems(rows, keep);
-      const first = sh.firstItem();
-      const keepIt = cur && sh.hasItem(cur.it.id);
-      if (!keepIt) paint(first, rows[0] || null);
+      const same = cur && sh.findItem(cur.it.id);
+      if (same) paint(same, cur.row); // aynı öğe: bant güncel bilgiyle (durum, favori…) yeniden boyanır
+      else paint(sh.firstItem(), rows[0] || null);
     },
     focusFirst() {
       return sh.focusIndex(0);
@@ -73,4 +75,30 @@ export function mountShowcase(host, o) {
       host.textContent = '';
     },
   };
+}
+
+// ---- Yatay "program/kanal kutusu" (.lc): logo alanı + altında iki satır (başlık, alt başlık); isteğe bağlı rozet, ilerleme çubuğu ve favori yıldızı.
+// Canlı TV, Bugün TV'de, Spor gibi sayfalar aynı kutuyu paylaşır. Ad alanı yüksekliği ölçülür (CSS: --lc-cap, --lc-fs), kutu taşmaz.
+export const LC_RATIO = 0.62; // kutu yüksekliği/genişliği (logo alanı); ad alanı bunun altına eklenir
+export const LC_SIZE = { ratio: LC_RATIO, across: { narrow: 2.7, wide: 6.2 }, minW: 118, maxW: 250 };
+// lines: ad alanındaki satır sayısı (2: başlık + alt başlık; 3: başlık 2 satıra kadar uzar — program adları uzundur)
+export function lcSetup(el, narrow, lines = 2) {
+  const fs = narrow ? 0.75 : CAP_FS;
+  const scale = Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16);
+  const px = captionPx(lines, scale, fs);
+  el.style.setProperty('--lc-fs', fs + 'rem');
+  el.style.setProperty('--lc-cap', px + 'px');
+  return { px, scale };
+}
+export function lcSizes(el, w, h, lines = 2) {
+  const { px, scale } = lcSetup(el, w < 700, lines);
+  return shelfSizes({ viewW: w, viewH: h, scale, capPx: px, ...LC_SIZE });
+}
+// o: { attrs, logo (adres), name (logo yoksa baş harfleri), title, sub, pct (0–100 ya da null), badge (metin), fav (null | bool), cls, tl2 (başlık 2 satır) }
+export function lcHtml(o) {
+  const logo = o.logo ? `<img src="${esc(o.logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(String(o.name || o.title || '?').slice(0, 2).toUpperCase())}</span>`;
+  const fav = o.fav == null ? '' : `<button class="lc-fav${o.fav ? ' on' : ''}" data-fav tabindex="-1" aria-label="${o.fav ? 'Favoriden çıkar' : 'Favoriye ekle'}">${icon(o.fav ? 'star-on' : 'star')}</button>`;
+  const bar = o.pct == null ? '' : `<div class="lc-bar"><i style="width:${Math.max(0, Math.min(100, Math.round(o.pct)))}%"></i></div>`;
+  const badge = o.badge ? `<span class="lc-badge">${esc(o.badge)}</span>` : '';
+  return `<div class="lc${o.tl2 ? ' lc-t2' : ''}${o.cls ? ' ' + o.cls : ''}" role="button" tabindex="0" ${o.attrs || ''}><div class="lc-art"><div class="lc-logo">${logo}</div>${badge}${fav}${bar}</div><div class="lc-cap"><b>${esc(o.title)}</b><small>${esc(o.sub || '')}</small></div></div>`;
 }

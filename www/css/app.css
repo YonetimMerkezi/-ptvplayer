@@ -2961,10 +2961,12 @@ html[data-nui] .nui-home #hero { padding-left: 4px; }
 .lc-fav.on { color: var(--gold); }
 html.kbd .lc-fav { display: none; } /* kumandada yıldıza gidilmez: uzun basma/menü tuşu menüsünde favori vardır; yıldız yalnız durumu gösterir */
 html.kbd .lc-fav.on { display: grid; width: 22px; height: 22px; background: transparent; }
+.lc-badge { position: absolute; top: 5px; left: 5px; max-width: 70%; padding: 1px 7px; overflow: hidden; border-radius: 6px; font-size: 0.7rem; font-weight: 800; line-height: 1.5; letter-spacing: 0.03em; white-space: nowrap; text-overflow: ellipsis; color: #fff; background: #dc2626; }
 .lc-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.16); }
 .lc-bar i { display: block; height: 100%; background: var(--accent); }
 .lc-cap { flex: none; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; height: var(--lc-cap, 40px); min-width: 0; padding: 3px 9px; font-size: var(--lc-fs, 0.8125rem); line-height: 1.25; }
 .lc-cap b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.lc-t2 .lc-cap b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; word-break: break-word; }
 .lc-cap small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92em; color: var(--muted); }
 .lc.bad .lc-cap small { color: #f59e0b; }
 /* Canlı TV vitrini: logo + ad + şimdiki program (film alanları yok) */
@@ -3001,3 +3003,11 @@ html.kbd .sc-btns .hero-b:focus { transform: scale(1.05); box-shadow: 0 0 0 1px 
 @media (max-height: 460px) { .sc-hero { height: 116px; } .sc-hero .hero-k { display: none; } .sc-hero .hero-logo { width: 4.4em; height: 4.4em; } }
 @media (max-width: 600px) { .sc-hero { font-size: 14px; padding: 6px 12px; } .sc-btns { flex-wrap: wrap; } }
 @media (max-height: 460px) { html:not(.kbd) .sc-hero { display: none; } } /* telefon yatay: yer dar, satırlar tüm yüksekliği kullanır (kumandada bant kalır) */
+.sc-hero .hero-p { margin: 0.3em 0 0; font-size: 1em; -webkit-line-clamp: 2; }
+@media (max-height: 640px) { .sc-hero .hero-p { display: none; } }
+.td-list.td-sc { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.lc.past { opacity: 0.6; }
+/* Bugün TV'de: üstte tür + gün çipleri yer tuttuğu için bant daha alçak; satırlar (başlık + kutu) 540px TV'de bile tam görünür */
+.td-pg .sc-hero { height: clamp(104px, 22vh, 176px); }
+@media (max-height: 600px) { .td-pg .td-k { min-height: 44px; } .td-pg .td-kinds { padding-bottom: 6px; } .td-pg .chips { padding-bottom: 10px; } }
+@media (max-width: 600px) { .td-pg .sc-hero .hero-t { -webkit-line-clamp: 2; line-height: 1.2; } .td-pg .sc-hero .hero-p { display: none; } }

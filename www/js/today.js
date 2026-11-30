@@ -112,3 +112,22 @@ export function todayRows({ entries, kind, now, day = 0, includePast = false, ma
 
 // Kanal seçimi tercihinde yalnız metin kimlikleri tutulur (bozuk/eski kayıt olursa boş)
 export const normalizeChannels = (v) => (Array.isArray(v) ? [...new Set(v.map(String))].slice(0, 200) : []);
+
+// Yeni arayüz: programlar yatay satırlara bölünür. "Şimdi yayında" ilk satırdır; kalanlar başlangıç saatine (yerel) göre Sabah / Öğleden sonra / Akşam / Gece.
+// Boş dilim çıkmaz; her satırda sıra korunur (rows zaten saate göre sıralıdır). rows: todayRows().rows ({ id, p, state }).
+export const SLOTS = [['morning', 'Sabah', 0, 12], ['noon', 'Öğleden sonra', 12, 17], ['evening', 'Akşam', 17, 21], ['night', 'Gece', 21, 24]];
+export function todaySlots(rows, hourOf = (ms) => new Date(ms).getHours()) {
+  const out = [];
+  const list = Array.isArray(rows) ? rows : [];
+  const now = list.filter((r) => r.state === 'now');
+  if (now.length) out.push({ id: 'now', name: 'Şimdi yayında', rows: now });
+  const rest = list.filter((r) => r.state !== 'now');
+  for (const [id, name, from, to] of SLOTS) {
+    const rs = rest.filter((r) => {
+      const h = hourOf(r.p.s);
+      return h >= from && h < to;
+    });
+    if (rs.length) out.push({ id, name, rows: rs });
+  }
+  return out;
+}

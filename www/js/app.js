@@ -35,6 +35,7 @@ import { THEMES, DEFAULT_THEME, applyTheme, cleanProThemes, isProTheme, previewU
 import { initDpad } from './dpad.js';
 import { createHero, heroModel, heroCellW } from './hero.js';
 import { Shelves, shelfSizes, ROW_CAPS, SHELF_CAP, normalizeRowCap } from './shelves.js';
+import { lcHtml, lcSizes, lcSetup, LC_RATIO } from './showcase.js';
 import { TV_MODES, DEFAULT_TV_MODE, normalizeTvMode, resolveTv } from './tvmode.js';
 import { BUFFER_LEVELS, DEFAULT_BUFFER, normalizeBuffer } from './buffer.js';
 import { DECODER_MODES, DEFAULT_DECODER, normalizeDecoder } from './decoder.js';
@@ -603,7 +604,7 @@ function toggleFav(it) {
   toast(on ? 'Favorilere eklendi' : 'Favorilerden çıkarıldı', 1600);
   if (S.list && it.kind === 'live' && S.tab === 'live' && liveVitrin('live')) refreshList(true); // "Favoriler" satırı da değişir
   else if (S.list) S.list.refreshRows();
-  if (S.tab === 'favs' && !on) refreshList();
+  if (S.tab === 'favs' && !on) refreshList(true); // Favoriler satırlarında kaydırma yeri korunur
   pui.refresh();
   queueAutoSync();
   return on;
@@ -1295,6 +1296,7 @@ const hero = createHero({
 function paintHero(it, info, final) {
   const box = $('#hero');
   if (!box || box.hidden) return;
+  if (box.hasAttribute('data-mixed')) document.documentElement.classList.toggle('hero-ch', it.kind === 'live');
   if (it.kind === 'live') return paintLiveHero(box, it); // kanal vitrini: fragman, puan, özet yok; şimdiki program var
   heroTrailer.focus(it); // TV: odakta bir süre bekleyince fragman başlar
   syncHeroDots(it);
@@ -1475,14 +1477,15 @@ function syncHeroDots(it) {
 }
 
 // Liste (yeniden) çizilince: vitrin bu kategori için açık mı? Açıksa ilk kutu gösterilir (kumandada odak zaten ilk kutuya gelir).
-function heroSync(kind, mode) {
+function heroSync(kind, mode, forceOn) {
   const box = $('#hero');
   if (!box) return;
-  const on = heroActive(kind, mode);
+  const on = forceOn != null ? forceOn : heroActive(kind, mode); // forceOn: karışık türlü sayfalar (Favoriler satırları)
   box.hidden = !on;
+  box.toggleAttribute('data-mixed', forceOn != null); // karışık türlü vitrin: kanal / film düzeni odaktaki öğeye göre değişir (paintHero)
   document.documentElement.classList.toggle('hero-on', on);
   document.documentElement.classList.toggle('hero-rows', on && mode === 'rows'); // vitrinli satır görünümü: vitrin telefonda (dokunmatik, dikey) da görünür
-  document.documentElement.classList.toggle('hero-ch', on && kind === 'live'); // kanal vitrini: film alanları yok, logo + şimdiki program
+  document.documentElement.classList.toggle('hero-ch', on && kind === 'live' && forceOn == null); // kanal vitrini: film alanları yok, logo + şimdiki program
   // Dokunmatikte vitrine dokunmak öne çıkan yapımı açar (kumandada vitrin odak almaz)
   box.onclick = on ? (e) => {
     const it = hero.current;
@@ -1497,8 +1500,8 @@ function heroSync(kind, mode) {
     if (b && b.dataset.hero === 'sound') return toggleHeroSound();
     if (b && b.dataset.hero === 'trailer') return toggleHeroTrailer();
     if (!it || document.documentElement.classList.contains('kbd')) return;
-    if (b && b.dataset.hero === 'play' && kind === 'movie') return startPlay(it, { ctx: movieCtx(it) }); // dizide “İzle” bölümler ekranını açar
-    kind === 'movie' ? openMovie(it) : openSeries(it);
+    if (b && b.dataset.hero === 'play' && it.kind === 'movie') return startPlay(it, { ctx: movieCtx(it) }); // dizide “İzle” bölümler ekranını açar
+    it.kind === 'movie' ? openMovie(it) : openSeries(it);
   } : null;
   if (!on) {
     box.innerHTML = '';
@@ -2090,34 +2093,18 @@ function liveTile(it, i) {
   const logoHtml = it.logo ? `<img src="${esc(it.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(it.name.slice(0, 2).toUpperCase())}</span>`;
   return `<div class="live-tile" role="button" tabindex="0" data-i="${i}"><div class="live-tile-logo">${logoHtml}</div><b>${esc(it.name)}</b><button class="live-tile-fav${fav ? ' on' : ''}" data-fav aria-label="Favori">${icon(fav ? 'star-on' : 'star')}</button></div>`;
 }
-// ---- Yeni arayüz: Canlı TV kanal kutusu (yatay, logolu). Kutunun altında kanal adı ve şimdiki program (rehber varsa); logonun altında ince ilerleme çubuğu.
-const LIVE_RATIO = 0.62; // kutu yüksekliği/genişliği (logo alanı); ad alanı bunun altına eklenir
-// Ad alanı iki satır (ad + program): yazı boyutu geniş ekranda ayardakiyle, telefonda biraz küçük. --lc-fs kutunun yazısını, --lc-cap alanın yüksekliğini verir.
-function liveCapSetup(el, narrow) {
-  const fs = narrow ? 0.75 : CAP_FS;
-  const px = captionPx(2, remScale(), fs);
-  el.style.setProperty('--lc-fs', fs + 'rem');
-  el.style.setProperty('--lc-cap', px + 'px');
-  return px;
-}
-function liveShelfSizes(el, w, h) {
-  const narrow = w < 700;
-  const capPx = liveCapSetup(el, narrow);
-  return shelfSizes({ viewW: w, viewH: h, scale: Math.max(1, remScale()), capPx, ratio: LIVE_RATIO, across: { narrow: 2.7, wide: 6.2 }, minW: 118, maxW: 250 });
-}
+// ---- Yeni arayüz: Canlı TV kanal kutusu (yatay, logolu; ortak kutu showcase.js'te). Altında kanal adı ve şimdiki program (rehber varsa); logonun altında ince ilerleme çubuğu.
+const liveShelfSizes = (el, w, h) => lcSizes(el, w, h);
 const liveCellW = (viewW) => Math.max(132, Math.min(220, Math.round(viewW / (viewW < 700 ? 2.8 : 6.4))));
 function liveCardH(cw) {
   const el = $('#list');
-  const px = el ? liveCapSetup(el, window.innerWidth < 700) : captionPx(2, remScale());
-  return Math.round(cw * LIVE_RATIO + px);
+  const px = el ? lcSetup(el, window.innerWidth < 700).px : captionPx(2, remScale());
+  return Math.round(cw * LC_RATIO + px);
 }
 function liveCard(it, attrs) {
-  const fav = isFav(it);
   const bad = isBad(it.id);
   const nn = setting('epgRows') ? S.epg.nowNext(it) : { now: null };
-  const sub = bad ? 'Çalışmıyor olabilir' : nn.now ? nn.now.t : it.group || '';
-  const logoHtml = it.logo ? `<img src="${esc(it.logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(it.name.slice(0, 2).toUpperCase())}</span>`;
-  return `<div class="lc${bad ? ' bad' : ''}" role="button" tabindex="0" ${attrs}><div class="lc-art"><div class="lc-logo">${logoHtml}</div><button class="lc-fav${fav ? ' on' : ''}" data-fav tabindex="-1" aria-label="${fav ? 'Favoriden çıkar' : 'Favoriye ekle'}">${icon(fav ? 'star-on' : 'star')}</button>${nn.now ? `<div class="lc-bar"><i style="width:${Math.round(nn.progress * 100)}%"></i></div>` : ''}</div><div class="lc-cap"><b>${esc(it.name)}</b><small>${esc(sub)}</small></div></div>`;
+  return lcHtml({ attrs, logo: it.logo, name: it.name, title: it.name, sub: bad ? 'Çalışmıyor olabilir' : nn.now ? nn.now.t : it.group || '', pct: nn.now ? nn.progress * 100 : null, fav: isFav(it), cls: bad ? 'bad' : '' });
 }
 // Uzun basma / menü tuşu: favori, program rehberi, kanal bilgisi, klasör; "Son izlenen" satırından açıldıysa listeden kaldırma da
 function liveItemSheet(it, fromRecent) {
@@ -3315,8 +3302,18 @@ async function epgSheet(it) {
 
 // ------------------------------------------------------------------ favoriler
 
+// Favoriler: yeni arayüzde varsayılan "Satırlar" — üstte odaktaki favorinin vitrini, altında Canlı / Film / Dizi satırları; "Tümünü gör" ve segmentler klasik listeyi açar.
+const FAV_ROWS = [['live', 'Canlı TV'], ['movie', 'Filmler'], ['series', 'Diziler']];
+const favItemsOf = (kind) => sortItems(store.favs(sid()).filter((f) => f.kind === kind).map((f) => resolve(f, kind)).filter(Boolean), S.sort[kind]);
 function renderFavs(v) {
-  v.innerHTML = '<div class="seg" id="fseg"><button data-k="live">Canlı</button><button data-k="movie">Film</button><button data-k="series">Dizi</button></div><div id="list"></div><div id="empty" hidden></div>';
+  const nui = nuiOn();
+  if (!nui) S.favNui = false; // yeni arayüze her dönüşte vitrinle açılır
+  if (!nui && S.favKind === 'all') S.favKind = 'live'; // eski arayüzde satırlar yok
+  if (nui && !S.favNui) {
+    S.favNui = true;
+    S.favKind = 'all'; // yeni arayüz her açılışta vitrinle başlar
+  }
+  v.innerHTML = `<div class="seg" id="fseg">${nui ? '<button data-k="all">Satırlar</button>' : ''}<button data-k="live">Canlı</button><button data-k="movie">Film</button><button data-k="series">Dizi</button></div>${nui ? '<div id="hero" hidden></div>' : ''}<div id="list"></div><div id="empty" hidden></div>`;
   const mark = () => $$('#fseg button').forEach((b) => b.classList.toggle('on', b.dataset.k === S.favKind));
   $('#fseg').addEventListener('click', (e) => {
     const b = e.target.closest('[data-k]');
@@ -3328,16 +3325,71 @@ function renderFavs(v) {
   mark();
   mountFavList();
 }
-
+function mountFavRows() {
+  const el = $('#list');
+  S.listMode = 'rows';
+  S.listKey = 'favrows';
+  const want = normalizeCaption(store.pref('set.caption', DEFAULT_CAPTION));
+  S.list = new Shelves(el, {
+    cap: normalizeRowCap(store.pref('set.rowCap', SHELF_CAP)),
+    sizes: (w, h) => {
+      const narrow = w < 700;
+      const lines = narrow ? want : Math.min(2, want);
+      const fs = narrow ? 0.75 : CAP_FS;
+      el.style.setProperty('--cap-lines', String(lines || DEFAULT_CAPTION));
+      el.style.setProperty('--cap-fs', fs + 'rem');
+      return shelfSizes({ viewW: w, viewH: h, scale: Math.max(1, remScale()), capPx: captionPx(lines, remScale(), fs) });
+    },
+    itemsOf: (row) => favItemsOf(row.id),
+    titleHtml: (row) => `<span>${esc(row.name)}</span>`,
+    renderCard: (it, r, c) => card(it, r, `data-r="${r}" data-c="${c}"`),
+    renderTile: shelfTile.bind(null),
+    onOpen: (it, row) => {
+      if (it.kind === 'live') {
+        const list = favItemsOf('live');
+        return playLive(list, Math.max(0, list.findIndex((x) => x.id === it.id)));
+      }
+      it.kind === 'movie' ? openMovie(it) : openSeries(it);
+    },
+    onMore: (row) => {
+      S.favKind = row.id; // o türün klasik listesi
+      mountFavList();
+      $$('#fseg button').forEach((b) => b.classList.toggle('on', b.dataset.k === S.favKind));
+    },
+    onFocusItem: (it) => hero.focus(it),
+    onTopItem: (it) => !isTvUi() && !document.documentElement.classList.contains('kbd') && hero.focus(it),
+    onLongPress: (it) => (it.kind === 'live' ? liveItemSheet(it, false) : folderSheet(it.kind, it)),
+  });
+}
 function mountFavList() {
   S.list && S.list.destroy();
+  S.list = null;
+  if (S.favKind === 'all') {
+    mountFavRows();
+    return refreshFavs();
+  }
   mountList(S.favKind);
+  heroSync('movie', 'items', false); // klasik liste: vitrin kapalı
   refreshFavs();
 }
 
 function refreshFavs(keepScroll = false) {
   const kind = S.favKind;
-  S.items = sortItems(store.favs(sid()).filter((f) => f.kind === kind).map((f) => resolve(f, kind)).filter(Boolean), S.sort[kind]);
+  if (kind === 'all') {
+    // Satırlar: boş türün satırı çıkmaz; hiç favori yoksa açıklama
+    const rows = FAV_ROWS.map(([id, name]) => ({ id, name, count: favItemsOf(id).length, special: true })).filter((r) => r.count > 0);
+    S.items = [];
+    S.cats = rows;
+    $('#crumb-sort').hidden = true;
+    S.list.setItems(rows, keepScroll);
+    heroSync('movie', 'rows', rows.length > 0);
+    const none = !rows.length;
+    $('#list').hidden = none;
+    $('#empty').hidden = !none;
+    if (none) $('#empty').innerHTML = emptyHtml('Henüz favori yok', 'Listelerde yıldız simgesine dokunarak favori ekleyin.');
+    return;
+  }
+  S.items = favItemsOf(kind);
   $('#crumb-sort').hidden = false; // favorilerde de üst çubuktaki sırala düğmesi çalışır
   $('#crumb-sort').classList.toggle('on', S.sort[kind] !== 'default');
   S.list.setItems(S.items, keepScroll);
@@ -3458,6 +3510,7 @@ async function openToday() {
   try {
     const m = await import('./today-ui.js');
     m.openToday({
+      nui: nuiOn(),
       net,
       liveItems: () => visibleAll('live'),
       epgReady: () => S.epg.ready,

@@ -525,4 +525,9 @@ export const EN_D = [
   ["Tüm radyolar", "All stations"],
   ["Program rehberi kapalı", "Program guide is off"],
   ["İnternet radyosu", "Internet radio"],
+  ["Sabah", "Morning"],
+  ["Öğleden sonra", "Afternoon"],
+  ["Akşam", "Evening"],
+  ["Gece", "Night"],
+  ["Çok program var; “Kanallar” düğmesiyle kanalları seçerek daraltın.", "There are many programs; narrow down with the “Channels” button."],
 ];

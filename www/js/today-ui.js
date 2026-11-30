@@ -4,7 +4,8 @@ import { needPro } from './membership.js';
 import { loc } from './i18n.js';
 import { esc, fmtClock, fold } from './util.js';
 import { $, icon, logo, openPage, openSheet } from './ui.js';
-import { KINDS, todayRows, dayStart, normalizeChannels, channelKind, kindOf, seriesTitleKey } from './today.js';
+import { KINDS, todayRows, todaySlots, dayStart, normalizeChannels, channelKind, kindOf, seriesTitleKey } from './today.js';
+import { mountShowcase, lcHtml, lcSizes } from './showcase.js';
 import { keyOf } from './film-lookup.js';
 import { loadSeriesWeek, dayIndex, isSportsChannel } from './series-flow.js';
 import { istDayStart, IST_MS } from './epg-free.js';
@@ -18,7 +19,7 @@ const KIND_ICON = { spor: 'ball', film: 'movie', dizi: 'tv' };
 const DAYS = 3; // rehber en çok bugünden başlayarak üç gün (entries) gösterilir
 
 // env: { liveItems(): görünür canlı kanallar, epgReady(), listFor(item): kanalın programları, epgBetween(from, to), programSheet(item, p),
-//        channels(): seçili kanal no listesi, setChannels(ids), openFlow?(): Dizi akışı ekranını açar, now? }
+//        channels(): seçili kanal no listesi, setChannels(ids), openFlow?(): Dizi akışı ekranını açar, now?, nui? → yeni arayüz: vitrin + zaman dilimi satırları }
 const FILM_MIN_MS = 70 * 60e3; // film adayı: en az 70 dk, en çok 5,5 saat (reklamlı yayın)
 const FILM_MAX_MS = 330 * 60e3;
 
@@ -36,6 +37,8 @@ export function openToday(env) {
   let epgError = '';
   let filmSource = { loaded: false, loading: false, films: [], entries: [], channels: [], error: '' };
   let filmLoadToken = 0;
+  let sc = null; // yeni arayüz: sayfa içi vitrin (showcase.js)
+  let slotRows = new Map(); // satır kimliği → o dilimin program kutuları
 
   async function refreshFilmSource() {
     if (!env.net || filmSource.loading) return;
@@ -279,12 +282,14 @@ export function openToday(env) {
     page.setSub(dayDate(day));
     const el = q('#td-list');
     if (!ready) {
+      dropSc();
       el.innerHTML = epgLoading
         ? '<div class="empty"><h3>Programlar yükleniyor…</h3><p>Spor yayınları, TV rehberi ve diğer içerikler hazırlanıyor.</p></div>'
         : `<div class="empty"><h3>TV rehberi yok</h3><p>${esc(epgError || 'Programlar TV rehberinden gelir. Ayarlar > TV rehberi bölümünden rehber adresi ekleyin ya da listenizin rehberini yenileyin.')}</p></div>`;
       return;
     }
     if (!res.rows.length) {
+      dropSc();
       const what = KIND_EMPTY[kind];
       if (needle) {
         el.innerHTML = `<div class="empty"><h3>Sonuç yok</h3><p>“${esc(term.trim())}” ile eşleşen ${what} programı bulunamadı.</p></div>`;
@@ -294,6 +299,8 @@ export function openToday(env) {
       return;
     }
     const map = byId();
+    if (env.nui) return paintNui(res, map, t);
+    dropSc();
     const reminders = reminderIds();
     const sourceNote = kind === 'film' && day === 0 && externalFilmDay
       ? '<p class="hint" style="padding:0 12px 8px">Kaynak: TV Yayın Akışı · ' + filmSource.films.length + ' yayın / ' + filmSource.channels.length + ' eşleşen kanal</p>'
@@ -311,6 +318,59 @@ export function openToday(env) {
       .join('');
     el.innerHTML = sourceNote + html + (res.truncated ? '<p class="hint td-more">Çok program var; ilk 400 gösteriliyor. Kanalları seçerek daraltın.</p>' : '');
     el._rows = res.rows;
+  }
+
+  // ---- yeni arayüz: üstte odaktaki programın bandı, altında zaman dilimi satırları (Şimdi yayında · Sabah · Öğleden sonra · Akşam · Gece)
+  function dropSc() {
+    if (!sc) return;
+    sc.destroy();
+    sc = null;
+    const el = q('#td-list');
+    el.classList.remove('td-sc');
+    el.style.removeProperty('--cap-lines');
+  }
+  const progMins = (p) => Math.max(1, Math.round((p.e - p.s) / 60000));
+  function nuiHeroHtml(x) {
+    const it = x.it;
+    const p = x.p;
+    const upcoming = x.state === 'next' && env.reminders;
+    const has = upcoming && reminderIds().has(planId('rem', it.id, p.s, env.sourceId ? env.sourceId() : 'today'));
+    const kicker = x.state === 'now' ? '<b class="hero-live"><i></i>ŞİMDİ</b>' : `<b class="hero-r">${esc(fmtClock(p.s))} – ${esc(fmtClock(p.e))}</b>`;
+    const meta = [it.name, p.c ? p.c.split(' / ')[0] : '', p.u ? '' : `${progMins(p)} dk`].filter(Boolean);
+    return `<div class="hero-logo">${it.logo ? `<img src="${esc(it.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(String(it.name || '?').slice(0, 2).toUpperCase())}</span>`}</div><div class="sc-x"><h2 class="hero-t">${esc(p.t || 'Program')}</h2><div class="hero-m">${kicker}${meta.map((m) => `<span>${esc(m)}</span>`).join('')}</div>${p.d ? `<p class="hero-p">${esc(p.d)}</p>` : ''}<div class="sc-btns"><button class="hero-b hero-b-play" data-sc="detail">${icon('info')}<span>Ayrıntılar</span></button>${upcoming ? `<button class="hero-b" data-sc="remind">${icon('bell')}<span>${has ? 'Hatırlatıcıyı kaldır' : 'Hatırlatıcı kur'}</span></button>` : ''}</div></div>`;
+  }
+  function openProgram(x) {
+    if (String(x.ch).startsWith('film-source:')) return env.toast && env.toast('Bu yayın akışındaki kanal canlı listenizde bulunmuyor.', 2500);
+    env.programSheet(x.it, x.p);
+  }
+  function paintNui(res, map, t) {
+    const el = q('#td-list');
+    const slots = todaySlots(res.rows.filter((r) => map.get(r.id)));
+    slotRows = new Map(slots.map((s) => [s.id, s.rows.map((r) => ({ id: `${r.id}|${r.p.s}`, ch: r.id, it: map.get(r.id), p: r.p, state: r.state }))]));
+    el.classList.add('td-sc');
+    if (!sc) {
+      el.innerHTML = '';
+      sc = mountShowcase(el, {
+        itemsOf: (row) => slotRows.get(row.id) || [],
+        titleHtml: (row) => `<span>${esc(row.name)}</span>`,
+        renderCard: (x, r, c) => {
+          const n = now();
+          const pct = x.state === 'now' ? ((n - x.p.s) / Math.max(1, x.p.e - x.p.s)) * 100 : null;
+          return lcHtml({ attrs: `data-r="${r}" data-c="${c}"`, logo: x.it.logo, name: x.it.name, title: x.p.t || 'Program', sub: `${fmtClock(x.p.s)} · ${x.it.name}`, pct, badge: x.state === 'now' ? 'ŞİMDİ' : '', cls: x.state === 'past' ? 'past' : '', tl2: true });
+        },
+        paint: nuiHeroHtml,
+        onOpen: openProgram,
+        onMore: () => env.toast && env.toast('Çok program var; “Kanallar” düğmesiyle kanalları seçerek daraltın.', 2600),
+        onLongPress: (x) => x.it && !String(x.ch).startsWith('film-source:') && moreSheet(x.it, x.p),
+        onHero: (a, x) => {
+          if (a === 'remind') return toggleReminder(x.it, x.p);
+          openProgram(x);
+        },
+        sizes: (el, w, h) => lcSizes(el, w, h, 3), // ad alanı 3 satır: program adı 2 satıra kadar, altında saat · kanal
+        cap: 100, // bir dilimdeki program kutuları (fazlası "Tümünü gör" kutusunda; "Kanallar" süzgeciyle daraltılır)
+      });
+    }
+    sc.setRows(slots.map((s) => ({ id: s.id, name: s.name, count: s.rows.length })), true);
   }
 
   function pick(filmOnly = false) {

@@ -59,12 +59,13 @@ test('Canlı TV (yeni arayüz): vitrinli satırlar, favoriler satırı, splitOn,
   assert.match(app, /function liveCard\(it, attrs\)/);
   assert.match(app, /lv \? liveCard\(it, `data-r="\$\{r\}" data-c="\$\{c\}"`\)/, 'satırlarda kanal kutusu');
   assert.match(app, /if \(lv\) return liveShelfSizes\(el, w, h\);/);
-  assert.match(app, /ratio: LIVE_RATIO, across: \{ narrow: 2\.7, wide: 6\.2 \}/);
+  assert.match(app, /const liveShelfSizes = \(el, w, h\) => lcSizes\(el, w, h\);/);
+  assert.match(kaynak('www/js/showcase.js'), /export const LC_SIZE = \{ ratio: LC_RATIO, across: \{ narrow: 2\.7, wide: 6\.2 \}, minW: 118, maxW: 250 \};/);
   assert.match(app, /\.\.\.\(lv \? \{[\s\S]*?fitRow: true, snapRow: true,[\s\S]*?render: \(it, i\) => liveCard\(it, `data-i="\$\{i\}"`\)/, 'kategori içi de vitrinin altında kutu ızgarası');
   assert.match(app, /items:\$\{liveVitrin\(kind\) \? 'vitrin' : displayMode\(kind\)\}/, 'liste anahtarı: yerleşim değişince baştan kurulur');
   assert.match(app, /if \(it\.kind === 'live'\) return paintLiveHero\(box, it\);/, 'canlı kutuda fragman/puan yok');
   assert.match(app, /function paintLiveHero\(box, it\)[\s\S]*liveHeroModel\(it, S\.epg\.nowNext\(it\)\)[\s\S]*paintHeroBg\(\[\]\);/);
-  assert.match(app, /classList\.toggle\('hero-ch', on && kind === 'live'\)/);
+  assert.match(app, /classList\.toggle\('hero-ch', on && kind === 'live' && forceOn == null\)/);
   assert.match(app, /'hero-rows', 'hero-home', 'hero-ch'/, 'vitrin kapanınca sınıf da kalkar');
   assert.match(app, /const liveCtxOf = \(it\) =>/, 'vitrinden oynatınca kanal ↑↓ kendi kategorisinde sürer');
   assert.match(app, /if \(S\.list && it\.kind === 'live' && S\.tab === 'live' && liveVitrin\('live'\)\) refreshList\(true\);/, 'favori değişince Favoriler satırı da güncellenir');
@@ -113,4 +114,16 @@ test('sayfa içi vitrin (showcase.js): bant + Shelves; odak bandı boyar, dokunm
   assert.match(css, /@media \(max-height: 460px\) \{ html:not\(\.kbd\) \.sc-hero \{ display: none; \} \}/, 'telefon yatayda bant gizli: satırlar tüm yüksekliği kullanır');
   assert.match(css, /@media \(max-width: 600px\) \{ \.sc-hero \{ font-size: 14px;/, 'dar ekranda bant yazısı küçülür, taşmaz');
   assert.match(css, /html\.kbd \.sc-btns \.hero-b:focus \{/, 'bant düğmelerinde odak halkası');
+});
+
+test('Favoriler (yeni arayüz): Canlı/Film/Dizi satırları, karışık vitrin odağa göre kanal ya da film düzenine geçer, klasik liste korunur', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /const FAV_ROWS = \[\['live', 'Canlı TV'\], \['movie', 'Filmler'\], \['series', 'Diziler'\]\];/);
+  assert.match(app, /if \(!nui\) S\.favNui = false;/);
+  assert.match(app, /if \(!nui && S\.favKind === 'all'\) S\.favKind = 'live';/); // eski arayüzde "Satırlar" yok
+  assert.match(app, /onMore: \(row\) => \{\n\s+S\.favKind = row\.id;/); // Tümünü gör → o türün klasik listesi
+  assert.match(app, /box\.toggleAttribute\('data-mixed', forceOn != null\)/);
+  assert.match(app, /classList\.toggle\('hero-ch', it\.kind === 'live'\)/);
+  assert.match(app, /heroSync\('movie', 'rows', rows\.length > 0\)/);
+  assert.match(app, /heroSync\('movie', 'items', false\); \/\/ klasik liste: vitrin kapalı/);
 });

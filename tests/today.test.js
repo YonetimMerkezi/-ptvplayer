@@ -158,3 +158,33 @@ test('Bugün TV\'de: türü boş, film uzunluğundaki program adı kaynaklarda f
   assert.match(app, /hasExactTitle\(k, ix\.movie\) && !hasExactTitle\(k, ix\.series\)/, 'kütüphane kanıtı: dizi kütüphanesinde de varsa film sayılmaz');
   assert.match(app, /epgReady: \(\) => S\.epg\.ready,\s*films: filmResolver,/);
 });
+
+test('todaySlots: şimdi yayında önce, kalanlar Sabah/Öğleden sonra/Akşam/Gece; boş dilim çıkmaz, sıra korunur', async () => {
+  const { todaySlots, SLOTS } = await import('../www/js/today.js');
+  const at = (h) => new Date(2026, 10, 30, h, 0, 0).getTime();
+  const row = (id, h, state) => ({ id, p: { s: at(h), e: at(h) + 3600000, t: 'P' + h }, state });
+  const rows = [row('a', 6, 'past'), row('a', 11, 'past'), row('b', 13, 'now'), row('c', 14, 'next'), row('a', 19, 'next'), row('d', 23, 'next')];
+  const out = todaySlots(rows);
+  assert.deepEqual(out.map((s) => s.id), ['now', 'morning', 'noon', 'evening', 'night']);
+  assert.deepEqual(out[0].rows.map((r) => r.id), ['b']);
+  assert.deepEqual(out[1].rows.map((r) => r.p.t), ['P6', 'P11']);
+  assert.deepEqual(out[2].rows.map((r) => r.id), ['c']); // 'now' satırı dilimde yinelenmez
+  assert.equal(out.reduce((n, s) => n + s.rows.length, 0), rows.length);
+  assert.deepEqual(todaySlots([]), []);
+  assert.deepEqual(todaySlots(null), []);
+  assert.deepEqual(todaySlots([row('x', 3, 'next')]).map((s) => s.id), ['morning']);
+  assert.equal(SLOTS.length, 4);
+  assert.deepEqual(todaySlots([row('x', 0, 'next'), row('y', 12, 'next'), row('z', 17, 'next'), row('w', 21, 'next')]).map((s) => s.id), ['morning', 'noon', 'evening', 'night']);
+});
+
+test('Bugün TV\'de (yeni arayüz): vitrin + zaman dilimi satırları, eski liste korunur, odak/bant/uzun basma bağları', () => {
+  const ui = readFileSync(new URL('../www/js/today-ui.js', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../www/js/app.js', import.meta.url), 'utf8');
+  assert.match(ui, /import \{ mountShowcase, lcHtml, lcSizes \} from '\.\/showcase\.js'/);
+  assert.match(ui, /if \(env\.nui\) return paintNui\(res, map, t\);\n\s+dropSc\(\);/); // eski liste yolu bozulmadan sürer
+  assert.match(ui, /todaySlots\(res\.rows\.filter/);
+  assert.match(ui, /sc\.setRows\(slots\.map/);
+  assert.match(ui, /onLongPress: \(x\) => x\.it && !String\(x\.ch\)\.startsWith\('film-source:'\) && moreSheet/);
+  assert.match(ui, /data-sc="remind"/);
+  assert.match(app, /m\.openToday\(\{\n\s+nui: nuiOn\(\),/);
+});

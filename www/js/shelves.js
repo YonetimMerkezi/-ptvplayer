@@ -192,8 +192,15 @@ export class Shelves {
 
   // yalnız hesaplanmış (görünen) satırlara bakar: tüm kategorileri sıralamak gerekmez
   hasItem(id) {
-    for (const c of this._cache.values()) if (c.top.some((x) => x.id === id)) return true;
-    return false;
+    return !!this.findItem(id);
+  }
+
+  findItem(id) {
+    for (const c of this._cache.values()) {
+      const it = c.top.find((x) => x.id === id);
+      if (it) return it;
+    }
+    return null;
   }
 
   // ---- çizim
