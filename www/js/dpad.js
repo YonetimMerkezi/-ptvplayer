@@ -265,7 +265,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     if (scope) {
       revealInScrollParents(el, scope);
       revealSection(el, scope);
-      memory.set(scope, el);
+      if (!el.closest('#rail')) memory.set(scope, el); // sol menü öğesi kapsamın "kaldığın yer" kaydı olmaz: menüden sağa basınca içerikteki yere dönülür
     }
   }
 
@@ -273,7 +273,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const list = candidates(scope);
     const pref = list.find((e) => e.matches('[data-autofocus]'));
     if (pref) return pref;
-    const content = list.filter((e) => !e.closest('[data-close], .pg-bar, .sheet-h, #bar, #tabs, #searchbar') && e.tagName !== 'INPUT' && e.tagName !== 'SELECT');
+    const content = list.filter((e) => !e.closest('[data-close], .pg-bar, .sheet-h, #bar, #tabs, #searchbar, #rail') && e.tagName !== 'INPUT' && e.tagName !== 'SELECT');
     return content[0] || list[0] || null;
   }
 
@@ -281,8 +281,14 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const scope = scopeEl();
     if (!scope) return false;
     const cur = from && scope.contains(from) ? from : null;
-    const list = candidates(scope);
+    let list = candidates(scope);
     if (!list.length) return false;
+    // Sol menü ile içerik ayrı bölgelerdir: yukarı/aşağı ok menüden içeriğe (ya da içerikten menüye) atlamaz
+    const railBox = cur && scope.querySelector('#rail');
+    if (railBox && (dir === 'up' || dir === 'down') && visible(railBox)) {
+      const inRail = railBox.contains(cur);
+      list = list.filter((e) => railBox.contains(e) === inRail);
+    }
     if (!cur) {
       const t = memory.get(scope);
       const first = t && t.isConnected && visible(t) ? t : initialIn(scope);
@@ -296,12 +302,28 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       const i = pickNext(curRect, rects, dir);
       return i < 0 ? null : arr[i];
     };
+    // Yeni arayüzün sol menüsü (#rail): menüdeyken sağ ok içerikte kaldığın yere döner; içeriğin en solundayken sol ok menüye girer.
+    const rail = scope.querySelector('#rail');
+    const railOn = !!rail && visible(rail);
+    if (railOn && dir === 'right' && rail.contains(cur)) {
+      const back = memory.get(scope);
+      const to = back && back.isConnected && !rail.contains(back) && visible(back) ? back : initialIn(scope);
+      if (to && !rail.contains(to)) focusEl(to, scope);
+      return true;
+    }
+    const toRail = () => {
+      const items = list.filter((e) => rail.contains(e));
+      const on = items.find((e) => e.classList.contains('cur')) || items[0];
+      if (on) focusEl(on, scope);
+      return true;
+    };
     // [data-hrow] (ana ekran şeritleri, çip sıraları): sağ/sol yalnız o satırda gezer; satırın sonunda alt/üst satıra geçmez, odak yerinde kalır.
     if (dir === 'left' || dir === 'right') {
       const hrow = cur.closest('[data-hrow]');
       if (hrow && scope.contains(hrow)) {
         const next = pass(list.filter((e) => e !== cur && !e.contains(cur) && hrow.contains(e)));
         if (next) focusEl(next, scope);
+        else if (railOn && dir === 'left' && !rail.contains(cur)) return toRail(); // satırın başında sol ok sol menüye geçer
         return true;
       }
     }

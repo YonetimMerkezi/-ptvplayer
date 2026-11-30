@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 198,
+    title: 'Yeni arayüz: sol menü ve vitrinli ana sayfa (isteğe bağlı)',
+    items: [
+      'Ayarlar › Genel ayarlar › Ana ekran › “Yeni arayüz” ile açılıp kapanır (vitrinli satırlar gibi Pro; varsayılan kapalı)',
+      'Yatay ekranda (TV, tablet) solda simge menüsü: üzerine gelince ya da kumandayla odaklanınca etiketlerle açılır. Radyo ve Medya merkezi de menüde. Telefonda dikeyken alt sekmeler kalır',
+      'Ana sayfa vitrinli: üstte odaktaki yapımın vitrini, altında yatay kayan satırlar: Kaldığın yerden devam et, Canlı TV, Son eklenen filmler, Son eklenen diziler, Vizyondakiler, Şaşırt beni / Ne izleyeceğine karar veremedin mi, Radyo. Her satırda en çok 12 kutu ve sonda “Tümünü gör”',
+    ],
+  },
+  {
     id: 197,
     title: 'Telefondan kumanda: QR ile eşleştirme düzeldi',
     items: [

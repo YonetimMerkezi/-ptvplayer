@@ -85,6 +85,7 @@ import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, f
 import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
+import { NUI_ROW_MAX, railItems, railActive, liveRowItems, heroPick, heroKindOf } from './nui.js';
 import { createHeroStage } from './hero-stage.js';
 import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml } from './title-ui.js';
 import { searchActors } from './people-search.js';
@@ -123,7 +124,8 @@ const staleCatalogMs = () => hoursMs('auto.cat', 12);
 const staleEpgMs = () => hoursMs('auto.epg', 6);
 // Varsayılanı açık olmayan ayarlar: fragman kendiliğinden oynamaz (zayıf TV kutularını yorar); "Fragmanı oynat" düğmesiyle elle başlar.
 const SETTING_DEFAULTS = { trailerAuto: false };
-const settingDefault = (k) => (Object.prototype.hasOwnProperty.call(SETTING_DEFAULTS, k) ? SETTING_DEFAULTS[k] : true);
+const UI_DEFAULTS = { newUi: false }; // Yeni arayüz de varsayılan kapalıdır
+const settingDefault = (k) => (Object.prototype.hasOwnProperty.call(SETTING_DEFAULTS, k) ? SETTING_DEFAULTS[k] : Object.prototype.hasOwnProperty.call(UI_DEFAULTS, k) ? UI_DEFAULTS[k] : true);
 const setting = (k, d = settingDefault(k)) => store.pref('set.' + k, d);
 // Yazı boyutu (Ayarlar → Genel ayarlar): tüm metinler rem ile yazıldığından kök ölçek yeter; sabit yükseklikli listeler de ölçeklenir.
 const FONT_SCALES = [[90, 'Küçük'], [100, 'Normal'], [115, 'Büyük'], [130, 'Çok büyük'], [150, 'Dev']];
@@ -153,6 +155,8 @@ function memState() {
 }
 // Sessiz soru: özellik bu üyelikte açık mı? (kilitler kapalıysa her şey açık)
 const proOk = (feature) => !memOn() || canUse(feature, memState());
+// Yeni arayüz (sol menü + vitrinli ana sayfa): Ayarlar › Genel ayarlar › Ana ekran. Vitrin Pro olduğundan üyelik yetmiyorsa kapalı sayılır (ayar silinmez).
+const nuiOn = () => setting('newUi') && proOk('rows');
 const memBlocked = () => memOn() && !canUseApp(memState());
 // Fragman tümüyle Pro'dur (deneme dahil): Pro değilken ekranda oynatıcı ve YouTube araması yerine kilitli kart çıkar.
 // Otomatik oynatma ayrıca "Fragmanı otomatik oynat" ayarına bağlıdır.
@@ -804,6 +808,7 @@ function renderTab() {
   S.list && S.list.destroy();
   S.list = null;
   heroOff();
+  syncRail();
   const v = $('#view');
   v.onclick = null;
   document.documentElement.toggleAttribute('data-mem', memOn()); // Pro özelliklerinin düğmelerinde "PRO" etiketi
@@ -1389,6 +1394,7 @@ function heroOff() {
   heroTrailer.cancel();
   hero.stop();
   paintHeroBg([]);
+  document.documentElement.classList.remove('hero-rows', 'hero-home'); // yeni arayüz ana sayfası da kapanır
 }
 
 // Liste (yeniden) çizilince: vitrin bu kategori için açık mı? Açıksa ilk kutu gösterilir (kumandada odak zaten ilk kutuya gelir).
@@ -3860,7 +3866,7 @@ function renderHome(v) {
     new: `<div id="home-new">${kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f))}</div>`,
     radio: `<div id="home-radio">${kidActive() ? '' : radioRowHtml(radioFavs(store), homeRadioItems())}</div>`,
   };
-  v.innerHTML = `<div class="home">
+  v.innerHTML = nuiOn() ? nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status }) : `<div class="home">
     <div class="home-top"><div class="home-id"><div class="brand">${icon('tv')}${memOn() && memState().tier === 'pro' ? '<div class="brand-col"><b>Iptv</b><i class="brand-pro">★ PRO</i></div>' : '<b>Iptv</b>'}<span>Player${memOn() ? '' : ' <em>Pro</em>'}</span></div><div class="home-clock"><b id="h-clock"></b><small id="h-date"></small></div></div><div class="home-pill ls-only" id="h-pill" role="button" tabindex="0" aria-label="Kaynak değiştir"><i class="hp-dot"></i><b class="hp-name">${esc(src.name)}</b><em class="hp-state">${linkState().text}</em><i class="hp-sep"></i>${icon('cal')}<span class="hp-date"></span><i class="hp-sep"></i>${icon('clock')}<span class="hp-time"></span></div><button class="icon-btn ls-only" data-refresh aria-label="Listeyi yenile">${icon('refresh')}</button>${nativePlugin && nativePlugin.voiceSearch ? `<button class="icon-btn" id="h-mic" aria-label="Sesle ara">${icon('mic')}</button>` : ''}<button class="icon-btn" id="h-search" aria-label="Ara">${icon('search')}</button>${kidActive() ? '' : `<button class="icon-btn" id="h-bell" aria-label="Planlananlar">${icon('bell')}${readPlans().length ? '<i class="bell-dot"></i>' : ''}</button>`}${nativePlugin && !kidActive() ? `<button class="icon-btn" id="h-remote" aria-label="TV kumandası">${icon('remote')}</button>` : ''}<button class="icon-btn" id="h-set" aria-label="Ayarlar">${icon('gear')}</button></div>
     <div class="home-sourcebar"><span class="home-source-indicator"></span><span class="home-source-name">${esc(src.name)}</span><span class="home-source-state">${linkState().text}</span>${kidActive() ? '' : `<button class="icon-btn ps-only" id="h-add" aria-label="Kaynak ekle">${icon('plus')}</button><button class="icon-btn ps-only" id="h-swap" aria-label="Kaynak değiştir">${icon('swap')}</button>`}<button data-refresh aria-label="Listeyi yenile">${icon('refresh')} Yenile</button></div>
     ${normalizeOrder(store.pref('set.homeOrder', [])).map((id) => sections[id] || '').join('')}
@@ -3918,6 +3924,104 @@ function renderHome(v) {
   };
   tickClock();
   fillSurprise();
+  if (nuiOn()) nuiHeroInit(v, heroPick(cont, fresh, freshSeries));
+}
+
+// ---- Yeni arayüz: sol menü (#rail) + vitrinli ana sayfa. Mantık nui.js'te; burada yalnız DOM ve bağlantılar.
+// Menü yatay ekranda (TV, tablet, yan telefon) görünür; dikey telefonda alt sekmeler kalır. Normalde yalnız simgeler; üzerine gelince ya da
+// kumanda odağı girince etiketlerle açılır (CSS :hover / :focus-within), içeriği itmez, üstüne biner.
+let railSig = '';
+function syncRail() {
+  const rail = $('#rail');
+  if (!rail) return;
+  const on = nuiOn() && !!S.source && !memBlocked();
+  document.documentElement.toggleAttribute('data-nui', on);
+  if (!on) {
+    rail.hidden = true;
+    rail.innerHTML = '';
+    railSig = '';
+    return;
+  }
+  rail.hidden = false;
+  if (!rail.dataset.bound) {
+    rail.dataset.bound = '1';
+    rail.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-rail]');
+      if (!b) return;
+      if (b.dataset.rail === 'search') return globalSearch();
+      goTo(b.dataset.rail);
+    });
+  }
+  const items = railItems({ kid: kidActive(), native: !!nativePlugin });
+  const sig = items.map((x) => x.id).join();
+  if (sig !== railSig) {
+    // Yalnız öğe kümesi değişince yeniden kurulur: sekme değişince odaktaki menü düğmesi yok olmasın
+    railSig = sig;
+    rail.innerHTML = items.map((x) => `<button class="rail-it" type="button" data-rail="${x.id}" aria-label="${esc(x.label)}">${icon(x.icon)}<span>${esc(x.label)}</span></button>`).join('');
+  }
+  const cur = railActive(S.tab);
+  for (const b of rail.children) b.classList.toggle('cur', b.dataset.rail === cur);
+}
+
+// Vitrin: odaktaki film/dizi kutusunu üstte gösterir. Canlı kanal ve radyo kutusu vitrini değiştirmez.
+function nuiFocusIn(e) {
+  const c = e.target.closest && e.target.closest('.nui-home [data-hid]');
+  if (!c || !heroKindOf(c.dataset.hk)) return;
+  const idx = S.idx[CAT_KEY[c.dataset.hk]];
+  const it = idx && idx.get(c.dataset.hid);
+  if (it && !(hero.current && hero.current.id === it.id)) hero.focus(it);
+}
+function nuiHeroClick(e) {
+  const it = hero.current;
+  const b = e.target.closest && e.target.closest('[data-hero]');
+  if (b && b.dataset.hero === 'sound') return toggleHeroSound();
+  if (b && b.dataset.hero === 'trailer') return toggleHeroTrailer();
+  if (!it || document.documentElement.classList.contains('kbd')) return;
+  if (b && b.dataset.hero === 'play' && it.kind === 'movie') return startPlay(it, { ctx: movieCtx(it) });
+  return it.kind === 'movie' ? openMovie(it) : openSeries(it);
+}
+function nuiHeroInit(v, first) {
+  const box = $('#hero', v);
+  if (!box) return;
+  v.removeEventListener('focusin', nuiFocusIn);
+  v.addEventListener('focusin', nuiFocusIn);
+  if (!first) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  box.onclick = nuiHeroClick;
+  document.documentElement.classList.add('hero-on', 'hero-rows', 'hero-home');
+  hero.reset();
+  hero.stop();
+  hero.focus(first);
+}
+function nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status }) {
+  const cap = (list) => list.slice(0, NUI_ROW_MAX);
+  const live = liveRowItems(recentItems('live'), visibleAll('live'));
+  const rows = [
+    homeRow('▶️ Kaldığın yerden devam et', cap(cont), 'continue'),
+    homeRow('🔴 Canlı TV', live, 'live'),
+    homeRow('✨ Son eklenen filmler', cap(fresh), 'movies'),
+    homeRow('📺 Son eklenen diziler', cap(freshSeries), 'series'),
+    `<div id="home-new">${kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f))}</div>`,
+    `<div id="home-picks">${homePicksHtml()}</div>`,
+    `<div id="home-radio">${kidActive() ? '' : radioRowHtml(radioFavs(store), homeRadioItems())}</div>`,
+  ].join('');
+  const top =
+    `<div class="nui-top">${nativePlugin && nativePlugin.voiceSearch ? `<button class="icon-btn" id="h-mic" aria-label="Sesle ara">${icon('mic')}</button>` : ''}` +
+    `<button class="icon-btn" id="h-search" aria-label="Ara">${icon('search')}</button>` +
+    (kidActive() ? '' : `<button class="icon-btn" id="h-bell" aria-label="Planlananlar">${icon('bell')}${readPlans().length ? '<i class="bell-dot"></i>' : ''}</button>`) +
+    (nativePlugin && !kidActive() ? `<button class="icon-btn" id="h-remote" aria-label="TV kumandası">${icon('remote')}</button>` : '') +
+    '</div>';
+  const bar =
+    `<div class="home-sourcebar"><span class="home-source-indicator"></span><span class="home-source-name">${esc(src.name)}</span><span class="home-source-state">${linkState().text}</span>` +
+    (kidActive() ? '' : `<button class="icon-btn ps-only" id="h-add" aria-label="Kaynak ekle">${icon('plus')}</button><button class="icon-btn ps-only" id="h-swap" aria-label="Kaynak değiştir">${icon('swap')}</button>`) +
+    `<button data-refresh aria-label="Listeyi yenile">${icon('refresh')} Yenile</button></div>`;
+  const foot =
+    `<div class="home-status">${icon('check')}<span><b>Bağlantı ve liste durumu</b><small>${esc(src.name)} · ${esc(status)}</small></span></div>` +
+    `<div class="home-foot"><span${expInfo && expInfo.level !== 'ok' ? ' class="exp-warn"' : ''}>${exp ? 'Bitiş Tarihi: ' + esc(exp) + (expInfo ? ' · ' + expiryText(expInfo) : '') : ''}</span><button id="h-src">${icon('down')}<span>${esc(src.name)}</span></button><span>Giriş: ${esc(who)}</span></div>`;
+  return `<div class="home nui-home">${top}<div id="hero" hidden></div><div class="nui-rows">${rows}${bar}${foot}</div></div>`;
 }
 
 // Ana ekran kutuları ve kumanda renkli tuşları aynı yoldan açar.
@@ -5674,6 +5778,7 @@ function generalSheet() {
         selRow('g-tv', 'TV modu', 'Kumanda ile kullanım: yatay, tam ekran, büyük yazı', optionsHtml(TV_MODES, normalizeTvMode(store.pref('set.tvmode', DEFAULT_TV_MODE)))),
       ]) +
       setCard('Ana ekran', 'home', [
+        chkRow('newUi', 'Yeni arayüz', 'Yatay ekranda (TV, tablet) solda simge menüsü; üzerine gelince ya da kumandayla odaklanınca açılır. Ana sayfa vitrinli olur: üstte vitrin, altında yatay kayan satırlar. Telefonda dikeyken alt sekmeler kalır', 'rows'),
         btnRow('g-hord', 'Bölüm sırası', isDefaultOrder(normalizeOrder(store.pref('set.homeOrder', []))) ? 'Varsayılan sıra; örn. Vizyondakileri üste taşıyabilirsiniz' : 'Özel sıra', 'Düzenle'),
       ]) +
       setCard('Son izlenenler', 'history', [
@@ -5692,6 +5797,14 @@ function generalSheet() {
       body.addEventListener('click', (e) => {
         const c = e.target.closest('.chk');
         if (c) {
+          if (c.dataset.k === 'newUi') {
+            // Yeni arayüz vitrinli satırlarla aynı Pro kapısındadır; Pro olmadan açılmaz, Pro sayfası açılır
+            const nu = !proOk('rows') ? true : !setting('newUi');
+            if (nu && !needPro('rows')) return;
+            store.setPref('set.newUi', nu);
+            c.classList.toggle('on', nu);
+            return renderTab(); // sol menü ve ana sayfa hemen yenilenir
+          }
           const pk = c.dataset.k === 'trailerAuto' || c.dataset.k === 'trailerFind' ? 'trailer' : '';
           const on = pk && !proOk(pk) ? true : !setting(c.dataset.k);
           if (on && pk && !needPro(pk)) return; // Pro olmadan açılmaz: Pro sayfası açılır
