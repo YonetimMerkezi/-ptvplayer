@@ -1624,10 +1624,25 @@ async function heroTrailerIds(it) {
   }
   return [];
 }
+// Oynayan fragman bir geri katmanıdır: Geri tuşu (Android'de WebView geçmişi) önce fragmanı kapatır; sayfadan/sekmeden geri gitmez.
+let heroTrailerLayerOn = false;
+function heroTrailerLayer(on) {
+  if (on === heroTrailerLayerOn) return;
+  heroTrailerLayerOn = on;
+  if (on) {
+    pushLayer('trailer', () => {
+      if (!heroTrailerLayerOn) return; // fragman kendiliğinden bitti: yalnız geçmiş girdisi geri alınıyordu
+      heroTrailerLayerOn = false;
+      heroTrailer.stop(); // Geri (ya da üstte yeni katman açıldı): fragman kapanır, aynı yapımda kendiliğinden yeniden başlamaz
+      syncHeroTrailerBtn();
+    });
+  } else if (topLayer() === 'trailer') popLayer('trailer');
+}
 const heroLive = (on) => {
   const btn = document.activeElement;
   const sndHeld = !on && btn && btn.classList && btn.classList.contains('hero-snd'); // ses düğmesi gizlenecek: odak "Fragmanı oynat"a geçsin
   document.documentElement.classList.toggle('hero-live', on); // fragman oynuyor: vitrinde ses düğmesi, üstte "Fragman oynuyor" bilgisi görünür
+  heroTrailerLayer(on);
   if (on) syncHeroNote();
   syncHeroTrailerBtn();
   if (sndHeld) restoreHeroBtn($('#hero'), '.hero-trb');
@@ -1664,7 +1679,8 @@ function toggleHeroSound() {
 // "Fragman oynuyor" bilgisi #app'in dışında (#hero-live): sinema kipinde arayüz solsa da ekranın üstünde kalır
 function syncHeroNote() {
   const ns = $('#hero-live .hero-note-s');
-  if (ns) ns.textContent = heroStage.muted ? 'ses kapalı' : 'ses açık';
+  // TV'de kapatma yolu da yazar: Geri tuşu fragmanı kapatır (sayfadan geri gitmez); sessizse ses tuşu sesi açar
+  if (ns) ns.textContent = isTvUi() ? (heroStage.muted ? 'ses kapalı · ses tuşu: aç · Geri: kapat' : 'ses açık · Geri: kapat') : heroStage.muted ? 'ses kapalı' : 'ses açık';
   // Telefonda sinema kipinde (arayüz gizli) vitrindeki düğme görünmez: ses düğmesi #app'in dışında da durur
   const fb = $('#hero-snd-float');
   if (fb) {
@@ -1688,7 +1704,7 @@ const heroTrailer = createHeroTrailer({
 });
 // Sinema kipinde (arayüz gizliyken) ilk dokunuş/tuş yalnız arayüzü geri getirir; görünmeyen öğeyi tetiklemez (dokunuşta #app pointer-events: none,
 // tuşta olay burada kesilir). Ses tuşları (Oynat/Duraklat, M) hem sesi değiştirir hem arayüzü getirir. Kaydırma/tekerlek de etkinliktir (gezinirken arayüz kaybolmasın).
-const isHeroSoundKey = (e) => e.key === 'MediaPlayPause' || e.key === 'm' || e.key === 'M';
+const isHeroSoundKey = (e) => e.key === 'MediaPlayPause' || e.key === 'MediaPause' || e.key === 'MediaStop' || e.key === 'm' || e.key === 'M' || e.key.startsWith('Audio') || e.key.startsWith('Volume');
 document.addEventListener('keydown', (e) => {
   const cine = heroTrailer.cine;
   heroTrailer.activity();
@@ -1707,11 +1723,27 @@ if (window.matchMedia) {
     else if (hero.current && heroTrailer.state === 'idle') heroTrailer.focus(hero.current);
   });
 }
+// Fragman sesi ses tuşuna bağlıdır: vitrindeki ses düğmesine ulaşılamasa da (alt satırdayken yukarı ok üst satıra gider) kumandanın/telefonun ses +/− tuşu
+// sessiz fragmanın sesini sistemin o anki ses düzeyinde açar; Sessiz tuşu açıp kapatır. Fragmanı durdurmak için Oynat/Duraklat, Durdur ya da Geri tuşu yeter.
+const HERO_VOL_KEYS = new Set(['AudioVolumeUp', 'AudioVolumeDown', 'AudioVolumeMute', 'VolumeUp', 'VolumeDown', 'VolumeMute']);
+const HERO_STOP_KEYS = new Set(['MediaPlayPause', 'MediaPause', 'MediaStop']);
 document.addEventListener('keydown', (e) => {
-  if (heroTrailer.state !== 'playing' || e.repeat || (e.key !== 'MediaPlayPause' && e.key !== 'm' && e.key !== 'M')) return;
+  if (heroTrailer.state !== 'playing' || e.repeat) return;
   if (/^(INPUT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) return;
-  e.preventDefault();
-  toggleHeroSound();
+  if (HERO_VOL_KEYS.has(e.key)) {
+    if (e.key.endsWith('Mute') || heroStage.muted) toggleHeroSound(); // ses +/−: sessizse açılır; sesliyken sistem sesi zaten değişir
+    return; // tuş tüketilmez: sistem ses çubuğu ve düzeyi kendi işini yapar
+  }
+  if (HERO_STOP_KEYS.has(e.key)) {
+    e.preventDefault();
+    heroTrailer.stop();
+    syncHeroTrailerBtn();
+    return;
+  }
+  if (e.key === 'm' || e.key === 'M') {
+    e.preventDefault();
+    toggleHeroSound();
+  }
 });
 {
   // Sayfa/oynatıcı açılınca fragman kesilir; kapanınca vitrin yine odaktaki yapımı gösteriyorsa bekleme yeniden başlar
@@ -1727,7 +1759,10 @@ document.addEventListener('keydown', (e) => {
   mo.observe($('#sheets'), { childList: true });
   // Üstte alt sayfa (.pg) açıkken menü şeridi görünür kalır, sayfa şeridin sağından başlar; ana sayfada gizli menü de o sırada geri gelir (CSS html[data-pg])
   const syncPg = () => document.documentElement.toggleAttribute('data-pg', !!document.querySelector('#sheets > .pg:not(.over-player):not(.is-closing)'));
-  new MutationObserver(syncPg).observe($('#sheets'), { childList: true, attributes: true, attributeFilter: ['class'], subtree: true });
+  new MutationObserver(() => {
+    syncPg();
+    syncRailCur();
+  }).observe($('#sheets'), { childList: true, attributes: true, attributeFilter: ['class'], subtree: true });
   mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 }
@@ -3097,7 +3132,7 @@ function openMovie(it) {
   const resumeTxt = p ? `Devam et · ${fmtDuration(p.pos)}` : 'Oynat';
   return openPage({
     cls: 'dt-pg',
-    html: `<div class="dt"><div class="dt-tr" id="mv-trailer"></div><div class="dt-pos">${posterOf(it)}</div><div class="dt-head"><h1 class="dt-t">${esc(it.name)}</h1><div class="dt-m" id="mv-meta">${chipsOf([it.group, starsOf(it.rating)])}</div><div class="mv-advisories" id="mv-advisories" hidden></div><div class="dt-btns"><button class="btn lg" id="mv-play">${icon('play')}${esc(resumeTxt)}</button>${p ? '<button class="btn ghost" id="mv-start">Baştan başlat</button>' : ''}<button class="btn ghost" id="mv-fav">${icon(isFav(it) ? 'star-on' : 'star')}Favori</button>${dlOk() ? '<button class="btn ghost" id="mv-dl"></button>' : ''}${nativePlugin && !isTvUi() ? `<button class="btn ghost" id="mv-cast">${icon('cast')}TV’de oynat</button>` : ''}<button class="btn ghost" id="mv-fold">${icon('folder')}Klasör</button></div></div><div class="dt-body"><h2>Film hakkında</h2><p class="dt-plot" id="mv-plot"><span class="dt-load">Yükleniyor…</span></p><dl class="dt-facts" id="mv-facts"></dl><div class="dt-pp" id="mv-people"></div><section class="mv-similar" id="mv-similar" hidden><h2>Bunları da beğenebilirsiniz</h2><div class="mv-similar-row" id="mv-similar-row"></div></section></div></div>`,
+    html: `<div class="dt"><div class="dt-tr" id="mv-trailer"></div><div class="dt-pos">${posterOf(it)}</div><div class="dt-head"><h1 class="dt-t">${esc(it.name)}</h1><div class="dt-m" id="mv-meta">${chipsOf([it.group, starsOf(it.rating)])}</div><div class="mv-advisories" id="mv-advisories" hidden></div><div class="dt-btns"><button class="btn lg" id="mv-play" data-autofocus>${icon('play')}${esc(resumeTxt)}</button>${p ? '<button class="btn ghost" id="mv-start">Baştan başlat</button>' : ''}<button class="btn ghost" id="mv-fav">${icon(isFav(it) ? 'star-on' : 'star')}Favori</button>${dlOk() ? '<button class="btn ghost" id="mv-dl"></button>' : ''}${nativePlugin && !isTvUi() ? `<button class="btn ghost" id="mv-cast">${icon('cast')}TV’de oynat</button>` : ''}<button class="btn ghost" id="mv-fold">${icon('folder')}Klasör</button></div></div><div class="dt-body"><h2>Film hakkında</h2><p class="dt-plot" id="mv-plot"><span class="dt-load">Yükleniyor…</span></p><dl class="dt-facts" id="mv-facts"></dl><div class="dt-pp" id="mv-people"></div><section class="mv-similar" id="mv-similar" hidden><h2>Bunları da beğenebilirsiniz</h2><div class="mv-similar-row" id="mv-similar-row"></div></section></div></div>`,
     mount: (body) => {
       paintMovieAdvisories(body, null);
       $('#mv-play', body).addEventListener('click', () => startPlay(it, { ctx: movieCtx(it) }));
@@ -3263,7 +3298,7 @@ function openSeries(it) {
           })
           .join('');
         const scroll = body.scrollTop;
-        body.innerHTML = `<div class="dt"><div class="dt-tr" id="sr-trailer"></div><div class="dt-pos">${posterOf(it)}</div><div class="dt-head"><h1 class="dt-t">${esc(it.name)}</h1><div class="dt-m">${chipsOf([it.group, info.genre, yearOf(info.year), starsOf(info.rating || it.rating), `${info.seasons.length} sezon`])}</div><div class="mv-advisories" id="mv-advisories" hidden></div><div class="dt-btns">${cont ? `<button class="btn lg" id="sr-cont">${icon('play')}Devam et · ${esc(cont.label.split(' · ')[0])}</button>` : `<button class="btn lg" id="sr-first">${icon('play')}İlk bölümü oynat</button>`}<button class="btn ghost" id="sr-fav">${icon(isFav(it) ? 'star-on' : 'star')}Favori</button><button class="btn ghost" id="sr-fold">${icon('folder')}Klasör</button></div></div><div class="dt-body"><h2>Dizi hakkında</h2><p class="dt-plot">${esc(plotText || 'Bu dizi için özet bulunamadı.')}</p><dl class="dt-facts">${factsOf([['Yönetmen', info.director], ['Oyuncular', info.cast]])}</dl><div class="dt-pp" id="sr-people"></div><div class="dt-eps"><h3 class="dt-eps-h">${season}. SEZON <small>· ${eps.length} BÖLÜM</small></h3><div class="chips">${seasons}</div>${dlUi ? '<div class="dt-dlrow"><button class="btn sm ghost" id="sr-dls"></button></div>' : ''}${rows}</div></div></div>`;
+        body.innerHTML = `<div class="dt"><div class="dt-tr" id="sr-trailer"></div><div class="dt-pos">${posterOf(it)}</div><div class="dt-head"><h1 class="dt-t">${esc(it.name)}</h1><div class="dt-m">${chipsOf([it.group, info.genre, yearOf(info.year), starsOf(info.rating || it.rating), `${info.seasons.length} sezon`])}</div><div class="mv-advisories" id="mv-advisories" hidden></div><div class="dt-btns">${cont ? `<button class="btn lg" id="sr-cont" data-autofocus>${icon('play')}Devam et · ${esc(cont.label.split(' · ')[0])}</button>` : `<button class="btn lg" id="sr-first" data-autofocus>${icon('play')}İlk bölümü oynat</button>`}<button class="btn ghost" id="sr-fav">${icon(isFav(it) ? 'star-on' : 'star')}Favori</button><button class="btn ghost" id="sr-fold">${icon('folder')}Klasör</button></div></div><div class="dt-body"><h2>Dizi hakkında</h2><p class="dt-plot">${esc(plotText || 'Bu dizi için özet bulunamadı.')}</p><dl class="dt-facts">${factsOf([['Yönetmen', info.director], ['Oyuncular', info.cast]])}</dl><div class="dt-pp" id="sr-people"></div><div class="dt-eps"><h3 class="dt-eps-h">${season}. SEZON <small>· ${eps.length} BÖLÜM</small></h3><div class="chips">${seasons}</div>${dlUi ? '<div class="dt-dlrow"><button class="btn sm ghost" id="sr-dls"></button></div>' : ''}${rows}</div></div></div>`;
         body.scrollTop = scroll;
         // TV: geniş arka plan görseli varsa sağ arka plan olarak o kullanılır, yoksa afiş kalır
         const tvBd = isTvUi() ? info.backdrop || it.backdrop || '' : '';
@@ -4289,7 +4324,10 @@ function syncRail() {
       // Üstte alt sayfa (ör. Bugün TV'de, Spor, Ayarlar alt sayfası) açıkken menüden bölüme geçmek önce o sayfaları kapatır
       for (let n = 0; n < 20 && topLayer() && topLayer() !== 'tab'; n++) popLayer();
       if (b.dataset.rail === 'search') return globalSearch();
+      railOpen = '';
+      railOpenPg = null;
       goTo(b.dataset.rail);
+      if (railActive(S.tab) !== b.dataset.rail) railOpen = b.dataset.rail; // sekme değil alt sayfa açıldı (TV Rehberi, Spor, Radyo, Medya merkezi): menüde o öğe bulunulan bölüm olur
       if (dpad.isKbd()) dpad.leaveRail();
       else b.blur();
     });
@@ -4306,7 +4344,20 @@ function syncRail() {
       `<div id="rail-now" hidden><button class="rn-open" type="button" data-rnow="open" aria-label="Müzik çaları aç"><i class="rn-eq"><u></u><u></u><u></u></i><span><b></b><small></small></span></button><button class="rn-play" type="button" data-rnow="play" aria-label="Oynat/Duraklat"></button></div>`;
     syncRailNow();
   }
-  const cur = railActive(S.tab);
+  syncRailCur();
+}
+// Menüde “bulunulan bölüm”: açık sekme; menüden bir alt sayfa açıldıysa o sayfa kapanana dek onun öğesi (sol okla menüye dönünce odak başa değil o öğeye gelir)
+let railOpen = '';
+let railOpenPg = null;
+function syncRailCur() {
+  const rail = $('#rail');
+  if (!rail) return;
+  if (railOpen) {
+    const pgs = $$('#sheets > .pg:not(.over-player):not(.is-closing)');
+    if (!railOpenPg) railOpenPg = pgs[pgs.length - 1] || null; // alt sayfa açılınca yakalanır (geç dolabilir)
+    else if (!railOpenPg.isConnected || railOpenPg.classList.contains('is-closing')) { railOpen = ''; railOpenPg = null; }
+  }
+  const cur = railOpen || railActive(S.tab);
   for (const b of rail.querySelectorAll('[data-rail]')) b.classList.toggle('cur', b.dataset.rail === cur);
 }
 

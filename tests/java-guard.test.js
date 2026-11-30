@@ -157,6 +157,11 @@ test('TV kumandası: MainActivity kanal/medya tuşlarını sayfaya iletir ve Web
   const main = oku_('MainActivity.java');
   assert.match(main, /public boolean dispatchKeyEvent\(KeyEvent/);
   assert.match(main, /RemoteKeys\.nameOf\([\s\S]*?RemoteKeys\.send\(/);
+  // ses tuşları sayfaya yalnız haber verilir (vitrin fragmanının sesi onlara bağlı) ama tüketilmez: sistem ses düzeyi değişmeye devam eder
+  assert.match(main, /if \(RemoteKeys\.isVolume\(name\)\) \{\n\s+if \(e\.getRepeatCount\(\) == 0\) RemoteKeys\.send\(name\);[^\n]*\n\s+\} else if \(name != null && RemoteKeys\.send\(name\)\) return true;/);
+  const rk0 = oku_('RemoteKeys.java');
+  assert.match(rk0, /KEYCODE_VOLUME_UP: return "AudioVolumeUp";[\s\S]*KEYCODE_VOLUME_DOWN: return "AudioVolumeDown";[\s\S]*KEYCODE_VOLUME_MUTE: return "AudioVolumeMute";/);
+  assert.match(rk0, /static boolean isVolume\(String name\) \{\n\s+return name != null && name\.startsWith\("AudioVolume"\);/);
   assert.match(main, /ACTION_DOWN/, 'tuş yalnız basılırken iletilmeli (bırakılırken ikinci olay olmasın)');
   assert.match(main, /requestFocus\(\)/);
   assert.match(main, /onWindowFocusChanged[\s\S]*?focusWebView\(\)/, 'pencere odağı dönünce WebView yeniden odaklanmalı');
@@ -171,10 +176,15 @@ test('kumanda tuşları: sayfanın dinlediği her ad yerelde üretilir ve yereli
   for (const ad of ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind', 'MediaTrackNext', 'MediaTrackPrevious', 'ChannelUp', 'ChannelDown']) {
     assert.ok(yerel.has(ad), `${ad} yerelde üretilmiyor`);
   }
+  const appJs = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../www/js/app.js'), 'utf8');
   const uzaktan = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../www/js/remote.js'), 'utf8');
   assert.ok(ui.includes('colorOf(k)'), 'renkli tuşlar oynatıcıda remote.js üzerinden işlenmeli');
   for (const ad of yerel) {
     if (ad === 'ContextMenu') continue; // henüz bir işlevi yok
+    if (ad.startsWith('AudioVolume')) { // sistem sesi kendi işini yapar; yalnız vitrin fragmanı bu tuşları dinler (app.js)
+      assert.ok(appJs.includes(`'${ad}'`), `${ad} vitrin fragmanında işlenmiyor`);
+      continue;
+    }
     if (ad.startsWith('ColorF')) assert.ok(uzaktan.includes(`'${ad}'`), `${ad} remote.js'te atanabilir renkler arasında yok`);
     else assert.ok(ui.includes(`'${ad}'`), `${ad} oynatıcı arayüzünde işlenmiyor`);
   }

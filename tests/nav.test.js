@@ -132,6 +132,53 @@ test('kapatılıp hemen açılıp yine kapatılan katman geçmişte iz bırakmaz
   assert.deepEqual(log, ['a', 'b', 'c']);
 });
 
+test('oynayan fragman geçici katmandır: Geri yalnız fragmanı kapatır, alttaki sekme katmanı yerinde kalır', async () => {
+  const log = [];
+  nav.pushLayer('tab', () => log.push('tab'));
+  nav.pushLayer('trailer', () => log.push('trailer'));
+  assert.equal(nav.topLayer(), 'trailer');
+  b.systemBack();
+  await tick();
+  assert.deepEqual(log, ['trailer'], 'sayfadan geri gidilmedi');
+  assert.equal(nav.topLayer(), 'tab');
+  b.systemBack();
+  await tick();
+  assert.deepEqual(log, ['trailer', 'tab']);
+  assert.equal(nav.topLayer(), null);
+});
+
+test('fragman oynarken üstte başka katman açılırsa fragman önce kendiliğinden kapanır (yığının ortasından kalkmaz)', async () => {
+  const log = [];
+  nav.pushLayer('tab', () => log.push('tab'));
+  nav.pushLayer('trailer', () => log.push('trailer'));
+  nav.pushLayer('sheet', () => log.push('sheet'));
+  assert.deepEqual(log, ['trailer'], 'fragman sayfa açılırken kapandı');
+  assert.equal(nav.topLayer(), 'sheet');
+  await tick();
+  assert.equal(nav.topLayer(), 'sheet', 'yeni katman açık kaldı');
+  b.systemBack();
+  await tick();
+  assert.deepEqual(log, ['trailer', 'sheet']);
+  assert.equal(nav.topLayer(), 'tab', 'sekme katmanı sağlam');
+  nav.popLayer('tab');
+  await tick();
+  assert.equal(nav.topLayer(), null);
+});
+
+test('fragman kendiliğinden bitince katmanı programatik kapatmak yalnız kendi geçmiş girdisini geri alır', async () => {
+  const log = [];
+  nav.pushLayer('tab', () => log.push('tab'));
+  nav.pushLayer('trailer', () => log.push('trailer'));
+  nav.popLayer('trailer');
+  await tick();
+  assert.deepEqual(log, ['trailer']);
+  assert.equal(nav.topLayer(), 'tab');
+  assert.equal(global.history.state.n, 1, 'geçmişte yalnız sekme girdisi var');
+  nav.popLayer('tab');
+  await tick();
+  assert.equal(nav.topLayer(), null);
+});
+
 test('geri adımın popstate’i hiç gelmezse bekleyen katman süre sonunda geçmişe yazılır', async () => {
   fakeBrowser(true); // go() hiç sonuçlanmaz
   nav.pushLayer('p', () => {});

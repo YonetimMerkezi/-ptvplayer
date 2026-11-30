@@ -128,7 +128,7 @@ export function openRadio(env) {
           const list = row ? rowStations(row) : [st];
           env.play(st, list.length > 300 ? list.slice(0, 300) : list);
         },
-        size: { ratio: 1, capPx: captionPx(2, Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16), fs), across: { narrow: 3.4, wide: 7.4 }, minW: 96, maxW: 190 },
+        size: { ratio: 1, capPx: captionPx(2, Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16), fs), across: { narrow: 3.4, wide: 7.4 }, minW: 72, maxW: 190 },
       });
     }
     sc.setRows(rowsOfRadio(), true);

@@ -94,12 +94,14 @@ public class MainActivity extends BridgeActivity {
         web.requestFocus();
     }
 
-    // Kanal +/-, medya, menü ve renkli tuşlar sayfaya olay olarak iletilir (WebView bunları klavye olayına çevirmez).
+    // Kanal +/-, medya, menü ve renkli tuşlar sayfaya olay olarak iletilir (WebView bunları klavye olayına çevirmez); ses tuşları ayrıca sisteme de gider.
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             String name = RemoteKeys.nameOf(e.getKeyCode());
-            if (name != null && RemoteKeys.send(name)) return true;
+            if (RemoteKeys.isVolume(name)) {
+                if (e.getRepeatCount() == 0) RemoteKeys.send(name); // yalnız haber verilir; tuş sisteme de gider (ses düzeyi değişir)
+            } else if (name != null && RemoteKeys.send(name)) return true;
         }
         return super.dispatchKeyEvent(e);
     }

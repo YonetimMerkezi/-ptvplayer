@@ -35,7 +35,13 @@ function settle() {
   for (const l of list) if (stack.includes(l)) commit(l);
 }
 
+// Geçici katmanlar (oynayan fragman): kendi geçmiş girdisiyle Geri tuşunu karşılar (Geri önce fragmanı kapatır, sayfadan geri gitmez);
+// üstüne başka bir katman (sayfa, sekme, kategori, oynatıcı) açılırsa o yazılmadan önce kendiliğinden kapanır, böylece yığının ortasından kalkmaz.
+const TRANSIENT = new Set(['trailer']);
+
 export function pushLayer(name, onClose) {
+  const top = stack[stack.length - 1];
+  if (top && TRANSIENT.has(top.name) && !TRANSIENT.has(name)) popLayer(top.name);
   const layer = { name, onClose, pushed: false };
   stack.push(layer);
   if (pending()) deferred.push(layer);

@@ -495,6 +495,8 @@ export const EN_D = [
   ["Fragman oynuyor", "Trailer playing"],
   ["ses kapalı", "sound off"],
   ["ses açık", "sound on"],
+  ["ses açık · Geri: kapat", "sound on · Back: close"],
+  ["ses kapalı · ses tuşu: aç · Geri: kapat", "sound off · volume key: on · Back: close"],
   ["Ayrıntılar", "Details"],
   ["Film özeti yükleniyor…", "Loading plot…"],
   ["İçerik uyarıları alınamadı.", "Content warnings could not be loaded."],

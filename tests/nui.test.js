@@ -175,7 +175,11 @@ test('menü gezinmesi: bölüm seçilince menü simge şeridine döner ve odak i
   const sh = kaynak('www/js/shelves.js');
   const vl = kaynak('www/js/vlist.js');
   // bölüm seçimi: menü katlanır, kumanda kipinde odak içeriğe geçer
-  assert.match(app, /rail\.classList\.add\('fold'\);\n[^\n]*\n\s+for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n\s+if \(b\.dataset\.rail === 'search'\) return globalSearch\(\);\n\s+goTo\(b\.dataset\.rail\);\n\s+if \(dpad\.isKbd\(\)\) dpad\.leaveRail\(\);\n\s+else b\.blur\(\);/, 'bölüm seçilince menü katlanır, odak içeriğe geçer');
+  assert.match(app, /rail\.classList\.add\('fold'\);\n[^\n]*\n\s+for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n\s+if \(b\.dataset\.rail === 'search'\) return globalSearch\(\);\n\s+railOpen = '';\n\s+railOpenPg = null;\n\s+goTo\(b\.dataset\.rail\);\n[^\n]*railOpen = b\.dataset\.rail;[^\n]*\n\s+if \(dpad\.isKbd\(\)\) dpad\.leaveRail\(\);\n\s+else b\.blur\(\);/, 'bölüm seçilince menü katlanır, odak içeriğe geçer; alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur');
+  // Alt sayfa (TV Rehberi, Spor, Radyo, Medya merkezi) açıkken sol okla menüye dönünce odak başa (Ana sayfa) değil açılan öğeye gelir: menüde .cur o öğede
+  assert.match(app, /const cur = railOpen \|\| railActive\(S\.tab\);/);
+  assert.match(app, /else if \(!railOpenPg\.isConnected \|\| railOpenPg\.classList\.contains\('is-closing'\)\) \{ railOpen = ''; railOpenPg = null; \}/, 'sayfa kapanınca ana sekmeye döner');
+  assert.match(app, /new MutationObserver\(\(\) => \{\n\s+syncPg\(\);\n\s+syncRailCur\(\);\n\s+\}\)\.observe\(\$\('#sheets'\)/, 'sayfa açılıp kapanınca menü işareti güncellenir');
   assert.match(app, /rail\.addEventListener\('focusin', \(\) => rail\.classList\.remove\('fold'\)\)/, 'menüye dönülünce yeniden açılır');
   assert.match(dpad, /leaveRail\(\) \{\n\s+leaveUntil = Date\.now\(\) \+ 2000;\n\s+schedule\(\);/);
   assert.match(dpad, /if \(leaveUntil > Date\.now\(\) && a && rail && rail\.contains\(a\)\)/, 'menüdeki odak içeriğe taşınır');

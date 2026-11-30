@@ -234,7 +234,8 @@ test('vitrin sahnesi: toggleMute sesi açar/kapatır (oynatıcıya komut gider);
   assert.equal(r.stage.toggleMute(), true);
   assert.deepEqual(posted.at(-1), { event: 'command', func: 'mute', args: [] });
   assert.equal(r.stage.toggleMute(), false);
-  assert.deepEqual(posted.slice(-2), [{ event: 'command', func: 'unMute', args: [] }, { event: 'command', func: 'setVolume', args: [100] }]);
+  assert.deepEqual(posted.at(-1), { event: 'command', func: 'unMute', args: [] }, 'ses sistemin o anki düzeyinde açılır');
+  assert.ok(!posted.some((m) => m.func === 'setVolume'), 'oynatıcı düzeyi yüze çekilmez (ses tuşuyla ayarlanan düzey korunur)');
 });
 
 test('vitrin sahnesi: yabancı kaynaktan gelen mesaj yoksayılır; destroy dinleyiciyi bırakır', () => {
@@ -329,7 +330,11 @@ test('bağlantı: vitrinde ses düğmesi (TV, fragman oynarken), Oynat/Duraklat 
   const app = kaynak('www/js/app.js');
   assert.match(app, /data-hero="sound"/);
   assert.match(app, /if \(b && b\.dataset\.hero === 'sound'\) return toggleHeroSound\(\);/, 'kumanda Tamam\'ı (kbd) da sesi açar: kbd dönüşünden önce');
-  assert.match(app, /e\.key !== 'MediaPlayPause' && e\.key !== 'm' && e\.key !== 'M'/);
+  // ses tuşa bağlı: ses +/− sessiz fragmanın sesini açar (tuş tüketilmez), Sessiz tuşu açıp kapatır; Oynat/Duraklat, Duraklat ve Durdur fragmanı kapatır
+  assert.match(app, /const HERO_VOL_KEYS = new Set\(\['AudioVolumeUp', 'AudioVolumeDown', 'AudioVolumeMute'/);
+  assert.match(app, /const HERO_STOP_KEYS = new Set\(\['MediaPlayPause', 'MediaPause', 'MediaStop'\]\);/);
+  assert.match(app, /if \(e\.key\.endsWith\('Mute'\) \|\| heroStage\.muted\) toggleHeroSound\(\);/);
+  assert.match(app, /if \(HERO_STOP_KEYS\.has\(e\.key\)\) \{\n\s+e\.preventDefault\(\);\n\s+heroTrailer\.stop\(\);/);
   assert.match(app, /onPlaying: \(\) => \{ heroLive\(true\); heroTrailer\.playing\(\); \}/);
   assert.match(app, /stop: \(\) => \{ heroStage\.stop\(\); heroLive\(false\); \}/);
   const css = kaynak('www/css/app.css');
@@ -487,4 +492,39 @@ test('bağlantı: fragman otomatik oynatma varsayılan KAPALI (ayar ekranı ve k
   assert.match(css, /\.hero-trb \{ display: none; \}/);
   assert.match(css, /html\.tv\.hero-on \.hero-trb \{ display: inline-flex;/);
   assert.match(css, /#hero-tr \.ht-frame\.lo \{ width: 50%; height: 85%; transform-origin: 0 0; transform: scale\(2\); \}/, 'yarı boy kurulup 2× büyütülür: kapladığı alan tam boyla aynı');
+});
+
+test('bağlantı: oynayan fragman geri katmanıdır (Geri yalnız fragmanı kapatır); üstte başka katman açılırsa önce o kapanır; kapatma ipucu TV notunda', () => {
+  const app = kaynak('www/js/app.js');
+  const nav = kaynak('www/js/nav.js');
+  assert.match(app, /function heroTrailerLayer\(on\) \{\n\s+if \(on === heroTrailerLayerOn\) return;/);
+  assert.match(app, /pushLayer\('trailer', \(\) => \{\n\s+if \(!heroTrailerLayerOn\) return;[^\n]*\n\s+heroTrailerLayerOn = false;\n\s+heroTrailer\.stop\(\);/, 'Geri: fragman durur, aynı yapımda yeniden başlamaz');
+  assert.match(app, /else if \(topLayer\(\) === 'trailer'\) popLayer\('trailer'\);/, 'fragman kendiliğinden bitince yalnız kendi girdisi geri alınır');
+  assert.match(app, /heroTrailerLayer\(on\);\n\s+if \(on\) syncHeroNote\(\);/, 'katman heroLive ile açılıp kapanır');
+  assert.match(nav, /const TRANSIENT = new Set\(\['trailer'\]\);/);
+  assert.match(nav, /if \(top && TRANSIENT\.has\(top\.name\) && !TRANSIENT\.has\(name\)\) popLayer\(top\.name\);/, 'üstüne katman açılırsa fragman yığının ortasından kalkmaz');
+  assert.match(app, /isTvUi\(\) \? \(heroStage\.muted \? 'ses kapalı · ses tuşu: aç · Geri: kapat' : 'ses açık · Geri: kapat'\)/);
+  const i18n = kaynak('www/js/i18n-en-d.js');
+  assert.match(i18n, /\["ses açık · Geri: kapat", "sound on · Back: close"\]/);
+  assert.match(i18n, /\["ses kapalı · ses tuşu: aç · Geri: kapat", "sound off · volume key: on · Back: close"\]/);
+});
+
+test('bağlantı: sayfaya girince odak ilk içerik öğesine gelir; film/dizi sayfasında Oynat/Devam et/İlk bölümü oynat düğmesine', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /id="mv-play" data-autofocus/);
+  assert.match(app, /id="sr-cont" data-autofocus/);
+  assert.match(app, /id="sr-first" data-autofocus/);
+  const dpad = kaynak('www/js/dpad.js');
+  // sayfa yüklenirken yalnız Geri düğmesi vardır: yerleşimin verdiği odak, kullanıcı kıpırdamadıkça içerik gelince ilk içerik öğesine (ya da data-autofocus'a) taşınır
+  assert.match(dpad, /if \(landed && a !== landed\) landed = null;/);
+  assert.match(dpad, /const better = initialIn\(scope\);\n\s+if \(better && better !== a && !\(rail && rail\.contains\(better\)\) && visible\(better\)\) \{\n\s+focusEl\(better, scope\);/);
+  assert.match(dpad, /landed = kept \? null : target;/, 'kaldığın yere dönüş (kayıtlı odak) taşınmaz');
+  assert.match(dpad, /e\.key === 'Enter' \|\| e\.key === ' '\) landed = null;/);
+});
+
+test('bağlantı: radyo sayfasında alt satırın adı kırpılmaz (alçak ekranda satır sayısı satırı gizlenir, kutu en az 72 px)', () => {
+  const css = kaynak('www/css/app.css');
+  assert.match(css, /@media \(max-height: 640px\) \{ \.rd-nui \.rd-upd \{ display: none; \} \}/);
+  const radio = kaynak('www/js/radio-ui.js');
+  assert.match(radio, /across: \{ narrow: 3\.4, wide: 7\.4 \}, minW: 72, maxW: 190/);
 });

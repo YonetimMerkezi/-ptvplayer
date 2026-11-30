@@ -3023,6 +3023,7 @@ html.hero-home.hero-ch.hero-pvon .hero-pv { top: 54px; width: auto; height: calc
 html.kbd .sc-btns .hero-b:focus { transform: scale(1.05); box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); outline: none; }
 .sc-rows { flex: 1; min-height: 0; }
 .rd-list.rd-sc { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+@media (max-height: 640px) { .rd-nui .rd-upd { display: none; } } /* alçak ekranda (960×540 TV): satır sayısı bilgisi çipte (Listem 32) zaten var; satırlara yer açılır, alt satırın adı kırpılmaz */
 .rd-nui .rd-card.now .cap { color: var(--accent); }
 @media (max-width: 600px) { .sc-hero { font-size: 14px; padding: 6px 12px; } .sc-btns { flex-wrap: wrap; } }
 @media (max-height: 460px) { .sc-hero { display: none; } } /* kısa ekran (telefon yatay; TV arayüzü ya da kumanda kipi açık olsa da): satırlar tüm yüksekliği kullanır */

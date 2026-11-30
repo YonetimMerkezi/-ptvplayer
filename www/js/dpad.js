@@ -476,6 +476,10 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
   // Ekran/katman değişince odak kaybolursa (öğe silindi) uygun yere taşı; dokunmatikte klavye açılmasın diye yalnız kumanda kipinde.
   let raf = 0;
   let leaveUntil = 0; // sol menüden bölüme geçildi: bu zamana kadar odak menüdeyse içeriğe taşınır
+  // Yerleşim kendiliğinden odak verdiği öğe: kullanıcı kıpırdamadıkça içerik geç dolarsa (dizi/film sayfası yüklenirken yalnız Geri düğmesi vardır) ilk içerik öğesine taşınır
+  let landed = null;
+  doc.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') landed = null; }, true); // yön tuşu yer değiştirmezse (içerik yok) kıpırdama sayılmaz; Tamam/boşluk seçimdir
+  doc.addEventListener('pointerdown', () => { landed = null; }, true);
   const ensure = () => {
     raf = 0;
     if (!kbd) return;
@@ -483,20 +487,35 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     if (!scope) return;
     const a = doc.activeElement;
     const rail = railOf(scope);
+    if (landed && a !== landed) landed = null; // odak başka yere gitti: kullanıcı kıpırdadı
+    if (landed && a === landed && a.isConnected && scope.contains(a)) {
+      const better = initialIn(scope);
+      if (better && better !== a && !(rail && rail.contains(better)) && visible(better)) {
+        focusEl(better, scope);
+        landed = better;
+      }
+      return;
+    }
     // Menüden bir bölüme geçilince (leaveRail) menü simge şeridine döner, odak açılan sayfanın içeriğine geçer; sayfa geç dolarsa değişiklikte yeniden denenir
     if (leaveUntil > Date.now() && a && rail && rail.contains(a)) {
       const t = memory.get(scope);
-      const to = t && t.isConnected && !rail.contains(t) && visible(t) ? t : initialIn(scope);
+      const kept = !!(t && t.isConnected && !rail.contains(t) && visible(t));
+      const to = kept ? t : initialIn(scope);
       if (to && !rail.contains(to)) {
         leaveUntil = 0;
         focusEl(to, scope);
+        landed = kept ? null : to;
       }
       return;
     }
     if (a && a !== doc.body && (scope.contains(a) || (rail || { contains: () => false }).contains(a)) && visible(a)) return; // alt sayfa açıkken menü şeridindeki odak da yerinde kalır
     const t = memory.get(scope);
-    const target = t && t.isConnected && visible(t) ? t : initialIn(scope);
-    if (target) focusEl(target, scope);
+    const kept = !!(t && t.isConnected && visible(t));
+    const target = kept ? t : initialIn(scope);
+    if (target) {
+      focusEl(target, scope);
+      landed = kept ? null : target; // kaldığın yere dönüş (kayıtlı odak) sayılmaz: yalnız "ilk öğe" ataması içerik gelince yenilenir
+    }
   };
   const schedule = () => {
     if (!raf) raf = win.requestAnimationFrame(ensure);

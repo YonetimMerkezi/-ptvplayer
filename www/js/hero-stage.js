@@ -96,7 +96,7 @@ export function createHeroStage({ host, win = typeof window !== 'undefined' ? wi
       if (!frame) return null;
       muted = !muted;
       if (muted) command('mute');
-      else { command('unMute'); command('setVolume', [100]); }
+      else command('unMute'); // sesi sistemin o anki düzeyinde açar (oynatıcının kendi düzeyi sıfırlanmaz)
       return muted;
     },
     // opts.muted: baştan sessiz (telefonda dokunmadan başlayan fragman; ses düğmeyle açılır)

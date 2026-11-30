@@ -5,6 +5,7 @@ import android.view.KeyEvent;
 /**
  * TV kumandasının WebView'e olduğu gibi ulaşmayan tuşları (kanal +/-, medya, menü, renkli tuşlar).
  * MainActivity tuşu yakalar, eklenti sayfaya "remote" olayı olarak iletir.
+ * Ses tuşları (ses +/-, sessiz) tüketilmez: sistem sesi kendi işini yapar, sayfa yalnız haberdar edilir (vitrin fragmanının sesi bu tuşlara bağlıdır).
  */
 final class RemoteKeys {
     interface Listener {
@@ -44,8 +45,16 @@ final class RemoteKeys {
             case KeyEvent.KEYCODE_PROG_GREEN: return "ColorF1Green";
             case KeyEvent.KEYCODE_PROG_YELLOW: return "ColorF2Yellow";
             case KeyEvent.KEYCODE_PROG_BLUE: return "ColorF3Blue";
+            case KeyEvent.KEYCODE_VOLUME_UP: return "AudioVolumeUp";
+            case KeyEvent.KEYCODE_VOLUME_DOWN: return "AudioVolumeDown";
+            case KeyEvent.KEYCODE_VOLUME_MUTE: return "AudioVolumeMute";
             default: return null;
         }
+    }
+
+    /** Ses tuşları sayfaya bildirilir ama tüketilmez (sistem ses düzeyini değiştirmeye devam eder). */
+    static boolean isVolume(String name) {
+        return name != null && name.startsWith("AudioVolume");
     }
 
     /** Sayfa dinliyorsa tuşu iletir ve true döner (tuş tüketilir). */

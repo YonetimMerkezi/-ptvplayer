@@ -2,6 +2,17 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 210,
+    title: 'Fragman, menü ve sayfa girişleri düzeltildi',
+    items: [
+      'Fragmanın sesi ses tuşuna bağlandı: sessiz başlarsa ses +/− tuşu sesi o anki düzeyde açar',
+      'Fragmanı Geri, Oynat/Duraklat ya da Durdur tuşu kapatır; tam sayfa fragmanda Geri sayfadan geri gitmez',
+      'Menüden TV Rehberi, Spor, Radyo açıp sol okla dönünce odak açtığın öğeye gelir',
+      'Radyo sayfasında alt satırdaki adlar kesilmiyor',
+      'Sayfaya girince odak ilk öğeye, film/dizi sayfasında Oynat düğmesine gelir',
+    ],
+  },
+  {
     id: 209,
     title: 'Ana sayfada kanalın yayını vitrinde',
     items: [
