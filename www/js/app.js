@@ -2270,6 +2270,7 @@ function openLibrary() {
       createPin: () => createPin(),
       pickFiles: () => playLocalMedia(),
       refreshPlayer: () => pui.refresh(),
+      nui: () => nuiOn(),
     });
   }
   library.open();

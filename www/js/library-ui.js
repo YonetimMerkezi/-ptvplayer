@@ -4,6 +4,7 @@ import { esc, hashId, fmtDuration } from './util.js';
 import { cleanName, LOCAL_SRC } from './local-media.js';
 import { pushLayer, popLayer } from './nav.js';
 import * as L from './local-library.js';
+import { mountShowcase, lcHtml, lcSizes } from './showcase.js';
 
 const ROOTS_KEY = 'lib.roots';
 const LOCKS_KEY = 'lib.locks';
@@ -12,7 +13,7 @@ const TAGS_KEY = 'lib-tags:v1';
 const INDEX_TTL = 6 * 3600 * 1000;
 const NO_NATIVE = 'Medya merkezi Android uygulamasında kullanılabilir';
 
-export function createLibrary({ plugin, store, openPage, openSheet, toast, icon, startPlay, askPin, lockEnabled, createPin, pickFiles, refreshPlayer }) {
+export function createLibrary({ plugin, store, openPage, openSheet, toast, icon, startPlay, askPin, lockEnabled, createPin, pickFiles, refreshPlayer, nui = () => false }) {
   const indexes = new Map(); // kökId → dizin (yerel klasör ağaçları)
   const unlocked = new Set(); // oturumda şifreyle açılan kilit anahtarları
   const thumbs = new Map();
@@ -350,8 +351,93 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
     const tile = (f) => `<button class="lb-tile" data-file="${esc(f.id)}"><span class="lb-th" data-uri="${esc(f.uri || '')}" data-kind="${esc(f.kind)}"><i class="lb-kind">${icon(f.kind === 'audio' ? 'audio' : f.kind === 'image' ? 'eye' : 'play')}</i></span><b>${esc(f.title || cleanName(f.name))}</b><small>${esc(L.fmtSize(f.size))}</small></button>`;
     const folderTile = (rootId, fo) => `<button class="lb-tile lb-folder" data-dir="${esc(fo.path)}"><span class="lb-th"${fo.sample ? ` data-uri="${esc(fo.sample.uri)}" data-kind="${esc(fo.sample.kind)}"` : ''}><i class="lb-kind">${icon('folder')}</i></span><b>${esc(fo.name)}${lockActive(rootId, fo.path) || L.lockedBy(locks(), rootId, fo.path) ? ' ' + icon('lock') : ''}</b><small>${fo.count} dosya</small></button>`;
 
+    // ---- yeni arayüz: ana ekran ve klasör içi vitrinle açılır (üstte odaktaki öğenin bandı, altında yatay satırlar). Kutular ve bant düğmeleri
+    // klasik ekranın data-act / data-root / data-dir / data-file özniteliklerini taşır; tıklamaları aşağıdaki tek olay işleyicisi yürütür.
+    let sc = null;
+    let scData = null; // { rows: [{ id, name, count }], items: Map(satır kimliği → kutular) }
+    let scStop = null;
+    function dropSc() {
+      if (scStop) scStop();
+      scStop = null;
+      if (sc) sc.destroy();
+      sc = null;
+      scData = null;
+      pg.el.classList.remove('lb-nui');
+    }
+    // Satırlar yalnız ekrana gelince çizildiği için küçük resimler de çizildikçe (kaydırınca) istenir
+    function scThumbs(box) {
+      const load = async (el) => {
+        if (el.dataset.ld) return;
+        el.dataset.ld = '1';
+        const d = await thumbOf({ uri: el.dataset.uri, kind: el.dataset.kind });
+        if (d && el.isConnected) {
+          const img = document.createElement('img');
+          img.alt = '';
+          img.src = d;
+          el.appendChild(img);
+        }
+      };
+      const io = typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver((ents) => ents.forEach((e) => {
+          if (!e.isIntersecting) return;
+          io.unobserve(e.target);
+          load(e.target);
+        }), { root: box, rootMargin: '200px' })
+        : null;
+      let tm = 0;
+      const scan = () => box.querySelectorAll('.lb-th[data-uri]:not([data-uri=""]):not([data-ob])').forEach((el) => {
+        el.dataset.ob = '1';
+        if (io) io.observe(el);
+        else load(el);
+      });
+      const mo = new MutationObserver(() => {
+        if (!tm) tm = setTimeout(() => ((tm = 0), scan()), 30);
+      });
+      mo.observe(box, { childList: true, subtree: true });
+      scan();
+      return () => {
+        clearTimeout(tm);
+        mo.disconnect();
+        if (io) io.disconnect();
+      };
+    }
+    const thumbArt = (iconName, sample) => `<span class="lb-th"${sample && sample.uri ? ` data-uri="${esc(sample.uri)}" data-kind="${esc(sample.kind)}"` : ''}><i class="lb-kind">${icon(iconName)}</i></span>`;
+    const fileIcon = (k) => (k === 'audio' ? 'audio' : k === 'image' ? 'eye' : 'play');
+    const kindName = (k) => ({ audio: 'Müzik', image: 'Fotoğraf' }[k] || 'Video');
+    const fileItem = (f, where) => ({ id: 'file:' + f.id, attrs: `data-file="${esc(f.id)}"`, art: thumbArt(fileIcon(f.kind), f), title: f.title || cleanName(f.name), sub: L.fmtSize(f.size), hero: { icon: fileIcon(f.kind), kicker: kindName(f.kind), title: f.title || cleanName(f.name), meta: [where, L.fmtSize(f.size)], label: f.kind === 'image' ? 'Göster' : 'Oynat', sample: f } });
+    const heroHtml = (it) => {
+      const h = it.hero;
+      const art = `<div class="lb-hl">${h.sample ? thumbArt(h.icon, h.sample) : `<span class="lb-hi">${icon(h.icon)}</span>`}</div>`;
+      const meta = (h.meta || []).filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('');
+      const btn2 = h.menu ? `<button class="hero-b" data-sc="menu" data-rootmenu="${esc(h.menu)}">${icon('dots')}<span>Seçenekler</span></button>` : '';
+      return `${art}<div class="sc-x"><h2 class="hero-t">${esc(h.title)}</h2><div class="hero-m"><b class="hero-r">${esc(h.kicker)}</b>${meta}</div><div class="sc-btns"><button class="hero-b hero-b-play" data-sc="open" ${it.attrs}>${icon(h.btnIcon || 'play')}<span>${esc(h.label)}</span></button>${btn2}</div></div>`;
+    };
+    function mountSc(box) {
+      pg.el.classList.add('lb-nui');
+      sc = mountShowcase(box, {
+        itemsOf: (row) => scData.items.get(row.id) || [],
+        titleHtml: (row) => `<span>${esc(row.name)}</span>`,
+        renderCard: (it, r, c) => lcHtml({ attrs: `data-r="${r}" data-c="${c}" ${it.attrs}`, art: it.art, title: it.title, sub: it.sub, cls: it.cls || 'lc-thumb' }),
+        paint: heroHtml,
+        onOpen: () => {}, // tıklamayı aşağıdaki olay işleyicisi yürütür (kutuların data-… öznitelikleri)
+        onMore: () => toast('Çok dosya var; yukarıdaki arama kutusunu kullanın', 2600),
+        onLongPress: (it) => it.hero && it.hero.menu && rootMenu(it.hero.menu),
+        onHero: () => {},
+        sizes: (el, w, h) => lcSizes(el, w, h),
+        cap: 300,
+      });
+      scStop = scThumbs(box);
+      sc.setRows(scData.rows);
+    }
+    const scRow = (id, name, items) => ({ id, name, count: items.length, items });
+    const scSet = (rows) => {
+      const list = rows.filter((r) => r.items.length);
+      scData = { rows: list.map((r) => ({ id: r.id, name: r.name, count: r.count })), items: new Map(list.map((r) => [r.id, r.items])) };
+    };
+
     async function render() {
       const t = ++token;
+      dropSc();
       host.innerHTML = '<div class="empty">Yükleniyor…</div>';
       let html = '';
       try {
@@ -365,6 +451,9 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
       }
       if (t !== token) return;
       host.innerHTML = html;
+      const box = scData && host.querySelector('.lb-sc');
+      if (box) mountSc(box);
+      else scData = null;
       watchThumbs(pg.body);
       const q = host.querySelector('#lb-q');
       if (q && st.view !== 'remote') q.value = st.q;
@@ -383,6 +472,24 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
       const musicCard = songCount
         ? `<div class="lb-roots"><div class="lb-root"><button class="lb-rbtn" data-act="music">${icon('audio')}<span><b>Müzik</b><small>${songCount} şarkı · şarkılar, sanatçılar, albümler, favoriler</small></span></button></div></div>`
         : '';
+      if (nui()) {
+        const act = (id, attrs, ic, title, sub, hero) => ({ id: 'act:' + id, attrs, art: `<span class="lb-ai">${icon(ic)}</span>`, title, sub, cls: 'lc-act', hero: { icon: ic, kicker: 'Medya merkezi', title, label: title, ...hero } });
+        const acts = [
+          songCount ? act('music', 'data-act="music"', 'audio', 'Müzik', `${songCount} şarkı`, { meta: [`${songCount} şarkı`, 'şarkılar, sanatçılar, albümler, favoriler'], label: 'Müziği aç' }) : null,
+          act('addfolder', 'data-act="addfolder"', 'plus', 'Klasör ekle', 'Cihaz, kart, USB', { meta: ['Telefondaki ya da harici kart / USB bellekteki klasörleri ekleyin'] }),
+          act('pickfile', 'data-act="pickfile"', 'folder', 'Dosya seç', 'Tek tek dosya', { meta: ['Cihazdan bir ya da birkaç dosya seçip oynatın'] }),
+          act('addnet', 'data-act="addnet"', 'cast', 'Ağ paylaşımı', 'WebDAV, SMB, DLNA', { meta: ['WebDAV, SMB ya da DLNA / UPnP paylaşımı ekleyin'] }),
+        ].filter(Boolean);
+        const rootItem = (r) => {
+          const saf = r.type === 'saf';
+          const n = saf ? (indexes.get(r.id) || []).filter((f) => L.isMedia(f.kind)).length : 0;
+          const sub = saf ? `${n} dosya` : { dav: 'WebDAV', smb: 'SMB', upnp: 'DLNA / UPnP' }[r.type];
+          const locked = L.lockedBy(locks(), r.id, '');
+          return { id: 'root:' + r.id, attrs: `data-root="${esc(r.id)}"`, art: `<span class="lb-ai">${icon(saf ? 'folder' : 'cast')}</span>`, title: r.name + (locked ? ' 🔒' : ''), sub, cls: 'lc-act', hero: { icon: saf ? 'folder' : 'cast', kicker: saf ? 'Cihaz klasörü' : 'Ağ paylaşımı', title: r.name, meta: [sub], label: 'Aç', menu: r.id } };
+        };
+        scSet([scRow('act', 'Medya merkezi', acts), scRow('dev', 'Cihaz klasörleri', sr.map(rootItem)), scRow('net', 'Ağ paylaşımları', net.map(rootItem)), scRow('rec', 'Son eklenenler', recents.map((f) => fileItem(f, f.dir ? f.dir.split('/').pop() : '')))]);
+        return searchBar() + '<div class="lb-sc"></div>';
+      }
       return (
         searchBar() +
         `<div class="lb-actions"><button class="btn sm" data-act="addfolder">${icon('plus')} Klasör ekle</button><button class="btn sm ghost" data-act="pickfile">${icon('folder')} Dosya seç</button><button class="btn sm ghost" data-act="addnet">${icon('cast')} Ağ paylaşımı</button></div>` +
@@ -464,6 +571,17 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
       const media = files.filter((f) => L.isMedia(f.kind));
       const lockedHere = locks().includes(L.lockKey(root.id, st.dir));
       const playable = media.filter((f) => f.kind !== 'image');
+      if (nui() && (folders.length || media.length)) {
+        const folderItem = (f) => {
+          const lk = lockActive(root.id, f.path) || L.lockedBy(locks(), root.id, f.path);
+          return { id: 'dir:' + f.path, attrs: `data-dir="${esc(f.path)}"`, art: thumbArt('folder', f.sample), title: f.name + (lk ? ' 🔒' : ''), sub: `${f.count} dosya`, cls: 'lc-thumb lc-folder', hero: { icon: 'folder', kicker: 'Klasör', title: f.name, meta: [`${f.count} dosya`], label: 'Aç', sample: f.sample } };
+        };
+        const where = crumbText.split(' › ').pop();
+        const of = (k) => media.filter((f) => f.kind === k).map((f) => fileItem(f, where));
+        scSet([scRow('dirs', 'Klasörler', folders.map(folderItem)), scRow('vid', 'Videolar', of('video')), scRow('aud', 'Müzik', of('audio')), scRow('img', 'Fotoğraflar', of('image'))]);
+        return `<div class="lb-bar"><button class="btn sm ghost" data-act="up">${icon('back')} Geri</button><span class="lb-crumb">${esc(crumbText)}</span></div>` +
+          `<div class="lb-actions">${playable.length ? `<button class="btn sm" data-act="playall">${icon('play')} Tümünü oynat</button>` : ''}<button class="btn sm ghost" data-act="lock">${icon(lockedHere ? 'lock-open' : 'lock')} ${lockedHere ? 'Kilidi kaldır' : 'Klasörü kilitle'}</button><button class="btn sm ghost" data-act="rescan">${icon('refresh')} Yenile</button></div><div class="lb-sc"></div>`;
+      }
       return (
         `<div class="lb-bar"><button class="btn sm ghost" data-act="up">${icon('back')} Geri</button><span class="lb-crumb">${esc(crumbText)}</span></div>` +
         `<div class="lb-actions">${playable.length ? `<button class="btn sm" data-act="playall">${icon('play')} Tümünü oynat</button>` : ''}<button class="btn sm ghost" data-act="lock">${icon(lockedHere ? 'lock-open' : 'lock')} ${lockedHere ? 'Kilidi kaldır' : 'Klasörü kilitle'}</button><button class="btn sm ghost" data-act="rescan">${icon('refresh')} Yenile</button></div>` +
