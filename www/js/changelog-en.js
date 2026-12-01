@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  221: {
+    title: 'Android TV: you choose the movies row',
+    items: [
+      'Settings > Home screen > “TV home screen movies row” (shown on TV only): Automatic, newest movies overall, don’t show, or any movie category from your list. Automatic uses your provider’s category such as “Vizyon Filmleri” (in theaters) if there is one, otherwise the newest movies; picking a category names the row after it',
+      'Movie and series rows are ordered newest added first; in lists without dates (M3U), items at the end of the list count as newest',
+    ],
+  },
   220: {
     title: 'Android TV home rows: more cards, approval for the movies row',
     items: [

@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 221,
+    title: 'Android TV: film satırını siz seçersiniz',
+    items: [
+      'Ayarlar > Ana ekran > “TV ana ekranı film satırı” (yalnız TV’de görünür): Otomatik, tüm filmlerin en yenileri, gösterme ya da listendeki herhangi bir film kategorisi. Otomatik, sağlayıcının “Vizyon Filmleri” gibi kategorisi varsa onu, yoksa en yenileri gösterir; kategori seçince satır o kategorinin adını alır',
+      'Film ve dizi satırları eklenme tarihine göre en yeniden eskiye dizilir; tarihi olmayan (M3U) listelerde listenin sonuna eklenenler en yeni sayılır',
+    ],
+  },
+  {
     id: 220,
     title: 'Android TV ana ekran satırları: daha çok kart, film satırı için onay',
     items: [

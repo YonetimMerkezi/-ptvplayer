@@ -25,7 +25,7 @@ import { sortItems, SORTS, isSortMode } from './sort.js';
 import {
   arrange, toggleHidden, move, resetOrderAndHidden, hiddenGroupNames, addFolder, renameFolder, deleteFolder,
   toggleInFolder, moveInFolder, folderOf, groupKey, folderKey, isLocked, toggleLocked, lockedGroupNames,
-  smartSort, newestItems, topRatedItems, CAT_ORDERS, DEFAULT_CAT_ORDER, normalizeCatOrder, CAT_SORTS, normalizeCatSort, newestOfGroups, sortGroups,
+  smartSort, newestItems, newestOrTail, tvMovieSource, normalizeTvMovieRow, groupNames, TV_MOVIE_ROW_KEY, topRatedItems, CAT_ORDERS, DEFAULT_CAT_ORDER, normalizeCatOrder, CAT_SORTS, normalizeCatSort, newestOfGroups, sortGroups,
 } from './cats.js';
 import { initNav, pushLayer, popLayer, topLayer } from './nav.js';
 import { nativePlugin as getNativePlugin } from './bridge.js';
@@ -452,9 +452,12 @@ function tvRows() {
   if (!c || !(c.live.length + c.movies.length + c.series.length)) return null; // liste henüz yüklenmedi: satırlara dokunulmaz
   const card = ({ it }) => ({ id: it.id, title: cleanTitle(it.name, it.year).title || it.name, poster: it.logo || '' });
   const visIds = new Set(visibleAll('live').map((x) => x.id));
+  // Filmler: Ayarlar'daki "TV ana ekranı film satırı" seçimine göre (Otomatik: sağlayıcının Vizyon kategorisi, yoksa en yeniler; kategori seçilirse satır onun adını alır)
+  const src = tvMovieSource(visibleAll('movie'), store.pref(TV_MOVIE_ROW_KEY, 'auto'));
   return {
-    movies: freshUnique('movie', HOME_ROW_LIMIT).map(card),
-    series: freshUnique('series', HOME_ROW_LIMIT).map(card),
+    moviesTitle: src.mode === 'category' ? src.name : '',
+    movies: uniqueTitles(src.items, 'movie', HOME_ROW_LIMIT).map(card),
+    series: uniqueTitles(newestOrTail(visibleAll('series')), 'series', HOME_ROW_LIMIT).map(card),
     live: liveFavList(store.favs(sid()), (f) => resolve(f, 'live'), visIds).map((it) => ({ id: it.id, title: it.name, poster: it.logo || '' })),
   };
 }
@@ -465,7 +468,7 @@ function syncTvRows({ kid, ask, tries }) {
     if (ask && tries < 4) setTimeout(() => syncWatchNext(true, { ask, tries: tries + 1 }), 15000);
     return;
   }
-  nativePlugin.tvSyncChannels({ rows: homeRowsPayload(rows, sid(), lang()) })
+  nativePlugin.tvSyncChannels({ rows: homeRowsPayload(rows, sid(), lang(), { moviesTitle: rows.moviesTitle }) })
     .then((r) => (ask && r && r.count >= 0 && nativePlugin.tvRequestChannels ? nativePlugin.tvRequestChannels() : null))
     .catch(() => {});
 }
@@ -4471,10 +4474,10 @@ function nuiHeroInit(v, list) {
   hero.focus(first);
   heroRotArm();
 }
-// Aynı film/dizi listede birkaç kez bulunabilir (farklı kategori/kalite): adı ve yılı aynı olan tek kutu sayılır. En yeni eklenenler, en çok limit kadar.
-function freshUnique(kind, limit) {
+// Aynı film/dizi listede birkaç kez bulunabilir (farklı kategori/kalite): adı ve yılı aynı olan tek kutu sayılır; en çok limit kadar.
+function uniqueTitles(list, kind, limit) {
   const seen = new Set();
-  return newestItems(visibleAll(kind))
+  return list
     .filter((it) => {
       const ct = cleanTitle(it.name, it.year);
       const k = `${ct.key}|${ct.year || ''}`;
@@ -4482,6 +4485,10 @@ function freshUnique(kind, limit) {
     })
     .slice(0, limit)
     .map((it) => ({ kind, it }));
+}
+// En yeni eklenenler, en çok limit kadar.
+function freshUnique(kind, limit) {
+  return uniqueTitles(newestItems(visibleAll(kind)), kind, limit);
 }
 function nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status }) {
   const cap = (list) => list.slice(0, NUI_ROW_MAX);
@@ -6029,6 +6036,12 @@ const selRow = (id, label, sub, opts, stack = false, subId = '') => `<div class=
 const btnRow = (id, label, sub, text, subId = '') => `<div class="sel-row">${rowText(label, sub, subId)}<button class="btn sm ghost" id="${id}" type="button">${esc(text)}</button></div>`;
 const numRow = (id, label, sub, attrs) => `<div class="sel-row">${rowText(label, sub)}<input id="${id}" type="number" inputmode="numeric" aria-label="${esc(label)}" ${attrs}></div>`;
 const noteRow = (text) => `<p class="set-note">${subHtml(text)}</p>`;
+// TV ana ekranı film satırı seçenekleri: Otomatik, tüm filmlerin en yenileri, gösterme ve listedeki her film kategorisi (kategori adı olduğu gibi)
+function tvMovieRowOptions() {
+  const cur = normalizeTvMovieRow(store.pref(TV_MOVIE_ROW_KEY, 'auto'));
+  const opt = (v, t) => `<option value="${esc(v)}"${cur === v ? ' selected' : ''}>${esc(t)}</option>`;
+  return opt('auto', 'Otomatik') + opt('new', 'Tüm filmlerin en yenileri') + opt('off', 'Gösterme') + groupNames(visibleAll('movie')).map((n) => opt('cat:' + n, n)).join('');
+}
 const optionsHtml = (pairs, cur) => pairs.map(([v, t]) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`).join('');
 
 // Kumandanın renkli tuşları: oynatıcıda ve listelerde ayrı ayrı bir işe atanır.
@@ -6277,6 +6290,7 @@ function generalSheet() {
       setCard('Ana ekran', 'home', [
         chkRow('newUi', 'Yeni arayüz', 'Yatay ekranda (TV, tablet) solda simge menüsü; üzerine gelince ya da kumandayla odaklanınca açılır. Ana sayfa vitrinli olur: üstte vitrin, altında yatay kayan satırlar. Telefonda dikeyken alt sekmeler kalır', 'rows'),
         chkRow('newUiHideHome', 'Ana sayfada menüyü gizle', 'Yeni arayüz açıkken, TV’de ana sayfada menü şeridi görünmez ve vitrin tam genişlikte kalır. Menüye sol okla girilir; diğer sayfalarda menü hep görünür'),
+        nativePlugin && tvDetected ? selRow('g-tvmv', 'TV ana ekranı film satırı', 'Android TV ana ekranındaki film satırında hangi filmler görünsün. Otomatik: listende “Vizyon” kategorisi varsa onun içeriği, yoksa tüm filmlerin en yenileri. Hepsi eklenme tarihine göre en yeniden eskiye dizilir; tarihi olmayan listelerde listenin sonundakiler en yeni sayılır. Kategori seçince satır o kategorinin adını alır', tvMovieRowOptions(), true) : '',
         btnRow('g-hord', 'Bölüm sırası', isDefaultOrder(normalizeOrder(store.pref(homeOrderKey(nuiOn() ? 'nui' : 'classic'), []), nuiOn() ? 'nui' : 'classic'), nuiOn() ? 'nui' : 'classic') ? 'Varsayılan sıra; örn. Vizyondakileri üste taşıyabilirsiniz' : 'Özel sıra', 'Düzenle'),
       ]) +
       setCard('Son izlenenler', 'history', [
@@ -6347,6 +6361,11 @@ function generalSheet() {
       $('#g-tv', body).addEventListener('change', (e) => {
         store.setPref('set.tvmode', normalizeTvMode(e.target.value));
         applyTvMode();
+      });
+      const gtvmv = $('#g-tvmv', body);
+      if (gtvmv) gtvmv.addEventListener('change', (e) => {
+        store.setPref(TV_MOVIE_ROW_KEY, normalizeTvMovieRow(e.target.value));
+        syncWatchNext(true); // TV ana ekranındaki film satırı hemen güncellenir
       });
       $('#g-hord', body).addEventListener('click', () => homeOrderSheet());
       $('#g-lock', body).addEventListener('click', () => lockSheet());

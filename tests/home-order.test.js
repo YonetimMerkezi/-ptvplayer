@@ -61,8 +61,8 @@ test('ana ekran: "Son eklenen" bölümü filmlerin yanında son eklenen dizileri
   const app = readFileSync(new URL('../www/js/app.js', import.meta.url), 'utf8');
   assert.equal(sectionLabel('fresh'), 'Son eklenen filmler ve diziler');
   assert.match(app, /const freshOf = \(kind\) => freshUnique\(kind, 12\);/);
-  assert.match(app, /function freshUnique\(kind, limit\) \{[\s\S]*?newestItems\(visibleAll\(kind\)\)[\s\S]*?\.slice\(0, limit\)/, 'ortak yeni-ekleme yardımcısı (adı+yılı aynı olan tek kutu) bulunamadı');
-  assert.match(app, /const fresh = freshOf\('movie'\);\n\s+const freshSeries = freshOf\('series'\);/);
+  assert.match(app, /function freshUnique\(kind, limit\) \{\s*return uniqueTitles\(newestItems\(visibleAll\(kind\)\), kind, limit\);/, 'yeni eklenenler ortak yardımcıdan gelmeli');
+  assert.match(app, /function uniqueTitles\(list, kind, limit\) \{[\s\S]*?\.slice\(0, limit\)/, 'adı+yılı aynı olan tek kutu yardımcısı bulunamadı');
   assert.match(app, /fresh: homeRow\('✨ Son eklenen filmler', fresh, 'movies'\) \+ homeRow\('📺 Son eklenen diziler', freshSeries, 'series'\)/);
   assert.equal(DEFAULT_ORDER.filter((id) => id === 'fresh').length, 1, 'yeni bölüm kimliği eklenmedi');
 });
@@ -95,4 +95,13 @@ test('bağlantı: Bölüm sırası sayfası etkin ana ekranın bölümlerini ve 
   assert.match(app, /store\.setPref\(key, list\);/);
   assert.match(app, /moveSection\(order\(\), row\.dataset\.id, b\.dataset\.m, ui\)/);
   assert.match(app, /sectionsOf\(ui\)\.find/);
+});
+
+test('TV ana ekranı film satırı: ayar, tercih anahtarı ve kaynak seçimi app.js ile cats.js arasında bağlı; ayar yalnız TV\'de görünür', () => {
+  const app = readFileSync(new URL('../www/js/app.js', import.meta.url), 'utf8');
+  assert.match(app, /nativePlugin && tvDetected \? selRow\('g-tvmv', 'TV ana ekranı film satırı'/);
+  assert.match(app, /tvMovieSource\(visibleAll\('movie'\), store\.pref\(TV_MOVIE_ROW_KEY, 'auto'\)\)/);
+  assert.match(app, /moviesTitle: src\.mode === 'category' \? src\.name : ''/);
+  assert.match(app, /store\.setPref\(TV_MOVIE_ROW_KEY, normalizeTvMovieRow\(e\.target\.value\)\);\s*syncWatchNext\(true\)/, 'seçim hemen TV satırına yansımalı');
+  assert.match(app, /<option value="\$\{esc\(v\)\}"/, 'kategori adı seçenek değerinde kaçışlanmalı');
 });

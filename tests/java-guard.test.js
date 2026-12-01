@@ -230,6 +230,8 @@ test('Android TV ana ekran kanalları: köprü, eklenti, onay zinciri ve önizle
   assert.ok(js_limit, 'HOME_ROW_LIMIT bulunamadı');
   assert.match(tv, new RegExp(`CH_MAX = ${js_limit[1]};`), 'kanal başına kart sınırı JS ile Java arasında farklı: fazla kart sessizce kesilir');
   assert.match(tv, /Math\.min\(items\.length\(\), CH_MAX\)/);
+  assert.match(tv, /put\("display_name", rowTitle\)/, 'satır adı değişince (Yeni eklenen → sağlayıcı kategorisi adı) var olan kanalın adı güncellenmeli');
+  assert.match(tv, /import android\.content\.ContentValues;/);
   assert.match(tv, /optInt\("ver", 1\) < 2/, 'eski kayıtlarda kanal onayı yeniden istenmeli');
   assert.match(tv, /new String\[\] \{"browsable"\}/, 'ana ekrana eklenmiş kanal yeniden sorulmamalı');
 });

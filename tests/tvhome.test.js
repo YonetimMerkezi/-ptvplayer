@@ -89,3 +89,12 @@ test('homeRowsPayload: İngilizce adlar, boş/eksik girdi, kimliksiz kart ve sı
   assert.equal(HOME_ROW_LIMIT, 30, 'satır başına kart sayısı');
   assert.equal(homeRowsPayload({ movies: [null, { title: 'kimliksiz' }, { id: 'x' }] }, 'S')[0].items.length, 0);
 });
+
+test('homeRowsPayload: film satırı sağlayıcı kategorisinden doluysa satır o kategorinin adını alır, öteki satırlar değişmez', () => {
+  const rows = { movies: [{ id: 'm1', title: 'F' }] };
+  assert.deepEqual(homeRowsPayload(rows, 'S', 'tr', { moviesTitle: 'TR | VİZYON FİLMLERİ' }).map((r) => r.title), ['TR | VİZYON FİLMLERİ', 'Yeni eklenen diziler', 'Favori kanallar']);
+  assert.equal(homeRowsPayload(rows, 'S', 'en', { moviesTitle: 'Vizyon Filmleri' })[0].title, 'Vizyon Filmleri', 'kategori adı çevrilmez');
+  assert.equal(homeRowsPayload(rows, 'S', 'tr', { moviesTitle: '' })[0].title, 'Yeni eklenen filmler');
+  assert.equal(homeRowsPayload(rows, 'S', 'tr')[0].title, 'Yeni eklenen filmler');
+  assert.ok(!homeRowsPayload(rows, 'S', 'tr', { moviesTitle: 'X' }).slice(1).some((r) => r.title === 'X'));
+});

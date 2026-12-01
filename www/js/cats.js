@@ -243,6 +243,80 @@ export function newestItems(items, max = SPECIAL_MAX) {
   return r.count < SPECIAL_MIN ? [] : r.top;
 }
 
+const groupOf = (it) => (it && it.group) || 'Diğer';
+// rows: [{ it, i }] → en yeniden eskiye, en çok max. Eklenme zamanı bilinenler zamana göre (zamansızlar sonda, liste sırasıyla);
+// hiçbirinin zamanı yoksa (M3U) listenin sonuna eklenen en yeni sayılır (kategori sıralamasındaki "son eklenen" kuralıyla aynı).
+function newestFirst(rows, max) {
+  const dated = rows.some((r) => r.it.added > 0);
+  const k = (r) => (r.it.added > 0 ? r.it.added : 0);
+  rows.sort(dated ? (a, b) => k(b) - k(a) || a.i - b.i : (a, b) => b.i - a.i);
+  return rows.slice(0, max).map((r) => r.it);
+}
+
+// Listedeki kategori adları, sağlayıcı sırasıyla (kategorisiz yapımlar "Diğer").
+export function groupNames(items) {
+  const seen = new Set();
+  for (const it of items || []) if (it) seen.add(groupOf(it));
+  return [...seen];
+}
+
+// Tek kategorinin içeriği, eklenme zamanına göre en yeniden eskiye.
+export function categoryItems(items, name, max = SPECIAL_MAX) {
+  const rows = [];
+  for (let i = 0; i < items.length; i++) if (items[i] && groupOf(items[i]) === name) rows.push({ it: items[i], i });
+  return newestFirst(rows, max);
+}
+
+// Sağlayıcının "Vizyon Filmleri" gibi kategorisi: { name, items }. Kategori adı Türkçe harf ve işaretlerden bağımsız aranır
+// ("TR | VİZYON FİLMLER", "Vizyon Filmleri"…). Birden çok eşleşirse adında "film" geçen, o da eşitse listede ilk görünen tek kategori seçilir
+// (birleştirilmez). Hiç yoksa { name: '', items: [] }.
+export function vizyonCategory(items, max = SPECIAL_MAX) {
+  const fold = (g) => ` ${String(g || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const found = new Map(); // grup adı → { name, film, first }
+  const miss = new Set();
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (!it || !it.group || miss.has(it.group) || found.has(it.group)) continue;
+    const f = fold(it.group);
+    if (f.includes(' vizyon')) found.set(it.group, { name: String(it.group).trim(), group: it.group, film: f.includes(' film'), first: i });
+    else miss.add(it.group);
+  }
+  if (!found.size) return { name: '', items: [] };
+  const best = [...found.values()].sort((x, y) => Number(y.film) - Number(x.film) || x.first - y.first)[0];
+  return { name: best.name, items: categoryItems(items, best.group, max) };
+}
+
+// En yeni eklenenler; listede hiç eklenme zamanı yoksa (M3U) listenin sonuna eklenenler en yeni sayılır (ana sayfadaki "Son eklenen" satırı için değil: orada tarihsiz listede satır çıkmaz).
+export function newestOrTail(items, max = SPECIAL_MAX) {
+  const list = items || [];
+  const fresh = newestItems(list, max);
+  if (fresh.length || list.some((it) => it && it.added > 0)) return fresh;
+  return list.slice(-max).reverse().filter(Boolean);
+}
+
+// Android TV ana ekranındaki film satırı: tercih 'auto' (Vizyon kategorisi varsa o, yoksa tüm filmlerin en yenileri) | 'new' (tüm filmlerin
+// en yenileri) | 'off' | 'cat:<kategori adı>'. Seçilen kategori listeden kalkmışsa otomatiğe dönülür. Dönüş: { mode: 'off'|'category'|'new', name, items }.
+export const TV_MOVIE_ROW_KEY = 'set.tvMovieRow';
+export function normalizeTvMovieRow(v) {
+  const x = String(v == null ? '' : v);
+  return x === 'new' || x === 'off' || (x.startsWith('cat:') && x.length > 4) ? x : 'auto';
+}
+export function tvMovieSource(items, pref, max = SPECIAL_MAX) {
+  const list = items || [];
+  const p = normalizeTvMovieRow(pref);
+  if (p === 'off') return { mode: 'off', name: '', items: [] };
+  if (p.startsWith('cat:')) {
+    const name = p.slice(4);
+    const own = categoryItems(list, name, max);
+    if (own.length) return { mode: 'category', name, items: own };
+  }
+  if (p === 'auto' || p.startsWith('cat:')) {
+    const v = vizyonCategory(list, max);
+    if (v.items.length) return { mode: 'category', name: v.name, items: v.items };
+  }
+  return { mode: 'new', name: '', items: newestOrTail(list, max) };
+}
+
 // "En çok puan alanlar": 5 üzerinden en az TOP_RATING puanlılar, puana göre
 export function topRatedItems(items, max = SPECIAL_MAX) {
   const r = topN(items, (it) => Number(it.rating) >= TOP_RATING, (it) => Number(it.rating), max);

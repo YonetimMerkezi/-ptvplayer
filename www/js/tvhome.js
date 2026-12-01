@@ -61,11 +61,12 @@ const ROW_TITLES = {
   en: { movies: 'Newly added movies', series: 'Newly added series', live: 'Favorite channels' },
 };
 // rows: { movies, series, live } her biri [{ id, title, poster }] ; dönüş: eklentiye giden satırlar (kimliği ya da adı olmayan kart atlanır)
-export function homeRowsPayload(rows, src, lang = 'tr') {
+// opts.moviesTitle: film satırı sağlayıcının bir kategorisinden dolduruldu (ör. "Vizyon Filmleri") → satır o kategorinin kendi adını alır
+export function homeRowsPayload(rows, src, lang = 'tr', opts = {}) {
   const names = ROW_TITLES[lang === 'en' ? 'en' : 'tr'];
   const row = (key, kind, view) => ({
     key,
-    title: names[key],
+    title: key === 'movies' && opts && opts.moviesTitle ? String(opts.moviesTitle) : names[key],
     items: ((rows && rows[key]) || [])
       .filter((it) => it && it.id != null && it.title)
       .slice(0, HOME_ROW_LIMIT)

@@ -594,4 +594,8 @@ export const EN_D = [
   ["Son güncelleme {0} · bazı veriler alınamadı", "Last updated {0} · some data could not be loaded"],
   ["Yeni arayüz", "New interface"],
   ["Yatay ekranda (TV, tablet) solda simge menüsü; üzerine gelince ya da kumandayla odaklanınca açılır. Ana sayfa vitrinli olur: üstte vitrin, altında yatay kayan satırlar. Telefonda dikeyken alt sekmeler kalır", "In landscape (TV, tablet) there is an icon menu on the left; it opens on hover or when focused with the remote. The home page gets a showcase: a feature banner on top with horizontally scrolling rows below. In portrait on a phone the bottom tabs stay"],
+  ["TV ana ekranı film satırı", "TV home screen movies row"],
+  ["Android TV ana ekranındaki film satırında hangi filmler görünsün. Otomatik: listende “Vizyon” kategorisi varsa onun içeriği, yoksa tüm filmlerin en yenileri. Hepsi eklenme tarihine göre en yeniden eskiye dizilir; tarihi olmayan listelerde listenin sonundakiler en yeni sayılır. Kategori seçince satır o kategorinin adını alır", "Which movies appear in the movies row on the Android TV home screen. Automatic: the contents of a “Vizyon” (in theaters) category if your list has one, otherwise the newest movies overall. All are ordered newest added first; in lists without dates, the ones at the end of the list count as newest. When you pick a category the row takes that category’s name"],
+  ["Tüm filmlerin en yenileri", "Newest movies overall"],
+  ["Gösterme", "Don’t show"],
 ];

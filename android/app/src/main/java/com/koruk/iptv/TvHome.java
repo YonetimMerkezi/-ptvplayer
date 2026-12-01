@@ -2,6 +2,7 @@ package com.koruk.iptv;
 
 import android.content.ContentResolver;
 import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -110,6 +111,13 @@ final class TvHome {
                     if (channelId < 0) continue;
                     st.put("channel", channelId);
                     st.put("asked", false); // ana ekrana eklenmesi için sistem onayı istenecek
+                }
+                String rowTitle = row.optString("title", key);
+                if (!rowTitle.equals(st.optString("title", ""))) {
+                    ContentValues nameValues = new ContentValues();
+                    nameValues.put("display_name", rowTitle); // satırın adı değişti (ör. Yeni eklenen filmler → sağlayıcının Vizyon Filmleri kategorisi)
+                    cr.update(TvContractCompat.buildChannelUri(channelId), nameValues, null, null);
+                    st.put("title", rowTitle);
                 }
                 StringBuilder sig = new StringBuilder(row.optString("title", ""));
                 for (int i = 0; i < n; i++) {
