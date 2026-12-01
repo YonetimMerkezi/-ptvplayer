@@ -4,8 +4,17 @@ import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.os.Build;
+import android.provider.BaseColumns;
 
+import androidx.tvprovider.media.tv.Channel;
+import androidx.tvprovider.media.tv.ChannelLogoUtils;
+import androidx.tvprovider.media.tv.PreviewProgram;
 import androidx.tvprovider.media.tv.TvContractCompat;
 import androidx.tvprovider.media.tv.WatchNextProgram;
 
@@ -13,14 +22,18 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Android TV ana ekranı "Sıradakiler" (Watch Next) satırı: yarım kalan film ve dizi bölümleri. Kendi eklediğimiz
- * satırların kimlikleri SharedPreferences'ta tutulur; her eşitlemede eskiler silinip güncel liste eklenir.
+ * Android TV ana ekranı: (1) "Sıradakiler" (Watch Next) satırı: yarım kalan film ve dizi bölümleri; (2) kendi önizleme kanallarımız
+ * (Yeni eklenen filmler, Yeni eklenen diziler, Favori kanallar). Kendi eklediğimiz satır ve kartların kimlikleri SharedPreferences'ta
+ * tutulur; içerik değişince eski kartlar silinip güncel liste eklenir. Önizleme kanalları Android 8.0+ (API 26) ister; uygulamanın ilk
+ * kanalı ana ekranda kendiliğinden görünür, diğerleri için kullanıcıdan sistem onayı istenir (requestBrowsable).
  * TV olmayan cihazlarda (içerik sağlayıcı yok) sessizce hiçbir şey yapmaz.
  */
 final class TvHome {
     private static final String PREFS = "iptv_tvhome";
     private static final String KEY = "ids";
     private static final int MAX = 12;
+    private static final String CH_KEY = "channels"; // { satır: { channel, programs: [kimlikler], sig, asked } }
+    private static final String[] ROW_KEYS = {"movies", "series", "live"}; // oluşturma sırası: ilk oluşan kanal uygulamanın varsayılan (kendiliğinden görünen) kanalıdır
 
     private TvHome() {}
 
@@ -60,6 +73,176 @@ final class TvHome {
         } catch (Exception e) {
             return -1; // TV içerik sağlayıcısı yok / izin yok: ana ekran satırı olmadan devam
         }
+    }
+
+    /**
+     * rows: [{key: "movies"|"series"|"live", title, items: [{id, title, poster, uri}]}]. Satırın kartları değişmediyse dokunulmaz.
+     * Yanıt: toplam kart sayısı; -1: bu cihazda önizleme kanalı yok (Android 8.0 öncesi / TV içerik sağlayıcısı yok).
+     */
+    static synchronized int syncChannels(Context c, JSONArray rows) {
+        if (Build.VERSION.SDK_INT < 26) return -1;
+        try {
+            ContentResolver cr = c.getContentResolver();
+            android.content.SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            JSONObject state;
+            try {
+                state = new JSONObject(sp.getString(CH_KEY, "{}"));
+            } catch (Exception e) {
+                state = new JSONObject();
+            }
+            int total = 0;
+            for (String key : ROW_KEYS) {
+                JSONObject row = null;
+                for (int i = 0; i < rows.length(); i++) {
+                    JSONObject r = rows.optJSONObject(i);
+                    if (r != null && key.equals(r.optString("key"))) row = r;
+                }
+                if (row == null) continue;
+                JSONArray items = row.optJSONArray("items");
+                int n = items == null ? 0 : Math.min(items.length(), MAX);
+                JSONObject st = state.optJSONObject(key);
+                if (st == null) st = new JSONObject();
+                long channelId = st.optLong("channel", -1L);
+                if (channelId >= 0 && !channelExists(cr, channelId)) {
+                    channelId = -1L; // kullanıcı ya da sistem kanalı kaldırdı: yeniden kurulur
+                    st = new JSONObject();
+                    state.remove(key);
+                }
+                if (channelId < 0) {
+                    if (n == 0) continue; // boş kanal açılmaz
+                    boolean first = !hasChannel(state);
+                    channelId = createChannel(c, cr, key, row.optString("title", key));
+                    if (channelId < 0) continue;
+                    st.put("channel", channelId);
+                    st.put("asked", first); // ilk kanal varsayılan kanaldır: onay istenmez
+                }
+                StringBuilder sig = new StringBuilder(row.optString("title", ""));
+                for (int i = 0; i < n; i++) {
+                    JSONObject o = items.optJSONObject(i);
+                    if (o != null) sig.append('|').append(o.optString("uri")).append('~').append(o.optString("title")).append('~').append(o.optString("poster"));
+                }
+                String signature = Integer.toHexString(sig.toString().hashCode()) + ":" + sig.length();
+                JSONArray old = st.optJSONArray("programs");
+                if (signature.equals(st.optString("sig")) && old != null && old.length() > 0) {
+                    total += old.length();
+                    state.put(key, st);
+                    continue; // kartlar aynı: ana ekran gereksiz yenilenmez
+                }
+                if (old != null) {
+                    for (int i = 0; i < old.length(); i++) {
+                        long id = old.optLong(i, -1L);
+                        if (id >= 0) cr.delete(TvContractCompat.buildPreviewProgramUri(id), null, null);
+                    }
+                }
+                JSONArray ids = new JSONArray();
+                for (int i = 0; i < n; i++) {
+                    JSONObject o = items.optJSONObject(i);
+                    if (o == null) continue;
+                    String uri = o.optString("uri", "");
+                    String title = o.optString("title", "");
+                    if (uri.isEmpty() || title.isEmpty()) continue;
+                    Intent launch = new Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(c.getPackageName());
+                    PreviewProgram.Builder b = new PreviewProgram.Builder();
+                    b.setChannelId(channelId);
+                    b.setType("movies".equals(key) ? TvContractCompat.PreviewPrograms.TYPE_MOVIE : "series".equals(key) ? TvContractCompat.PreviewPrograms.TYPE_TV_SERIES : TvContractCompat.PreviewPrograms.TYPE_CHANNEL);
+                    b.setTitle(title);
+                    b.setInternalProviderId(o.optString("id", ""));
+                    b.setIntentUri(Uri.parse(launch.toUri(Intent.URI_INTENT_SCHEME)));
+                    b.setWeight(100 - i); // en yeni/ilk kart başta
+                    String poster = o.optString("poster", "");
+                    if (poster.startsWith("http")) {
+                        b.setPosterArtUri(Uri.parse(poster));
+                        b.setPosterArtAspectRatio("live".equals(key) ? TvContractCompat.PreviewPrograms.ASPECT_RATIO_1_1 : TvContractCompat.PreviewPrograms.ASPECT_RATIO_2_3);
+                    }
+                    Uri res = cr.insert(TvContractCompat.PreviewPrograms.CONTENT_URI, b.build().toContentValues());
+                    if (res != null) ids.put(ContentUris.parseId(res));
+                }
+                st.put("programs", ids);
+                st.put("sig", signature);
+                state.put(key, st);
+                total += ids.length();
+            }
+            sp.edit().putString(CH_KEY, state.toString()).apply();
+            return total;
+        } catch (Exception e) {
+            return -1; // TV içerik sağlayıcısı yok / izin yok: ana ekran satırı olmadan devam
+        }
+    }
+
+    /** Sistem onayı henüz istenmemiş kanalların kimlikleri (varsayılan kanal hariç); her kanal için bir kez sorulur. */
+    static synchronized long[] unaskedChannels(Context c) {
+        try {
+            JSONObject state = new JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CH_KEY, "{}"));
+            java.util.ArrayList<Long> out = new java.util.ArrayList<>();
+            for (String key : ROW_KEYS) {
+                JSONObject st = state.optJSONObject(key);
+                if (st != null && st.optLong("channel", -1L) >= 0 && !st.optBoolean("asked", false)) out.add(st.optLong("channel"));
+            }
+            long[] r = new long[out.size()];
+            for (int i = 0; i < r.length; i++) r[i] = out.get(i);
+            return r;
+        } catch (Exception e) {
+            return new long[0];
+        }
+    }
+
+    static synchronized void markAsked(Context c, long channelId) {
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            JSONObject state = new JSONObject(sp.getString(CH_KEY, "{}"));
+            for (String key : ROW_KEYS) {
+                JSONObject st = state.optJSONObject(key);
+                if (st != null && st.optLong("channel", -1L) == channelId) st.put("asked", true);
+            }
+            sp.edit().putString(CH_KEY, state.toString()).apply();
+        } catch (Exception ignored) {
+            // kayıt bozuksa bir sonraki eşitlemede yeniden yazılır
+        }
+    }
+
+    private static boolean hasChannel(JSONObject state) {
+        for (String key : ROW_KEYS) {
+            JSONObject st = state.optJSONObject(key);
+            if (st != null && st.optLong("channel", -1L) >= 0) return true;
+        }
+        return false;
+    }
+
+    private static boolean channelExists(ContentResolver cr, long id) {
+        Cursor q = null;
+        try {
+            q = cr.query(TvContractCompat.buildChannelUri(id), new String[] {BaseColumns._ID}, null, null, null);
+            return q != null && q.moveToFirst();
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (q != null) q.close();
+        }
+    }
+
+    private static long createChannel(Context c, ContentResolver cr, String key, String title) {
+        Channel.Builder b = new Channel.Builder();
+        b.setType(TvContractCompat.Channels.TYPE_PREVIEW);
+        b.setDisplayName(title);
+        b.setInternalProviderId(key);
+        Intent app = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER).setPackage(c.getPackageName());
+        b.setAppLinkIntentUri(Uri.parse(app.toUri(Intent.URI_INTENT_SCHEME)));
+        Uri u = cr.insert(TvContractCompat.Channels.CONTENT_URI, b.build().toContentValues());
+        if (u == null) return -1L;
+        long id = ContentUris.parseId(u);
+        try {
+            int res = c.getResources().getIdentifier("ic_launcher", "mipmap", c.getPackageName());
+            Drawable d = res != 0 ? c.getDrawable(res) : null;
+            if (d != null) {
+                Bitmap bmp = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888);
+                d.setBounds(0, 0, 192, 192);
+                d.draw(new Canvas(bmp));
+                ChannelLogoUtils.storeChannelLogo(c, id, bmp);
+            }
+        } catch (Exception ignored) {
+            // simge olmadan da kanal çalışır
+        }
+        return id;
     }
 
     private static void clear(Context c, ContentResolver cr) {

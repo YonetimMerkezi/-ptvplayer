@@ -77,6 +77,8 @@ export function nativePlugin(name, win = globalThis.window) {
     setAutoFrameRate: call('setAutoFrameRate'),
     setSubtitleStyle: call('setSubtitleStyle'),
     tvSyncWatchNext: call('tvSyncWatchNext'),
+    tvSyncChannels: call('tvSyncChannels'),
+    tvRequestChannels: call('tvRequestChannels'),
     pickLocalMedia: call('pickLocalMedia'),
     libAddFolder: call('libAddFolder'),
     libScan: call('libScan'),

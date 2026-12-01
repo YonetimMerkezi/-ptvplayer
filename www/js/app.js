@@ -55,7 +55,7 @@ import { normalizeNight, DEFAULT_NIGHT } from './night.js';
 import { DEFAULT_INTRO, normalizeIntro, pickNextMovie } from './nextup.js';
 import { subParams, subLabel, DEFAULT_SUB } from './subtitle.js';
 import { PLAYER_ACTIONS, HOME_ACTIONS, DEFAULT_PLAYER, DEFAULT_HOME, COLORS, normalizeKeys, actionFor } from './remote.js';
-import { watchNextItems, watchNextPayload, parseDeepLink } from './tvhome.js';
+import { watchNextItems, watchNextPayload, parseDeepLink, homeRowsPayload, HOME_ROW_LIMIT } from './tvhome.js';
 import { AFTER_OPTIONS, DEFAULT_AFTER, MIN_LEN, normalizeAfter, isValidPin, makeRecord, checkPin, emptyFail, registerFail, waitMs, fmtWait, shouldLock } from './lock.js';
 import { createMultiEngine, createSlotSupervisor, fitSlots } from './multi.js';
 import { AUTO_CHECK_MS, LAUNCH_CHECK_MS, UPDATE_BASE, checkUpdate, explainError, fmtMB, isNewer, retry, shouldAutoCheck, versionCodeOf } from './update.js';
@@ -442,16 +442,40 @@ player.on((st) => {
   }
 });
 
-// Android TV ana ekranı: yarıda bırakılan film ve bölümler "Devam et" satırında görünür (yalnız TV'de; telefonda yapılmaz).
+// Android TV ana ekranı (yalnız TV'de; telefonda yapılmaz): yarıda bırakılan film ve bölümler "Sıradakiler/Devam et" satırında, ayrıca kendi satırlarımız
+// (Yeni eklenen filmler, Yeni eklenen diziler, Favori kanallar) görünür. ask: ilk açılışta yeni satırlar için sistemin "ana ekrana eklensin mi?" onayı bir kez istenir.
 let wnTimer = 0;
 let wnLast = 0;
 const WN_EVERY_MS = 60000;
-function syncWatchNext(now) {
+function tvRows() {
+  const c = S.cat;
+  if (!c || !(c.live.length + c.movies.length + c.series.length)) return null; // liste henüz yüklenmedi: satırlara dokunulmaz
+  const card = ({ it }) => ({ id: it.id, title: cleanTitle(it.name, it.year).title || it.name, poster: it.logo || '' });
+  const visIds = new Set(visibleAll('live').map((x) => x.id));
+  return {
+    movies: freshUnique('movie', HOME_ROW_LIMIT).map(card),
+    series: freshUnique('series', HOME_ROW_LIMIT).map(card),
+    live: liveFavList(store.favs(sid()), (f) => resolve(f, 'live'), visIds).map((it) => ({ id: it.id, title: it.name, poster: it.logo || '' })),
+  };
+}
+function syncTvRows({ kid, ask, tries }) {
+  if (!nativePlugin.tvSyncChannels) return;
+  const rows = kid ? {} : tvRows(); // çocuk modunda satırlar boşaltılır
+  if (!rows) {
+    if (ask && tries < 4) setTimeout(() => syncWatchNext(true, { ask, tries: tries + 1 }), 15000);
+    return;
+  }
+  nativePlugin.tvSyncChannels({ rows: homeRowsPayload(rows, sid(), lang()) })
+    .then((r) => (ask && r && r.count >= 0 && nativePlugin.tvRequestChannels ? nativePlugin.tvRequestChannels() : null))
+    .catch(() => {});
+}
+function syncWatchNext(now, { ask = false, tries = 0 } = {}) {
   if (!nativePlugin || !nativePlugin.tvSyncWatchNext || !tvDetected || !S.source) return;
   const kid = kidActive(); // çocuk modunda TV ana ekranına izleme geçmişi taşınmaz (satır boşaltılır)
   clearTimeout(wnTimer);
   const run = () => {
     nativePlugin.tvSyncWatchNext({ items: kid ? [] : watchNextPayload(watchNextItems(store.continueWatching(S.source.id)), S.source.id) }).catch(() => {});
+    syncTvRows({ kid, ask, tries });
   };
   if (now) run();
   else wnTimer = setTimeout(run, 2500);
@@ -721,6 +745,7 @@ async function refreshCatalog({ quiet = false } = {}) {
     saveCatalogLater(id, cat); // diske yazma (büyük listede yapısal kopya yüzlerce ms sürer) ekranı çizdikten sonra yapılır
     banner(cat.warnings.length ? cat.warnings[0] : null, { err: cat.warnings.length > 0 });
     if (!quiet) toast(`${cat.live.length} kanal · ${cat.movies.length} film · ${cat.series.length} dizi`);
+    syncWatchNext(); // TV ana ekranındaki Yeni eklenen satırları güncel listeyle eşitlenir
     epgBackground(true);
   } catch (e) {
     S.linkErr = true;
@@ -2701,7 +2726,8 @@ async function openDeepLink(link) {
   if (!it) return toast('İçerik bulunamadı');
   const startAt = link.pos > 0 ? Math.max(0, link.pos - 3000) : undefined;
   if (link.kind === 'live') return playLive([it], 0);
-  if (link.kind === 'movie') return startPlay(it, { startAt });
+  if (link.kind === 'series') return openSeries(it); // ana ekran satırı: dizi ayrıntı sayfası
+  if (link.kind === 'movie') return link.view ? openMovie(it) : startPlay(it, { startAt }); // satırdan gelen film kartı ayrıntı sayfasını açar; "Devam et" doğrudan oynatır
   try {
     const all = episodesOf(await loadSeriesInfo(S.source, net, it));
     const ep = all.find((x) => x.id === link.id);
@@ -4227,18 +4253,7 @@ function renderHome(v) {
   const favN = store.favs(sid()).length;
   const who = src.type === 'xtream' ? src.user : src.local ? 'Dosya' : 'M3U';
   const cont = homeContinue(store.continueWatching(sid()), (k, id) => S.idx[CAT_KEY[k]].get(id));
-  // aynı film/dizi listede birkaç kez bulunabilir (farklı kategori/kalite): ana ekranda adı ve yılı aynı olan tek kutu olur
-  const freshOf = (kind) => {
-    const seen = new Set();
-    return newestItems(visibleAll(kind))
-      .filter((it) => {
-        const ct = cleanTitle(it.name, it.year);
-        const k = `${ct.key}|${ct.year || ''}`;
-        return !ct.key || (!seen.has(k) && !!seen.add(k));
-      })
-      .slice(0, 12)
-      .map((it) => ({ kind, it }));
-  };
+  const freshOf = (kind) => freshUnique(kind, 12);
   const fresh = freshOf('movie');
   const freshSeries = freshOf('series');
   const status = statusText({ live: c.live.length, vod: c.movies.length + c.series.length, lists: store.sources().length });
@@ -4455,6 +4470,18 @@ function nuiHeroInit(v, list) {
   heroRot.last = Date.now();
   hero.focus(first);
   heroRotArm();
+}
+// Aynı film/dizi listede birkaç kez bulunabilir (farklı kategori/kalite): adı ve yılı aynı olan tek kutu sayılır. En yeni eklenenler, en çok limit kadar.
+function freshUnique(kind, limit) {
+  const seen = new Set();
+  return newestItems(visibleAll(kind))
+    .filter((it) => {
+      const ct = cleanTitle(it.name, it.year);
+      const k = `${ct.key}|${ct.year || ''}`;
+      return !ct.key || (!seen.has(k) && !!seen.add(k));
+    })
+    .slice(0, limit)
+    .map((it) => ({ kind, it }));
 }
 function nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status }) {
   const cap = (list) => list.slice(0, NUI_ROW_MAX);
@@ -8302,7 +8329,7 @@ if (nativePlugin) {
   nativePlugin.isTv().then((r) => {
     tvDetected = tvDetected || !!(r && r.tv);
     applyTvMode();
-    setTimeout(() => syncWatchNext(true), 4000);
+    setTimeout(() => syncWatchNext(true, { ask: true }), 4000);
     setTimeout(() => castUi.autoSync(), 6000); // telefonda: eşleşmiş TV aynı ağdaysa sessizce eşitle (TV'de işlem yapmaz)
     castUi.startReceiver(); // TV'de varsayılan açık: telefondan gelen oynatma isteklerini karşılar
   }).catch(() => {});
@@ -8353,15 +8380,7 @@ function warmStart(tries = 0) {
   }
   const favs = store.favs(sid()).slice(0, 60).map((f) => ({ kind: f.kind, it: resolve(f, f.kind) })).filter((e) => e.it);
   const cont = homeContinue(store.continueWatching(sid()), (k, id) => S.idx[CAT_KEY[k]].get(id));
-  const seen = new Set();
-  const fresh = newestItems(visibleAll('movie'))
-    .filter((it) => {
-      const ct = cleanTitle(it.name, it.year);
-      const k = `${ct.key}|${ct.year || ''}`;
-      return !ct.key || (!seen.has(k) && !!seen.add(k));
-    })
-    .slice(0, 24)
-    .map((it) => ({ kind: 'movie', it }));
+  const fresh = freshUnique('movie', 24);
   const entries = uniqueEntries(cont, favs, fresh);
   warm
     .run({ items: entries.map((e) => e.it), movies: entries.filter((e) => e.kind === 'movie').map((e) => e.it), advise: warmAdvise, busy: () => !!player && player.state().status !== 'idle' })

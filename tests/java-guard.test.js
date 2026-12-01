@@ -208,6 +208,24 @@ test('Android TV ana ekranı ve sesli arama: manifest, bağımlılık, köprü v
   assert.match(tv, /\.delete\(/, 'eski satırlar silinmeden her eşitlemede yinelenir');
 });
 
+test('Android TV ana ekran kanalları: köprü, eklenti, onay zinciri ve önizleme programları birbirini tutar', () => {
+  const kopru = readFileSync(join(androidDizin, '../../../../www/js/bridge.js'), 'utf8');
+  for (const ad of ['tvSyncChannels', 'tvRequestChannels']) {
+    assert.match(kaynak, new RegExp(`public void ${ad}\\(`), `${ad} eklentide yok`);
+    assert.ok(kopru.includes(`${ad}: call('${ad}')`), `${ad} köprüde yok`);
+  }
+  assert.match(kaynak, /@ActivityCallback\s+private void channelBrowsableResult/, 'kanal onayı sonucu ActivityCallback ile alınmalı');
+  assert.match(kaynak, /startActivityForResult\(call, \w+, "channelBrowsableResult"\)/);
+  assert.match(kaynak, /ACTION_REQUEST_CHANNEL_BROWSABLE/);
+  const tv = oku_('TvHome.java');
+  assert.match(tv, /static synchronized int syncChannels\(/);
+  assert.match(tv, /TYPE_PREVIEW/, 'önizleme kanalı türü yok');
+  assert.match(tv, /PreviewPrograms\.CONTENT_URI/);
+  assert.match(tv, /buildPreviewProgramUri\(/, 'eski kartlar silinmeden her eşitlemede yinelenir');
+  assert.match(tv, /SDK_INT < 26/, 'önizleme kanalları Android 8.0 öncesinde denenmemeli');
+  assert.match(tv, /ROW_KEYS = \{"movies", "series", "live"\}/);
+});
+
 test('TV modu: setTvMode yatay kilitler; oynatıcıdan çıkınca da kilit sürer; ana ekranda çift geri tuşuyla çıkılır', () => {
   const m = kaynak.match(/public void setTvMode[\s\S]*?\n    }\n/);
   assert.ok(m, 'setTvMode bulunamadı');

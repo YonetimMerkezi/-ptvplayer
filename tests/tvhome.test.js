@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { watchNextItems, deepLink, parseDeepLink, watchNextPayload, WATCH_NEXT_LIMIT } from '../www/js/tvhome.js';
+import { watchNextItems, deepLink, parseDeepLink, watchNextPayload, homeRowsPayload, HOME_ROW_LIMIT, WATCH_NEXT_LIMIT } from '../www/js/tvhome.js';
 
 const P = (id, o = {}) => ({ id, kind: 'movie', name: 'Film ' + id, logo: 'http://x/' + id + '.jpg', pos: 600000, dur: 6000000, at: 1000, ...o });
 
@@ -56,4 +56,35 @@ test('watchNextPayload: her satıra derin bağlantı eklenir', () => {
     assert.equal(d.kind, it.kind);
   }
   assert.equal(parseDeepLink(r.find((x) => x.kind === 'episode').uri).parent, 's1');
+});
+
+test('deepLink: dizi sayfası ve ayrıntı (view) bayrağı gidiş dönüş yapar, bayraksız bağlantı eski biçimde kalır', () => {
+  assert.deepEqual(parseDeepLink(deepLink({ src: 's', kind: 'series', id: '9', view: true })), { src: 's', kind: 'series', id: '9', parent: '', pos: 0, view: true });
+  assert.deepEqual(parseDeepLink(deepLink({ src: 's', kind: 'movie', id: '4', view: true })), { src: 's', kind: 'movie', id: '4', parent: '', pos: 0, view: true });
+  assert.ok(!('view' in parseDeepLink(deepLink({ src: 's', kind: 'movie', id: '4' }))), 'Devam et bağlantısı doğrudan oynatmalı');
+  assert.equal(parseDeepLink('iptvpro://play?kind=series&id=1&view=0').view, undefined);
+});
+
+test('homeRowsPayload: üç satır sırayla, film ve dizi ayrıntıya, kanal yayına gider', () => {
+  const rows = homeRowsPayload({
+    movies: [{ id: 'm1', title: 'Film 1', poster: 'http://x/1.jpg' }],
+    series: [{ id: 's1', title: 'Dizi 1', poster: '' }],
+    live: [{ id: 'c1', title: 'Kanal 1', poster: 'http://x/c.png' }],
+  }, 'SRC');
+  assert.deepEqual(rows.map((r) => r.key), ['movies', 'series', 'live']);
+  assert.deepEqual(rows.map((r) => r.title), ['Yeni eklenen filmler', 'Yeni eklenen diziler', 'Favori kanallar']);
+  const [m, s, l] = rows.map((r) => parseDeepLink(r.items[0].uri));
+  assert.deepEqual([m.kind, m.view, m.src, m.id], ['movie', true, 'SRC', 'm1']);
+  assert.deepEqual([s.kind, s.view, s.id], ['series', true, 's1']);
+  assert.deepEqual([l.kind, l.view, l.id], ['live', undefined, 'c1']);
+  assert.equal(rows[0].items[0].poster, 'http://x/1.jpg');
+});
+
+test('homeRowsPayload: İngilizce adlar, boş/eksik girdi, kimliksiz kart ve sınır', () => {
+  assert.deepEqual(homeRowsPayload({}, 'S', 'en').map((r) => r.title), ['Newly added movies', 'Newly added series', 'Favorite channels']);
+  assert.deepEqual(homeRowsPayload(undefined, 'S').map((r) => r.items.length), [0, 0, 0]);
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: i, title: 'F' + i }));
+  const r = homeRowsPayload({ movies: [...many, null, { title: 'kimliksiz' }, { id: 'x' }] }, 'S');
+  assert.equal(r[0].items.length, HOME_ROW_LIMIT);
+  assert.equal(homeRowsPayload({ movies: [null, { title: 'kimliksiz' }, { id: 'x' }] }, 'S')[0].items.length, 0);
 });

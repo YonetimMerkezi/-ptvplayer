@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  219: {
+    title: 'Our own rows on the Android TV home screen',
+    items: [
+      'The Android TV home screen (for example on a Mi Stick) now shows “Newly added movies”, “Newly added series” and “Favorite channels” rows; selecting a card opens the movie or series page, and a channel starts playing',
+      'On first launch Android may ask you to approve adding the new rows to the home screen; once approved they update automatically with your list. You arrange the row order on the home screen yourself; in kids mode the rows are emptied',
+    ],
+  },
   218: {
     title: 'Showcase: only the poster stays when a movie has no trailer',
     items: [

@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 219,
+    title: 'Android TV ana ekranında kendi satırlarımız',
+    items: [
+      'Android TV’nin (örneğin Mi Stick) ana ekranında artık “Yeni eklenen filmler”, “Yeni eklenen diziler” ve “Favori kanallar” satırları görünür; karta basınca film ve dizinin ayrıntı sayfası, kanalda ise yayın açılır',
+      'İlk açılışta Android, yeni satırların ana ekrana eklenmesi için onay sorabilir; onaylayınca satırlar listeyle birlikte kendiliğinden güncellenir. Satırların sırasını ana ekrandan siz belirlersiniz; çocuk modunda satırlar boşaltılır',
+    ],
+  },
+  {
     id: 218,
     title: 'Vitrin: fragmanı olmayan filmde yalnız afiş kalır',
     items: [

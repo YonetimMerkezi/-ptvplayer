@@ -3349,6 +3349,53 @@ public class IptvPlayerPlugin extends Plugin {
     }
 
 
+    // TV ana ekranındaki kendi satırlarımız (önizleme kanalları): Yeni eklenen filmler / diziler, Favori kanallar. Yanıt: {count} (-1: kanal desteği yok)
+    @PluginMethod
+    public void tvSyncChannels(final PluginCall call) {
+        final org.json.JSONArray rows = call.getData().optJSONArray("rows");
+        final Context ctx = getContext();
+        new Thread(() -> {
+            JSObject o = new JSObject();
+            o.put("count", TvHome.syncChannels(ctx, rows == null ? new org.json.JSONArray() : rows));
+            call.resolve(o);
+        }, "tv-channels").start();
+    }
+
+    // Yeni kanalların ana ekranda görünmesi için sistem onayı: onay istenmemiş kanallar için sırayla sorulur (kanal başına bir kez). Yanıt: {asked}
+    private long[] chPending = new long[0];
+    private int chIdx = 0;
+
+    @PluginMethod
+    public void tvRequestChannels(final PluginCall call) {
+        chPending = Build.VERSION.SDK_INT >= 26 ? TvHome.unaskedChannels(getContext()) : new long[0];
+        chIdx = 0;
+        askNextChannel(call);
+    }
+
+    private void askNextChannel(PluginCall call) {
+        while (chIdx < chPending.length) {
+            long id = chPending[chIdx++];
+            TvHome.markAsked(getContext(), id);
+            Intent i = new Intent(androidx.tvprovider.media.tv.TvContractCompat.ACTION_REQUEST_CHANNEL_BROWSABLE);
+            i.putExtra(androidx.tvprovider.media.tv.TvContractCompat.EXTRA_CHANNEL_ID, id);
+            try {
+                startActivityForResult(call, i, "channelBrowsableResult");
+                return;
+            } catch (Exception e) {
+                // sistem onay ekranı yok (TV olmayan cihaz): sıradaki kanala geç
+            }
+        }
+        JSObject o = new JSObject();
+        o.put("asked", chPending.length);
+        call.resolve(o);
+    }
+
+    @ActivityCallback
+    private void channelBrowsableResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        askNextChannel(call); // sıradaki kanal için sor; kalmadıysa yanıtla
+    }
+
     // Cihazdaki video/ses dosyalarını Android'in sistem dosya seçicisiyle açar; birden fazla dosya seçilebilir.
     // SAF URI izni kalıcı alınır; dosya uygulama deposuna kopyalanmaz.
     // Yanıt: { items: [{uri, name, mime}], uri, name, mime } — üstteki üç alan ilk dosyaya aittir (eski arayüzle uyum).
