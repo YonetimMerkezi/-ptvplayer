@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 218,
+    title: 'Vitrin: fragmanı olmayan filmde yalnız afiş kalır',
+    items: [
+      'Ana sayfada odak, fragmanı bulunamayan bir filmdeyken (örneğin “Ne izleyeceğine karar veremedin mi?” önerileri) vitrin artık listenin ilk filmlerine geçip onların fragmanını oynatmıyor; yalnız odaktaki filmin afişi kalıyor',
+      'TV’de “Fragman oynuyor” bilgisi artık fragman tam ekrana geçmeden görünmüyor',
+    ],
+  },
+  {
     id: 217,
     title: 'Bugün TV’de: tür kutuları düzeldi',
     items: [

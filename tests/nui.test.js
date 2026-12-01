@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NUI_ROW_MAX, HERO_ROTATE_MS, HERO_ROTATE_MAX, railItems, railActive, railNow, liveRowItems, heroPick, heroList, nextHero, heroKindOf, heroFocusKind } from '../www/js/nui.js';
+import { NUI_ROW_MAX, HERO_ROTATE_MS, HERO_ROTATE_MAX, railItems, railActive, railNow, liveRowItems, heroPick, heroList, nextHero, heroFollowsFocus, heroKindOf, heroFocusKind } from '../www/js/nui.js';
 
 const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
@@ -237,4 +237,23 @@ test('CSS: <html> durum sınıflarıyla aynı adlı yalın seçici yok (hero-liv
   assert.deepEqual(kotu, [], 'yalın durum sınıfı seçicisi: ' + kotu.join(' | '));
   assert.match(css, /b\.hero-live \{ align-self: center; padding: 0 0\.6em;/);
   assert.match(css, /div\.hero-ch \{ display: flex;/);
+});
+
+test('heroFollowsFocus: odak bir film kutusundayken vitrin onu gösteriyorsa dönüş durur (fragmanı olmasa da ilk yapıma kaymaz)', () => {
+  const cur = { id: 'f9', kind: 'movie' };
+  assert.equal(heroFollowsFocus({ hk: 'movie', id: 'f9' }, cur), true);
+  assert.equal(heroFollowsFocus({ hk: 'movie', id: 9 }, { id: '9', kind: 'movie' }), true, 'kimlik sayı/metin farkı önemsiz');
+  assert.equal(heroFollowsFocus({ hk: 'series', id: 'f9' }, cur), false, 'kanal/film/dizi kimlikleri çakışabilir: tür de eşleşmeli');
+  assert.equal(heroFollowsFocus({ hk: 'movie', id: 'x' }, cur), false, 'vitrin başka yapımdaysa (kullanıcı kutudan ayrıldı) dönüş serbest');
+  assert.equal(heroFollowsFocus(null, cur), false, 'odak kutuda değilse (menü, vitrin düğmesi, dokunmatik) dönüş sürer');
+  assert.equal(heroFollowsFocus({ hk: 'movie', id: 'f9' }, null), false);
+  assert.equal(heroFollowsFocus({ hk: 'movie' }, cur), false);
+});
+
+test('bağlantı: vitrin dönüşü odaktaki kutu vitrindeyse durur ve zamanlayıcı yeniden kurulur', () => {
+  const app = readFileSync(new URL('../www/js/app.js', import.meta.url), 'utf8');
+  const tick = app.slice(app.indexOf('function heroRotTick'), app.indexOf('function syncHeroDots'));
+  assert.match(tick, /closest\('\.nui-home \[data-hid\]'\)/);
+  assert.match(tick, /heroFollowsFocus\(\{ hk: fc\.dataset\.hk, id: fc\.dataset\.hid \}, hero\.current\)\) return heroRotArm\(\);/);
+  assert.ok(tick.indexOf('heroFollowsFocus') < tick.indexOf('nextHero('), 'durma denetimi sıradaki yapıma geçmeden önce yapılır');
 });

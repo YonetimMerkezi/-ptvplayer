@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  218: {
+    title: 'Showcase: only the poster stays when a movie has no trailer',
+    items: [
+      'On the home screen, when focus is on a movie whose trailer cannot be found (for example the “Can’t decide what to watch?” picks), the showcase no longer jumps to the first movies in the list and plays their trailers; only the focused movie’s poster stays',
+      'On TV, the “Trailer playing” notice no longer appears before the trailer goes full screen',
+    ],
+  },
   217: {
     title: 'On TV today: genre buttons fixed',
     items: [

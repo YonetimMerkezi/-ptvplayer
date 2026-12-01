@@ -89,6 +89,9 @@ export function nextHero(list, current) {
   const i = current ? list.findIndex((x) => x.id === current.id) : -1;
   return list[(i + 1) % list.length];
 }
+// Kullanıcı bir film/dizi kutusunda gezerken vitrin o kutuyu gösterir (nuiFocusIn); vitrin dönüşü bu sırada durur. Dönüş sürseydi, odaktaki yapımın fragmanı
+// olmasa bile vitrin listenin ilk yapımına geçer ve onun fragmanını başlatırdı. focus: odaktaki kutunun { hk (tür), id } değeri ya da null.
+export const heroFollowsFocus = (focus, current) => !!(focus && current && focus.id != null && String(focus.id) === String(current.id) && focus.hk === current.kind);
 
 // Menü altındaki “şimdi çalıyor” kutusu: yalnız müzik ya da radyo (item.audio) çalarken/duraklatılmışken görünür. → { name, sub, playing } | null
 export function railNow(st) {

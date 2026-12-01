@@ -87,7 +87,7 @@ import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, f
 import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
-import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroFocusKind } from './nui.js';
+import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroFollowsFocus, heroFocusKind } from './nui.js';
 import { createHeroStage } from './hero-stage.js';
 import { createHeroLive } from './hero-live.js';
 import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml, releaseCardHtml, releaseRows, releaseHeroHtml, releaseNotes } from './title-ui.js';
@@ -1545,6 +1545,9 @@ function heroRotTick() {
   const idle = Date.now() - heroRot.last;
   const onLive = !!hero.current && hero.current.kind === 'live'; // kullanıcı canlı kanal satırında: vitrin onun yayınında kalır, filme dönmez
   if (document.hidden || (t && t !== 'tab') || onLive || document.documentElement.classList.contains('hero-live') || document.body.classList.contains('player-open')) return heroRotArm();
+  // Odak bir film/dizi kutusundayken vitrin o kutuyu gösterir: dönüş durur (fragmanı yoksa yalnız afişi kalır; ilk yapımların fragmanı başlamaz)
+  const fc = document.activeElement && document.activeElement.closest && document.activeElement.closest('.nui-home [data-hid]');
+  if (fc && heroFollowsFocus({ hk: fc.dataset.hk, id: fc.dataset.hid }, hero.current)) return heroRotArm();
   if (idle < HERO_ROTATE_MS) return heroRotArm(HERO_ROTATE_MS - idle); // dokunulduktan sonra tam süre beklenir
   const nx = nextHero(heroRot.list, hero.current);
   if (nx) hero.focus(nx);

@@ -57,7 +57,8 @@ test('canlı TV önizleme: pencerenin üstünde "Tamam (OK)" bilgi satırı (tek
 test('vitrin: TV\'de fragman düğmeleri sığar; fragman oynarken üstte bilgi satırı ve ses durumu', () => {
   assert.match(css, /html\.tv\.hero-on \.hero-c \{ display: none; \}/);
   assert.match(css, /html\.tv\.hero-on #hero \{ height: max\(34vh, 176px\); \}/);
-  assert.match(css, /html\.tv\.hero-live #hero-live \{ display: flex;/);
+  assert.match(css, /html\.tv\.hero-live\.hero-cine #hero-live \{ display: flex;/, '"Fragman oynuyor" bilgisi yalnız sinema (tam ekran) kipinde görünür');
+  assert.doesNotMatch(css, /html\.tv\.hero-live #hero-live \{ display: flex;/, 'fragman tam ekrana geçmeden bilgi satırı görünmez');
   const html = kaynak('www/index.html');
   assert.match(html, /<div id="hero-live"[^>]*><i class="hero-dot"><\/i><b>Fragman oynuyor<\/b><span class="hero-note-s">/); // #app dışında: sinema kipinde de görünür
   assert.match(app, /\$\('#hero-live \.hero-note-s'\)/);
