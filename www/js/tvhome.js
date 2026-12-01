@@ -55,7 +55,7 @@ export function watchNextPayload(items, src) {
 }
 
 // Android TV ana ekranındaki kendi satırlarımız (önizleme kanalları): yeni filmler, yeni diziler, favori canlı kanallar. Kart film/dizide ayrıntı sayfasını, kanalda yayını açar.
-export const HOME_ROW_LIMIT = 12;
+export const HOME_ROW_LIMIT = 30; // satır başına kart (yeni eklenenler en çok 40 adaydan seçilir)
 const ROW_TITLES = {
   tr: { movies: 'Yeni eklenen filmler', series: 'Yeni eklenen diziler', live: 'Favori kanallar' },
   en: { movies: 'Newly added movies', series: 'Newly added series', live: 'Favorite channels' },

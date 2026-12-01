@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 220,
+    title: 'Android TV ana ekran satırları: daha çok kart, film satırı için onay',
+    items: [
+      'Android TV ana ekranındaki Yeni eklenen filmler, Yeni eklenen diziler ve Favori kanallar satırları artık 12 yerine en çok 30 kart gösterir',
+      '“Yeni eklenen filmler” satırı için onay sorulmadığından satır görünmüyordu; artık diğer satırlar gibi onay sorulur ve onaylayınca eklenir',
+    ],
+  },
+  {
     id: 219,
     title: 'Android TV ana ekranında kendi satırlarımız',
     items: [

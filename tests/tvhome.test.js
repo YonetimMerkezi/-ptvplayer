@@ -86,5 +86,6 @@ test('homeRowsPayload: İngilizce adlar, boş/eksik girdi, kimliksiz kart ve sı
   const many = Array.from({ length: 30 }, (_, i) => ({ id: i, title: 'F' + i }));
   const r = homeRowsPayload({ movies: [...many, null, { title: 'kimliksiz' }, { id: 'x' }] }, 'S');
   assert.equal(r[0].items.length, HOME_ROW_LIMIT);
+  assert.equal(HOME_ROW_LIMIT, 30, 'satır başına kart sayısı');
   assert.equal(homeRowsPayload({ movies: [null, { title: 'kimliksiz' }, { id: 'x' }] }, 'S')[0].items.length, 0);
 });

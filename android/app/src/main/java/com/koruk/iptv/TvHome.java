@@ -24,16 +24,17 @@ import org.json.JSONObject;
 /**
  * Android TV ana ekranı: (1) "Sıradakiler" (Watch Next) satırı: yarım kalan film ve dizi bölümleri; (2) kendi önizleme kanallarımız
  * (Yeni eklenen filmler, Yeni eklenen diziler, Favori kanallar). Kendi eklediğimiz satır ve kartların kimlikleri SharedPreferences'ta
- * tutulur; içerik değişince eski kartlar silinip güncel liste eklenir. Önizleme kanalları Android 8.0+ (API 26) ister; uygulamanın ilk
- * kanalı ana ekranda kendiliğinden görünür, diğerleri için kullanıcıdan sistem onayı istenir (requestBrowsable).
+ * tutulur; içerik değişince eski kartlar silinip güncel liste eklenir. Önizleme kanalları Android 8.0+ (API 26) ister; kanal ana ekrana
+ * yalnız kullanıcı sistem onayını verince eklenir (requestBrowsable): ilk kanal dahil her kanal için bir kez sorulur, eklenmiş olanlar atlanır.
  * TV olmayan cihazlarda (içerik sağlayıcı yok) sessizce hiçbir şey yapmaz.
  */
 final class TvHome {
     private static final String PREFS = "iptv_tvhome";
     private static final String KEY = "ids";
     private static final int MAX = 12;
-    private static final String CH_KEY = "channels"; // { satır: { channel, programs: [kimlikler], sig, asked } }
-    private static final String[] ROW_KEYS = {"movies", "series", "live"}; // oluşturma sırası: ilk oluşan kanal uygulamanın varsayılan (kendiliğinden görünen) kanalıdır
+    private static final int CH_MAX = 30; // önizleme kanalı başına kart (JS tarafındaki HOME_ROW_LIMIT ile aynı)
+    private static final String CH_KEY = "channels"; // { ver, satır: { channel, programs: [kimlikler], sig, asked } }
+    private static final String[] ROW_KEYS = {"movies", "series", "live"}; // oluşturma sırası (ana ekrandaki sırayı sistem ve kullanıcı belirler)
 
     private TvHome() {}
 
@@ -84,12 +85,7 @@ final class TvHome {
         try {
             ContentResolver cr = c.getContentResolver();
             android.content.SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            JSONObject state;
-            try {
-                state = new JSONObject(sp.getString(CH_KEY, "{}"));
-            } catch (Exception e) {
-                state = new JSONObject();
-            }
+            JSONObject state = loadState(sp);
             int total = 0;
             for (String key : ROW_KEYS) {
                 JSONObject row = null;
@@ -99,7 +95,7 @@ final class TvHome {
                 }
                 if (row == null) continue;
                 JSONArray items = row.optJSONArray("items");
-                int n = items == null ? 0 : Math.min(items.length(), MAX);
+                int n = items == null ? 0 : Math.min(items.length(), CH_MAX);
                 JSONObject st = state.optJSONObject(key);
                 if (st == null) st = new JSONObject();
                 long channelId = st.optLong("channel", -1L);
@@ -110,11 +106,10 @@ final class TvHome {
                 }
                 if (channelId < 0) {
                     if (n == 0) continue; // boş kanal açılmaz
-                    boolean first = !hasChannel(state);
                     channelId = createChannel(c, cr, key, row.optString("title", key));
                     if (channelId < 0) continue;
                     st.put("channel", channelId);
-                    st.put("asked", first); // ilk kanal varsayılan kanaldır: onay istenmez
+                    st.put("asked", false); // ana ekrana eklenmesi için sistem onayı istenecek
                 }
                 StringBuilder sig = new StringBuilder(row.optString("title", ""));
                 for (int i = 0; i < n; i++) {
@@ -172,11 +167,14 @@ final class TvHome {
     /** Sistem onayı henüz istenmemiş kanalların kimlikleri (varsayılan kanal hariç); her kanal için bir kez sorulur. */
     static synchronized long[] unaskedChannels(Context c) {
         try {
-            JSONObject state = new JSONObject(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CH_KEY, "{}"));
+            ContentResolver cr = c.getContentResolver();
+            JSONObject state = loadState(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE));
             java.util.ArrayList<Long> out = new java.util.ArrayList<>();
             for (String key : ROW_KEYS) {
                 JSONObject st = state.optJSONObject(key);
-                if (st != null && st.optLong("channel", -1L) >= 0 && !st.optBoolean("asked", false)) out.add(st.optLong("channel"));
+                if (st == null || st.optBoolean("asked", false)) continue;
+                long id = st.optLong("channel", -1L);
+                if (id >= 0 && !isBrowsable(cr, id)) out.add(id);
             }
             long[] r = new long[out.size()];
             for (int i = 0; i < r.length; i++) r[i] = out.get(i);
@@ -200,12 +198,42 @@ final class TvHome {
         }
     }
 
-    private static boolean hasChannel(JSONObject state) {
-        for (String key : ROW_KEYS) {
-            JSONObject st = state.optJSONObject(key);
-            if (st != null && st.optLong("channel", -1L) >= 0) return true;
+    /**
+     * Kayıtlı durum. Sürüm 1, ilk kanalı kendiliğinden görünür sanıp onay istemiyordu; Android TV kanalı yalnız sistem onayıyla
+     * ana ekrana ekliyor. Eski kayıtta her kanalın onayı yeniden istenir (ana ekrana eklenmiş olanlar atlanır).
+     */
+    private static JSONObject loadState(android.content.SharedPreferences sp) {
+        JSONObject state;
+        try {
+            state = new JSONObject(sp.getString(CH_KEY, "{}"));
+        } catch (Exception e) {
+            state = new JSONObject();
         }
-        return false;
+        try {
+            if (state.optInt("ver", 1) < 2) {
+                for (String key : ROW_KEYS) {
+                    JSONObject st = state.optJSONObject(key);
+                    if (st != null) st.put("asked", false);
+                }
+                state.put("ver", 2);
+            }
+        } catch (Exception ignored) {
+            // kayıt bozuksa bir sonraki eşitlemede yeniden yazılır
+        }
+        return state;
+    }
+
+    /** Kanal kullanıcı onayıyla ana ekrana eklenmiş mi (okunamazsa hayır sayılır; onay kanal başına yine bir kez istenir). */
+    private static boolean isBrowsable(ContentResolver cr, long id) {
+        Cursor q = null;
+        try {
+            q = cr.query(TvContractCompat.buildChannelUri(id), new String[] {"browsable"}, null, null, null);
+            return q != null && q.moveToFirst() && q.getInt(0) == 1;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (q != null) q.close();
+        }
     }
 
     private static boolean channelExists(ContentResolver cr, long id) {

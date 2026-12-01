@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  220: {
+    title: 'Android TV home rows: more cards, approval for the movies row',
+    items: [
+      'The Newly added movies, Newly added series and Favorite channels rows on the Android TV home screen now show up to 30 cards instead of 12',
+      'The “Newly added movies” row did not show because approval was never requested for it; it now asks for approval like the other rows and is added once approved',
+    ],
+  },
   219: {
     title: 'Our own rows on the Android TV home screen',
     items: [

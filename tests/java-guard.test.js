@@ -224,6 +224,14 @@ test('Android TV ana ekran kanalları: köprü, eklenti, onay zinciri ve önizle
   assert.match(tv, /buildPreviewProgramUri\(/, 'eski kartlar silinmeden her eşitlemede yinelenir');
   assert.match(tv, /SDK_INT < 26/, 'önizleme kanalları Android 8.0 öncesinde denenmemeli');
   assert.match(tv, /ROW_KEYS = \{"movies", "series", "live"\}/);
+  assert.match(tv, /st\.put\("asked", false\);\s*\/\/ ana ekrana eklenmesi için sistem onayı/, 'ilk kanal dahil her yeni kanal için onay istenmeli (Android TV kanalı kendiliğinden eklemiyor)');
+  assert.doesNotMatch(tv, /st\.put\("asked", first\)/, 'ilk kanalın onayı atlanmamalı');
+  const js_limit = readFileSync(join(androidDizin, '../../../../www/js/tvhome.js'), 'utf8').match(/HOME_ROW_LIMIT = (\d+)/);
+  assert.ok(js_limit, 'HOME_ROW_LIMIT bulunamadı');
+  assert.match(tv, new RegExp(`CH_MAX = ${js_limit[1]};`), 'kanal başına kart sınırı JS ile Java arasında farklı: fazla kart sessizce kesilir');
+  assert.match(tv, /Math\.min\(items\.length\(\), CH_MAX\)/);
+  assert.match(tv, /optInt\("ver", 1\) < 2/, 'eski kayıtlarda kanal onayı yeniden istenmeli');
+  assert.match(tv, /new String\[\] \{"browsable"\}/, 'ana ekrana eklenmiş kanal yeniden sorulmamalı');
 });
 
 test('TV modu: setTvMode yatay kilitler; oynatıcıdan çıkınca da kilit sürer; ana ekranda çift geri tuşuyla çıkılır', () => {
