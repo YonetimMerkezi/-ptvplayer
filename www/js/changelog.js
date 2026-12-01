@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 215,
+    title: 'Genel tarama: hata düzeltmeleri',
+    items: [
+      'Dizi akışında bitiş saati olmayan satır "şimdi" göstergesini ve hatırlatıcıyı bozabiliyordu; düzeltildi',
+      'Film sayfasında içerik uyarısı kaynağına ulaşılamayınca oluşan sessiz hata giderildi',
+      'TV rehberi (EPG) alınamayınca sebep durum satırında görünüyor; yenile düğmesi artık takılı kalmıyor',
+      'İngilizcede çevrilmemiş yirmiden fazla metin (ana arama kutusu, spor sekmeleri vb.) çevrildi',
+    ],
+  },
+  {
     id: 214,
     title: 'Fragman oynarken kenardaki kırmızılık giderildi',
     items: [

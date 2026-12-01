@@ -11,6 +11,7 @@ import { MATCH_LEAD_DEFAULT, leadLabel } from './plan.js';
 import { normalizeFollowed, toggleFollowed, isFollowed, buildNewEpisodePlans, followKey } from './series-follow.js';
 
 const REM_PREFIX = 'drem:';
+const SHOW_MS = 150 * 60e3; // dizi en çok bu kadar sürüyor sayılır (bitiş saati yoksa "şimdi" göstergesi ve hatırlatıcı bitişi)
 
 // env: { net, store, toast, liveItems(), play(items, index), reminders: { list(), set(plan), remove(id) }, now?, base? }
 export function openSeriesFlow(env) {

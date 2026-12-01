@@ -675,7 +675,7 @@ async function activate(id, { force = false } = {}) {
   if (computed > 0 && cached) setTimeout(() => store.cache.set('cat:' + id, catalogToStorable(cached)).catch(() => {}), 1500); // dizin eksikti: bir kez geri yazılır
   const stale = !cached || Date.now() - cached.fetchedAt > staleCatalogMs();
   if (force || stale) await refreshCatalog({ quiet: !!cached && !force });
-  else maybeRefreshEpg();
+  else epgBackground();
   scheduleFollowSync(20000); // liste hazır: takip edilenlerin hatırlatıcıları (günde bir kez) güncellenir
 }
 
@@ -720,7 +720,7 @@ async function refreshCatalog({ quiet = false } = {}) {
     saveCatalogLater(id, cat); // diske yazma (büyük listede yapısal kopya yüzlerce ms sürer) ekranı çizdikten sonra yapılır
     banner(cat.warnings.length ? cat.warnings[0] : null, { err: cat.warnings.length > 0 });
     if (!quiet) toast(`${cat.live.length} kanal · ${cat.movies.length} film · ${cat.series.length} dizi`);
-    maybeRefreshEpg(true);
+    epgBackground(true);
   } catch (e) {
     S.linkErr = true;
     paintLink();
@@ -732,7 +732,18 @@ async function refreshCatalog({ quiet = false } = {}) {
   }
 }
 
+// Başarısızlık S.epgInfo.error'a yazılır ("TV rehberi (EPG)" sayfası ve tanılama satırı bunu okur) ve çağırana iletilir.
 async function maybeRefreshEpg(force = false) {
+  try {
+    await refreshEpgNow(force);
+  } catch (e) {
+    S.epgInfo = { ...(S.epgInfo || {}), error: e.message || String(e) };
+    throw e;
+  }
+}
+const epgBackground = (force) => maybeRefreshEpg(force).catch(() => {}); // arka planda yenileme: hata durum satırında görünür, yakalanmamış söz reddi olmaz
+
+async function refreshEpgNow(force) {
   if (!S.source || !S.cat.live.length) return;
   const have = S.epg.data && S.epg.data.fetchedAt;
   if (!force && have && S.epg.data.kanalDFixVersion === 2 && Date.now() - have < staleEpgMs()) return;
@@ -3202,7 +3213,7 @@ function openMovie(it) {
           if (!body.isConnected) return;
           loadTitleExtras(it, meta && meta.imdbId, 'movie', (detail, origin) => paintTitleExtras(body, detail, provider, extrasOf(meta, origin)), (info && info.year) || (meta && meta.year));
           const advCtx = { genres: (info && info.genre) || it.genre || '', plot: (info && info.plot) || it.plot || '' };
-          loadMovieAdvisories(net, store, advisoryMeta, it).then(() => paintMovieAdvisories(body, advisoryMeta, meta ? '' : 'Katalog eşleşmesi bulunamadı; başlık üzerinden içerik uyarıları arandı.', 'movie', advCtx)).catch(() => paintMovieAdvisories(body, advisoryMeta, 'İçerik uyarısı kaynağına erişilemedi.', wk, 'movie', advCtx));
+          loadMovieAdvisories(net, store, advisoryMeta, it).then(() => paintMovieAdvisories(body, advisoryMeta, meta ? '' : 'Katalog eşleşmesi bulunamadı; başlık üzerinden içerik uyarıları arandı.', 'movie', advCtx)).catch(() => paintMovieAdvisories(body, advisoryMeta, 'İçerik uyarısı kaynağına erişilemedi.', 'movie', advCtx));
           if (info) {
             const chips = [it.group, yearOf((info && info.year) || (meta && meta.year)), info && info.genre, info && info.durationSec && `${Math.round(info.durationSec / 60)} dk`, starsOf(info && (info.rating || it.rating))];
             $('#mv-meta', body).innerHTML = chipsOf(chips);
@@ -3975,7 +3986,7 @@ function sourceForm(edit) {
           renderTab();
           saveCatalogLater(saved.id, cat);
           toast(`${cat.live.length} kanal · ${cat.movies.length} film · ${cat.series.length} dizi yüklendi`);
-          maybeRefreshEpg(true);
+          epgBackground(true);
         } catch (ex) {
           fail(ex.message || 'Kaynak yüklenemedi');
           go.disabled = false;
@@ -6515,7 +6526,9 @@ function epgSettingsSheet() {
     $('#e-now', body).addEventListener('click', async (e) => {
       e.currentTarget.disabled = true;
       e.currentTarget.textContent = 'Yenileniyor…';
-      await maybeRefreshEpg(true);
+      try {
+        await maybeRefreshEpg(true);
+      } catch { /* sebep durum satırında (S.epgInfo.error) görünür; düğme yeniden çizilir */ }
       if (body.isConnected) draw(body);
     });
     $('#e-edit', body).addEventListener('click', () => sourceForm(s));
