@@ -28,6 +28,9 @@ export function trackLang(track) {
   return hit ? hit[0] : '';
 }
 
+// Zorunlu (forced) altyazı: yalnız yabancı konuşma ve yazıları çevirir; "altyazı"yla karıştırılmaz (motor forced bayrağını verir; yoksa iz adından).
+const isForced = (x) => !!x && (x.forced === true || /\b(forced|zorunlu)\b/i.test(String((x && x.label) || '')));
+
 // t: { audio, text, textOn } (motordan), pref: { audio, sub, subIfMissing }. Döner { audio: iz no | null, text: iz no | 'off' | null }; null = dokunma.
 // "Altyazıyı yalnız tercih ettiğim ses yoksa aç" (subIfMissing, varsayılan açık): çalan ses altyazı diliyle aynıysa (ör. Türkçe dublaj) o dilde altyazı
 // açılmaz; dosyada ya da oynatıcıda kendiliğinden açık gelmişse kapatılır. Başka dildeki altyazıya (ör. yabancı konuşma bölümleri) dokunulmaz.
@@ -57,13 +60,14 @@ export function decideTracks(t, pref) {
     // Tercih edilen ses seçiliyse yalnız yoksa; ses tercihi otomatikse çalan ses altyazı diliyle aynı değilse aç
     wantOpen = !only || missing || (audioPref === 'auto' && !(playLang && playLang === subPref));
     if (wantOpen) {
-      const hit = text.find((x) => trackLang(x) === subPref);
+      const same = text.filter((x) => trackLang(x) === subPref);
+      const hit = same.find((x) => !isForced(x)) || same[0]; // tam altyazı, zorunlu olana tercih edilir
       if (hit && !hit.selected) out.text = hit.id;
     }
   }
   if (!wantOpen && only && playLang) {
     const shown = text.find((x) => x.selected);
-    if (shown && trackLang(shown) === playLang) out.text = 'off';
+    if (shown && !isForced(shown) && trackLang(shown) === playLang) out.text = 'off'; // zorunlu altyazı kapatılmaz
   }
   return out;
 }

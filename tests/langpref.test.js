@@ -82,6 +82,21 @@ test('decideTracks: ses tercihiyle seçilen iz çalan ses sayılır (Türkçe se
   assert.deepEqual(decideTracks(enPlaying, { audio: 'tr', sub: 'tr', subIfMissing: true }), { audio: '1:0', text: 'off' });
 });
 
+test('decideTracks: zorunlu (forced) altyazı kapatılmaz; Türkçe altyazı açılırken tam altyazı zorunlu olana tercih edilir', () => {
+  const F = (id, lang, sel = false, extra = {}) => ({ id, lang, label: lang, selected: sel, ...extra });
+  const dubForced = { audio: [A('0:0', 'tr', true)], text: [F('2:0', 'tr', true, { forced: true }), F('3:0', 'tr')], textOn: true };
+  assert.deepEqual(decideTracks(dubForced, { audio: 'auto', sub: 'auto', subIfMissing: true }), { audio: null, text: null }, 'forced bayrağı: dokunulmaz');
+  const byName = { audio: [A('0:0', 'tr', true)], text: [{ id: '4:0', label: 'Turkish [Forced]', selected: true }], textOn: true };
+  assert.deepEqual(decideTracks(byName, { audio: 'auto', sub: 'auto', subIfMissing: true }), { audio: null, text: null }, 'iz adında Forced: dokunulmaz');
+  const enAudio = { audio: [A('0:0', 'en', true)], text: [F('2:0', 'tr', false, { forced: true }), F('3:0', 'tr')], textOn: false };
+  assert.deepEqual(decideTracks(enAudio, { audio: 'auto', sub: 'tr', subIfMissing: true }), { audio: null, text: '3:0' }, 'tam altyazı seçilir');
+  const onlyForced = { audio: [A('0:0', 'en', true)], text: [F('2:0', 'tr', false, { forced: true })], textOn: false };
+  assert.deepEqual(decideTracks(onlyForced, { audio: 'auto', sub: 'tr', subIfMissing: true }), { audio: null, text: '2:0' }, 'yalnız zorunlu varsa o');
+  // tam altyazı açıkken (Turkish) kapanır, zorunlu iz (Turkish [Forced]) yerinde kalır
+  const shot = { audio: [{ id: '0:0', label: 'Turkish 6ch', selected: true }, { id: '1:0', label: 'French 6ch' }], text: [{ id: '3:0', label: 'English' }, { id: '4:0', label: 'Turkish [Forced]' }, { id: '5:0', label: 'Turkish', selected: true }], textOn: true };
+  assert.deepEqual(decideTracks(shot, { audio: 'auto', sub: 'tr', subIfMissing: true }), { audio: null, text: 'off' });
+});
+
 test('normalize: bilinmeyen değer otomatiğe döner', () => {
   assert.equal(normalizeAudioLang('xx'), 'auto');
   assert.equal(normalizeAudioLang('de'), 'de');

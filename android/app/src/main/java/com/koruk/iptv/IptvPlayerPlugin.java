@@ -1874,6 +1874,7 @@ public class IptvPlayerPlugin extends Plugin {
                         o.put("label", trackLabel(f, type == C.TRACK_TYPE_AUDIO ? "Ses" : "Altyazı", t + 1));
                         o.put("lang", f.language == null ? "" : f.language);
                         o.put("selected", group.isTrackSelected(t));
+                        o.put("forced", (f.selectionFlags & C.SELECTION_FLAG_FORCED) != 0); // zorunlu (forced) altyazı: yalnız yabancı konuşmaları çevirir
                         if (type == C.TRACK_TYPE_AUDIO) audio.put(o);
                         else {
                             text.put(o);

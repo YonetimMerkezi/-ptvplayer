@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 223,
+    title: 'Altyazı: zorunlu (forced) altyazılar korunur',
+    items: [
+      'Türkçe dublajda tam Türkçe altyazı kapanırken “Turkish [Forced]” gibi zorunlu altyazı izleri (yalnız yabancı konuşma ve yazıları çevirir) kapatılmaz; Türkçe altyazı açılırken de tam altyazı, zorunlu olana tercih edilir',
+    ],
+  },
+  {
     id: 222,
     title: 'Türkçe dublajlı filmde Türkçe altyazı açılmıyor',
     items: [

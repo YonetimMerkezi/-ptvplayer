@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  223: {
+    title: 'Subtitles: forced subtitles are kept',
+    items: [
+      'When full Turkish subtitles are turned off on a Turkish dub, forced subtitle tracks such as “Turkish [Forced]” (which only translate foreign speech and on-screen text) are left on; when Turkish subtitles are turned on, the full subtitle is preferred over the forced one',
+    ],
+  },
   222: {
     title: 'No Turkish subtitles on Turkish-dubbed movies',
     items: [
