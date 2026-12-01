@@ -42,7 +42,7 @@ test('localizedEntry: yalnız İngilizce seçiliyken ve çeviri varsa değişir;
   assert.equal(localizedEntry(yeni, 'en').id, yeni.id);
   const eski = CHANGELOG[CHANGELOG.length - 1];
   assert.equal(localizedEntry(eski, 'en'), eski);
-  const bozuk = { id: yeni.id, title: 'x', items: ['a'] }; // madde sayısı tutmuyorsa Türkçe kalır
+  const bozuk = { id: yeni.id, title: 'x', items: [...yeni.items, 'a'] }; // madde sayısı tutmuyorsa Türkçe kalır (en yeni kaydın madde sayısından bağımsız)
   assert.equal(localizedEntry(bozuk, 'en'), bozuk);
   assert.equal(localizedEntry(null, 'en'), null);
 });

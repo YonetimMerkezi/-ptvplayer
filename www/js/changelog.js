@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 217,
+    title: 'Bugün TV’de: tür kutuları düzeldi',
+    items: [
+      'Telefonda Bugün TV’de ekranının üstündeki Spor, Film ve Dizi kutuları ekran boyu uzayıp program listesini aşağı itiyordu; artık düzgün boyda ve liste hemen görünüyor',
+    ],
+  },
+  {
     id: 216,
     title: 'Otomatik hata denetimi ve İngilizce yenilikler',
     items: [

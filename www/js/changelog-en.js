@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  217: {
+    title: 'On TV today: genre buttons fixed',
+    items: [
+      'On phones, the Sports, Movies and Series buttons at the top of the On TV today screen stretched to the full screen height and pushed the program list down; they are now the right size and the list shows right away',
+    ],
+  },
   216: {
     title: 'Automatic error checks and English release notes',
     items: [

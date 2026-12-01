@@ -3303,8 +3303,8 @@ html.kbd .td-pa:focus, html.kbd .td-na:focus { outline: none; position: relative
   .td-nx .td-seg .chip { padding: 0 10px; }
 }
 @media (max-width: 480px) {
-  #td-kinds { flex: 1 1 100%; }
-  #td-days { flex: 1 1 auto; }
+  .td-nh #td-kinds { flex: 1 1 100%; } /* yalnız yeni arayüzün üst çubuğu (.td-nh); eski düzende #td-kinds dikey sütunda olduğundan 100% taban yüksekliği ekranı kaplıyordu */
+  .td-nh #td-days { flex: 1 1 auto; }
   .td-ext { flex: 0 1 auto; margin-left: auto; }
   .td-nx .td-seg .chip { flex: 1 1 auto; justify-content: center; }
   .td-nr { grid-template-columns: 46px 44px minmax(0, 1fr) auto; gap: 7px; }
