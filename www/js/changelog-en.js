@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  222: {
+    title: 'No Turkish subtitles on Turkish-dubbed movies',
+    items: [
+      'With “Turn on subtitles only if my preferred audio is missing” on, subtitles in the playing audio’s language (for example a Turkish dub) no longer turn on, and a subtitle that came on by itself in the file or player is turned off. Subtitles in other languages, such as for foreign-language scenes, are left alone',
+    ],
+  },
   221: {
     title: 'Android TV: you choose the movies row',
     items: [

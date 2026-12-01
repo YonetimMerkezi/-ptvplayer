@@ -6115,7 +6115,7 @@ function playerSheet() {
         ? setCard('Ses ve altyazı', 'audio', [
             selRow('g-alang', 'Tercih edilen ses dili', 'Birden çok ses izi olan film ve yayınlarda açılışta bu dil seçilir', optionsHtml(AUDIO_LANGS, normalizeAudioLang(store.pref('set.audioLang', 'auto')))),
             selRow('g-slang', 'Altyazı dili', 'Açılışta bu dilde altyazı açılır; Kapalı seçilirse hiç açılmaz', optionsHtml(SUB_LANGS, normalizeSubLang(store.pref('set.subLang', 'auto')))),
-            chkRow('subMissing', 'Altyazıyı yalnız tercih ettiğim ses yoksa aç', 'Örn. ses dili Türkçe seçiliyken film Türkçe değilse Türkçe altyazı açılır; Türkçe ses varsa açılmaz'),
+            chkRow('subMissing', 'Altyazıyı yalnız tercih ettiğim ses yoksa aç', 'Filmin çalan sesi altyazı diliyle aynıysa (örn. Türkçe dublaj) o dilde altyazı açılmaz; kendiliğinden açık gelen de kapatılır. Örn. ses dili Türkçe seçiliyken film Türkçe değilse Türkçe altyazı açılır'),
             btnRow('g-sub', 'Altyazı görünümü', subLabel(store.pref('sub', DEFAULT_SUB)), 'Ayarla', 'g-sub-s'),
           ])
         : '') +

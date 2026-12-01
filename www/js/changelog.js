@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 222,
+    title: 'Türkçe dublajlı filmde Türkçe altyazı açılmıyor',
+    items: [
+      '“Altyazıyı yalnız tercih ettiğim ses yoksa aç” açıkken, filmin çalan sesi altyazı diliyle aynıysa (örneğin Türkçe dublaj) o dilde altyazı artık açılmıyor; dosyada ya da oynatıcıda kendiliğinden açık gelen altyazı da kapatılıyor. Yabancı konuşma bölümleri için başka dildeki altyazılara dokunulmuyor',
+    ],
+  },
+  {
     id: 221,
     title: 'Android TV: film satırını siz seçersiniz',
     items: [

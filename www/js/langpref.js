@@ -29,6 +29,8 @@ export function trackLang(track) {
 }
 
 // t: { audio, text, textOn } (motordan), pref: { audio, sub, subIfMissing }. Döner { audio: iz no | null, text: iz no | 'off' | null }; null = dokunma.
+// "Altyazıyı yalnız tercih ettiğim ses yoksa aç" (subIfMissing, varsayılan açık): çalan ses altyazı diliyle aynıysa (ör. Türkçe dublaj) o dilde altyazı
+// açılmaz; dosyada ya da oynatıcıda kendiliğinden açık gelmişse kapatılır. Başka dildeki altyazıya (ör. yabancı konuşma bölümleri) dokunulmaz.
 export function decideTracks(t, pref) {
   const audioPref = normalizeAudioLang(pref && pref.audio);
   const subPref = normalizeSubLang(pref && pref.sub);
@@ -42,14 +44,26 @@ export function decideTracks(t, pref) {
       if (!hit.selected) out.audio = hit.id;
     } else if (audio.some((x) => trackLang(x))) missing = true; // hiçbir izin dili bilinmiyorsa "yok" denemez
   }
+  const only = !pref || pref.subIfMissing !== false;
+  // Çalacak ses: bizim seçtiğimiz iz, yoksa şu an seçili olan
+  const playing = out.audio ? audio.find((x) => x.id === out.audio) : audio.find((x) => x.selected);
+  const playLang = playing ? trackLang(playing) : '';
   if (subPref === 'off') {
     if (t && t.textOn) out.text = 'off';
-  } else if (subPref !== 'auto' && text.length) {
-    const only = !pref || pref.subIfMissing !== false;
-    if (!only || audioPref === 'auto' || missing) {
+    return out;
+  }
+  let wantOpen = false;
+  if (subPref !== 'auto' && text.length) {
+    // Tercih edilen ses seçiliyse yalnız yoksa; ses tercihi otomatikse çalan ses altyazı diliyle aynı değilse aç
+    wantOpen = !only || missing || (audioPref === 'auto' && !(playLang && playLang === subPref));
+    if (wantOpen) {
       const hit = text.find((x) => trackLang(x) === subPref);
       if (hit && !hit.selected) out.text = hit.id;
     }
+  }
+  if (!wantOpen && only && playLang) {
+    const shown = text.find((x) => x.selected);
+    if (shown && trackLang(shown) === playLang) out.text = 'off';
   }
   return out;
 }

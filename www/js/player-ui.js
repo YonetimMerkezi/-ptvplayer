@@ -756,7 +756,8 @@ export function createPlayerUI({ engine, player, env }) {
   let langDone = { key: '', audio: false, text: false };
   async function applyLangPref(st, t) {
     const pref = env.langPref ? env.langPref() : null;
-    if (!pref || (pref.audio === 'auto' && pref.sub === 'auto')) return false;
+    // Her şey otomatikse yalnız "altyazıyı yalnız tercih ettiğim ses yoksa aç" kuralı işler (kapalıysa hiçbir iz değişmez)
+    if (!pref || (pref.audio === 'auto' && pref.sub === 'auto' && pref.subIfMissing === false)) return false;
     const key = st.item.id + (st.ep ? st.ep.id : '');
     if (langDone.key !== key) langDone = { key, audio: false, text: false };
     const r = decideTracks(t, pref);

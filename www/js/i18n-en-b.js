@@ -40,7 +40,7 @@ export const EN_B = [
   ["Altyazı dili", "Subtitle language"],
   ["Açılışta bu dilde altyazı açılır; Kapalı seçilirse hiç açılmaz", "Subtitles in this language turn on at start; if Off is chosen they never turn on"],
   ["Altyazıyı yalnız tercih ettiğim ses yoksa aç", "Turn on subtitles only if my preferred audio is missing"],
-  ["Örn. ses dili Türkçe seçiliyken film Türkçe değilse Türkçe altyazı açılır; Türkçe ses varsa açılmaz", "E.g. if audio language is Turkish and the movie isn't Turkish, Turkish subtitles turn on; if Turkish audio exists they don't"],
+  ["Filmin çalan sesi altyazı diliyle aynıysa (örn. Türkçe dublaj) o dilde altyazı açılmaz; kendiliğinden açık gelen de kapatılır. Örn. ses dili Türkçe seçiliyken film Türkçe değilse Türkçe altyazı açılır", "If the movie’s playing audio is in the subtitle language (e.g. a Turkish dub), no subtitles in that language turn on, and one that came on by itself is turned off. E.g. if audio language is Turkish and the movie isn’t Turkish, Turkish subtitles turn on"],
   ["Altyazı görünümü", "Subtitle appearance"],
   ["Ayarla", "Adjust"],
   ["Kumanda", "Remote"],
