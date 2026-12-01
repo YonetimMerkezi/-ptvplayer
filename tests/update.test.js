@@ -17,7 +17,7 @@ test('version.json doğrulanır: geçersiz → null, eksik alanlar varsayılanla
   assert.equal(parseManifest({ versionCode: 0 }), null);
   assert.equal(parseManifest({ versionCode: 1.5 }), null);
   const m = parseManifest({ versionCode: 12 });
-  assert.deepEqual(m, { code: 12, name: '1.0.12', size: 0, notes: '', apkUrl: UPDATE_BASE + 'iptv-oynatici.apk' });
+  assert.deepEqual(m, { code: 12, name: '1.0.12', size: 0, notes: '', notesEn: '', apkUrl: UPDATE_BASE + 'iptv-oynatici.apk' });
 });
 
 test('APK dosya adı yalnızca güvenli karakterlerden oluşuyorsa kullanılır (yol/adres sızdırılamaz)', () => {
@@ -124,4 +124,17 @@ test('isTransient / explainError / retry', async () => {
   let j = 0;
   await assert.rejects(() => retry(async () => { j++; throw err('HTTP 500'); }, { tries: 2, sleep: noSleep() }), /500/);
   assert.equal(j, 2);
+});
+
+test('manifest: İngilizce not (notesEn) okunur, 500 karaktere kısaltılır, string değilse boş; arayüz dile göre seçer', async () => {
+  assert.equal(parseManifest({ versionCode: 5, notesEn: '• fixed' }).notesEn, '• fixed');
+  assert.equal(parseManifest({ versionCode: 5, notesEn: 'x'.repeat(900) }).notesEn.length, 500);
+  assert.equal(parseManifest({ versionCode: 5, notesEn: 42 }).notesEn, '');
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../www/js/app.js', import.meta.url), 'utf8');
+  assert.match(app, /const notes = lang\(\) === 'en' && info\.notesEn \? info\.notesEn : info\.notes;/);
+  assert.match(app, /notes: r\.notes, notesEn: r\.notesEn,/, 'hatırlanan sürüm bilgisi de İngilizce notu saklamalı');
+  const yml = readFileSync(new URL('../.github/workflows/build-apk.yml', import.meta.url), 'utf8');
+  assert.match(yml, /--arg notesEn "\$\(cat notes-en\.txt/);
+  assert.match(yml, /notes:\$notes, notesEn:\$notesEn/);
 });

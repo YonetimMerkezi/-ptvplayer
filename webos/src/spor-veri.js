@@ -10,7 +10,7 @@ import { TABLE_IDS, loadStandings } from '../../www/js/sports-table.js';
 import { LS_HOSTS, loadLiveScoreDay } from '../../www/js/sports-ls.js';
 import { loadMackolikDay } from '../../www/js/sports-mk.js';
 import { loadSchedDay, seInfoFor } from '../../www/js/sports-se.js';
-import { loadSummary, eventIdOf } from '../../www/js/sports-detail.js';
+import { loadSummary } from '../../www/js/sports-detail.js';
 import { loadTvDay, tvChannelsFor, channelsByName } from '../../www/js/sports-tv.js';
 import { hasFavMatch } from '../../www/js/sports-fav.js';
 import { turCoz } from '../../www/js/sports-tur.js';

@@ -13,7 +13,6 @@ export const CINE_MS = 4000;
 export function createHeroTrailer({ dwell = DWELL_MS, prefetch = PREFETCH_MS, cine = CINE_MS, idle = null, resolve, start, stop, setCine, enabled = () => true, allowed = enabled, notFound = () => {}, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) } }) {
   let cur = null; // odaktaki yapım
   let state = 'idle'; // idle | arming | resolving | loading | playing
-  let skip = ''; // bitmiş / başarısız / fragmanı olmayan yapım: odak değişene dek yeniden denenmez
   let cineOn = false;
   let seq = 0;
   let dwellT = null;
@@ -57,7 +56,6 @@ export function createHeroTrailer({ dwell = DWELL_MS, prefetch = PREFETCH_MS, ci
       if (it && cur && it.id === cur.id) return;
       halt();
       cur = it || null;
-      skip = '';
       if (!cur || !enabled(cur)) return;
       state = 'arming';
       const my = seq;
@@ -71,7 +69,7 @@ export function createHeroTrailer({ dwell = DWELL_MS, prefetch = PREFETCH_MS, ci
         state = 'resolving';
         const ids = await lookup();
         if (my !== seq || state !== 'resolving') return;
-        if (!ids.length) { state = 'idle'; skip = cur.id; return; }
+        if (!ids.length) { state = 'idle'; return; }
         state = 'loading';
         start(ids, cur);
       }, dwell);
@@ -82,7 +80,6 @@ export function createHeroTrailer({ dwell = DWELL_MS, prefetch = PREFETCH_MS, ci
       if (!target || !allowed(target)) return false;
       halt();
       cur = target;
-      skip = '';
       state = 'resolving';
       const my = seq;
       Promise.resolve()
@@ -92,7 +89,6 @@ export function createHeroTrailer({ dwell = DWELL_MS, prefetch = PREFETCH_MS, ci
           if (my !== seq || state !== 'resolving') return;
           if (!ids.length) {
             state = 'idle';
-            skip = target.id;
             notFound(target);
             return;
           }
@@ -103,9 +99,7 @@ export function createHeroTrailer({ dwell = DWELL_MS, prefetch = PREFETCH_MS, ci
     },
     // Kullanıcı fragmanı kapattı: oynatıcı kalkar, aynı yapımda kendiliğinden yeniden başlamaz
     stop() {
-      const id = cur && cur.id;
       halt();
-      skip = id || '';
     },
     // Oynatıcıdan: video oynamaya başladı
     playing() {
@@ -116,9 +110,7 @@ export function createHeroTrailer({ dwell = DWELL_MS, prefetch = PREFETCH_MS, ci
     // Oynatıcıdan: video bitti ya da hiçbir kimlik oynatılamadı
     ended() {
       if (state === 'idle') return;
-      const id = cur && cur.id;
       halt();
-      skip = id || '';
     },
     // Kullanıcı tuşa bastı / dokundu: bilgi geri gelir, hareketsizlik sayacı yeniden başlar
     activity() {
@@ -130,7 +122,6 @@ export function createHeroTrailer({ dwell = DWELL_MS, prefetch = PREFETCH_MS, ci
     cancel() {
       halt();
       cur = null;
-      skip = '';
     },
     get state() { return state; },
     get cine() { return cineOn; },

@@ -1,6 +1,6 @@
 // Telefondan TV'ye oynatma: ekranlar. Telefonda "TV'de oynat" seçici + uzaktan kumanda sayfası,
 // TV'de Ayarlar › Telefondan oynat (eşleştirme kodu) ve gelen oynatma isteğinin karşılanması.
-import { CAST_PORT, CODE_LEN, buildCast, parseCast, parseRemoteCmd, createDevices, mergeDevices, pairResult, sendResult, syncResult, createRemote, pairLink, parsePairLink, pickLanIp, pickLanIps } from './cast.js';
+import { CAST_PORT, CODE_LEN, buildCast, parseCast, parseRemoteCmd, createDevices, mergeDevices, pairResult, sendResult, syncResult, createRemote, pairLink, parsePairLink, pickLanIps } from './cast.js';
 import { qrSvg } from './qr.js';
 import { needPro } from './membership.js';
 import { SLEEP_OPTIONS, fmtRemaining } from './sleep.js';

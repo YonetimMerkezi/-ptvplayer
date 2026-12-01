@@ -67,7 +67,7 @@ export async function loadPersonPhotos({ net, cache = null, names, imdbId = '', 
       for (const [k, u] of parsePhotos(await sparql(net, byNameQuery(rest.map(([, n]) => n))))) found.set(k, u);
     } catch { failed = true; }
   }
-  for (const [k, n] of need) {
+  for (const [k] of need) {
     const url = found.get(k) || '';
     if (url) out.set(k, url);
     // ağ hatası olduysa "yok" diye önbelleğe yazılmaz (sonra yeniden denenir); bulunan her zaman yazılır

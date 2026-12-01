@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 216,
+    title: 'Otomatik hata denetimi ve İngilizce yenilikler',
+    items: [
+      'Tanımsız değişken gibi çökme hataları artık her derlemede otomatik denetleniyor',
+      'Yenilikler penceresi ve güncelleme notu İngilizce dilinde İngilizce görünüyor (son 20 not çevrildi, eskiler Türkçe)',
+      'Kullanılmayan eski kod temizlendi; ekranda görünür bir değişiklik yok',
+    ],
+  },
+  {
     id: 215,
     title: 'Genel tarama: hata düzeltmeleri',
     items: [

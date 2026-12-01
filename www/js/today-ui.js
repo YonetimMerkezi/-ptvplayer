@@ -311,7 +311,6 @@ export function openToday(env) {
       return;
     }
     if (env.nui) return paintNui(res, slots, map, t);
-    const reminders = reminderIds();
     const sourceNote = kind === 'film' && day === 0 && externalFilmDay
       ? '<p class="hint" style="padding:0 12px 8px">Kaynak: TV Yayın Akışı · ' + filmSource.films.length + ' yayın / ' + filmSource.channels.length + ' eşleşen kanal</p>'
       : '';

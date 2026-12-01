@@ -19,6 +19,7 @@ import { canShift as canShiftLive, shiftPlan, archiveMs, floorMin, stalled } fro
 import { fmtBytes, recItem, recEndMessage, recSub, fmtRecDate, isEmptyRec } from './rec.js';
 import { makeBackup, parseBackup, applyBackup, backupFileName } from './backup.js';
 import { CHANGELOG, LATEST_ID, unseenEntries } from './changelog.js';
+import { localizedEntry } from './changelog-en.js';
 import { VirtualList } from './vlist.js';
 import { sortItems, SORTS, isSortMode } from './sort.js';
 import {
@@ -86,7 +87,7 @@ import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, f
 import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
-import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroKindOf, heroFocusKind } from './nui.js';
+import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroFocusKind } from './nui.js';
 import { createHeroStage } from './hero-stage.js';
 import { createHeroLive } from './hero-live.js';
 import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml, releaseCardHtml, releaseRows, releaseHeroHtml, releaseNotes } from './title-ui.js';
@@ -2727,7 +2728,6 @@ function movieCtx(it) {
 }
 
 // Film içerik uyarıları: kaynak toplayıcı sonuçları IndexedDB'de movie-advisory:<IMDb ID> anahtarıyla saklar.
-const advisoryLabel = (v) => ({ violence: 'Şiddet', fear: 'Korku', language: 'Ağır dil', sex: 'Cinsellik', nudity: 'Çıplaklık', drugs: 'Alkol / madde', self_harm: 'Kendine zarar', discrimination: 'Ayrımcılık', flashing: 'Yanıp sönen ışıklar' }[String(v || '').toLowerCase()] || String(v || '').trim());
 const advisoryLevel = (v) => ({ low: 'Düşük', moderate: 'Orta', high: 'Yüksek', severe: 'Çok yüksek' }[String(v || '').toLowerCase()] || '');
 const advisorySmart = (warning) => {
   const raw = String([warning && warning.category, warning && warning.label, warning && warning.details, warning && warning.description].filter(Boolean).join(' ')).toLowerCase();
@@ -4905,7 +4905,6 @@ const MAX_SLOTS = 4;
 
 const multiIdsKey = () => 'multi.ids.' + sid();
 const cellEl = (i) => $(`.mp-cell[data-c="${i}"]`);
-const mpCount = () => M.n;
 
 function multiRects() {
   const out = [];
@@ -6877,7 +6876,7 @@ async function checkForUpdate({ manual = false, launch = false } = {}) {
     store.setPref('upd.at', Date.now());
     if (r.status === 'unsupported') return manual ? toast('Bu geliştirme sürümünde güncelleme denetimi yok') : undefined;
     upd = r;
-    store.setPref('upd.last', r.status === 'available' ? { code: r.code, name: r.name, size: r.size, notes: r.notes, apkUrl: r.apkUrl } : null);
+    store.setPref('upd.last', r.status === 'available' ? { code: r.code, name: r.name, size: r.size, notes: r.notes, notesEn: r.notesEn, apkUrl: r.apkUrl } : null);
     updNote();
     if (manual) {
       if (r.status === 'available') updateSheet(r);
@@ -6901,10 +6900,11 @@ $('#upd-note').addEventListener('click', (e) => {
 function updateSheet(info) {
   let path = null;
   let busy = false;
+  const notes = lang() === 'en' && info.notesEn ? info.notesEn : info.notes; // İngilizce not CI'dan gelir (notes-en.txt); yoksa Türkçesi
   openSheet({
     full: true, // TV'de tam sayfa
     title: 'Yeni sürüm hazır',
-    html: `<p>Sürüm <b>${esc(info.name)}</b> yayında (şu an ${esc(VERSION)}).${info.size ? ` Boyut: ${fmtMB(info.size)}.` : ''}</p>${info.notes ? `<p class="hint" style="white-space:pre-line">${esc(info.notes)}</p>` : ''}<div id="up-bar" hidden style="height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0"><i style="display:block;height:100%;width:0;background:var(--accent)"></i></div><p id="up-msg" class="hint"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="up-go">${icon('refresh')}Şimdi güncelle</button><button class="btn ghost" id="up-later">Sonra</button></div><p class="hint" style="margin-top:12px">Güncelleme mevcut uygulamanın üstüne kurulur; kaynaklarınız ve favorileriniz korunur.</p>`,
+    html: `<p>Sürüm <b>${esc(info.name)}</b> yayında (şu an ${esc(VERSION)}).${info.size ? ` Boyut: ${fmtMB(info.size)}.` : ''}</p>${notes ? `<p class="hint" style="white-space:pre-line">${esc(notes)}</p>` : ''}<div id="up-bar" hidden style="height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0"><i style="display:block;height:100%;width:0;background:var(--accent)"></i></div><p id="up-msg" class="hint"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="up-go">${icon('refresh')}Şimdi güncelle</button><button class="btn ghost" id="up-later">Sonra</button></div><p class="hint" style="margin-top:12px">Güncelleme mevcut uygulamanın üstüne kurulur; kaynaklarınız ve favorileriniz korunur.</p>`,
     mount: (body, api) => {
       const go = $('#up-go', body);
       const bar = $('#up-bar', body);
@@ -7426,7 +7426,7 @@ function whatsNewSheet(all = false) {
   openSheet({
     full: true, // TV'de tam sayfa
     title: 'Yenilikler',
-    html: list.map((e) => `<div class="wn"><b>${esc(e.title)}</b><ul>${e.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join(''),
+    html: list.map((e) => localizedEntry(e, lang())).map((e) => `<div class="wn"><b>${esc(e.title)}</b><ul>${e.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join(''),
   });
 }
 

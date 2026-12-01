@@ -1,5 +1,5 @@
 // Açılış, ekran kaydı, tuş dağıtıcı (uzaktan kumanda) ve saat.
-import { ctx, open, pop, top, cikis, geri, geriOdakla, araVar, provider } from './ctx.js';
+import { ctx, open, pop, top, cikis, geri, geriOdakla, araVar } from './ctx.js';
 import { createStore, bellekDepo } from './store.js';
 import { createNet } from './net.js';
 import { varlik } from './luna.js';
@@ -62,7 +62,6 @@ export function tuslariBagla(doc) {
   let geriBasildi = false; // Geri için keydown görüldü mü (bazı yazılımlarda yalnız keyup gelir)
   let sonKokGeri = 0;
   let izSayac = 0;
-  let sonGeriT = 0; // son Geri tuşu olayının zamanı (geçmiş adımıyla yinelenmesin)
 
   const aktifGiris = () => {
     const a = doc.activeElement;
@@ -175,7 +174,6 @@ export function tuslariBagla(doc) {
     iz('keydown', e, a);
     if (a === 'back') {
       geriBasildi = true;
-      sonGeriT = Date.now();
     }
     isle(e, a);
   }, true);
@@ -196,7 +194,6 @@ export function tuslariBagla(doc) {
       const gordu = geriBasildi;
       geriBasildi = false;
       if (!gordu) {
-        sonGeriT = Date.now();
         iz('keyup', e, a);
         isle(e, a);
       }

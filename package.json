@@ -5,6 +5,7 @@
   "description": "IPTV oynatıcı: M3U ve Xtream, canlı TV, film, dizi, favoriler, EPG",
   "scripts": {
     "test": "node tests/run-all.js",
+    "lint": "eslint www/js webos/src webos/service webos/scripts scripts server --quiet",
     "build:web": "node scripts/build-www.mjs",
     "sync": "node scripts/build-www.mjs && npx cap sync android"
   },
@@ -14,5 +15,8 @@
     "@capacitor/core": "^8.0.0",
     "hls.js": "1.5.17"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "eslint": "^10.16.0"
+  }
 }

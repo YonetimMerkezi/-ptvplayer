@@ -35,6 +35,9 @@ jobs:
       - name: Bağımlılıklar
         run: npm ci
 
+      - name: Statik kod denetimi (ESLint)
+        run: npm run lint # tanımsız değişken gibi çalışma anı çökmeleri testlerden önce yakalanır
+
       - name: Birim testleri
         run: npm test
 
@@ -72,7 +75,8 @@ jobs:
           # Uygulama içi güncelleme bu dosyayı okur (www/js/update.js): numara gradle versionCode ile aynıdır.
           jq -n --argjson code "${{ github.run_number }}" --arg name "1.0.${{ github.run_number }}" \
             --argjson size "$(stat -c %s iptv-oynatici.apk)" --arg notes "$(cat notes.txt 2>/dev/null || echo "Derleme ${{ github.run_number }} (${GITHUB_SHA::7})")" \
-            '{versionCode:$code, versionName:$name, size:$size, apk:"iptv-oynatici.apk", notes:$notes}' > version.json
+            --arg notesEn "$(cat notes-en.txt 2>/dev/null || true)" \
+            '{versionCode:$code, versionName:$name, size:$size, apk:"iptv-oynatici.apk", notes:$notes, notesEn:$notesEn}' > version.json
           cat version.json
           TITLE="Son sürüm 1.0.${{ github.run_number }}"
           CHANGE_NOTES="$(cat notes.txt 2>/dev/null || echo "Bu sürümde hata düzeltmeleri ve iyileştirmeler yapıldı.")"

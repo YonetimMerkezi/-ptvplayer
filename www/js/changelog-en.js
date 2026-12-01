@@ -1,0 +1,201 @@
+// "Yenilikler" kayıtlarının İngilizcesi (anahtar: changelog.js'teki kayıt id'si). Yalnız en yeni kayıtlar çevrilir;
+// çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
+// Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
+export const CHANGELOG_EN = {
+  216: {
+    title: 'Automatic error checks and English release notes',
+    items: [
+      'Crash-causing mistakes such as undefined variables are now checked automatically on every build',
+      'The What’s new window and the update note show in English when the app language is English (the latest 20 notes are translated, older ones stay Turkish)',
+      'Unused old code was cleaned up; nothing visible changes on screen',
+    ],
+  },
+  215: {
+    title: 'General sweep: bug fixes',
+    items: [
+      'A series schedule row with no end time could break the “now” marker and the reminder; fixed',
+      'Fixed a silent error on the movie page when the content-advisory source could not be reached',
+      'When the TV guide (EPG) cannot be loaded, the reason now shows in the status line, and the refresh button no longer gets stuck',
+      'More than twenty strings that were missing from English (main search box, Sports tabs, etc.) are now translated',
+    ],
+  },
+  214: {
+    title: 'Red edges while a trailer plays are gone',
+    items: [
+      'On a phone in portrait, the red bands at both screen edges while a trailer played on the showcase are gone',
+      'The same bug could also distort the text size and the small dots on the page while a trailer played; that is fixed too',
+    ],
+  },
+  213: {
+    title: 'Sports panel, update and sorting fixes',
+    items: [
+      'Sports: in the match details on the right, Up/Down now move inside the panel and scroll long content instead of jumping left to the match list',
+      'Update page: once the download finishes, the “Start install” button is no longer hidden under the left menu, and focus stays on the button',
+      'When the home page opens, focus goes to the showcase or the first card instead of the mic/search icons',
+      'Sort: the box on the showcase sorts categories or the items inside a category; a “Year” sort was added for movies and series',
+    ],
+  },
+  212: {
+    title: 'On TV today added to the left menu',
+    items: [
+      'The left menu now has On TV today under TV Guide; it also shows in kids mode',
+      'While On TV today is open it is marked as the current section in the menu, and going back with the Left key keeps focus on the same item',
+    ],
+  },
+  211: {
+    title: 'Sports: focus, tabs and match details',
+    items: [
+      'Focus starts on the first match when you open Sports',
+      'In the right panel tabs (Score, Events, Lineup, Statistics, Standings), Left/Right move between tabs; only from the first tab does Left return to the match list',
+      'Match details were redesigned: compact score card, tidier sections, two columns on wide screens',
+      'Home-team events showed with extra spacing in the details; fixed',
+    ],
+  },
+  210: {
+    title: 'Trailer, menu and page entry fixes',
+    items: [
+      'Trailer sound is tied to the volume key: if it starts muted, Volume +/− turns the sound on at the current level',
+      'Back, Play/Pause or Stop closes the trailer; on a full-page trailer, Back no longer goes back a page',
+      'After opening TV Guide, Sports or Radio from the menu and returning with the Left key, focus lands on the item you opened',
+      'Names in the bottom row of the Radio page are no longer cut off',
+      'When you enter a page, focus lands on the first item, or on the Play button on a movie/series page',
+    ],
+  },
+  209: {
+    title: 'Channel broadcast on the home page showcase',
+    items: [
+      'On the home page, when focus moves to a channel in the Live TV row, the showcase shows that channel’s broadcast and the current program; the movie trailer stops',
+      'Going back to movies closes the channel broadcast and the showcase shows the movie again; while you stay on a channel, the showcase does not switch to a movie by itself',
+    ],
+  },
+  208: {
+    title: 'On TV today was renewed',
+    items: [
+      'Genre, day and time slot (Now · Afternoon · Evening · Night) are in chip strips at a glance; the large showcase on top is gone, leaving more room for the list',
+      'Programs are split into slots with compact rows: time, channel logo, program name and a progress bar for those on air',
+      'Right panel: description and duration of the selected program, Watch / Remind / options buttons, and what is airing on other channels at the same time; on narrow screens, tapping a row opens it from the bottom instead of a panel',
+    ],
+  },
+  207: {
+    title: 'The Sports page was renewed',
+    items: [
+      'Day selection is a single pill strip (Yesterday · Today · Tomorrow · Date), league chips are on one row; they take no space at the top, and there is a new “Live” chip',
+      'Matches are compact rows with the two teams stacked, the score and the broadcast channel; leagues are separated as section headings',
+      'Right panel: standings when a league is selected; score, broadcast, events, lineup and statistics when you tap a match; on narrow screens a Standings button replaces the panel',
+    ],
+  },
+  206: {
+    title: 'Channel broadcast on the Live TV showcase, more readable box names',
+    items: [
+      'On the Live TV showcase (TV mode), the focused channel’s broadcast plays in the window on the right; OK or a tap makes it full screen without interrupting it (Settings → Preview playback)',
+      'The trailer area above the showcase is back in TV mode on a landscape phone',
+      'Posters in movie, series and channel boxes got a bit bigger and the name text smaller; channel names show on up to two lines without being cut off',
+    ],
+  },
+  205: {
+    title: 'Remote navigation in the left menu fixed',
+    items: [
+      'When you pick a section from the menu, the menu shrinks to the icon strip and focus moves into the page on the right',
+      'From the leftmost item on a page, Left goes to the menu on every page (Sports, Media center, Radio, TV Guide, On TV today, Movies in theaters, Live TV)',
+      'Right/Left no longer jump to the row below or above; at the end of a row focus stays put, and you move between rows with Up/Down',
+    ],
+  },
+  204: {
+    title: 'Pages leave room for rows on a landscape phone',
+    items: [
+      'When the phone is turned sideways, posters and boxes got smaller; several rows are visible on every page',
+      'On Sports, Media center, TV Guide, Radio and On TV today, the top bar, search and chips were tightened; the showcase hides on a short screen so the items below are visible',
+      'The TV and portrait phone layouts did not change',
+    ],
+  },
+  203: {
+    title: 'New interface: TV Guide and Settings in the same style',
+    items: [
+      'In TV Guide, categories are in a grid like the showcase boxes; far more categories fit at a glance on TV, and you can move in every direction with the remote. The timeline stayed the same',
+      'In Settings, section headings look the same as the row headings on other pages',
+      'You can still pick the old interface with the Settings › General settings › New interface switch',
+    ],
+  },
+  202: {
+    title: 'New interface: every page in the showcase layout',
+    items: [
+      'On TV today, Sports, Media center, Favorites and Movies in theaters now share the same style: a showcase of the focused item on top (program, match, file or movie), with horizontally scrolling rows below. Box size is adjusted to the screen on every page; texts and the focus ring do not overflow',
+      'On TV today is split into time slots (on air now, morning, afternoon, evening, night); Sports opens with league and day rows, and Media center with folder/video/photo rows',
+      'Movies in theaters: movies you already have come first and open right away with “Play”; tapping the others shows the trailer and info. On a landscape phone, rows use the full height instead of the showcase',
+      'You can still pick the old interface with the Settings › General settings › New interface switch',
+    ],
+  },
+  201: {
+    title: 'New interface: Live TV and Radio showcase rows',
+    items: [
+      'Live TV works like movies now: a showcase of the focused channel on top (logo, category, the program on now and its progress), with horizontally scrolling channel rows by category below. The preview panel on the left does not exist in the new interface; OK opens the channel full screen',
+      'The top rows are “Favorites” and “Recently watched”; a long press (the menu key on the remote) opens the favorite, program guide, channel info and folder menu',
+      'The Radio & Music page has the same layout: a showcase of the focused radio on top, genre rows below. “See all” and search open a plain list; Back returns to the rows first',
+      'You can still pick the old interface with the Settings › General settings › New interface switch',
+    ],
+  },
+  200: {
+    title: 'New interface: the menu is an icon strip on every page',
+    items: [
+      'The left menu stays as a narrow icon strip on every page; sub-pages such as On TV today, Sports and Media center also start to the right of the strip',
+      'On hover, or when focused with the Left key on the remote, it expands over the showcase and page with labels without pushing the content. When entering with the remote, focus starts on your current section',
+      'All 11 items fit without being cut off on a landscape phone too; a wave icon appears on the strip for playing music or radio',
+      'The “Collapse” button from the previous version is gone: the strip is the only behavior',
+    ],
+  },
+  199: {
+    title: 'New interface: menu fixed, home page customizable',
+    items: [
+      'The left menu now fits the screen: on TV, Live TV and Settings were cut off and only the icon showed. Labels are always shown, items are separated into three groups by lines; the selected section is marked with a stripe in the theme color, and the menu takes its color from the theme',
+      'The “Collapse” button at the bottom of the menu turns it into an icon strip (it expands on hover or when focused with the remote). On the landscape screen of phones and tablets it starts collapsed',
+      'General settings › Home screen › “Hide the menu on the home page”: on TV the menu is not shown on the home page and the showcase stays full width. You enter the menu with the Left key; on other pages the menu is always visible',
+      'Section order now also arranges the home page rows of the new interface (Continue where you left off, Live TV, Recently added, Movies in theaters, Can’t decide what to watch?, Radio)',
+      'In the Live TV row, favorite channels come first, then recently watched ones',
+      'When the remote is untouched, the showcase moves to the next title every 8 seconds; the page dots below show where you are. It does not rotate while a trailer plays or a window is open',
+      'While music or radio plays, a “now playing” box appears under the menu; pressing its name opens the player, and its button pauses',
+    ],
+  },
+  198: {
+    title: 'New interface: left menu and showcase home page (optional)',
+    items: [
+      'Turned on and off with Settings › General settings › Home screen › “New interface” (Pro, like the showcase rows; off by default)',
+      'On a landscape screen (TV, tablet) there is an icon menu on the left: it expands with labels on hover or when focused with the remote. Radio and Media center are in the menu too. On a phone in portrait, the bottom tabs stay',
+      'The home page has a showcase: the focused title on top, horizontally scrolling rows below: Continue where you left off, Live TV, Recently added movies, Recently added series, Movies in theaters, Surprise me / Can’t decide what to watch, Radio. Each row has up to 12 boxes and a “See all” at the end',
+    ],
+  },
+  197: {
+    title: 'Remote from the phone: QR pairing fixed',
+    items: [
+      'On TV sticks (Fire TV etc.) the QR code could carry the wrong network address and “Could not reach the TV” appeared; the QR now carries several of the TV’s addresses and the phone picks the one that answers',
+      'The TV puts its Wi‑Fi/Ethernet address first; virtual addresses such as Wi‑Fi Direct and VPN are skipped',
+    ],
+  },
+  196: {
+    title: 'Grid / List preference is kept, list view fixed',
+    items: [
+      'The Grid/List preference for the category list and for the inside of a category in movies and series is now stored separately: changing the view inside a category no longer changes the category list when you go back',
+      'In list view the focus ring is drawn inside the row and is not clipped; the TV showcase shows the focused title on list rows too',
+      'The opaque background of list rows is gone: the TV showcase image shows through, and the text stays readable',
+    ],
+  },
+  195: {
+    title: 'Actor search and voice search on the home screen',
+    items: [
+      'A new Actor tab on the search page: type an actor or director name and a list with photos appears; picking one opens their titles (the ones you have open with Play)',
+      'A Voice search button on top of the home screen: tapping it opens the search page and speech recognition starts right away',
+    ],
+  },
+};
+
+// Dile göre kayıt: İngilizce seçiliyse ve çevirisi varsa İngilizcesi, yoksa Türkçe kayıt aynen.
+export function localizedEntry(entry, lang) {
+  const en = lang === 'en' && entry ? CHANGELOG_EN[entry.id] : null;
+  return en && en.items.length === entry.items.length ? { ...entry, title: en.title, items: en.items } : entry;
+}
+
+// Güncelleme penceresindeki kısa not (latestNotes ile aynı biçim ve sınır) İngilizce; çevirisi yoksa boş (istemci Türkçe notu gösterir).
+export function latestNotesEn(list) {
+  const e = list && list[0];
+  const en = e && CHANGELOG_EN[e.id];
+  return en && en.items.length === e.items.length ? en.items.map((x) => '• ' + x).join('\n').slice(0, 480) : '';
+}

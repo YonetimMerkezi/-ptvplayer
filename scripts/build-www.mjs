@@ -21,5 +21,8 @@ writeFileSync(join(kok, 'www', 'js', 'version.js'), `export const VERSION = ${JS
 console.log('sürüm:', run ? `1.0.${run}` : 'geliştirme');
 
 // Güncelleme penceresindeki not (CI, version.json'a bu dosyayı yazar): www/js/changelog.js'teki en yeni kayıt.
-const { latestNotes } = await import('../www/js/changelog.js');
+const { latestNotes, CHANGELOG } = await import('../www/js/changelog.js');
 writeFileSync(join(kok, 'notes.txt'), latestNotes());
+// İngilizce karşılığı (www/js/changelog-en.js; çevirisi yoksa boş dosya): version.json'a notesEn olarak girer, İngilizce arayüzde gösterilir.
+const { latestNotesEn } = await import('../www/js/changelog-en.js');
+writeFileSync(join(kok, 'notes-en.txt'), latestNotesEn(CHANGELOG));

@@ -23,6 +23,7 @@ export function parseManifest(j, base = UPDATE_BASE) {
     name: typeof j.versionName === 'string' && j.versionName ? j.versionName : `1.0.${code}`,
     size: Number.isFinite(size) && size > 0 ? size : 0,
     notes: typeof j.notes === 'string' ? j.notes.slice(0, 500) : '',
+    notesEn: typeof j.notesEn === 'string' ? j.notesEn.slice(0, 500) : '', // İngilizce not (yoksa boş: Türkçe not gösterilir)
     apkUrl: base + apk,
   };
 }
