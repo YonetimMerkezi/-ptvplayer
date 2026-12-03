@@ -38,7 +38,7 @@ export function homeScreen() {
   const kok = el('div', 'screen home');
   const src = ctx.store.active();
   kok.innerHTML =
-    ustCubuk('Iptv Player Pro', src ? esc(src.name) : '', true, false, true) +
+    ustCubuk('Zevora IPTV', src ? esc(src.name) : '', true, false, true) +
     '<div class="hm">' +
     '<div class="hm-c">' +
     BUYUK.map((id, i) => {

@@ -280,7 +280,7 @@ export const EN_WEBOS_A = [
   ['Etkin kaynak: {0}', 'Active source: {0}'],
   ['“{0}” silinecek — onaylamak için Kırmızı’ya tekrar basın', '“{0}” will be deleted — press Red again to confirm'],
   ['Kayıt yok', 'No entries'],
-  ['Iptv Player Pro · webOS', 'Iptv Player Pro · webOS'],
+  ['Zevora IPTV · webOS', 'Zevora IPTV · webOS'],
   ['Sürüm {0}', 'Version {0}'],
   ['Motor', 'Engine'],
   ['Ekran', 'Screen'],

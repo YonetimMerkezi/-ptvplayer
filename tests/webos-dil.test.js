@@ -69,7 +69,7 @@ import vm from 'node:vm';
 
 function telefonDili(dil, arama = '') {
   const el = { setAttribute() {}, hasAttribute: () => false, nodeType: 1, tagName: 'DIV', firstChild: null };
-  const ortam = { location: { search: arama }, navigator: { language: dil }, document: { documentElement: {}, title: 'Iptv Player Pro · Kumanda', body: el }, window: {} };
+  const ortam = { location: { search: arama }, navigator: { language: dil }, document: { documentElement: {}, title: 'Zevora IPTV · Kumanda', body: el }, window: {} };
   ortam.window = ortam;
   vm.runInNewContext(kaynak('webos/service/telefon-dil.js'), ortam);
   return ortam;

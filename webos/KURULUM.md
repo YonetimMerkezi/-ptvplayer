@@ -1,4 +1,4 @@
-# Iptv Player Pro · LG webOS TV kurulumu
+# Zevora IPTV · LG webOS TV kurulumu
 
 Bu sürüm **webOS 3.x (2016–2017) ve üstü** televizyonlar içindir. Eski motorda (Chromium 38) çalışsın diye arayüz Android sürümünden **ayrı ve sadedir**: kanallar, filmler, diziler, arama, favoriler, son izlenenler, kaldığın yerden devam ve ayarlar vardır. Android'e özel özellikler (zamanlı kayıt, indirme, Cast, yazılım ses çözücüsü, PiP) televizyonda yoktur.
 
@@ -71,7 +71,7 @@ Mağaza yayını LG'nin kendi inceleme sürecidir ve bu paketin otomatik yapabil
 
 1. [LG Seller Lounge](https://seller.lgappstv.com) hesabı aç ve satıcı bilgilerini tamamla.
 2. Uygulamayı geliştirici modunda gerçek televizyonda eksiksiz dene (LG'nin “self-test” kontrol listesi vardır).
-3. Mağaza için hazırla: IPK, 1920×1080 ekran görüntüleri, simgeler (80×80 ve 130×130 pakette var), açıklama, gizlilik politikası ve **inceleme ekibi için çalışan örnek bir kaynak** (kendi içeriğini taşımadığı için LG'nin deneyebileceği bir Xtream/M3U hesabı gerekir).
+3. Mağaza için hazırla: IPK, 1920×1080 ekran görüntüleri, simgeler (80×80 ve 130×130 pakette var; LG kuralı gereği saydam olmayan, tek renkli düz zeminli), benzersiz bir uygulama başlığı (“Zevora IPTV”; LG aynı başlıklı ikinci uygulamayı reddeder, Seller Lounge'daki başlık `appinfo.json`'daki ile aynı olmalı), açıklama, gizlilik politikası ve **inceleme ekibi için çalışan örnek bir kaynak** (kendi içeriğini taşımadığı için LG'nin deneyebileceği bir Xtream/M3U hesabı gerekir).
 4. Gönder; LG incelemesi sonucuna göre düzeltme isteyebilir.
 
 Uygulama hiçbir içerik sunmaz ve içerik adresi içermez; yalnızca kullanıcının eklediği kaynakları oynatır. Bu, incelemede açıkça belirtilmelidir.

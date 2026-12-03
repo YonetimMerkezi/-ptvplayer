@@ -600,7 +600,7 @@ test('kablolama: ana sayfada kumanda düğmesi (üst çubuk, odak, tıklama) ve 
   const kok = join(dirname(fileURLToPath(import.meta.url)), '..', 'webos');
   const oku = (...y) => readFileSync(join(kok, ...y), 'utf8');
   const ana = oku('src', 'screens', 'home.js');
-  assert.match(ana, /ustCubuk\('Iptv Player Pro', src \? esc\(src\.name\) : '', true, false, true\)/, 'yalnız ana sayfada kumanda düğmesi');
+  assert.match(ana, /ustCubuk\('Zevora IPTV', src \? esc\(src\.name\) : '', true, false, true\)/, 'yalnız ana sayfada kumanda düğmesi');
   assert.match(ana, /open\('telefonkumanda'\)/);
   assert.match(ana, /let ustte = false/);
   assert.match(ana, /a === 'up' && r === 0/, 'kart satırından ▲ ile düğmeye çıkılır');

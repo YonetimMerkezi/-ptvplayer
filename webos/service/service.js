@@ -1,4 +1,4 @@
-// Iptv Player Pro · TV içi JS servisi (webOS 3.x/4.x: Node.js 0.12 → yalnız ES5, bağımlılık yok).
+// Zevora IPTV · TV içi JS servisi (webOS 3.x/4.x: Node.js 0.12 → yalnız ES5, bağımlılık yok).
 // Uygulama (paketlenmiş web uygulaması) başka sunuculara XHR atınca tarayıcı CORS kuralı engelleyebilir;
 // bu servis isteği Node tarafında yapar, yanıtı parça parça luna köprüsünden uygulamaya verir.
 //
@@ -1214,7 +1214,7 @@ var TELEFON_DIL = fs.readFileSync(pathm.join(__dirname, 'telefon-dil.js'), 'utf8
 
 var SAYFA =
   '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">' +
-  '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Iptv Player Pro · TV\'ye aktar</title>' +
+  '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Zevora IPTV · TV\'ye aktar</title>' +
   '<style>body{font-family:system-ui,sans-serif;background:#0d1320;color:#e8ecf4;margin:0;padding:18px;max-width:520px;margin:0 auto}' +
   'h1{font-size:22px;margin:6px 0 4px}p{color:#9aa6bf;margin:0 0 14px;font-size:15px}label{display:block;font-size:14px;color:#9aa6bf;margin:12px 0 4px}' +
   'input,textarea{box-sizing:border-box;width:100%;font-size:17px;padding:11px 12px;background:#111827;color:#e8ecf4;border:2px solid #26324b;border-radius:10px}' +

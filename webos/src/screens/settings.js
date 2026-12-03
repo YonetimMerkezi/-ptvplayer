@@ -244,7 +244,7 @@ export function aboutScreen() {
   kok.innerHTML =
     ustCubuk('Hakkında') +
     '<div class="ab">' +
-    '<div class="ab-t">Iptv Player Pro · webOS</div>' +
+    '<div class="ab-t">Zevora IPTV · webOS</div>' +
     satir('Sürüm', SURUM) +
     satir('Motor', m ? 'Chromium ' + m[1] : navigator.userAgent) +
     satir('Ekran', window.innerWidth + '×' + window.innerHeight) +

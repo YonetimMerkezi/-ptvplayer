@@ -21,7 +21,7 @@
     'M3U bağlantısı': 'M3U link', 'Sunucu adresi': 'Server address', 'Kullanıcı adı': 'Username', 'Şifre': 'Password',
     'TV’ye yaz': 'Write to TV', 'Yaz ve ekle': 'Write and add', 'Evim': 'Home', 'http://sunucu:port': 'http://server:port',
     'Kumanda': 'Remote', 'Fare': 'Mouse', 'Daha': 'More',
-    'Iptv Player Pro · Kumanda': 'Iptv Player Pro · Remote',
+    'Zevora IPTV · Kumanda': 'Zevora IPTV · Remote',
     // iletiler
     'TV ekranındaki 4 haneli kodu yazın.': 'Enter the 4-digit code shown on the TV.',
     'TV ekranındaki kodu aşağıya yazın.': 'Type the code shown on the TV below.',
@@ -44,7 +44,7 @@
     'Bağlantı http:// veya https:// ile başlamalı.': 'The link must start with http:// or https://.',
     'Doğrulanamadı': 'Could not be verified', 'Sunucu geçerli bir yanıt vermedi': 'The server did not return a valid response',
     // liste aktarma sayfası
-    'Iptv Player Pro · TV’ye aktar': 'Iptv Player Pro · Send to TV', 'TV’ye liste gönder': 'Send a list to the TV',
+    'Zevora IPTV · TV’ye aktar': 'Zevora IPTV · Send to TV', 'TV’ye liste gönder': 'Send a list to the TV',
     'TV ekranındaki 4 haneli kodu yazın, listenizi yapıştırıp gönderin.': 'Enter the 4-digit code on the TV screen, paste your list and send it.',
     'TV kodu': 'TV code', 'Bağlantı': 'Link', 'Xtream bilgileri': 'Xtream details', 'Liste bağlantısı (M3U ya da get.php)': 'List link (M3U or get.php)',
     'TV’ye gönder': 'Send to the TV', 'TV’ye gönderildi, bağlanılıyor…': 'Sent to the TV, connecting…',

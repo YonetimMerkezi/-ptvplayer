@@ -1,4 +1,4 @@
-/* Iptv Player Pro · webOS (Chromium 38 uyumlu: var(), grid, gap, inset, sticky yok; animasyonlar -webkit- önekli).
+/* Zevora IPTV · webOS (Chromium 38 uyumlu: var(), grid, gap, inset, sticky yok; animasyonlar -webkit- önekli).
    Tüm ölçüler rem: 1rem = ekran yüksekliğinin 1/54'ü (1080p'de 20px), tasarım tuvali 96rem × 54rem. */
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0a0e17; color: #e8ecf4; font-family: "LG Smart UI", "Segoe UI", Roboto, Arial, sans-serif; font-size: 20px; -webkit-user-select: none; user-select: none; }
 * { box-sizing: border-box; }

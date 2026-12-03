@@ -17,7 +17,7 @@ function onizleme(t) {
   };
   return (
     '<div class="tm-pv" style="background:' + (t.zemin || t.bg) + ';border-color:' + t.line + '">' +
-    '<div class="tm-t">Iptv Player Pro</div>' +
+    '<div class="tm-t">Zevora IPTV</div>' +
     '<div class="tm-ks">' + karo(1, 'Canlı TV') + karo(2, 'Filmler') + karo(3, 'Diziler') + '</div>' +
     '<div class="tm-s" style="background:' + t.accent + ';color:' + t.ink + '">Seçili satır</div>' +
     '<div class="tm-s" style="background:' + t.raised + '">Diğer satır</div>' +

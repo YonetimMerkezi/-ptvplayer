@@ -1,6 +1,6 @@
 {
   "id": "com.koruk.iptv.webos.service",
-  "description": "Iptv Player Pro ağ servisi",
+  "description": "Zevora IPTV ağ servisi",
   "services": [
     {
       "name": "com.koruk.iptv.webos.service",

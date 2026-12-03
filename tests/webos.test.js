@@ -369,3 +369,52 @@ test('oynatıcı: Ses/Altyazı/Ekran seçilince panel kapanır; ◀ ve zaman aş
   assert.match(k, /setTimeout\(\(\) => \{\s*if \(secim\) secimKapat\(\);\s*\}, sure\)/, 'zamanlayıcı kapatır');
   assert.match(k, /function secimKapat\(\) \{\s*clearTimeout\(secimT\);/, 'kapanınca zamanlayıcı temizlenir');
 });
+
+// LG QA (pretest): "Uygulama simgesinin arka planı düz bir renk değil" — simge saydam olmamalı, köşeleri/kenarı düz zeminle bitmeli.
+function pngPikselleri(yol) {
+  const b = readFileSync(yol);
+  const g = b.readUInt32BE(16);
+  const y = b.readUInt32BE(20);
+  assert.equal(b[24], 8, 'simge 8 bit olmalı');
+  assert.equal(b[25], 2, 'simge alfa kanalsız RGB olmalı (saydam piksel yok): ' + yol);
+  const idat = [];
+  for (let o = 8; o < b.length;) {
+    const len = b.readUInt32BE(o);
+    if (b.toString('latin1', o + 4, o + 8) === 'IDAT') idat.push(b.subarray(o + 8, o + 8 + len));
+    o += 12 + len;
+  }
+  const ham = require('node:zlib').inflateSync(Buffer.concat(idat));
+  const bpp = 3;
+  const satir = g * bpp;
+  const px = Buffer.alloc(y * satir);
+  for (let r = 0; r < y; r++) {
+    const f = ham[r * (satir + 1)];
+    for (let i = 0; i < satir; i++) {
+      const x = ham[r * (satir + 1) + 1 + i];
+      const sol = i >= bpp ? px[r * satir + i - bpp] : 0;
+      const ust = r ? px[(r - 1) * satir + i] : 0;
+      const sus = r && i >= bpp ? px[(r - 1) * satir + i - bpp] : 0;
+      const pa = Math.abs(ust - sus), pb = Math.abs(sol - sus), pc = Math.abs(sol + ust - 2 * sus);
+      const paeth = pa <= pb && pa <= pc ? sol : pb <= pc ? ust : sus;
+      px[r * satir + i] = (x + (f === 0 ? 0 : f === 1 ? sol : f === 2 ? ust : f === 3 ? (sol + ust) >> 1 : paeth)) & 255;
+    }
+  }
+  return { g, y, at: (cx, cy) => [px[cy * satir + cx * 3], px[cy * satir + cx * 3 + 1], px[cy * satir + cx * 3 + 2]] };
+}
+
+test('webOS simgeleri: doğru boyut, saydamlık yok, dört köşe aynı düz renk', () => {
+  for (const [ad, boyut] of [['icon.png', 80], ['largeIcon.png', 130]]) {
+    const p = pngPikselleri(w('assets', ad));
+    assert.deepEqual([p.g, p.y], [boyut, boyut], ad + ' boyutu');
+    const k = [[0, 0], [p.g - 1, 0], [0, p.y - 1], [p.g - 1, p.y - 1]].map(([x, y]) => p.at(x, y).join(','));
+    assert.equal(new Set(k).size, 1, ad + ' köşeleri aynı düz renk olmalı: ' + k.join(' | '));
+    for (const [x, y] of [[2, 2], [p.g - 3, 2], [2, p.y - 3], [p.g - 3, p.y - 3]]) assert.deepEqual(p.at(x, y).join(','), k[0], ad + ' köşe bölgesi düz zeminde ' + x + ',' + y);
+  }
+});
+
+test('webOS mağaza başlığı: LG QA "aynı başlıkla zaten yayınlandı" — başlık özgün ve her yerde tutarlı', () => {
+  const app = JSON.parse(oku('appinfo.json'));
+  assert.equal(app.title, 'Zevora IPTV');
+  assert.ok(oku('index.html').includes('<title>' + app.title + '</title>'));
+  assert.ok(!/^iptv player pro$/i.test(app.title), 'LG mağazasında başka bir uygulama bu başlığı kullanıyor');
+});

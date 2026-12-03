@@ -2,7 +2,7 @@
   "name": "iptv-player-webos",
   "version": "1.0.0",
   "private": true,
-  "description": "Iptv Player Pro: LG webOS TV (3.x ve üstü) sade sürümü",
+  "description": "Zevora IPTV: LG webOS TV (3.x ve üstü) sade sürümü",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
