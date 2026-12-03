@@ -1219,7 +1219,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       },
       saveText: async (a) => {
         window.__calls.push(['saveText', a.name, a.text.length]);
-        return { where: 'İndirilenler/Iptv Player Pro' };
+        return { where: 'İndirilenler/Zevora IPTV' };
       },
       recordList: async () => ({ items: window.__recs || [], freeBytes: 5e9, usedBytes: 4e7 }),
       recordDelete: async ({ id }) => {

@@ -1849,7 +1849,7 @@ public class IptvPlayerPlugin extends Plugin {
         }
     }
 
-    // Metni dosya olarak kaydeder (yedek). Android 10+: İndirilenler/Iptv Player Pro; daha eskide paylaşım menüsü açılır.
+    // Metni dosya olarak kaydeder (yedek). Android 10+: İndirilenler/Zevora IPTV; daha eskide paylaşım menüsü açılır.
     @PluginMethod
     public void saveText(final PluginCall call) {
         final String name = call.getData().optString("name", "yedek.json").replaceAll("[^A-Za-z0-9._-]", "_");
@@ -1864,14 +1864,14 @@ public class IptvPlayerPlugin extends Plugin {
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                     v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
-                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Iptv Player Pro");
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Zevora IPTV");
                     Uri uri = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                     if (uri == null) throw new IOException("Dosya oluşturulamadı");
                     try (OutputStream os = ctx.getContentResolver().openOutputStream(uri)) {
                         if (os == null) throw new IOException("Dosya açılamadı");
                         os.write(bytes);
                     }
-                    res.put("where", "İndirilenler/Iptv Player Pro");
+                    res.put("where", "İndirilenler/Zevora IPTV");
                 } else {
                     File dir = new File(ctx.getCacheDir(), "yedek");
                     //noinspection ResultOfMethodCallIgnored

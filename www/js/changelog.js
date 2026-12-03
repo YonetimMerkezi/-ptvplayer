@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 224,
+    title: 'Yeni ad ve logo: Zevora IPTV',
+    items: [
+      'Uygulamanın adı “Zevora IPTV” oldu; yeni logo ve simge Android, Android TV ve LG webOS sürümlerinde aynıdır. Kaynaklarınız, favorileriniz ve ayarlarınız aynen durur; yedekler artık İndirilenler/Zevora IPTV klasörüne kaydedilir',
+    ],
+  },
+  {
     id: 223,
     title: 'Altyazı: zorunlu (forced) altyazılar korunur',
     items: [

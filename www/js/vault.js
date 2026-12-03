@@ -110,7 +110,7 @@ export async function buildPublish(vault, { now = Date.now(), subtle, rand } = {
 // Davet metni: yeni kullanıcıya gönderilecek ileti.
 export function inviteText(u, apkUrl) {
   const exp = u.x > 0 ? `\nGeçerlilik: ${new Date(u.x).toLocaleDateString('tr-TR')} tarihine kadar` : '';
-  return `Iptv Player Pro daveti\n\n1) Uygulamayı indirip kurun:\n${apkUrl}\n\n2) Uygulamada “Kaynak ekle” ekranında “Kod” seçin ve şu kodu girin:\n${u.code}${exp}\n\nKodu başkasıyla paylaşmayın.`;
+  return `Zevora IPTV daveti\n\n1) Uygulamayı indirip kurun:\n${apkUrl}\n\n2) Uygulamada “Kaynak ekle” ekranında “Kod” seçin ve şu kodu girin:\n${u.code}${exp}\n\nKodu başkasıyla paylaşmayın.`;
 }
 
 export { normalizeCode };

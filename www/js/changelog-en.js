@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  224: {
+    title: 'New name and logo: Zevora IPTV',
+    items: [
+      'The app is now called “Zevora IPTV”, with a new logo and icon on Android, Android TV and LG webOS. Your sources, favorites and settings stay as they are; backups are now saved to Downloads/Zevora IPTV',
+    ],
+  },
   223: {
     title: 'Subtitles: forced subtitles are kept',
     items: [

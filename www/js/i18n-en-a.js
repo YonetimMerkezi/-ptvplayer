@@ -250,7 +250,7 @@ export const EN_A = [
   ["Yenilikler", "What's new"],
   ["Kaynaklar", "Sources"],
   ["Gizlilik politikası", "Privacy policy"],
-  ["Iptv Player Pro bir yayın hizmeti değildir ve içerik sağlamaz. Yalnızca yasal olarak erişim hakkınız olan kaynakları kullanın.", "Iptv Player Pro is not a streaming service and does not provide content. Only use sources you have the legal right to access."],
+  ["Zevora IPTV bir yayın hizmeti değildir ve içerik sağlamaz. Yalnızca yasal olarak erişim hakkınız olan kaynakları kullanın.", "Zevora IPTV is not a streaming service and does not provide content. Only use sources you have the legal right to access."],
   ["Sürüm {0}", "Version {0}"],
   ["Yönetici paneli açıldı", "Admin panel opened"],
   ["Yönetici paneli gizlendi", "Admin panel hidden"],

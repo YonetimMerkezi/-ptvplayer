@@ -340,7 +340,7 @@ export const EN_B = [
   ["Üyelik başka bir cihazda", "Membership on another device"],
   ["Bu üyelik şu an başka bir cihazda kullanılıyor. Üyelik aynı anda bir telefonda ve bir TV’de kullanılabilir. Burada kullanmak için üyeliği bu cihaza taşıyın; diğer cihazda kapanır. Ayda en çok 2 kez taşınabilir.", "This membership is currently in use on another device. A membership can be used on one phone and one TV at the same time. To use it here, move the membership to this device; it turns off on the other device. It can be moved at most twice a month."],
   ["Deneme süreniz doldu", "Your trial has ended"],
-  ["Iptv Player Pro’yu kullanmaya devam etmek için yıllık üyelik gerekir. Kaynaklarınız, favorileriniz ve ayarlarınız duruyor.", "A yearly membership is needed to keep using Iptv Player Pro. Your sources, favorites and settings are kept."],
+  ["Zevora IPTV’yi kullanmaya devam etmek için yıllık üyelik gerekir. Kaynaklarınız, favorileriniz ve ayarlarınız duruyor.", "A yearly membership is needed to keep using Zevora IPTV. Your sources, favorites and settings are kept."],
   ["Kaynaklar (kullanıcı adı ve parola dahil), favoriler, kategori düzeni, izleme geçmişi ve ayarlar tek dosyaya kaydedilir. Dosyayı başkasıyla paylaşmayın. Uygulama şifresi ve dosyadan eklenen listeler yedeğe girmez.", "Sources (including username and password), favorites, category layout, watch history and settings are saved to a single file. Don't share the file with anyone. The app passcode and lists added from a file are not included in the backup."],
   ["Dışa aktar", "Export"],
   ["Yedeği kaydet", "Save backup"],

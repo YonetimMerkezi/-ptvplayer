@@ -1,14 +1,14 @@
-# Iptv Player Pro – Gizlilik Politikası
+# Zevora IPTV – Gizlilik Politikası
 
 *English version below.*
 
-Son güncelleme: 25 Kasım 2026 · Uygulama: Iptv Player Pro (Android: `com.koruk.iptv`, LG webOS TV: `com.koruk.iptv.webos`) · Geliştirici: YonetimMerkezi · E-posta: karagozyazilim12@gmail.com
+Son güncelleme: 25 Kasım 2026 · Uygulama: Zevora IPTV (Android: `com.koruk.iptv`, LG webOS TV: `com.koruk.iptv.webos`) · Geliştirici: YonetimMerkezi · E-posta: karagozyazilim12@gmail.com
 
 Bu politika hem Android hem LG webOS TV uygulamasını kapsar. Android'e özgü bölümler başlıklarında “Android” yazar; LG TV sürümü için “LG webOS TV sürümü” bölümüne bakın.
 
 ## Kısaca
 
-- Iptv Player Pro bir **medya oynatıcıdır**. Yayın hizmeti sunmaz, içerik sağlamaz; yalnızca sizin eklediğiniz kaynakları (M3U listesi, Xtream hesabı) oynatır.
+- Zevora IPTV bir **medya oynatıcıdır**. Yayın hizmeti sunmaz, içerik sağlamaz; yalnızca sizin eklediğiniz kaynakları (M3U listesi, Xtream hesabı) oynatır.
 - Hesap açmanız gerekmez. Ad, e-posta, telefon, konum gibi kişisel bilgi **istemeyiz**.
 - Reklam, analiz (istatistik) ve çökme raporlama kitaplığı **yoktur**.
 - Kaynaklarınız, parolalarınız, favorileriniz ve izleme geçmişiniz **yalnız cihazınızda** durur; bize gönderilmez.
@@ -92,15 +92,15 @@ Soru ve talepler için: karagozyazilim12@gmail.com ya da https://github.com/Yone
 
 ---
 
-# Iptv Player Pro – Privacy Policy
+# Zevora IPTV – Privacy Policy
 
-Last updated: 25 November 2026 · App: Iptv Player Pro (Android: `com.koruk.iptv`, LG webOS TV: `com.koruk.iptv.webos`) · Developer: YonetimMerkezi · Email: karagozyazilim12@gmail.com
+Last updated: 25 November 2026 · App: Zevora IPTV (Android: `com.koruk.iptv`, LG webOS TV: `com.koruk.iptv.webos`) · Developer: YonetimMerkezi · Email: karagozyazilim12@gmail.com
 
 This policy covers both the Android app and the LG webOS TV app. Sections specific to Android say “Android” in their heading; for the LG TV version see the “LG webOS TV version” section.
 
 ## In short
 
-- Iptv Player Pro is a **media player**. It provides no streaming service and no content; it only plays sources that you add (M3U playlist, Xtream account).
+- Zevora IPTV is a **media player**. It provides no streaming service and no content; it only plays sources that you add (M3U playlist, Xtream account).
 - No account is needed. We do **not** ask for your name, email, phone number or location.
 - There are **no ads, analytics or crash-reporting libraries**.
 - Your sources, passwords, favourites and watch history stay **on your device only** and are not sent to us.

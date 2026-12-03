@@ -1,4 +1,4 @@
-# Google Play yayın rehberi – Iptv Player Pro
+# Google Play yayın rehberi – Zevora IPTV
 
 Telefondan kullanılacak şekilde sıralandı. Kutulardaki metinleri olduğu gibi yapıştır. Play Console'un menü adları zamanla değişebilir; mantık aynıdır.
 
@@ -12,7 +12,7 @@ Telefondan kullanılacak şekilde sıralandı. Kutulardaki metinleri olduğu gib
 ## 2. Sıra
 
 1. **Geliştirici hesabı:** play.google.com/console, tek seferlik 25 USD. Kişisel hesapta (2023 sonrası) üretime çıkmadan önce **12 test kullanıcısıyla 14 gün kapalı test** şart. Kuruluş hesabında yok (D-U-N-S numarası ister).
-2. **Uygulama oluştur:** Ad “Iptv Player Pro”, varsayılan dil Türkçe, Uygulama, Ücretsiz (satın alma uygulama içi abonelikle).
+2. **Uygulama oluştur:** Ad “Zevora IPTV”, varsayılan dil Türkçe, Uygulama, Ücretsiz (satın alma uygulama içi abonelikle).
 3. **Paketi indir:** GitHub'da depo > Releases > “Google Play paketi” (etiket: play) > `iptv-play.aab`. Her derlemede kendiliğinden güncellenir, sürüm kodu her seferinde artar.
 4. **Uygulama imzalama:** “Google tarafından yönetilsin” (varsayılan) seç. Yükleme anahtarı olarak CI'daki mevcut anahtar kullanılıyor.
 5. **Önce kapalı teste yükle:** Test > Kapalı test > yeni sürüm > AAB'yi yükle. (Abonelik ürünleri, faturalandırma izinli bir paket yüklendikten sonra oluşturulabilir.)
@@ -26,7 +26,7 @@ Telefondan kullanılacak şekilde sıralandı. Kutulardaki metinleri olduğu gib
 
 **Uygulama adı** (15/30)
 ```
-Iptv Player Pro
+Zevora IPTV
 ```
 
 **Kısa açıklama – Türkçe** (79/80)
@@ -36,7 +36,7 @@ M3U ve Xtream listeleriniz için canlı TV, film ve dizi oynatıcı. İçerik su
 
 **Tam açıklama – Türkçe** (1831/4000)
 ```
-Iptv Player Pro; kendi M3U listenizi ya da Xtream hesabınızı ekleyip canlı TV, film ve dizileri tek yerde izlemenizi sağlayan bir medya oynatıcıdır.
+Zevora IPTV; kendi M3U listenizi ya da Xtream hesabınızı ekleyip canlı TV, film ve dizileri tek yerde izlemenizi sağlayan bir medya oynatıcıdır.
 
 ÖNEMLİ: Uygulama hiçbir kanal, film, dizi ya da yayın aboneliği sağlamaz ve satmaz. Yalnızca yasal olarak erişim hakkınız olan kaynakları ekleyin.
 
@@ -73,7 +73,7 @@ Player for your own M3U and Xtream sources: live TV, movies, series. No content.
 
 Full description (1776/4000)
 ```
-Iptv Player Pro is a media player: add your own M3U playlist or Xtream account and watch live TV, movies and series in one place.
+Zevora IPTV is a media player: add your own M3U playlist or Xtream account and watch live TV, movies and series in one place.
 
 IMPORTANT: The app does not provide or sell any channels, movies, series or streaming subscriptions. Only add sources you have the legal right to access.
 
@@ -194,7 +194,7 @@ Kullanıcının seçtiği saatte başlayan zamanlı kayıt ve program/maç hatı
 
 **Uygulama erişimi (inceleme notu)**
 ```
-Iptv Player Pro bir medya oynatıcıdır; kanal, film ya da dizi sağlamaz. Kullanıcı kendi M3U listesini ya da Xtream hesabını ekler. İncelemek için: Ana ekran > Kaynak ekle > “M3U bağlantısı” > şu adresi girin:
+Zevora IPTV bir medya oynatıcıdır; kanal, film ya da dizi sağlamaz. Kullanıcı kendi M3U listesini ya da Xtream hesabını ekler. İncelemek için: Ana ekran > Kaynak ekle > “M3U bağlantısı” > şu adresi girin:
 https://raw.githubusercontent.com/YonetimMerkezi/-ptvplayer/main/play/demo.m3u
 Bu liste yalnızca herkese açık test akışlarını içerir. Üyelik: ilk 7 gün deneme açıktır; sonrası Google Play aboneliğidir (lisans test hesabıyla denenebilir).
 ```
