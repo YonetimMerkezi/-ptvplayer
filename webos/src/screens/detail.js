@@ -76,6 +76,12 @@ export function detailScreen({ item }) {
   let info = null;
   let btnIdx = 0;
 
+  // Geniş görsel önce; yoksa (ya da yüklenmezse) afiş zeminde sağda tam boy gösterilir
+  const arkaYaz = (i) => {
+    const g = [i.backdrop, item.backdrop].filter(Boolean);
+    const p = [i.logo, item.logo].filter(Boolean);
+    if (g.length || p.length) arka.goster(g.concat(p), g.length);
+  };
   const metaYaz = (i) => {
     const p = [];
     if (i.year) p.push(esc(String(i.year).slice(0, 4)));
@@ -89,8 +95,7 @@ export function detailScreen({ item }) {
     if (i.cast) kisi.push('<div><b>Oyuncular</b>' + esc(kes(String(i.cast), 130)) + '</div>');
     if (i.director) kisi.push('<div><b>Yönetmen</b>' + esc(kes(String(i.director), 60)) + '</div>');
     kok.querySelector('#people').innerHTML = kisi.join('');
-    const g = [i.backdrop, item.backdrop].filter(Boolean);
-    if (g.length) arka.goster(g);
+    arkaYaz(i);
   };
   const fragman = () => fragmanOynat(item, info, { net: ctx.net, bildir: (t) => toast(t, 3500) });
 
@@ -167,6 +172,7 @@ export function detailScreen({ item }) {
   }
 
   const yukle = async () => {
+    arkaYaz({}); // ayrıntı gelmeden listedeki görsel/afiş hemen zemine konur
     try {
       if (dizi) {
         info = await provider().seriesInfo(item);

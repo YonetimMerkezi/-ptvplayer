@@ -36,18 +36,22 @@ export function resimDene(url, tamam, hata) {
 
 const cssUrl = (u) => 'url("' + String(u).replace(/"/g, '%22') + '")';
 
-// Katman: görsel adayları sırayla denenir, ilk yüklenen gösterilir (yeni istek eskisini geçersiz kılar)
+// Katman: görsel adayları sırayla denenir, ilk yüklenen gösterilir (yeni istek eskisini geçersiz kılar).
+// genis: adayların ilk kaçı yatay (geniş) görsel; gerisi dikey afiş. Afiş yüklenirse katmana "pst" sınıfı eklenir (CSS afişi sağa, tam boy yerleştirir).
 export function createArkaPlan(katman, { resim = resimDene } = {}) {
   let no = 0;
   let anahtar = '';
+  const sinifSil = () => {
+    katman.className = katman.className.replace(/\s*\b(on|pst)\b/g, '');
+  };
   return {
-    goster(adaylar) {
+    goster(adaylar, genis) {
       const l = bos(adaylar);
-      const k = l.join('|');
+      const k = l.join('|') + '#' + (genis == null ? '' : genis);
       if (k === anahtar) return; // aynı görsel: yeniden yükleme/titreme yok
       anahtar = k;
       const n = ++no;
-      katman.className = katman.className.replace(/\s*\bon\b/g, '');
+      sinifSil();
       const dene = (i) => {
         if (n !== no || i >= l.length) return;
         resim(
@@ -55,7 +59,7 @@ export function createArkaPlan(katman, { resim = resimDene } = {}) {
           () => {
             if (n !== no) return;
             katman.style.backgroundImage = cssUrl(l[i]);
-            katman.className += ' on';
+            katman.className += (genis != null && i >= genis ? ' pst' : '') + ' on';
           },
           () => dene(i + 1),
         );
@@ -65,7 +69,7 @@ export function createArkaPlan(katman, { resim = resimDene } = {}) {
     temizle() {
       no++;
       anahtar = '';
-      katman.className = katman.className.replace(/\s*\bon\b/g, '');
+      sinifSil();
     },
   };
 }
@@ -74,22 +78,16 @@ export function createArkaPlan(katman, { resim = resimDene } = {}) {
 // saglayici(): geçerli sağlayıcı. Dönen: { odak(it), temizle(), bilgi(it) }
 export function createVitrin(host, { zemin, saglayici, resim = resimDene, ipucu = true, zamanlayici } = {}) {
   zemin.innerHTML = '<div class="v-bg"></div><div class="v-vg"></div>';
-  host.innerHTML = '<div class="v-pst"></div><div class="v-tx"></div>' + (ipucu ? '<div class="v-h"><i></i>Kırmızı: ▶ Fragman</div>' : '');
+  host.innerHTML = '<div class="v-tx"></div>' + (ipucu ? '<div class="v-h"><i></i>Kırmızı: ▶ Fragman</div>' : '');
   const metin = host.querySelector('.v-tx');
   const arka = createArkaPlan(zemin.querySelector('.v-bg'), { resim });
-  const afis = createArkaPlan(host.querySelector('.v-pst'), { resim });
   const bilgi = {};
 
   const paint = (it, info) => {
     const m = heroModel(it, info);
     metin.innerHTML = vitrinMetni(m);
-    if (m.wide) {
-      arka.goster(m.bg.slice(0, m.backs));
-      afis.temizle();
-    } else {
-      arka.temizle();
-      afis.goster(m.bg); // geniş görsel yok: dikey afiş küçük olarak sağda
-    }
+    // Geniş görsel önce, yoksa (ya da yüklenmezse) dikey afiş: ekran zemininde sağda tam boy gösterilir; zemin hiçbir zaman boş kalmaz
+    arka.goster(m.bg, m.backs);
   };
   const ekstra = zamanlayici ? { setTimer: zamanlayici.set, clearTimer: zamanlayici.clear, delay: zamanlayici.delay } : {};
   const hero = createHero(
@@ -116,7 +114,6 @@ export function createVitrin(host, { zemin, saglayici, resim = resimDene, ipucu 
       hero.stop();
       metin.innerHTML = '';
       arka.temizle();
-      afis.temizle();
     },
   };
 }

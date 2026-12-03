@@ -177,6 +177,27 @@ export function createXtream(src, net, kalici = varsayilanOnbellek) {
       });
       return p;
     },
+    // Kanalın tüm program tablosu (geçmiş + gelecek; get_simple_data_table). Panel bu tablodan günün tamamını kurar.
+    // Sunucu tabloyu vermezse (boş/hata) sıradaki programlara (get_short_epg) düşülür; 5 dakika taze sayılır.
+    gunEpg(item) {
+      const k = item.streamId + ':gun';
+      const e = epgOnbellek[k];
+      if (e && Date.now() - e.at < 300000) return e.p;
+      const p = (async () => {
+        let l = [];
+        try {
+          l = X.mapArchiveEpg(await J('get_simple_data_table', { stream_id: item.streamId }));
+        } catch (err) {
+          l = [];
+        }
+        return l.length ? l : this.shortEpg(item, 60);
+      })();
+      epgOnbellek[k] = { at: Date.now(), p };
+      p.catch(() => {
+        if (epgOnbellek[k] && epgOnbellek[k].p === p) delete epgOnbellek[k];
+      });
+      return p;
+    },
     urlFor(item, fmt) {
       if (item.kind === 'live') return X.liveUrl(cfg, item.streamId, fmt === 'ts' ? 'ts' : 'm3u8');
       if (item.kind === 'movie') return X.movieUrl(cfg, item.streamId, item.ext || 'mp4');
@@ -236,6 +257,7 @@ export function createM3u(src, net) {
     seriesInfo: async (item) => ({ plot: '', seasons: item.seasons || [] }),
     vodInfo: async () => ({}),
     shortEpg: async () => [],
+    gunEpg: async () => [],
     urlFor(item) {
       const u = String(item.url || '');
       const i = u.indexOf('|');

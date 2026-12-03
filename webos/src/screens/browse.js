@@ -8,6 +8,7 @@ import { heroName } from '../../../www/js/hero.js';
 import { fragmanOynat } from '../fragman.js';
 import { createMenu } from '../menu.js';
 import * as D from '../duzen.js';
+import { gunProgramlari, gunHtml } from '../gunepg.js';
 
 const BASLIK = { live: 'Canlı TV', guide: 'TV Rehberi', movie: 'Filmler', series: 'Diziler', favs: 'Favoriler', recents: 'Son izlenenler' };
 const TUR_AD = { live: 'Canlı', movie: 'Filmler', series: 'Diziler' };
@@ -62,6 +63,15 @@ export function browseScreen({ kind, katAc }) {
   const infoEl = kok.querySelector('.info');
   const hint = kok.querySelector('#hint');
   const vitrin = vitrinli ? createVitrin(kok.querySelector('.vit'), { zemin: kok.querySelector('.v-zm'), saglayici: provider }) : null;
+  if (kind === 'guide' && infoEl) {
+    // Magic Remote tekerleği: yayın akışı panelini kaydırır
+    infoEl.addEventListener('wheel', (e) => {
+      const govde = infoEl.querySelector('.g-body');
+      if (!govde) return;
+      govde.scrollTop += (e.deltaY > 0 ? 1 : -1) * Math.round(px() * 7);
+      e.preventDefault();
+    });
+  }
   const menu = createMenu(kok);
   let bolge = solVar && !vitrinli ? 'cats' : 'list'; // Filmler/Diziler'de kategoriler gizli başlar, odak afişlerde
   let railAcik = acilir && !!katAc; // kategori paneli soldaki menüde beklenerek açıldı (odak menüde, panel görünür)
@@ -83,9 +93,13 @@ export function browseScreen({ kind, katAc }) {
   let epgCalisan = 0;
 
   const ipucu = () => {
+    if (bolge === 'info') {
+      hint.innerHTML = '▲▼ yayın akışını kaydır · ◀ / Geri: kanal listesi';
+      return;
+    }
     const o = canliTur ? 'OK: izle' : kind === 'recents' ? 'OK: devam et' : 'OK: aç';
     const f = kind === 'recents' ? 'Sarı: geçmişi temizle' : 'Sarı / OK basılı tut: favori';
-    hint.innerHTML = (acilir ? '▲▼◀▶ gezin · ◀ menü (bekle: kategoriler) · ' : '▲▼◀▶ gezin · ') + o + (vitrinli ? ' · Kırmızı: fragman' : '') + ' · ' + f + (kind === 'recents' ? '' : ' · Mavi: ara') + (duzenli ? ' · Yeşil: düzenle' : '') + ' · Geri';
+    hint.innerHTML = (acilir ? '▲▼◀▶ gezin · ◀ menü (bekle: kategoriler) · ' : '▲▼◀▶ gezin · ') + o + (vitrinli ? ' · Kırmızı: fragman' : '') + ' · ' + f + (kind === 'recents' ? '' : ' · Mavi: ara') + (duzenli ? ' · Yeşil: düzenle' : '') + ' · Geri' + (kind === 'guide' ? ' · ▶ yayın akışı' : '');
   };
 
   // --- sol: kategoriler
@@ -335,6 +349,13 @@ export function browseScreen({ kind, katAc }) {
     }
   }
 
+  // Rehber paneli: kanalın bugünkü tüm yayın akışı (00:00–24:00); şimdiki program görünür alanda başlar, ▶ ile panele geçilip kaydırılır
+  function gunKaydir() {
+    const govde = infoEl && infoEl.querySelector('.g-body');
+    const simdi = infoEl && infoEl.querySelector('#g-simdi');
+    if (govde && simdi) govde.scrollTop = Math.max(0, simdi.offsetTop - Math.round(govde.clientHeight * 0.22));
+  }
+
   function epgIste(it) {
     if (!infoEl) return;
     clearTimeout(epgT);
@@ -343,21 +364,19 @@ export function browseScreen({ kind, katAc }) {
     if (!provider() || !provider().hasEpg) return;
     epgT = setTimeout(async () => {
       try {
-        const l = await provider().shortEpg(it, kind === 'guide' ? 8 : 3);
+        const rehber = kind === 'guide';
+        const p = provider();
+        const l = await (rehber && p.gunEpg ? p.gunEpg(it) : p.shortEpg(it, rehber ? 8 : 3));
         if (n !== epgNo) return;
         const t = Date.now();
-        if (kind === 'guide') {
-          // Kanalın yayın akışı: şimdikinden başlayarak sıradaki programlar
-          const gelecek = l.filter((e) => e.e > t);
+        if (rehber) {
+          const gun = gunProgramlari(l, t);
           let g = '<div class="i-t">' + esc(it.name) + '</div>';
-          if (!gelecek.length) g += '<div class="i-n dim">Program bilgisi yok</div>';
-          for (let i = 0; i < gelecek.length && i < 8; i++) {
-            const e = gelecek[i];
-            const simdi = e.s <= t;
-            g += '<div class="g-s' + (simdi ? ' now' : '') + '"><b>' + saat(e.s) + '</b>' + esc(e.t) + '</div>';
-            if (simdi && e.d) g += '<div class="g-d">' + esc(e.d.length > 170 ? e.d.slice(0, 167) + '…' : e.d) + '</div>';
-          }
+          if (!gun.length) g += '<div class="i-n dim">Program bilgisi yok</div>';
+          else g += '<div class="g-tr">Bugünün yayın akışı</div><div class="g-body">' + gunHtml(gun, t) + '</div>';
           infoEl.innerHTML = g;
+          gunKaydir();
+          if (bolge === 'info' && !gun.length) odak('list');
           return;
         }
         const simdi = l.filter((e) => e.s <= t && t < e.e)[0];
@@ -388,7 +407,13 @@ export function browseScreen({ kind, katAc }) {
   // Hangi bölgede satır vurgulu: odak soldaki menüdeyse hiçbiri
   function aktifYaz() {
     if (cats) cats.setActive(!solda && bolge === 'cats');
-    if (list) list.setActive(!solda && bolge === 'list');
+    if (list) list.setActive(!solda && (bolge === 'list' || bolge === 'info'));
+    if (infoEl && kind === 'guide') {
+      const panelde = !solda && bolge === 'info';
+      infoEl.className = 'info' + (panelde ? ' on' : ''); // rehber paneli odaktayken çerçeve ışığı yanar
+      kok.classList.toggle('bi', panelde); // o sırada kanal satırında ışık dönmez
+    }
+    if (hint && kind === 'guide') ipucu();
   }
   // Kategori paneli yalnız odaktayken ya da soldaki menüde beklenerek açılmışken görünür (Canlı TV, Filmler, Diziler)
   const panelSinif = () => 'cats' + (acilir && bolge !== 'cats' && !railAcik ? ' gizli' : '');
@@ -695,7 +720,7 @@ export function browseScreen({ kind, katAc }) {
     // --- soldaki menü (solmenu.js) ile birlikte çalışma
     // İçeriğin en solundayken ◀ menüye geçer; Rehber/Favoriler'de önce kategori sütununa gidilir
     solKenar() {
-      if (menu.acik) return false;
+      if (menu.acik || bolge === 'info') return false;
       if (bolge === 'cats') return true;
       if (cats && !acilir) return false;
       return !list || list.o.cols === 1 || list.index % list.o.cols === 0;
@@ -775,12 +800,29 @@ export function browseScreen({ kind, katAc }) {
         }
         return cats ? cats.key(a) : false;
       }
+      // rehber: sağdaki yayın akışı paneli (▲▼ kaydırır, ◀/Geri kanal listesine döner)
+      if (bolge === 'info') {
+        if (a === 'left' || a === 'back') {
+          odak('list');
+          return true;
+        }
+        const govde = infoEl && infoEl.querySelector('.g-body');
+        if (govde && (a === 'up' || a === 'down')) {
+          govde.scrollTop += (a === 'down' ? 1 : -1) * Math.round(px() * 7);
+          return true;
+        }
+        return true;
+      }
       // içerik
       if (a === 'ok' && list && !list.items.length && list.retry) {
         list.retry();
         return true;
       }
       if (list && list.key(a)) return true;
+      if (a === 'right' && kind === 'guide' && infoEl && infoEl.querySelector('.g-body .g-s')) {
+        odak('info');
+        return true;
+      }
       if (a === 'left' && cats && !acilir && (!list || list.o.cols === 1 || list.index % list.o.cols === 0)) {
         odak('cats');
         return true;

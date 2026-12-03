@@ -383,7 +383,7 @@ test('kablolama: Kaynak ekle ekranı telefon panelini açar ve telefondan gelen 
   assert.match(oku('css', 'tv.css'), /\.top-ara\.on(, [^{]*)? \{/);
   // Ara düğmesi: üst çubuk çizimi, gözatma ekranı (Son izlenenler hariç) ve kapsamlı arama
   const ctxSrc = oku('src', 'ctx.js');
-  assert.match(ctxSrc, /export function ustCubuk\(baslik, alt, kok, ara, kumanda\)/);
+  assert.match(ctxSrc, /export function ustCubuk\(baslik, alt, kok, ara\)/);
   assert.match(ctxSrc, /data-ara="1"/);
   const br = oku('src', 'screens', 'browse.js');
   assert.match(br, /ustCubuk\(BASLIK\[kind\], src \? esc\(src\.name\) : '', false, kind !== 'recents'\)/);
@@ -596,25 +596,22 @@ test('ekranAc: açık ekranları kapatıp ana sayfaya döner, sonra istenen böl
   assert.equal(geri, 30);
 });
 
-test('kablolama: ana sayfada kumanda düğmesi (üst çubuk, odak, tıklama) ve fare/ekran komutları uygulamaya bağlı', () => {
+test('kablolama: ana sayfada kumanda karosu (küçük butonlar satırında, tıklama/OK) ve fare/ekran komutları uygulamaya bağlı', () => {
   const kok = join(dirname(fileURLToPath(import.meta.url)), '..', 'webos');
   const oku = (...y) => readFileSync(join(kok, ...y), 'utf8');
   const ana = oku('src', 'screens', 'home.js');
-  assert.match(ana, /ustCubuk\('Zevora IPTV', src \? esc\(src\.name\) : '', true, false, true\)/, 'yalnız ana sayfada kumanda düğmesi');
-  assert.match(ana, /open\('telefonkumanda'\)/);
-  assert.match(ana, /let ustte = false/);
-  assert.match(ana, /a === 'up' && r === 0/, 'kart satırından ▲ ile düğmeye çıkılır');
-  assert.match(ana, /!ustte && r === 0/, 'düğmedeyken kartlar işaretli kalmaz');
+  assert.match(ana, /ustCubuk\('Zevora IPTV', src \? esc\(src\.name\) : '', true\)/, 'üst çubukta ayrı küçük kumanda simgesi yok');
+  assert.match(ana, /ekran: \['telefonkumanda'\]/, 'karo telefon kumandası ekranını açar');
+  assert.match(ana, /KUCUK = \[[^\]]*'kumanda'[^\]]*\]/, 'karo küçük butonlar satırında');
+  assert.ok(!/ustte/.test(ana), 'eski üst çubuk düğmesinin odak durumu kalmadı');
   const c = oku('src', 'ctx.js');
-  assert.match(c, /data-kum="1"/);
+  assert.ok(!/data-kum/.test(c), 'üst çubukta kumanda düğmesi üretilmez');
   assert.match(c, /telefon: '<svg/);
   const tel = oku('src', 'telefon.js');
   assert.match(tel, /fare: \(k\) => fareIsle\(k, imlecAl\(\)\)/);
   assert.match(tel, /ekran: \(ad\) =>/);
   assert.match(tel, /imlecKur\(\{ tus: \(a\) => tusGonder\(a\) \}\)/);
   const css = oku('css', 'tv.css');
-  assert.match(css, /\.top-kum \{/);
-  assert.match(css, /\.top-kum\.on(, [^{]*)? \{/);
   assert.match(css, /\.sanal-imlec \{[^}]*pointer-events: none/, 'imleç tıklamayı yakalamaz');
   // ES5: imleç modülü Chromium 38'de olmayan işlevleri kullanmaz
   const im = oku('src', 'imlec.js');

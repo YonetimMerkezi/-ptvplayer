@@ -208,6 +208,6 @@ export const ikon = {
 };
 
 // Üst çubuk: solda "‹ Geri" düğmesi ve başlık (kök ekranda düğme yok), sağda (isteğe bağlı) "Ara" düğmesi, kaynak adı ve saat
-export function ustCubuk(baslik, alt, kok, ara, kumanda) {
-  return '<div class="top"><div class="top-l">' + (kok ? '' : '<div class="top-back" data-geri="1">‹ Geri</div>') + '<h1>' + baslik + '</h1></div><div class="top-r">' + (kumanda ? '<div class="top-kum" data-kum="1" title="Telefon kumandası">' + ikon.telefon + '</div>' : '') + (ara ? '<div class="top-ara" data-ara="1">' + ikon.ara + '<span>Ara</span></div>' : '') + (alt ? '<span class="top-src">' + alt + '</span>' : '') + '<span class="clock"></span></div></div>';
+export function ustCubuk(baslik, alt, kok, ara) {
+  return '<div class="top"><div class="top-l">' + (kok ? '' : '<div class="top-back" data-geri="1">‹ Geri</div>') + '<h1>' + baslik + '</h1></div><div class="top-r">' + (ara ? '<div class="top-ara" data-ara="1">' + ikon.ara + '<span>Ara</span></div>' : '') + (alt ? '<span class="top-src">' + alt + '</span>' : '') + '<span class="clock"></span></div></div>';
 }

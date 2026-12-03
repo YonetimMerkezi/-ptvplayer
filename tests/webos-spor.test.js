@@ -1,4 +1,4 @@
-// LG webOS spor (lig öncelikli): lig haftası, puan durumu, canlı, takım maçları, yayın akışından kanal eşleme. Hiçbir şey kendiliğinden yüklenmez.
+// LG webOS spor (lig öncelikli): lig haftası, puan durumu, canlı, takım maçları, yayın akışından kanal eşleme. Yalnız Canlı sekmesi kendiliğinden yüklenir.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TUR_ESPN_GUN, createSporVeri, kanalAdlari, kanalHaritasi, kullaniciKanallari, ULKE_LIGLERI, AVRUPA_LIGLERI } from '../webos/src/spor-veri.js';
@@ -495,4 +495,41 @@ test('spor: hafta kaynağı — iptal edilen çağrı yarım sonuç dönmez', as
   const r = await v.turAl('tur.1', { aktif: () => false });
   assert.equal(r.iptal, true);
   assert.equal(r.tur, null);
+});
+
+test('spor: canlı maç yokken en yakın maç günü — bugünün maçı varsa bugün, bitmişse yarına bakılır, hiç yoksa bugünün bitenleri; önbellekli', async () => {
+  // bugün hem biten hem oynanacak maç: bugün seçilir (biten de listede), tek gün istenir
+  const ls = (g) => (g === gun0 ? [lsMaç('b1', gun0 + 9 * 3600e3, 'A', 'B', { state: 'post', text: 'MS' }), lsMaç('b2', gun0 + 20 * 3600e3, 'C', 'D')] : []);
+  const a = kur({ ls });
+  const y = await a.v.yakin();
+  assert.equal(y.gun, gun0);
+  assert.deepEqual(y.maclar.map((m) => m.id), ['b1', 'b2']);
+  assert.equal(a.say.ls, 1, 'oynanacak maç bugün bulundu: sonraki günler sorulmaz');
+  await a.v.yakin();
+  assert.equal(a.say.ls, 1, 'önbellek');
+
+  // bugünün tüm maçları bitmiş, yarın maç var: yarın
+  const b = kur({ ls: (g) => (g === gun0 ? [lsMaç('b1', gun0 + 9 * 3600e3, 'A', 'B', { state: 'post', text: 'MS' })] : g === gun0 + G ? [lsMaç('y1', gun0 + G + 18 * 3600e3, 'E', 'F')] : []) });
+  const yb = await b.v.yakin();
+  assert.equal(yb.gun, gun0 + G);
+  assert.deepEqual(yb.maclar.map((m) => m.id), ['y1']);
+
+  // yalnız bugünün biten maçı var: o gösterilir
+  const c = kur({ ls: (g) => (g === gun0 ? [lsMaç('b1', gun0 + 9 * 3600e3, 'A', 'B', { state: 'post', text: 'MS' })] : []) });
+  const yc = await c.v.yakin();
+  assert.equal(yc.gun, gun0);
+  assert.deepEqual(yc.maclar.map((m) => m.id), ['b1']);
+
+  // hiçbir günde maç yok: boş liste (hata değil); kaynaklar düşerse hata
+  const d = kur({ ls: () => [] });
+  assert.deepEqual(await d.v.yakin(), { gun: 0, maclar: [] });
+  const e = kur({ ls: new Error('x'), mk: new Error('y') });
+  await assert.rejects(e.v.yakin(), /Maç bilgisi alınamadı/);
+});
+
+test('spor: en yakın maç günü — dünya geneli (ana ligde olmayan) maçlar tek başına liste sayılmaz', async () => {
+  const dunya = { lg: 'ls:world-x', lgName: 'Dünya · X Ligi', grp: 'oth', src: 'ls' };
+  const a = kur({ ls: (g) => (g === gun0 ? [maç('w1', gun0 + 20 * 3600e3, 'A', 'B', dunya)] : g === gun0 + 2 * G ? [lsMaç('t1', gun0 + 2 * G + 18 * 3600e3, 'C', 'D')] : []) });
+  const y = await a.v.yakin();
+  assert.equal(y.gun, gun0 + 2 * G, 'bugünkü yığın atlanır, ana ligde maçı olan güne geçilir');
 });

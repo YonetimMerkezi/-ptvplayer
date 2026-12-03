@@ -1,11 +1,12 @@
-// Spor verisi (lig öncelikli): hiçbir şey kendiliğinden yüklenmez; her çağrı kullanıcının bir seçimine karşılık gelir.
+// Spor verisi (lig öncelikli): yalnız Canlı sekmesi kendiliğinden yüklenir; diğer çağrılar kullanıcının bir seçimine karşılık gelir.
 //  turAl(lig, {merkez,yon,no}) → ligin maç haftası (14. hafta gibi; TheSportsDB'den tek istek, olmazsa günler ikinci kaynaktan)       tablo(lig) → puan durumu (ESPN, tek istek)
 //  canli()                → şu an oynanan maçlar (LiveScore, olmazsa Mackolik)
+//  yakin()                → canlı maç yokken: bugünden başlayarak maçı olan en yakın gün (Canlı sekmesinin açılış listesi)
 //  takim(fav)             → takımın yakın maçları (önce ülke ligi, sonra Avrupa kupaları; her lig tek istek)
 //  yayin(gün)             → günün yayın akışı (hangi maç hangi kanalda); ağır sayfa, yalnız istenince
 // Ayrıştırma ve birleştirme Android uygulamasıyla ortaktır (www/js/sports*.js); burada yalnız yükleme sırası ve önbellek vardır.
 // İstekler birbiri ardına atılır (aynı anda tek ağır iş): yavaş TV'de yanıt işlenirken arayüz tuşlara yanıt verebilsin.
-import { loadMatches, DAY, dayStart, leagueOf, norm } from '../../www/js/sports.js';
+import { loadMatches, DAY, dayStart, leagueOf, norm, sections } from '../../www/js/sports.js';
 import { TABLE_IDS, loadStandings } from '../../www/js/sports-table.js';
 import { LS_HOSTS, loadLiveScoreDay } from '../../www/js/sports-ls.js';
 import { loadMackolikDay } from '../../www/js/sports-mk.js';
@@ -32,6 +33,7 @@ export const TAKIM_ILERI_GUN = 21; // ... kaç gün sonrasına kadar
 
 // Lig katalogu ve ikinci kaynak eşlemesi Android'le ortaktır (www/js/sports-lig.js)
 export { IKINCI_LIGLER, TUM_LIGLER, ligBul, ikinciLigMi, ligEsler, LIG_ULKE } from '../../www/js/sports-lig.js';
+export const YAKIN_GUN = 3; // canlı maç yokken bugünden başlayarak en çok bu kadar gün ilerisine bakılır
 export const CANLI_SUZGEC = 'x=1'; // canlı liste: yalnız süren maçlar
 const mkUygun = (filtre) => !/^u=/.test(filtre) || /turkey|turkiye/.test(filtre); // Mackolik yalnız Türkiye maçlarını verir: başka ülke süzgecinde boşuna sorulmaz
 
@@ -49,7 +51,7 @@ function tekilSirala(maclar) {
 // hatira: ESPN adres basamağı belleği (loadMatches'e verilir); hatiraKaydet(hatira): değişince kalıcı yazım
 export function createSporVeri(net, { now = () => Date.now(), deps = {}, hatira = {}, hatiraKaydet = null } = {}) {
   const d = Object.assign({ loadEspn: loadMatches, loadTablo: loadStandings, loadLs: loadLiveScoreDay, loadMk: loadMackolikDay, loadSched: loadSchedDay, loadTv: loadTvDay, loadSummary, haftaCoz }, deps);
-  const st = { tablo: {}, takim: {}, canli: null, yayin: {}, gun: {}, ozet: {}, lsDownAt: 0, hafta: new Map() };
+  const st = { tablo: {}, takim: {}, canli: null, yakin: null, yayin: {}, gun: {}, ozet: {}, lsDownAt: 0, hafta: new Map() };
   const bekleyen = {};
   const bir = (k, fn) => bekleyen[k] || (bekleyen[k] = fn().finally(() => delete bekleyen[k]));
 
@@ -284,6 +286,38 @@ export function createSporVeri(net, { now = () => Date.now(), deps = {}, hatira 
     });
   }
 
+  // Canlı maç yokken gösterilen liste: bugünden başlayarak ana liglerde maçı olan en yakın gün. Bugünün maçları bittiyse ve ilerideki bir günde
+  // oynanacak maç varsa o gün seçilir; hiçbiri yoksa bugünün biten maçları. Döner: { gun (gün başı, ms), maclar } ya da { gun: 0, maclar: [] }.
+  function yakin(zorla) {
+    return bir('yakin', async () => {
+      if (!zorla && st.yakin && now() - st.yakin.at < GUN_TAZE_MS) return st.yakin.v;
+      const bugun = dayStart(now());
+      let alindi = false;
+      let yedek = null; // maçı olan ama hepsi bitmiş ilk gün
+      let sonuc = null;
+      for (let i = 0; i <= YAKIN_GUN && !sonuc; i++) {
+        const g = bugun + i * DAY;
+        const m = await ikinciGun(g, '');
+        if (!m) continue;
+        alindi = true;
+        const liste = tekilSirala(m);
+        if (!sections(liste, '').length) continue; // yalnız dünya geneli yığın: ana ligde maç yok
+        if (liste.some((x) => x.state !== 'post' && !x.off)) sonuc = { gun: g, maclar: liste };
+        else if (!yedek) yedek = { gun: g, maclar: liste };
+      }
+      if (!sonuc) sonuc = yedek;
+      if (!sonuc) {
+        if (!alindi) {
+          if (st.yakin) return st.yakin.v; // eski liste varsa o gösterilir
+          throw new Error('Maç bilgisi alınamadı');
+        }
+        sonuc = { gun: 0, maclar: [] };
+      }
+      st.yakin = { at: now(), v: sonuc };
+      return sonuc;
+    });
+  }
+
   // Takımın yakın maçları. Ülke ligi kayıtlıysa (fav.g) yalnız o, değilse ülke ligleri sırayla (takım bulununca durur); sonra Avrupa kupaları.
   // onPart(maçlar, ligAdı): her lig gelince o ana kadarki liste. Döner: { matches, lg: bulunan ülke ligi ('' = bulunamadı), alinan: yanıt veren lig sayısı }.
   function takim(fav, { zorla = false, onPart = null } = {}) {
@@ -361,7 +395,7 @@ export function createSporVeri(net, { now = () => Date.now(), deps = {}, hatira 
     return c && now() - c.at < YAYIN_TAZE_MS ? c.v : null;
   };
 
-  return { turAl, tablo, canli, takim, yayin, yayinVar, ozet };
+  return { turAl, tablo, canli, yakin, takim, yayin, yayinVar, ozet };
 }
 
 // ESPN adres basamağı belleği kalıcıdır (3 gün): bu ağda ilk adres (limit=…) hata veriyorsa her açılışta boşa istek atılmaz.

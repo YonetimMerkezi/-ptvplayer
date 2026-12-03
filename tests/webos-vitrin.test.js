@@ -62,6 +62,14 @@ test('arka plan: ilk yüklenmeyen görselden sonrakine geçer, eski istek yenisi
   assert.ok(k.style.backgroundImage.includes('u3'));
   a.temizle();
   assert.ok(!/\bon\b/.test(k.className));
+  // geniş görseller yüklenmezse sıradaki afiş "pst" sınıfıyla gösterilir
+  a.goster(['b1', 'p1'], 1);
+  istek[3].hata();
+  istek[4].ok('p1');
+  assert.ok(/\bon\b/.test(k.className) && /\bpst\b/.test(k.className));
+  a.goster(['b2', 'p2'], 1);
+  istek[5].ok('b2');
+  assert.ok(/\bon\b/.test(k.className) && !/\bpst\b/.test(k.className), 'geniş görselde pst kalkar');
 });
 
 test('vitrin: odakta liste bilgisi hemen, bekleme sonunda ayrıntı gelir; geniş görsel yoksa afiş kullanılır', async () => {
@@ -89,7 +97,8 @@ test('vitrin: odakta liste bilgisi hemen, bekleme sonunda ayrıntı gelir; geni�
   assert.ok(tx.innerHTML.includes('Film Adı'), 'ad hemen yazılır');
   assert.ok(!tx.innerHTML.includes('Konu burada'));
   assert.deepEqual(istekler, ['http://x/p.jpg'], 'geniş görsel yok: afiş yüklenir');
-  assert.ok(/\bon\b/.test(host.querySelector('.v-pst').className));
+  assert.ok(/\bon\b/.test(zemin.querySelector('.v-bg').className), 'afiş de ekran zemininde gösterilir (arka plan boş kalmaz)');
+  assert.ok(/\bpst\b/.test(zemin.querySelector('.v-bg').className), 'afiş zemini "pst" sınıfıyla sağa tam boy yerleşir');
   z.calistir(); // bekleme doldu → ayrıntı istenir
   await bekle();
   await bekle();
@@ -98,6 +107,7 @@ test('vitrin: odakta liste bilgisi hemen, bekleme sonunda ayrıntı gelir; geni�
   assert.ok(tx.innerHTML.includes('Oyuncular: Oyuncu 1'));
   assert.ok(istekler.includes('http://x/b.jpg'), 'ayrıntıdaki geniş görsel yüklenir');
   assert.ok(/\bon\b/.test(zemin.querySelector('.v-bg').className), 'geniş görsel ekran zemininde (vitrin kutusunda değil) gösterilir');
+  assert.ok(!/\bpst\b/.test(zemin.querySelector('.v-bg').className), 'geniş görselde afiş sınıfı kalmaz');
   assert.ok(zemin.innerHTML.includes('v-vg'), 'zemin yumuşatma katmanını içerir');
   assert.ok(!host.innerHTML.includes('v-bg'), 'vitrin kutusunda ayrı görsel katmanı yok');
   assert.equal(v.bilgi(film).plot, 'Konu burada');

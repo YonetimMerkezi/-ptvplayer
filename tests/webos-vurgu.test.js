@@ -72,8 +72,8 @@ test('css: her odak (.on) kuralının .hv eşi var ve iki seçici aynı bildirim
   assert.ok(sayi >= 20, 'beklenenden az odak kuralı: ' + sayi);
 });
 
-test('css: üst çubuk düğmeleri (Geri, Ara, Kumanda) en az 3,8rem (1080p\'de 76px) yüksek', () => {
-  for (const s of ['top-back', 'top-ara', 'top-kum']) {
+test('css: üst çubuk düğmeleri (Geri, Ara) en az 3,8rem (1080p\'de 76px) yüksek', () => {
+  for (const s of ['top-back', 'top-ara']) {
     const satir = css.split('\n').find((l) => l.startsWith('.' + s + ' {'));
     assert.ok(satir, s);
     const m = /min-height:\s*([\d.]+)rem/.exec(satir);

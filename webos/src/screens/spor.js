@@ -1,5 +1,6 @@
 // Spor: sekmeler — Canlı · Lig (haftalık program) · Puan durumu · Takımlarım · Liglerim.
-// Ekran açılınca hiçbir şey indirilmez; veri yalnız kullanıcı bir sekmeyi/ligi/takımı seçip OK basınca yüklenir (yavaş TV'de arayüz donmasın).
+// Canlı sekmesi ekran açılınca kendiliğinden yüklenir (canlı maç varsa onlar, yoksa bugünden başlayarak en yakın maç günü); diğer sekmelerin verisi
+// yalnız kullanıcı lig/takım seçip OK basınca yüklenir (yavaş TV'de arayüz donmasın).
 // İstekler tek tek atılır; yanıtlar servisten budanmış gelir; kanal eşleme küçük dilimlerle yapılır.
 import { ctx, open, ustCubuk } from '../ctx.js';
 import { VList } from '../vlist.js';
@@ -67,7 +68,8 @@ export function sporScreen() {
   let cizildi = false;
 
   // Canlı
-  let canliM = null; // null: yüklenmedi
+  let canliM = null; // null: yüklenmedi. Canlı maç yokken en yakın gün maçları (canliGun ≠ 0) bu listeye konur
+  let canliGun = 0; // 0: liste canlı maçlardır; aksi halde en yakın maç gününün başı (ms)
   let canliHata = '';
   let canliYuk = false;
   let canliN = 0;
@@ -244,8 +246,9 @@ export function sporScreen() {
     if (canliHata && !canliM) return liste.setMessage(canliHata + '. OK ile yeniden dene');
     if (!canliM) return liste.setMessage("Canlı maçları yüklemek için OK'a basın");
     if (!canliM.length) return liste.setMessage('Şu an canlı maç yok. OK ile yenile');
-    const secs = sections(canliM, '').concat(sections(canliM, 'g:oth'));
+    const secs = canliGun ? sections(canliM, '') : sections(canliM, '').concat(sections(canliM, 'g:oth'));
     const items = [];
+    if (canliGun) items.push({ baslik: 'Şu an canlı maç yok · ' + (canliGun === BUGUN ? 'bugünün maçları' : 'en yakın maçlar: ' + gunBasligi(canliGun)) });
     for (let i = 0; i < secs.length; i++) {
       items.push({ baslik: esc(secs[i].lg.name) });
       for (let j = 0; j < secs[i].matches.length; j++) items.push(secs[i].matches[j]);
@@ -253,6 +256,8 @@ export function sporScreen() {
     const onceki = liste.cur && liste.cur.id;
     let k = -1;
     for (let i = 0; i < items.length && onceki; i++) if (items[i].id === onceki) k = i;
+    // En yakın gün listesinde imleç ilk oynanmamış/süren maçta başlar (biten maçlar üstte kalır)
+    for (let i = 0; i < items.length && k < 0 && canliGun; i++) if (!items[i].baslik && items[i].state !== 'post' && !items[i].off) k = i;
     liste.setItems(items, false);
     ilkSatir(liste, k);
   }
@@ -332,7 +337,24 @@ export function sporScreen() {
     try {
       const m = await veri.canli(!!canliM);
       if (n !== canliN || kapali) return;
-      canliM = m;
+      let gun = 0;
+      let liste = m;
+      if (!m.length) {
+        // Canlı maç yok: boş sayfa yerine bugünden başlayarak maçı olan en yakın günün listesi
+        try {
+          const y = await veri.yakin(!!sessiz);
+          if (n !== canliN || kapali) return;
+          if (y && y.maclar.length) {
+            gun = y.gun;
+            liste = y.maclar;
+          }
+        } catch (e) {
+          if (n !== canliN || kapali) return;
+          K.uyar('En yakın maçlar: ' + (e && e.message ? e.message : e));
+        }
+      }
+      canliM = liste;
+      canliGun = gun;
     } catch (e) {
       if (n !== canliN || kapali) return;
       K.uyar('Canlı maçlar: ' + (e && e.message ? e.message : e));
@@ -718,6 +740,7 @@ export function sporScreen() {
       takimV = null;
     }
     icerikCiz();
+    if (i === CANLI && !canliM && !canliYuk) canliYukle(false);
     if (i === CANLI) canliZamanla();
     // Lig sekmesine dönülünce yarım kalan kanal araması sürer
     if (i === LIG && progM && progM.length && !progYuk && !/[✓]|alınamadı/.test(yayinDurum)) yayinZamanla(ligN);
@@ -800,7 +823,8 @@ export function sporScreen() {
       favDegisti();
       if (!cizildi) {
         cizildi = true;
-        icerikCiz(); // ağ yok: ekran yalnız bellekteki veriyi çizer
+        icerikCiz();
+        if (sekme === CANLI && !canliM && !canliYuk) canliYukle(false); // ilk açılışta boş sayfa yerine maçlar kendiliğinden gelir
       } else {
         // maç sayfasından dönüş: imleç yerinde kalır, yalnız satırlar (takip yıldızları) tazelenir
         if (liste.items.length) liste.setItems(liste.items, true);

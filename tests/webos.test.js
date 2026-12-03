@@ -338,6 +338,39 @@ test('data/xtream: shortEpg adet parametresi, kısa süreli önbellek ve hata so
   assert.equal(istekler.length, n + 1, 'farklı adet ayrı istektir');
 });
 
+test('data/xtream: gunEpg tüm program tablosunu (get_simple_data_table) alır; tablo boşsa/hata verirse sıradaki programlara düşer; önbellekli', async () => {
+  const istekler = [];
+  const b64 = (t) => Buffer.from(t, 'utf8').toString('base64');
+  let tablo = 'dolu';
+  const net = {
+    json: async (url) => {
+      istekler.push(url);
+      if (url.includes('action=get_simple_data_table')) {
+        if (tablo === 'hata') throw new AgHatasi('Zaman aşımı', 0);
+        if (tablo === 'bos') return { epg_listings: [] };
+        return { epg_listings: [{ start_timestamp: '1000', stop_timestamp: '2000', title: b64('Sabah'), description: '', has_archive: 1 }, { start_timestamp: '2000', stop_timestamp: '3000', title: b64('Öğle'), description: '' }] };
+      }
+      if (url.includes('action=get_short_epg')) return { epg_listings: [{ start_timestamp: '5000', stop_timestamp: '6000', title: b64('Sıradaki'), description: '' }] };
+      return {};
+    },
+  };
+  const p = createProvider(CFG, net);
+  const l = await p.gunEpg({ streamId: 21 });
+  assert.deepEqual(l.map((e) => e.t), ['Sabah', 'Öğle']);
+  assert.ok(l[0].archive && !l[1].archive);
+  assert.ok(istekler.some((u) => u.includes('get_simple_data_table') && u.includes('stream_id=21')));
+  const n = istekler.length;
+  await p.gunEpg({ streamId: 21 });
+  assert.equal(istekler.length, n, 'taze önbellek varken yeniden istenmez');
+  tablo = 'bos';
+  assert.deepEqual((await p.gunEpg({ streamId: 22 })).map((e) => e.t), ['Sıradaki'], 'tablo boş: sıradaki programlar');
+  assert.ok(istekler.some((u) => u.includes('get_short_epg') && u.includes('stream_id=22') && u.includes('limit=60')));
+  tablo = 'hata';
+  assert.deepEqual((await p.gunEpg({ streamId: 23 })).map((e) => e.t), ['Sıradaki'], 'tablo hatası: sıradaki programlar');
+  const m3u = createProvider({ id: 'x', type: 'm3u', name: 'M', url: 'http://x/l.m3u' }, { text: async () => '#EXTM3U\n', json: async () => ({}) });
+  assert.deepEqual(await m3u.gunEpg({ id: 'a' }), [], 'M3U kaynağında program tablosu yok');
+});
+
 test('keys: TV keyCode göndermese de key / keyIdentifier adından Geri tanınır', async () => {
   const { actionOfEvent } = await import('../webos/src/keys.js');
   assert.equal(actionOfEvent({ keyCode: 461 }), 'back');
