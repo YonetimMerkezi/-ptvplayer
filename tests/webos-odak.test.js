@@ -21,6 +21,7 @@ function dugum(sinif, kutu, alt) {
     querySelector: () => alt || null,
   };
 }
+const dugme_ = dugum;
 function belge(oge) {
   const liste = (c) => oge.filter((e) => e.sinif.indexOf(c) >= 0);
   return { getElementsByClassName: liste };
@@ -60,6 +61,15 @@ test('odakHedefi: imleç (.hv) tuş odağından (.on) önce gelir; ikisi de yoks
   assert.equal(odakHedefi(belge([a, b])), b);
   assert.equal(odakHedefi(belge([a])), a);
   assert.equal(odakHedefi(belge([dugum('tile')])), null);
+});
+
+test('odakHedefi: üst çubuktaki Geri odaktayken (.on) içerikteki .on satırı halka almaz', () => {
+  const satir = dugme_('vl-it on');
+  const geri = dugme_('top-back on');
+  assert.equal(odakHedefi(belge([geri, satir])), geri, 'DOM sırası: Geri önce, satır sonra');
+  assert.equal(odakHedefi(belge([satir, geri])), geri);
+  const imlec = dugme_('vl-it hv');
+  assert.equal(odakHedefi(belge([geri, imlec])), imlec, 'imleç yine de önce gelir');
 });
 
 test('odakHedefi: listede olmayan sınıf, görünmeyen (0 boyutlu) öğe ve Rehber kanal satırı atlanır', () => {

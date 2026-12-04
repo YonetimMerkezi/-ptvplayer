@@ -1,5 +1,5 @@
 // Maç ayrıntısı: takımlar, skor ve durum, saat, lig, stadyum, yayın kanalları (kullanıcının listesindeki eşleşenler açılır) ve takım takibi.
-import { ctx, provider, open, ustCubuk } from '../ctx.js';
+import { ctx, provider, open, ustCubuk, geri } from '../ctx.js';
 import { el, esc, saat, toast } from '../ui.js';
 import { kanalAdlari, kullaniciKanallari } from '../spor-veri.js';
 import { lgLine } from '../../../www/js/sports.js';
@@ -57,7 +57,7 @@ export function macScreen(p) {
     l.push({ id: 'away', ad: (isFavSide(f, m.away) ? '★ ' : '☆ ') + ad(m.away) + (isFavSide(f, m.away) ? ' takipte (çıkar)' : ' takip et') });
     dugmeler = l;
     secili = Math.max(0, Math.min(l.length - 1, secili));
-    kapEl.innerHTML = l.map((b, i) => '<div class="f-btn' + (i === secili ? ' on' : '') + '" data-i="' + i + '">' + esc(b.ad) + '</div>').join('');
+    kapEl.innerHTML = l.map((b, i) => '<div class="f-btn' + (i === secili && !geri.odak ? ' on' : '') + '" data-i="' + i + '">' + esc(b.ad) + '</div>').join('');
   };
   const yayinYaz = () => {
     if (!kanal) return;
@@ -152,6 +152,7 @@ export function macScreen(p) {
   return {
     el: kok,
     name: 'mac',
+    odakDon: dugmeleriKur, // odak Geri düğmesinden dönünce seçili düğme yeniden vurgulanır (yayın kanalları Geri'deyken yüklenmiş olabilir)
     onKey(a) {
       if (a === 'yellow') {
         takipDegis('home');

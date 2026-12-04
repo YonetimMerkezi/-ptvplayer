@@ -44,7 +44,7 @@ export function katmanlar(sade) {
   return L;
 }
 
-// Odaktaki öğeyi bulur: önce imleç (.hv), sonra tuş odağı (.on, .f-btn.on2); halka çizilebilir ilk görünür öğe. Yoksa null.
+// Odaktaki öğeyi bulur: önce imleç (.hv), sonra üst çubuktaki düğme, sonra tuş odağı (.on, .f-btn.on2); halka çizilebilir ilk görünür öğe. Yoksa null.
 export function odakHedefi(doc) {
   const bak = (liste, sadece) => {
     for (let i = liste.length - 1; i >= 0; i--) {
@@ -56,7 +56,8 @@ export function odakHedefi(doc) {
     }
     return null;
   };
-  return bak(doc.getElementsByClassName('hv')) || bak(doc.getElementsByClassName('on')) || bak(doc.getElementsByClassName('on2'), '.f-btn');
+  // Üst çubuktaki Geri/Ara düğmesi odaktaysa (.on) içerik ne derse desin halka onda yanar
+  return bak(doc.getElementsByClassName('hv')) || bak(doc.getElementsByClassName('on'), '.top-back, .top-ara') || bak(doc.getElementsByClassName('on')) || bak(doc.getElementsByClassName('on2'), '.f-btn');
 }
 
 function yarica(kutu, w, h) {

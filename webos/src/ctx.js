@@ -46,19 +46,43 @@ const ust = () => ctx.stack[ctx.stack.length - 1];
 // Üst çubuktaki düğmelerin ("‹ Geri", varsa "Ara") odak durumu: ekranın üst kenarında ▲ ile oraya çıkılır, ▼ ile içeriğe dönülür,
 // ◀▶ iki düğme arasında gezer. geri.dugme: odaktaki düğme ('geri' | 'ara').
 export const geri = { odak: false, dugme: 'geri' };
+// Odak üst çubuğa çıkınca içeriğin odak sınıfları (.on/.on2) geçici kalkar, inince geri gelir: aynı anda iki yerde odak görünmez.
+// Ekran içeriğini odak dönünce yeniden çizmesi gerekiyorsa (çizim üst çubuktayken değiştiyse) odakDon() işlevi sağlar.
+let gizlenen = [];
+function icerikOdaginiSakla(t) {
+  const l = t && t.el && t.el.querySelectorAll ? t.el.querySelectorAll('.on, .on2') : [];
+  for (let i = 0; i < l.length; i++) {
+    const e = l[i];
+    if (e.classList.contains('top-back') || e.classList.contains('top-ara')) continue;
+    if (e.classList.contains('on')) { e.classList.remove('on'); gizlenen.push([e, 'on']); }
+    if (e.classList.contains('on2')) { e.classList.remove('on2'); gizlenen.push([e, 'on2']); }
+  }
+}
+function icerikOdaginiGeriVer(t) {
+  const l = gizlenen;
+  gizlenen = [];
+  for (let i = 0; i < l.length; i++) if (!t || !t.el || !t.el.contains || t.el.contains(l[i][0])) l[i][0].classList.add(l[i][1]); // yeniden çizilen düğümler atlanır
+}
 export function geriOdakla(ac, dugme) {
   const t = ust();
   const q = (s) => (t && t.el && t.el.querySelector ? t.el.querySelector(s) : null);
   const g = q('.top-back');
   const a = q('.top-ara');
+  const idi = geri.odak;
   geri.odak = false;
   geri.dugme = 'geri';
-  if (!g) return false;
+  if (!g) {
+    icerikOdaginiGeriVer(t);
+    return false;
+  }
   const arada = !!ac && dugme === 'ara' && !!a;
   geri.odak = !!ac;
   geri.dugme = arada ? 'ara' : 'geri';
+  if (ac) icerikOdaginiSakla(t);
+  else icerikOdaginiGeriVer(t);
   g.className = 'top-back' + (ac && !arada ? ' on' : '');
   if (a) a.className = 'top-ara' + (arada ? ' on' : '');
+  if (idi && !ac && t.odakDon) t.odakDon();
   return true;
 }
 // Üst çubukta Ara düğmesi var mı (ekran adına bakmadan, çizime göre)
