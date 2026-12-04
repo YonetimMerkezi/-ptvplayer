@@ -1253,21 +1253,30 @@ export function playerScreen({ list, index, fresh }) {
     sesGrafigi.d.delayTime.value = gecikmeMs / 1000;
     return true;
   }
+  // Ses gecikmesi adımı: ◀▶ tek basışta 10 ms; art arda basılı tutulunca hızlanır (10 → 25 → 50 ms), 3000 ms'e hızla varılabilsin
+  let senkronSon = 0;
+  let senkronSeri = 0;
   function senkronAc() {
     const yap = () => [{ ad: 'Sesi geciktir', sag: gecikmeMs + ' ms' }, { ad: 'Sıfırla' }];
     const s = {
       baslik: 'Ses senkronu',
       satirlar: yap(),
       idx: 0,
-      not: '◀▶ ile 50 ms adımla ayarlayın. Ses görüntüden önce geliyorsa gecikme ekleyin (yalnız sesi geciktirebilir, ileri alamaz). Deneysel: ayar sonrası ses kesilirse Geri ile çıkıp yayını yeniden açın.',
-      yan(d) {
-        gecikmeMs = Math.max(0, Math.min(3000, gecikmeMs + d * 50));
+      not: '◀▶ ile 10 ms adımla ayarlayın; basılı tutunca hızlanır. Ses görüntüden önce geliyorsa gecikme ekleyin. Ses görüntüden geç kalıyorsa bu yöntem sesi öne alamaz; TV’nin kendi ses ayarlarındaki senkron seçeneğini deneyin. Deneysel: ayar sonrası ses kesilirse Geri ile çıkıp yayını yeniden açın.',
+      ayarla(ms) {
+        gecikmeMs = Math.max(0, Math.min(3000, ms));
         if (!gecikmeUygula()) gecikmeMs = 0;
         this.satirlar = yap();
         secimCiz();
       },
+      yan(d) {
+        const n = Date.now();
+        senkronSeri = n - senkronSon < 260 ? senkronSeri + 1 : 0;
+        senkronSon = n;
+        this.ayarla(gecikmeMs + d * (senkronSeri < 6 ? 10 : senkronSeri < 14 ? 25 : 50));
+      },
       calis(i) {
-        if (i === 1) this.yan(-gecikmeMs / 50);
+        if (i === 1) this.ayarla(0);
         else secimKapat();
       },
     };
