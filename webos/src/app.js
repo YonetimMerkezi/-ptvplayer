@@ -35,7 +35,6 @@ import { otomatikDenetle, guncellemeSonrasi } from './guncelle.js';
 import { MAGAZA } from './version.js';
 import { dilKur } from './dil.js';
 import { hoverBagla } from './vurgu.js';
-import { odakKur } from './odak.js';
 import { solMenuKur } from './solmenu.js';
 
 const UZUN_BASMA_MS = 650;
@@ -255,7 +254,6 @@ export function start() {
   const temaHazir = temaUygula(tema).catch((e) => K.hata(e)); // varsayılan tema da boyanmış CSS ister; kaldırılmış (tek renkli) kayıtlı tema varsayılana döner
   tuslariBagla(document);
   hoverBagla(document); // Magic Remote / telefon imleci üzerine gelince vurgu
-  odakKur(document); // odaktaki öğenin çevresinde süzülen halka, dönen ışıklar ve yüzey ışıltısı
   resimYedegiKur(document); // yüklenemeyen logo: servis yedeği, olmazsa gizle (kırık simge görünmez)
   setInterval(saatleriYaz, 15000);
   K.bilgi('Açıldı: ' + window.innerWidth + '×' + window.innerHeight);

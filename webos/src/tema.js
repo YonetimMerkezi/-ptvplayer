@@ -136,10 +136,6 @@ export const karistir = (a, b, t) => {
 };
 
 const rgbMetni = (h) => rgb(h).join(', ');
-const rgba = (h, a) => 'rgba(' + rgbMetni(h) + ', ' + a + ')';
-// Odaklanan kartın gölgesi: altta koyu gölge (yükselme) + kendi renginde parıltı. Çerçeve çizilmez (outline Chromium 38'de köşeleri izlemez).
-const PARILTI = (h) => 'box-shadow: 0 1.2rem 2.8rem rgba(0, 0, 0, .55), 0 0 2.8rem ' + rgba(h, 0.6) + ';';
-
 // tv.css'teki varsayılan renk → palet rolü
 const ESLEME = [
   ['#0a0e17', (t) => t.bg],
@@ -152,6 +148,7 @@ const ESLEME = [
   ['#364464', (t) => t.line],
   ['#3a4660', (t) => t.line],
   ['#2dd4bf', (t) => t.accent],
+  ['#2b3855', (t) => karistir(t.raised, '#ffffff', 0.14)], // odaktaki satır/düğme yüzeyi: vurgulu kutunun biraz açığı (çizgi rengi bazı temalarda açık pastel olduğundan yüzey olamaz)
   ['#04141a', (t) => t.ink],
   ['#0b3a40', (t) => karistir(t.ink, t.accent, 0.12)],
 ];
@@ -184,10 +181,10 @@ export function cssUret(css, t) {
   if (t.multi && t.p) {
     for (let i = 1; i <= 8; i++) {
       const p = t.p[i];
-      if (t.dolu) c += '\n.tile.c' + i + ' { background: ' + p + '; color: ' + t.ink + '; }\n.tile.c' + i + '.on { background: ' + p + '; color: ' + t.ink + '; ' + PARILTI(p) + ' }';
-      else c += '\n.tile.c' + i + ' { background: ' + karistir(t.surface, p, 0.22) + '; color: ' + p + '; }\n.tile.c' + i + '.on { background: ' + p + '; color: ' + t.ink + '; ' + PARILTI(p) + ' }';
+      if (t.dolu) c += '\n.tile.c' + i + ' { background: ' + p + '; color: ' + t.ink + '; }\n.tile.c' + i + '.on { background: ' + p + '; color: ' + t.ink + '; }';
+      else c += '\n.tile.c' + i + ' { background: ' + karistir(t.surface, p, 0.22) + '; color: ' + p + '; }\n.tile.c' + i + '.on { background: ' + p + '; color: ' + t.ink + '; }';
       // Soldaki menü: simge ve yazı bölümün paletteki rengini taşır; odaklanınca/üzerine gelince o renkle dolar
-      c += '\n.rl-it.c' + i + ' { color: ' + p + '; }\n.rl-it.c' + i + '.on, .rl-it.c' + i + '.hv { background: ' + p + '; color: ' + t.ink + '; ' + PARILTI(p) + ' }';
+      c += '\n.rl-it.c' + i + ' { color: ' + p + '; }\n.rl-it.c' + i + '.on, .rl-it.c' + i + '.hv { background: ' + p + '; color: ' + t.ink + '; }';
     }
   }
   return c;

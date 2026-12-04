@@ -105,7 +105,7 @@ test('tema: özgün kimlikte CSS değişmez; paletli temalarda renkler tek geçi
   assert.ok(!/#0a0e17/i.test(c), 'eski zemin kalmadı');
   // Odak parıltısı da paletin vurgu rengine döner (rgb'ye çevrilmiş mor: 167, 139, 250)
   assert.ok(!/rgba\(45, ?212, ?191/.test(c), 'eski vurgunun şeffaf hali kalmadı');
-  assert.ok(c.includes('rgba(167, 139, 250, .55)'), 'karo parıltısı palet vurgusunda');
+  assert.ok(c.includes('rgba(167, 139, 250, .75)') && c.includes('0 0 0 .3rem ' + MOR.accent), 'odak çerçevesi ve nefes alan parlama palet vurgusunda');
   // Boyut ve düzen kuralları aynen korunur
   const yalin = (x) => x.replace(/#[0-9a-f]{6}\b/gi, '#').replace(/rgba\(45, ?212, ?191,/g, 'rgba(V,').replace(/rgba\(167, 139, 250,/g, 'rgba(V,').replace(/rgba\(10, ?14, ?23,/g, 'rgba(Z,').replace(/rgba\(11, ?8, ?24,/g, 'rgba(Z,').replace(/rgba\(27, ?36, ?55,/g, 'rgba(K,').replace(/rgba\(24, ?18, ?51,/g, 'rgba(K,');
   assert.equal(yalin(c), yalin(css));
@@ -128,12 +128,19 @@ test('tema: tek renkli tema kalmadı; hepsi çok renkli, varsayılan canlı tema
   for (let i = 1; i <= 8; i++) assert.ok(c.includes('.tile.c' + i + ' { background: ' + canli.p[i]), 'karo ' + i + ' dolu renkte');
 });
 
-test('tema: odak çerçeveyle değil parıltıyla gösterilir (outline köşeleri izlemez)', () => {
+test('tema: odak çerçevesi ve nefes alan parlama her temada paletin vurgu rengindedir (outline kullanılmaz, köşeleri izlemez)', () => {
   assert.ok(!/outline: *\.?\d/.test(css), 'tv.css odak için outline kullanmaz');
   for (const id of [VARSAYILAN_TEMA, 'cards', 'solid', 'neon', 'sunset']) {
-    const c = cssUret(css, temaBul(id));
-    assert.ok(!/outline: *\.?\d/.test(c), id + ': çerçeve yok');
-    for (let i = 1; i <= 8; i++) assert.ok(new RegExp('\\.tile\\.c' + i + '\\.on \\{[^}]*box-shadow: [^}]*rgba\\(\\d+, \\d+, \\d+, 0\\.6\\)').test(c), id + ' c' + i + ' parıltı');
+    const t = temaBul(id);
+    const c = cssUret(css, t);
+    assert.ok(!/outline: *\.?\d/.test(c), id + ': outline yok');
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(t.accent.slice(i, i + 2), 16));
+    for (const ad of ['odak-nefes', 'odak-nefes-ic']) {
+      const kare = c.slice(c.indexOf('@keyframes ' + ad + ' {'));
+      assert.ok(kare.includes('0 0 0 .3rem ' + t.accent) || kare.includes('inset 0 0 0 .3rem ' + t.accent), id + ' ' + ad + ' çerçeve vurgu renginde');
+      assert.ok(kare.includes('rgba(' + r + ', ' + g + ', ' + b + ','), id + ' ' + ad + ' parlama vurgu renginde');
+    }
+    for (let i = 1; i <= 8; i++) assert.ok(!new RegExp('\\.tile\\.c' + i + '\\.on \\{[^}]*box-shadow').test(c), id + ' c' + i + ': karoya özel gölge yok (ortak odak animasyonu çizer)');
   }
 });
 
@@ -150,9 +157,9 @@ test('tema: çok renkli temalar karo renk kuralları, gradyan temalar zemin kura
 
 test('tema: soldaki menü her temada paletin renklerini taşır (sabit lacivert/turkuaz kalmaz); simgeler bölümün palet rengindedir', () => {
   const MENU = /^(\.screen\.rl-ekran|\.rl[ .{]|\.rl-it|\[data-fs="xl"\] \.rl)/;
-  const varsayilanRenk = /#(0a0e17|151b2b|1b2437|26324b|2dd4bf|04141a|e8ecf4|9aa6bf)\b/i;
+  const varsayilanRenk = /#(0a0e17|151b2b|1b2437|26324b|2b3855|2dd4bf|04141a|e8ecf4|9aa6bf)\b/i;
   // Koyu temalarda özgün açık yazı renkleri bilerek korunur (zemin zaten koyu); diğer rollerin hepsi paletten gelir
-  const koyuTemaRengi = /#(0a0e17|151b2b|1b2437|26324b|2dd4bf|04141a)\b/i;
+  const koyuTemaRengi = /#(0a0e17|151b2b|1b2437|26324b|2b3855|2dd4bf|04141a)\b/i;
   for (const t of TEMALAR) {
     const c = cssUret(css, t);
     const satirlar = c.split('\n').filter((l) => MENU.test(l));
@@ -161,7 +168,7 @@ test('tema: soldaki menü her temada paletin renklerini taşır (sabit lacivert/
     const govde = satirlar.filter((l) => !/^\.rl-it\.c\d/.test(l)).join('\n');
     assert.ok(!(t.koyu ? koyuTemaRengi : varsayilanRenk).test(govde), t.id + ': menüde boyanmamış varsayılan renk kalmadı');
     assert.ok(govde.includes('rgba(' + parseInt(t.bg.slice(1, 3), 16) + ', ' + parseInt(t.bg.slice(3, 5), 16) + ', ' + parseInt(t.bg.slice(5, 7), 16) + ','), t.id + ': menü zemini tema zemininden');
-    assert.ok(govde.includes('.rl-it.on, .rl-it.hv { background: ' + t.accent + '; color: ' + t.ink), t.id + ': odak vurgu renginde');
+    assert.ok(govde.includes('.rl-it.on, .rl-it.hv { background: ' + karistir(t.raised, '#ffffff', 0.14) + '; color: #fff'), t.id + ': odak yüzeyi vurgulu kutunun açığı, yazı beyaz');
     for (let i = 1; i <= 8; i++) {
       assert.ok(c.includes('.rl-it.c' + i + ' { color: ' + t.p[i] + '; }'), t.id + ' c' + i + ' simge rengi');
       assert.ok(c.includes('.rl-it.c' + i + '.on, .rl-it.c' + i + '.hv { background: ' + t.p[i] + '; color: ' + t.ink), t.id + ' c' + i + ' odak dolgusu');
