@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  225: {
+    title: 'Home header simplified: logo instead of the name',
+    items: [
+      'The app name at the top of the home screen is replaced by the logo, which takes on the color of your chosen theme. The clock and date moved next to it, so the source name, connection status and buttons now fit without being cut off; Pro members see a gold “★ PRO” badge under the logo',
+    ],
+  },
   224: {
     title: 'New name and logo: Zevora IPTV',
     items: [

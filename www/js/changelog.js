@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 225,
+    title: 'Ana ekran başlığı sadeleşti: ad yerine logo',
+    items: [
+      'Ana ekranın üstündeki uygulama adı yerine logo geldi; logo seçtiğiniz temanın rengini alır. Saat ve tarih logonun yanına geçti, kaynak adı, bağlantı durumu ve düğmeler artık kesilmeden sığar; Pro üyelikte logonun altında altın “★ PRO” rozeti görünür',
+    ],
+  },
+  {
     id: 224,
     title: 'Yeni ad ve logo: Zevora IPTV',
     items: [
