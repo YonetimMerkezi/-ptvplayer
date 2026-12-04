@@ -137,6 +137,8 @@ public class IptvPlayerPlugin extends Plugin {
     private final ExecutorService apiIo = Executors.newFixedThreadPool(3); // küçük API/JSON istekleri (maç skorları…): büyük liste/rehber indirmelerinin arkasında beklemesin
 
     private PlayerView playerView;
+    // Kullanıcının seçtiği en-boy kipi: görünüm henüz kurulmamışken (uygulama açıldıktan sonraki ilk yayın) de saklanır, görünüm kurulunca uygulanır.
+    private int resizeModeWanted = AspectRatioFrameLayout.RESIZE_MODE_FIT;
     private ExoPlayer player;
     private String curUrl = "";
     // Ses senkronu (ms; + sesi geciktirir, − öne alır). Ana oynatıcı sıfırdan farklı değerle kurulursa ses işlemcisi takılır.
@@ -917,6 +919,7 @@ public class IptvPlayerPlugin extends Plugin {
         ViewGroup parent = (ViewGroup) web.getParent();
         playerView = (PlayerView) LayoutInflater.from(a).inflate(R.layout.iptv_player_view, parent, false);
         parent.addView(playerView, 0); // WebView'in altında
+        playerView.setResizeMode(resizeModeWanted); // açılıştan önce seçilen kip (Sığdır/Yakınlaştır/Doldur) ilk yayında da geçerli
         web.setBackgroundColor(Color.TRANSPARENT);
         applyRect();
     }
@@ -1431,12 +1434,11 @@ public class IptvPlayerPlugin extends Plugin {
     public void setResizeMode(final PluginCall call) {
         final String mode = call.getData().optString("mode", "fit");
         main.post(() -> {
-            if (playerView != null) {
-                int m = AspectRatioFrameLayout.RESIZE_MODE_FIT;
-                if ("fill".equals(mode)) m = AspectRatioFrameLayout.RESIZE_MODE_FILL;
-                else if ("zoom".equals(mode)) m = AspectRatioFrameLayout.RESIZE_MODE_ZOOM;
-                playerView.setResizeMode(m);
-            }
+            int m = AspectRatioFrameLayout.RESIZE_MODE_FIT;
+            if ("fill".equals(mode)) m = AspectRatioFrameLayout.RESIZE_MODE_FILL;
+            else if ("zoom".equals(mode)) m = AspectRatioFrameLayout.RESIZE_MODE_ZOOM;
+            resizeModeWanted = m;
+            if (playerView != null) playerView.setResizeMode(m);
             call.resolve();
         });
     }

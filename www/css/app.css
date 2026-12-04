@@ -2027,7 +2027,8 @@ html.kbd .sp-top .sp-table-btn:focus{position:relative;z-index:3;transform:scale
 
 /* Oynatıcı kilidi: dokunmatik/kumanda hareketleri kilitliyken çalışmaz; yalnız merkezdeki kilit açma düğmesi etkindir. */
 #player.locked #pl-ui { opacity: 0 !important; pointer-events: none !important; }
-#player.locked .pl-unlock { display: flex !important; }
+#player.locked .pl-unlock { display: flex !important; opacity: 0; pointer-events: none; transition: opacity .25s; }
+#player.locked.lock-hint .pl-unlock { opacity: 1; pointer-events: auto; }
 .pl-unlock { position: absolute; z-index: 12; left: 50%; top: 50%; transform: translate(-50%,-50%); align-items: center; gap: 10px; padding: 14px 20px; border-radius: 28px; color: #fff; background: rgba(15,23,42,.82); border: 1px solid rgba(255,255,255,.28); box-shadow: 0 8px 28px #0008; }
 .pl-unlock .ic { width: 24px; height: 24px; }
 @media (orientation: portrait) {

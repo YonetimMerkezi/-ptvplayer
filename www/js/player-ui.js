@@ -71,9 +71,20 @@ export function createPlayerUI({ engine, player, env }) {
       else if (!on && stats.parentNode !== root) root.append(stats);
     }
   }
+  // Kilitliyken "Kilitli · Açmak için dokunun" yazısı görüntünün ortasında kalmaz: birkaç saniye sonra solar, ekrana (ya da tuşa) dokununca yeniden görünür.
+  const LOCK_HINT_MS = 3000;
+  let lockHintTimer = 0;
+  const lockHint = () => {
+    root.classList.add('lock-hint');
+    clearTimeout(lockHintTimer);
+    lockHintTimer = setTimeout(() => root.classList.remove('lock-hint'), LOCK_HINT_MS);
+  };
   const setPlayerLocked = (on) => {
     playerLocked = !!on;
     root.classList.toggle('locked', playerLocked);
+    clearTimeout(lockHintTimer);
+    root.classList.remove('lock-hint');
+    if (playerLocked) lockHint();
     q('#pl-lock').innerHTML = icon(playerLocked ? 'lock-open' : 'lock') + '<span>' + (playerLocked ? 'Kilidi aç' : 'Kilitle') + '</span>';
     q('#pl-lock').setAttribute('aria-label', playerLocked ? 'Oynatıcı kilidini aç' : 'Oynatıcıyı kilitle');
     q('#pl-unlock').hidden = !playerLocked;
@@ -101,11 +112,18 @@ export function createPlayerUI({ engine, player, env }) {
   let autoFor = null;
   const autoOrientOn = () => !!env.autoOrient && env.autoOrient() && !onTv();
   // Ekran dönemiyorsa (TV, projeksiyon) ya da kullanıcı yatayı seçtiyse dikey video uzatılmaz: kayıtlı "uzat/doldur" tercihi bu video için yok sayılır, şeritli sığdırma kullanılır.
+  let resizeFor = null; // kullanıcının en-boy kipi, kanal/bölüm değişince de her yayında bir kez yeniden uygulanır (yalnız ilk açılışta değil)
   let fitFor = null;
-  function fitPortraitVideo(st) {
-    if (!open || !st.item || st.item.kind === 'live' || st.item.kind === 'recording' || st.item.cast) return;
-    if (!(st.vh > st.vw) || (!orientOverride && autoDir === 'portrait')) return;
+  function keepResize(st) {
+    if (!open || !st.item) return;
     const key = st.item.id + '|' + (st.ep ? st.ep.id : '');
+    if (resizeFor !== key) {
+      resizeFor = key;
+      fitFor = null;
+      engine.setResize(RESIZE[resizeIdx][0]).catch(() => {}); // önceki yayında dikey video yüzünden sığdırılmış olsa bile seçilen kip geri gelir
+    }
+    if (st.item.kind === 'live' || st.item.kind === 'recording' || st.item.cast) return;
+    if (!(st.vh > st.vw) || (!orientOverride && autoDir === 'portrait')) return;
     if (fitFor === key) return;
     fitFor = key;
     if (RESIZE[resizeIdx][0] !== 'fit') engine.setResize('fit').catch(() => {});
@@ -625,7 +643,7 @@ export function createPlayerUI({ engine, player, env }) {
       if (v.width > 0 && v.height > 0) engine.setRect({ x: v.left, y: v.top, w: v.width, h: v.height }).catch(() => {});
     });
     autoOrient(st);
-    fitPortraitVideo(st);
+    keepResize(st);
     renderVodShelf(st);
     q('#pl-prog').classList.toggle('live', live);
     const sh = shiftCh(st); // arşivli kanalda canlıdan geri sarma açık
@@ -1349,6 +1367,7 @@ export function createPlayerUI({ engine, player, env }) {
     autoDir = null;
     autoFor = null;
     fitFor = null;
+    resizeFor = null;
     leavePreview();
     enterFullscreen(item);
     player.open(item, targets, { ep: opts.ep || null, startAt: opts.startAt || 0 });
@@ -1555,6 +1574,7 @@ export function createPlayerUI({ engine, player, env }) {
     autoDir = null;
     autoFor = null;
     fitFor = null;
+    resizeFor = null;
     orientOverride = null; // oturumluk tam ekran/küçük ekran seçimi biter; ayardaki yön geçerli olur
     root.classList.remove('vod-portrait');
     setPortraitSplit(false);
@@ -1898,6 +1918,10 @@ export function createPlayerUI({ engine, player, env }) {
     setPlayerLocked(false);
     showUi(true);
   });
+  // Kilitliyken boş bir yere dokunmak kilit yazısını yeniden gösterir (yazının kendisine dokunmak kilidi açar)
+  root.addEventListener('pointerdown', (e) => {
+    if (playerLocked && !e.target.closest('#pl-unlock')) lockHint();
+  });
   q('#pl-last').addEventListener('click', () => {
     lastChannel();
     showUi(false);
@@ -2028,6 +2052,7 @@ export function createPlayerUI({ engine, player, env }) {
   document.addEventListener('keydown', (e) => {
     if (!open && !(previewing && MEDIA_KEYS.has(e.key))) return;
     if (e.target.matches && e.target.matches('input[type=search], input[type=text]')) return;
+    if (open && playerLocked) lockHint(); // kumandada da kilit yazısı tuşa basınca yeniden görünür
     const st = player.state();
     const live = st.live;
     const k = e.key;

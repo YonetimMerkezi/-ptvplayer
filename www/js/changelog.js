@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 226,
+    title: 'Oynatıcı kilidi ve görüntü oranı düzeldi',
+    items: [
+      'Oynatıcı kilitliyken “Kilitli · Açmak için dokunun” yazısı artık görüntünün ortasında sürekli durmaz: birkaç saniye sonra kaybolur, ekrana dokununca yeniden görünür; yazıya dokunmak kilidi açar.',
+      'Seçtiğiniz görüntü oranı (Sığdır, Yakınlaştır, Doldur) artık siz değiştirmedikçe her yayında geçerlidir. Uygulamayı açtıktan sonraki ilk yayında ve oynatıcıdayken kanal ya da bölüm değiştirince eski ayara dönüyordu.',
+    ],
+  },
+  {
     id: 225,
     title: 'Ana ekran başlığı sadeleşti: ad yerine logo',
     items: [

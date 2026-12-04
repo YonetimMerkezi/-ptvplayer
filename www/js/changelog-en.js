@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  226: {
+    title: 'Player lock and aspect ratio fixed',
+    items: [
+      'While the player is locked, the “Locked · Tap to unlock” label no longer sits in the middle of the picture all the time: it fades after a few seconds and returns when you touch the screen; tapping the label unlocks.',
+      'The picture size you choose (Fit, Zoom, Fill) now stays in effect for every stream until you change it. It used to fall back on the first stream after opening the app and when switching channel or episode inside the player.',
+    ],
+  },
   225: {
     title: 'Home header simplified: logo instead of the name',
     items: [
