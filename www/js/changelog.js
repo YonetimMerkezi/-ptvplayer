@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 229,
+    title: 'Paneller kenarlıksız',
+    items: [
+      'Ana ekran şeritleri, kartlar, kategori kutuları, listeler ve düğmeler artık ince kenarlık çizgisi olmadan, yalnızca dolgulu panel olarak görünüyor. Seçili, odaklanmış ve uyarı durumları eskisi gibi renkli çerçeveyle belli oluyor; yazı giriş kutularının kenarı da duruyor.',
+    ],
+  },
+  {
     id: 228,
     title: 'Spor: biten maçların sonucu geliyor',
     items: [

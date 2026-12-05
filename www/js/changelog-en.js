@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  229: {
+    title: 'Borderless panels',
+    items: [
+      'Home rows, cards, category boxes, lists and buttons now show as filled panels without a thin outline. Selected, focused and warning states are still marked with a coloured frame as before; text input fields keep their edge.',
+    ],
+  },
   228: {
     title: 'Sports: results of finished matches come through',
     items: [
