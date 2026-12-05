@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  238: {
+    title: 'webOS: no more overlap or black list, focus changes instantly',
+    items: [
+      'On Live TV the channel list slides right when the category panel opens instead of overlapping; on Movies and Series the panel matches the screen color instead of black.',
+      'Focus transitions, blurred shadows and background fades are gone; moving to the left menu and between pages lags less.',
+    ],
+  },
   237: {
     title: 'webOS: borderless open-list design and snappier focus',
     items: [

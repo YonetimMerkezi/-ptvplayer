@@ -51,13 +51,15 @@ export function createArkaPlan(katman, { resim = resimDene } = {}) {
       if (k === anahtar) return; // aynı görsel: yeniden yükleme/titreme yok
       anahtar = k;
       const n = ++no;
-      sinifSil();
+      // Yeni görsel yüklenene dek eskisi durur: zemin boşalıp yeniden dolmaz, geçiş animasyonu da gerekmez (eski TV'lerde tam ekran geçiş tuşları geciktiriyordu)
       const dene = (i) => {
-        if (n !== no || i >= l.length) return;
+        if (n !== no) return;
+        if (i >= l.length) return sinifSil(); // hiçbiri yüklenmedi: zemin boşalır
         resim(
           l[i],
           () => {
             if (n !== no) return;
+            sinifSil();
             katman.style.backgroundImage = cssUrl(l[i]);
             katman.className += (genis != null && i >= genis ? ' pst' : '') + ' on';
           },

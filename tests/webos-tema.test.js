@@ -148,6 +148,8 @@ test('tema: çok renkli temalar karo renk kuralları, gradyan temalar zemin kura
   const neon = cssUret(css, temaBul('neon'));
   assert.ok(neon.includes('html, body { background: linear-gradient'));
   assert.ok(neon.includes('.player { background: #000; }'), 'oynatıcı zemini siyah kalır');
+  assert.ok(neon.includes('.k-movie .cats, .k-series .cats { background: linear-gradient'), 'Filmler/Diziler kategori paneli zemin gradyanını taşır');
+  assert.ok(neon.includes('background-attachment: fixed'), 'panel gradyanı ekranda sabit durur: zeminden ayırt edilmez, altındaki afişi örter');
   const duz = cssUret(css, MOR);
   assert.ok(!duz.includes('.tile.c1 {'));
 });

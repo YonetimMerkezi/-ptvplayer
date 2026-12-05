@@ -177,7 +177,7 @@ export function cssUret(css, t) {
     c = c.replace(/rgba\(10, ?14, ?23,/g, 'rgba(' + rgbMetni(t.bg) + ',');
     c = c.replace(/rgba\(27, ?36, ?55,/g, 'rgba(' + rgbMetni(t.surface) + ',');
   }
-  if (t.zemin) c += '\nhtml, body { background: ' + t.zemin + '; }\n.screen { background: transparent; }\n.player { background: #000; }';
+  if (t.zemin) c += '\nhtml, body { background: ' + t.zemin + '; }\n.screen { background: transparent; }\n.player { background: #000; }\n.k-movie .cats, .k-series .cats { background: ' + t.zemin + '; background-attachment: fixed; }'; // açılan kategori paneli zeminden ayırt edilmez, altındaki afişi örter
   if (t.multi && t.p) {
     for (let i = 1; i <= 8; i++) {
       const p = t.p[i];

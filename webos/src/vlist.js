@@ -119,6 +119,17 @@ export class VList {
     }
   }
 
+  // Kapsayıcının genişliği değişti (örn. kategori paneli açılıp içeriği itti): çizili satırlar yeni genişliğe oturur
+  resize() {
+    const w = this.cellW;
+    const c = this.o.cols;
+    for (const k in this.nodes) {
+      const n = this.nodes[k];
+      n.style.left = (Number(k) % c) * w + 'px';
+      n.style.width = w + 'px';
+    }
+  }
+
   // Aynı öğeyi yeniden çiz (örn. favori yıldızı değişti)
   redraw(i) {
     const n = this.nodes[i];

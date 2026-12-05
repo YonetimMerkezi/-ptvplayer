@@ -24,7 +24,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .hint { position: absolute; left: 4rem; right: 4rem; bottom: 1.2rem; font-size: 1.4rem; color: #7f8aa3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Sol menü: tüm bölümler dikey simge şeridinde; içerik şeridin sağından başlar */
-.screen.rl-ekran { left: 9.4rem; background-image: -webkit-linear-gradient(left, rgba(4, 7, 18, .74), rgba(4, 7, 18, .58) 46%, rgba(4, 7, 18, .3)); background-image: linear-gradient(to right, rgba(4, 7, 18, .74), rgba(4, 7, 18, .58) 46%, rgba(4, 7, 18, .3)); box-shadow: -9.4rem 0 0 0 rgba(4, 7, 18, .74); } /* sol menü açıkken ekran menünün sağında başlar (ana sayfada menü yok); perde menünün altına da uzanır, ayrım çizgisi olmaz */
+.screen.rl-ekran { left: 9.4rem; } /* sol menü açıkken ekran menünün sağında başlar (ana sayfada menü yok) */
 .rl { position: absolute; top: 0; left: 0; bottom: 0; width: 9.4rem; padding: 1.4rem 0; display: none; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; z-index: 20; }
 .rl.gor { display: -webkit-flex; display: flex; }
 .rl-it { position: relative; -webkit-flex: 0 1 5.6rem; flex: 0 1 5.6rem; min-height: 0; margin: .2rem .8rem; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; border-radius: 1rem; color: #9aa6bf; }
@@ -41,13 +41,13 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .hm-c, .hm-b { position: absolute; left: 0; right: 0; display: -webkit-flex; display: flex; }
 .hm-c { top: 0; height: 30%; }
 .hm-b { top: 33.5%; height: 14%; }
-.tile { position: relative; box-sizing: border-box; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; background: #151b2b; border-radius: 1.2rem; color: #c9d2e6; box-shadow: 0 0 0 rgba(0, 0, 0, 0), 0 0 0 rgba(0, 0, 0, 0); -webkit-transition: -webkit-transform .14s, background-color .14s, color .14s, box-shadow .14s; transition: transform .14s, background-color .14s, color .14s, box-shadow .14s; }
+.tile { position: relative; box-sizing: border-box; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; background: #151b2b; border-radius: 1.2rem; color: #c9d2e6; }
 .tile + .tile { margin-left: 1.4rem; }
 .tile .ic svg { fill: currentColor; }
 .tile span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .tile.on, .tile.hv { background: #2b3855; color: #fff; -webkit-transform: scale(1.08); transform: scale(1.08); z-index: 2; }
 /* Odak: çerçeve yok; kart yükselir, kendi renginde parlar ve üstten ışık alır (transform yığın bağlamı açtığı için ışık yazının altında kalır) */
-.tile:before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; border-radius: 1.2rem; opacity: 0; -webkit-transition: opacity .14s; transition: opacity .14s; background: -webkit-linear-gradient(top, rgba(255, 255, 255, .32), rgba(255, 255, 255, 0) 64%); background: linear-gradient(to bottom, rgba(255, 255, 255, .32), rgba(255, 255, 255, 0) 64%); }
+.tile:before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; border-radius: 1.2rem; opacity: 0; background: -webkit-linear-gradient(top, rgba(255, 255, 255, .32), rgba(255, 255, 255, 0) 64%); background: linear-gradient(to bottom, rgba(255, 255, 255, .32), rgba(255, 255, 255, 0) 64%); }
 .tile.on:before, .tile.hv:before { opacity: 1; }
 .hc .ic svg { width: 5.6rem; height: 5.6rem; }
 .hc span { margin-top: 1rem; font-size: 3rem; }
@@ -63,7 +63,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .hm-p { position: absolute; top: 56%; left: 0; right: 0; bottom: 0; overflow: hidden; }
 .hm-m { position: absolute; left: .4rem; top: 3rem; font-size: 1.8rem; color: #9aa6bf; }
 .hm-pi { position: absolute; top: .9rem; bottom: .9rem; left: .9rem; white-space: nowrap; -webkit-transition: -webkit-transform .18s; transition: transform .18s; }
-.pr { position: relative; display: inline-block; vertical-align: top; width: 12rem; height: 100%; margin-right: 1.5rem; background: #151b2b; border-radius: .9rem; overflow: hidden; opacity: .78; -webkit-transition: -webkit-transform .14s, opacity .14s; transition: transform .14s, opacity .14s; }
+.pr { position: relative; display: inline-block; vertical-align: top; width: 12rem; height: 100%; margin-right: 1.5rem; background: #151b2b; border-radius: .9rem; overflow: hidden; opacity: .78; }
 .pr.on, .pr.hv { opacity: 1; -webkit-transform: scale(1.09); transform: scale(1.09); z-index: 2; }
 .pr-ph { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; font-size: 3.6rem; font-weight: 700; color: #364464; }
 .pr-im { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
@@ -102,7 +102,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .grid .star { position: absolute; top: 1rem; right: 1rem; z-index: 2; background: rgba(4,20,26,.7); border-radius: 50%; padding: .3rem; }
 .grid .star svg { width: 1.8rem; height: 1.8rem; margin: 0; fill: #2dd4bf; display: block; }
 .grid .vl-it.on, .grid .vl-it.hv { background: transparent; color: #fff; }
-.grid .poster { opacity: .84; -webkit-transition: -webkit-transform .14s, opacity .14s; transition: transform .14s, opacity .14s; }
+.grid .poster { opacity: .84; }
 .grid .vl-it.on .poster, .grid .vl-it.hv .poster { opacity: 1; -webkit-transform: scale(1.06); transform: scale(1.06); -webkit-transform-origin: 50% 100%; transform-origin: 50% 100%; z-index: 2; } /* alt kenar sabit: büyüyen afiş altındaki adı örtmez */
 .grid .vl-it.on .ct, .grid .vl-it.hv .ct { color: #2dd4bf; font-weight: 600; }
 .grid .vl-it.cur .poster { opacity: .96; }
@@ -134,13 +134,18 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .kd.d-blue { background: #3b82f6; }
 
 /* Vitrin (Filmler / Diziler) */
-.k-movie .cats, .k-series .cats, .k-live .cats { position: absolute; top: 0; bottom: 0; left: -4rem; width: 34rem; max-width: none; box-sizing: border-box; margin-right: 0; padding: 0 1.4rem 0 2rem; z-index: 6; background: -webkit-linear-gradient(left, rgba(4, 7, 18, .94), rgba(4, 7, 18, .88) 66%, rgba(4, 7, 18, 0)); background: linear-gradient(to right, rgba(4, 7, 18, .94), rgba(4, 7, 18, .88) 66%, rgba(4, 7, 18, 0)); -webkit-transition: -webkit-transform .16s; transition: transform .16s; }
-.k-movie .cats.gizli, .k-series .cats.gizli, .k-live .cats.gizli { -webkit-transform: translateX(-40rem); transform: translateX(-40rem); visibility: hidden; }
+.k-movie .cats, .k-series .cats, .k-live .cats { position: absolute; top: 0; bottom: 0; left: -4rem; width: 34rem; max-width: none; box-sizing: border-box; margin-right: 0; padding: 0 1.4rem 0 2rem; z-index: 6; }
+.k-movie .cats.gizli, .k-series .cats.gizli, .k-live .cats.gizli { visibility: hidden; }
+/* Filmler/Diziler: panel zeminin kendi renginde (dolgulu, siyah değil) açılır ve afişlerin üstünü örter; renk temalarında zemin gradyanı ekranda sabit durur, panel zeminden ayırt edilmez (tema.js ekler) */
+.k-movie .cats, .k-series .cats { background: #0a0e17; }
+/* Canlı TV: panel açılınca kanal listesi sağa itilir (üst üste binmez); kategori seçilirken kanal bilgisi kalkar, liste geniş kalır */
+.k-live .cats:not(.gizli) ~ .content { margin-left: 30rem; }
+.k-live .cats:not(.gizli) ~ .info { display: none; }
 .rt { -webkit-flex: 1; flex: 1; min-width: 0; position: relative; }
 .rt .content { position: absolute; top: 20.4rem; left: 0; right: 0; bottom: 0; }
 /* Geniş görsel ekranın tamamını kaplar; sol ve alt kenarlara doğru yumuşakça kararır (afişler ve yazı okunur kalır) */
 .v-zm { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; }
-.v-bg { position: absolute; background-repeat: no-repeat; background-position: center top; opacity: 0; -webkit-transition: opacity .5s; transition: opacity .5s; }
+.v-bg { position: absolute; background-repeat: no-repeat; background-position: center top; opacity: 0; }
 .v-bg { top: 0; left: 0; right: 0; bottom: 0; background-size: cover; }
 .v-bg.on { opacity: 1; }
 /* Geniş görsel yoksa afiş zeminin sağında tam boy durur (kenarları sola doğru karartma katmanı eritir) */
@@ -384,7 +389,7 @@ input.on2, .on2 input { border-color: #2dd4bf; background: #0f1a2a; }
 .p-ov.on { opacity: 1; }
 .p-top { position: absolute; top: 0; left: 0; right: 0; height: 9rem; padding: 2rem 4rem 0; background: -webkit-linear-gradient(top, rgba(0,0,0,.85), rgba(0,0,0,0)); background: linear-gradient(to bottom, rgba(0,0,0,.85), rgba(0,0,0,0)); display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; }
 .p-l { display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start; min-width: 0; }
-.p-ov .top-back { pointer-events: auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: .5rem 1.7rem .5rem 1rem; margin-top: .2rem; border-radius: 3rem; background: rgba(21,27,43,.78); color: #e8ecf4; -webkit-transition: -webkit-transform .14s, background-color .14s; transition: transform .14s, background-color .14s; }
+.p-ov .top-back { pointer-events: auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: .5rem 1.7rem .5rem 1rem; margin-top: .2rem; border-radius: 3rem; background: rgba(21,27,43,.78); color: #e8ecf4; }
 .p-ov .top-back svg { width: 2.6rem; height: 2.6rem; margin-right: .6rem; fill: currentColor; }
 /* Odaklanınca açık zemin + beyaz yazı (üstteki genel koyu zemin kuralını ezer: aynı öncelikte sonra geldiği için değil, daha özgün olduğu için) */
 .p-ov .top-back.on, .p-ov .top-back.hv { background: #2b3855; color: #fff; -webkit-transform: scale(1.06); transform: scale(1.06); }
@@ -409,7 +414,7 @@ input.on2, .on2 input { border-color: #2dd4bf; background: #0f1a2a; }
 .p-k .k-y { background: #facc15; }
 .p-k .k-b { background: #3b82f6; }
 .p-acts { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: flex-end; align-items: flex-end; margin-top: .8rem; min-height: 5.2rem; }
-.p-b { display: block; min-width: 5.2rem; margin: 0 .35rem .4rem 0; padding: .5rem .5rem .4rem; border-radius: 1.1rem; text-align: center; background: rgba(21, 27, 43, .72); color: #dbe2f2; -webkit-transition: -webkit-transform .14s, background-color .14s; transition: transform .14s, background-color .14s; }
+.p-b { display: block; min-width: 5.2rem; margin: 0 .35rem .4rem 0; padding: .5rem .5rem .4rem; border-radius: 1.1rem; text-align: center; background: rgba(21, 27, 43, .72); color: #dbe2f2; }
 .p-i { display: block; height: 2.4rem; }
 .p-i svg { width: 2.4rem; height: 2.4rem; fill: currentColor; }
 .p-b em { display: block; margin-top: .1rem; font-style: normal; font-size: 1.1rem; line-height: 1.3rem; white-space: nowrap; }
@@ -496,11 +501,11 @@ input.on2, .on2 input { border-color: #2dd4bf; background: #0f1a2a; }
 .mn-n { margin-top: .9rem; font-size: 1.4rem; color: #9aa6bf; }
 .kf svg { width: 1.9rem; height: 1.9rem; fill: currentColor; margin-right: .9rem; vertical-align: -.3rem; }
 
-/* Odak: büyüyen öğeler (kart, afiş, düğme) yükselir ve tema renginde sabit bir çerçeve taşır. Çerçeve ve gölge yalnız odak değişince çizilir;
-   sürekli çalışan animasyon yoktur (eski TV'lerde her karede yeniden boyama tuşları geciktiriyordu). Satırlar, sekmeler ve paneller çerçevesizdir: yumuşak solan ışıkla gösterilir. */
+/* Odak: büyüyen öğeler (kart, afiş, düğme) büyür ve tema renginde keskin, sabit bir çerçeve taşır. Animasyon, geçiş ve bulanık gölge yoktur: odak tek karede değişir
+   (eski TV'lerde geçişler ve sürekli animasyon her karede yeniden boyama yapıp tuşları geciktiriyordu). Satırlar, sekmeler ve paneller çerçevesizdir: yumuşak solan ışıkla gösterilir. */
 .tile.on, .tile.hv, .pr.on, .pr.hv, .rl-it.on, .rl-it.hv, .f-btn.on, .f-btn.hv,
 .p-b.on, .p-b.hv, .p-ov .top-back.on, .p-ov .top-back.hv, .grid .vl-it.on .poster, .grid .vl-it.hv .poster {
-  box-shadow: 0 0 0 .3rem #2dd4bf, 0 1rem 1.8rem -.4rem rgba(0, 0, 0, .6);
+  box-shadow: 0 0 0 .3rem #2dd4bf;
 }
 /* Rehberde odak sağdaki bilgi panelindeyken (.bi) kanal satırı yalnız seçili görünür; panelin kendisi çerçevesiz, yumuşak ışıkla işaretlenir */
 .bi .vl-it.on, .bi .vl-it.hv { background: -webkit-linear-gradient(left, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 96%); background: linear-gradient(to right, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 96%); color: #dbe2f2; }
@@ -511,5 +516,4 @@ input.on2, .on2 input { border-color: #2dd4bf; background: #0f1a2a; }
   background-image: linear-gradient(to bottom right, rgba(255, 255, 255, .14), rgba(255, 255, 255, 0) 45%);
 }
 /* Ana (dolu) düğme tema renginde: çerçeve beyaz olur, yoksa zeminle karışırdı */
-.f-btn.pri.on, .f-btn.pri.hv { box-shadow: 0 0 0 .3rem #fff, 0 1rem 1.8rem -.4rem rgba(0, 0, 0, .6); }
-.top-back, .top-ara, .rl-it, .f-btn, .s-tab { -webkit-transition: -webkit-transform .14s, background-color .14s, color .14s; transition: transform .14s, background-color .14s, color .14s; }
+.f-btn.pri.on, .f-btn.pri.hv { box-shadow: 0 0 0 .3rem #fff; }

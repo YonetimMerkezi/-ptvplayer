@@ -116,6 +116,25 @@ test('vitrin: odakta liste bilgisi hemen, bekleme sonunda ayrıntı gelir; geni�
   assert.equal(tx.innerHTML, '');
 });
 
+test('arka plan: yeni görsel yüklenene dek eskisi durur (boşalıp yeniden dolmaz); hiçbiri yüklenmezse zemin boşalır', () => {
+  const k = new F();
+  const istek = [];
+  const a = createArkaPlan(k, { resim: (url, ok, hata) => istek.push({ url, ok, hata }) });
+  a.goster(['u1']);
+  istek[0].ok('u1');
+  assert.ok(/\bon\b/.test(k.className));
+  assert.ok(k.style.backgroundImage.includes('u1'));
+  a.goster(['u2']); // yenisi yüklenirken eski görsel yerinde kalır
+  assert.ok(/\bon\b/.test(k.className), 'yükleme sürerken zemin boşalmaz');
+  assert.ok(k.style.backgroundImage.includes('u1'));
+  istek[1].ok('u2');
+  assert.ok(k.style.backgroundImage.includes('u2'));
+  assert.equal((k.className.match(/\bon\b/g) || []).length, 1, 'sınıf tekrarlanmaz');
+  a.goster(['u3']);
+  istek[2].hata(); // hiçbir aday yüklenmedi
+  assert.ok(!/\bon\b/.test(k.className), 'hepsi başarısız: zemin boşalır');
+});
+
 test('vitrin: M3U kaynakta ayrıntı istenmez; hızlı gezerken yalnız son öğe için istek atılır', async () => {
   const z = saat();
   let n = 0;

@@ -419,6 +419,7 @@ export function browseScreen({ kind, katAc }) {
   const panelSinif = () => 'cats' + (acilir && bolge !== 'cats' && !railAcik ? ' gizli' : '');
   const panelYaz = () => {
     if (acilir && catsEl) catsEl.className = panelSinif() + (cats ? ' vl' : ''); // VList'in kapsayıcıya eklediği 'vl' sınıfı korunur
+    if (kind === 'live' && list) list.resize(); // Canlı TV: panel açılınca kanal listesi sağa itilir, kapanınca genişler
   };
   function odak(b) {
     bolge = b;

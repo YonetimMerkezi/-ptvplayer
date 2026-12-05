@@ -12,10 +12,18 @@ test('eski JS odak katmanı (odak.js, #odak, dolanan ışıklar) kalktı', () =>
   assert.doesNotMatch(css, /#odak\b|isik-dolan/);
 });
 
-test('odak: büyüyen öğeler sabit çerçeve taşır; sürekli çalışan animasyon yok (eski TV\'lerde her karede yeniden boyama tuşları geciktiriyordu)', () => {
+test('odak: büyüyen öğeler keskin sabit çerçeve taşır; animasyon, geçiş ve bulanık gölge yok (eski TV\'lerde her karede yeniden boyama tuşları geciktiriyordu)', () => {
   assert.doesNotMatch(css, /odak-nefes/);
   assert.doesNotMatch(css, /animation: odak/);
-  assert.match(css, /\.tile\.on, \.tile\.hv, \.pr\.on, \.pr\.hv,[\s\S]*?\.grid \.vl-it\.on \.poster, \.grid \.vl-it\.hv \.poster \{\s*box-shadow: 0 0 0 \.3rem #2dd4bf, 0 1rem 1\.8rem -\.4rem rgba\(0, 0, 0, \.6\);/);
+  assert.match(css, /\.tile\.on, \.tile\.hv, \.pr\.on, \.pr\.hv,[\s\S]*?\.grid \.vl-it\.on \.poster, \.grid \.vl-it\.hv \.poster \{\s*box-shadow: 0 0 0 \.3rem #2dd4bf;\s*\}/);
+  // odak tek karede değişir: odaklanan öğelerde ve tam ekran arka planda geçiş yok
+  const gecissiz = ['.tile', '.tile:before', '.pr', '.grid .poster', '.p-b', '.p-ov .top-back', '.v-bg'];
+  for (const s of gecissiz) {
+    const l = css.split('\n').find((x) => x.startsWith(s + ' {'));
+    assert.ok(l && !/transition/.test(l), s + ' geçişsiz');
+  }
+  assert.doesNotMatch(css, /\.top-back, \.top-ara, \.rl-it, \.f-btn, \.s-tab \{[^}]*transition/);
+  assert.doesNotMatch(css, /0 1rem 1\.8rem -\.4rem/);
   // yalnız yükleme göstergesi dönmeye devam eder
   const donenler = [...css.matchAll(/(^|\n)([^{}\n@][^{}]*)\{[^}]*(?<!none;\s)animation: ([\w-]+) [^}]*infinite/g)].map((m) => m[3]);
   assert.deepEqual(donenler, ['dn']);
@@ -28,9 +36,15 @@ test('satırlar, sekmeler ve bilgi paneli çerçevesiz: yumuşak solan ışıkla
   assert.doesNotMatch(css, /\.vl-it\.on, \.vl-it\.hv[^{]*\{[^}]*box-shadow/);
   // kategori paneli: seçili kategori vurgu renginde kalın, solda ince çubuk
   assert.match(css, /\.cats \.vl-it\.cur, \.cats \.vl-it\.on, \.cats \.vl-it\.hv \{ color: #2dd4bf; font-weight: 700; \}/);
-  // vitrin sayfalarında liste üstüne açılan kategori paneli: dolgu ve gölge yok, solan perde
+  // vitrin sayfalarında kategori paneli: siyah perde, gölge ve geçiş yok; menülü ekranlarda da siyah perde yok
   const vitrinKat = css.split('\n').find((l) => l.startsWith('.k-movie .cats, .k-series .cats, .k-live .cats {'));
-  assert.ok(vitrinKat && !/box-shadow|background: #/.test(vitrinKat) && /linear-gradient\(to right, rgba\(4, 7, 18, \.94\)/.test(vitrinKat));
+  assert.ok(vitrinKat && !/box-shadow|background|transition|rgba\(4, 7, 18/.test(vitrinKat));
+  assert.doesNotMatch(css, /rgba\(4, 7, 18/);
+  assert.match(css, /\.k-movie \.cats\.gizli, \.k-series \.cats\.gizli, \.k-live \.cats\.gizli \{ visibility: hidden; \}/);
+  // Filmler/Diziler: panel zeminle aynı renkte dolgulu (altındaki afişi örter); Canlı TV: panel kanal listesini iter, üst üste binmez
+  assert.match(css, /\n\.k-movie \.cats, \.k-series \.cats \{ background: #0a0e17; \}/);
+  assert.match(css, /\.k-live \.cats:not\(\.gizli\) ~ \.content \{ margin-left: 30rem; \}/);
+  assert.match(css, /\.k-live \.cats:not\(\.gizli\) ~ \.info \{ display: none; \}/);
   // bilgi paneli: dolgu yok
   const info = css.split('\n').find((l) => l.startsWith('.info {'));
   assert.ok(info && !/background/.test(info));

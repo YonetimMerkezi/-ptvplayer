@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 238,
+    title: 'webOS: üst üste binme ve siyah liste giderildi, odak anında değişir',
+    items: [
+      'Canlı TV\'de kategori paneli açılınca kanal listesi sağa kayar, üst üste binmez; Filmler ve Diziler\'de panel siyah değil, ekran rengindedir.',
+      'Odak geçişleri, bulanık gölgeler ve arka plan geçişleri kaldırıldı; sol menüye ve sayfalar arasına geçerken takılma azaldı.',
+    ],
+  },
+  {
     id: 237,
     title: 'webOS: kenarlıksız açık liste tasarımı ve akıcı odak',
     items: [

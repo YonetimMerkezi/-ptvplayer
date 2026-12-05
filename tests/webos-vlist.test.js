@@ -83,3 +83,14 @@ test('setActive: odak başka bölgeye geçince satır seçili (cur) kalır, geri
   vl.setActive(true);
   assert.equal(vl.nodes[3].className, 'vl-it on');
 });
+
+test('resize: kapsayıcı genişliği değişince çizili satırlar yeni genişliğe oturur (Canlı TV kategori paneli kanal listesini iter)', () => {
+  const { vl } = liste(40);
+  const onceki = Object.keys(vl.nodes).length;
+  assert.equal(vl.nodes[0].style.width, '400px');
+  vl.kap.clientWidth = 250;
+  vl.resize();
+  assert.equal(Object.keys(vl.nodes).length, onceki, 'satır sayısı değişmez');
+  for (const k of Object.keys(vl.nodes)) assert.equal(vl.nodes[k].style.width, '250px');
+  assert.equal(vl.nodes[0].style.left, '0px');
+});
