@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  232: {
+    title: 'Sort button no longer covers the stream window on TV',
+    items: [
+      'In TV mode the Sort button on the Live TV, Movies and Series pages no longer sits in the top-right corner of the showcase over the stream (preview) window; it now sits just below the showcase, on the right, level with the first row’s title.',
+    ],
+  },
   231: {
     title: 'New UI by default; Sort button on TV; Now in theaters',
     items: [

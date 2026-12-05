@@ -214,3 +214,15 @@ test('Ana sayfa (yeni arayüz): odaktaki canlı kanal vitrinde yayınlanır, fil
   // canlı kanal için fragman aranmaz (sayfa/pencere kapanınca ve yön değişince vitrin odağı yeniden denendiğinde de)
   assert.match(app, /enabled: \(it\) => heroTrailerOn\(\) && !\(it && it\.kind === 'live'\)/);
 });
+
+test('TV vitrininde Sırala düğmesi yayın penceresinin üstüne binmez: vitrinin hemen altında, sağda; liste ondan sonra gelir', () => {
+  const css = kaynak('www/css/app.css');
+  const r = css.match(/html\.tv\.hero-on \.catbar \{([^}]*)\}/);
+  assert.ok(r, 'TV vitrini çubuk kuralı var');
+  assert.ok(!/position: absolute/.test(r[1]) && !/top: 0/.test(r[1]), 'vitrinin sağ üst köşesine (yayın penceresinin üstüne) sabitlenmez');
+  assert.match(r[1], /order: 1;/);
+  assert.match(r[1], /align-self: flex-end;/);
+  assert.match(r[1], /align-items: flex-start;/);
+  assert.match(r[1], /height: 0;/, 'listeden yer almaz');
+  assert.match(css, /html\.tv\.hero-on #list, html\.tv\.hero-on #empty \{ order: 2; \}/);
+});

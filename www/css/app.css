@@ -375,7 +375,8 @@ body.kid-mode #upd-note { display: none; }
 /* kategori ekranı */
 .catbar { display: flex; align-items: center; gap: 8px; padding: 4px 12px 8px; flex: none; flex-wrap: wrap; }
 .catbar #cat-view { margin-left: auto; min-width: 88px; } /* Liste / Izgara düğmesi sağda */
-html.tv.hero-on .catbar { position: absolute; top: 0; right: 0; z-index: 2; padding: 0 12px; } /* TV vitrininde düğme vitrinin sağ üst köşesinde durur: listeden yer almaz */
+html.tv.hero-on .catbar { order: 1; position: relative; z-index: 2; align-self: flex-end; align-items: flex-start; top: 4px; height: 0; padding: 0 12px; flex-wrap: nowrap; } /* TV vitrininde düğme vitrinin hemen altında, sağda durur (yayın penceresinin üstüne binmez); listeden yer almaz */
+html.tv.hero-on #list, html.tv.hero-on #empty { order: 2; }
 .catbar .catq { flex: 1; min-width: 140px; margin: 0; }
 .catbar .catq input { height: 40px; border-radius: 20px; }
 .catbar .btn { flex: none; }

@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 232,
+    title: 'TV’de Sırala düğmesi yayın penceresini kapatmıyor',
+    items: [
+      'TV kipinde Canlı TV, Filmler ve Diziler sayfalarındaki Sırala düğmesi artık vitrinin sağ üst köşesinde, yayın (önizleme) penceresinin üstünde durmuyor; vitrinin hemen altında, ilk satırın başlığıyla aynı hizada, sağda duruyor.',
+    ],
+  },
+  {
     id: 231,
     title: 'Yeni arayüz varsayılan; Sırala düğmesi TV’de; Şu an sinemalarda',
     items: [
