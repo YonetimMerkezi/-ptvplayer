@@ -71,9 +71,6 @@ const ALIAS = {
   'istanbul basaksehir': ['basaksehir', 'medipol basaksehir'],
   'caykur rizespor': ['rizespor'],
   'gaziantep fk': ['gaziantep'],
-  'amed sfk': ['amedspor', 'amed'], // ESPN "Amed SFK", yayın akışı/Mackolik "Amedspor", LiveScore "Amed Sportif Faaliyetler", TheSportsDB "Amed"
-  'amed sk': ['amedspor'],
-  amed: ['amedspor'],
   'sporting cp': ['sporting lizbon', 'sporting'],
   'benfica': ['sl benfica'],
   'psv eindhoven': ['psv'],
@@ -182,14 +179,15 @@ export function teamKeys(name) {
 
 export const hasAny = (paddedText, phrases) => phrases.some((p) => paddedText.includes(' ' + p + ' '));
 
-// Gevşek takım eşitliği (yalnız "aynı saatte, öteki takım zaten eşleşiyor" durumunda kullanılır): ortak kök, ya da bir adın sözcüğü ötekinin başı (≥5 harf; "Menemen FK" ↔ "Menemenspor").
+// Gevşek takım eşitliği (yalnız "aynı saatte, öteki takım zaten eşleşiyor" durumunda kullanılır): ortak kök, ya da bir adın sözcüğü ötekinin başı (≥4 harf;
+// "Menemen FK" ↔ "Menemenspor", "Amed SFK" ↔ "Amedspor"). Bir takım aynı anda iki maç oynayamayacağı için bu bağlamda zayıf ad benzerliği yeter; takıma özel eşleme gerekmez.
 export function looseTeam(a, b) {
   const sa = teamStem(a);
   const sb = teamStem(b);
   if (sa && sa === sb) return true;
   const ta = norm(a).split(' ').filter((w) => w.length >= 4 && !GENERIC.has(w) && !SPONSOR.has(w));
   const tb = norm(b).split(' ').filter((w) => w.length >= 4 && !GENERIC.has(w) && !SPONSOR.has(w));
-  return ta.some((x) => tb.some((y) => x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x)))));
+  return ta.some((x) => tb.some((y) => x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)))));
 }
 
 // Program başlığı (+ açıklaması) iki takımı da içeriyorsa ve yayın başlangıcı maça yakınsa o program bu maçındır.

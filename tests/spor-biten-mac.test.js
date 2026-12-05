@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sameTeam, collapseDuplicates } from '../www/js/sports-ls.js';
+import { mergeSe, seInfoFor } from '../www/js/sports-se.js';
 
 const ui = readFileSync(new URL('../www/js/sports-ui.js', import.meta.url), 'utf8');
 const T = Date.parse('2026-12-05T16:00:00+03:00');
@@ -31,4 +32,24 @@ test('hafta listesi: aynı maçın iki kopyasında skoru/durumu olan kalır, kan
   assert.match(lig, /const ileri = \(x\) => \(x\.state === 'in' \|\| x\.state === 'post' \? 1 : 0\);/);
   assert.match(lig, /tvFor\.set\(kal\.id, tvFor\.get\(at\.id\)\);/);
   assert.match(lig, /rows\[i\] = kal;/);
+});
+
+// Düzeltme takıma özel değildir: aynı saatte bir takım zaten eşleşiyorsa öbürü aynı kulüptür (bir takım aynı anda iki maç oynayamaz); ad benzerliği (≥4 harf) yeter.
+test('genel kural: aynı saat + bir takım aynı + öbürünün adı benzer → tek maç (Amed\'e özel değil)', () => {
+  const sk = (ad, ek) => mac('x' + ad, ek, ad, 'Alanyaspor');
+  for (const [a, b] of [['Bolu Belediyespor', 'Boluspor'], ['Amed SFK', 'Amedspor'], ['Menemen FK', 'Menemenspor'], ['Kepez Belediyespor', 'Kepezspor']]) {
+    assert.equal(collapseDuplicates([sk(a, undefined), sk(b, 'ls')]).length, 1, `${a} / ${b}`);
+    const row = { id: 7, t: T, title: `${b} - Alanyaspor Süper Lig`, teams: [b, 'Alanyaspor'], comp: 'Süper Lig', channels: ['beIN Sports 1'], logos: {} };
+    assert.equal(mergeSe([sk(a, undefined)], [row]).length, 1, `mergeSe ${a} / ${b}`);
+    assert.deepEqual(seInfoFor(sk(a, undefined), [row]).channels, ['beIN Sports 1'], `kanal ${a} / ${b}`);
+  }
+});
+
+test('genel kural sınırları: ad benzemiyorsa, saat uzaksa ya da kadın/genç işareti farklıysa ayrı maç kalır', () => {
+  const sk = (ad, ek = {}) => mac('y' + ad, 'ls', ad, 'Alanyaspor', ek);
+  assert.equal(collapseDuplicates([sk('Bolu Belediyespor'), sk('Hatayspor')]).length, 2, 'ad hiç benzemiyor');
+  assert.equal(collapseDuplicates([sk('Bolu Belediyespor'), sk('Boluspor', { t: T + 3 * 3600e3 })]).length, 2, 'saatler uzak');
+  assert.equal(collapseDuplicates([sk('Bolu Belediyespor'), sk('Boluspor W')]).length, 2, 'kadın takımı ayrı');
+  const row = { id: 8, t: T, title: 'Hatayspor - Alanyaspor Süper Lig', teams: ['Hatayspor', 'Alanyaspor'], comp: 'Süper Lig', channels: [], logos: {} };
+  assert.equal(mergeSe([sk('Bolu Belediyespor')], [row]).length, 2, 'yayın satırı başka takımın maçı');
 });

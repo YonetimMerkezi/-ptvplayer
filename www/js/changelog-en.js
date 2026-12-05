@@ -5,7 +5,7 @@ export const CHANGELOG_EN = {
   228: {
     title: 'Sports: results of finished matches come through',
     items: [
-      'A finished match sometimes stayed on its kick-off time (e.g. “16:00”) instead of a score: when a team name is spelled differently by the sources (Amed SFK / Amedspor) the match was counted twice and the copy with the score was hidden. Different spellings now merge, and the weekly list shows the row that has the score.',
+      'A finished match sometimes stayed on its kick-off time (e.g. “16:00”) instead of a score: when a team name is spelled differently by the sources (Amed SFK / Amedspor) the match was counted twice and the copy with the score was hidden. Copies of a match with similar team names at the same kick-off time (same team playing) now count as one for every match, not just this one, and the weekly list shows the row that has the score.',
       'For matches that should have started but still show as “not started”, the result source now refreshes by itself while the Sports page is open or when you reopen it.',
     ],
   },
