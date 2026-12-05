@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  236: {
+    title: 'Home showcase scrolls with the page on phones, trailer starts by hand',
+    items: [
+      'On a portrait phone the showcase scrolls with the page; the trailer stops once it leaves the screen.',
+      'The home showcase trailer no longer starts by itself; open it with the “Trailer” button.',
+    ],
+  },
   235: {
     title: 'New “Other” button on phones in the new interface',
     items: [

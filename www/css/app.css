@@ -619,6 +619,14 @@ html.tv.hero-live .hero-p { -webkit-line-clamp: 1; } /* üstteki bilgi satırın
   html:not(.tv).hero-live .hero-snd { display: grid; place-items: center; position: absolute; top: calc(56.25vw - var(--bar-h) - 52px); right: 12px; z-index: 2; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 50%; color: #fff; background: rgba(0, 0, 0, 0.55); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
   html:not(.tv).hero-live .hero-snd span { display: none; }
   html:not(.tv).hero-live .hero-snd .ic { width: 20px; height: 20px; }
+  /* Ana sayfa (yeni arayüz): vitrin sayfayla birlikte kayar. Arka plan afişi ve fragman katmanı sabit durduğundan kaydırma kadar yukarı alınır (--hs, app.js);
+     üstteki simgeler (ara, bildirim) yerinde kalır. Sinema kipinde (arayüz gizli, kaydırma yok) video yine ekranın ortasındadır. */
+  html:not(.tv).hero-home .home.nui-home { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  html:not(.tv).hero-home .home.nui-home #hero { flex: none; }
+  html:not(.tv).hero-home .nui-rows { flex: none; overflow: visible; }
+  html:not(.tv).hero-home .nui-top { position: sticky; top: 0; z-index: 5; }
+  html:not(.tv).hero-home :is(#hero-bg, #hero-tr) { translate: 0 calc(var(--hs, 0px) * -1); }
+  html:not(.tv).hero-home.hero-cine #hero-tr { translate: none; }
 }
 /* fragman katmanı, vitrin görünmediğinde (yatay telefon, vitrinsiz görünüm) hiç görünmez */
 @media (orientation: landscape) { html:not(.tv):not(.kbd) #hero-tr { display: none !important; } }

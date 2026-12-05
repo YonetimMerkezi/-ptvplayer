@@ -1645,7 +1645,9 @@ const heroBusy = () => !!document.querySelector('#sheets > *') || document.body.
 const phoneVitrin = () => !isTvUi() && document.documentElement.classList.contains('hero-on') && document.documentElement.classList.contains('hero-rows') && !!(window.matchMedia && window.matchMedia('(orientation: portrait)').matches);
 // Elle "Fragmanı oynat": otomatik oynatma ayarından bağımsız; yine de çocuk modunda, sayfa/oynatıcı açıkken ve arka planda çalışmaz.
 const heroTrailerCan = () => (isTvUi() || phoneVitrin()) && !kidActive() && !heroBusy() && document.visibilityState !== 'hidden';
-const heroTrailerOn = () => heroTrailerCan() && trailerAutoOn();
+// Telefonda ana sayfa vitrininde fragman kendiliğinden başlamaz (ayar açık olsa da): vitrindeki "Fragman" düğmesiyle elle başlar.
+const phoneHome = () => !isTvUi() && document.documentElement.classList.contains('hero-home');
+const heroTrailerOn = () => heroTrailerCan() && trailerAutoOn() && !phoneHome();
 // Fragman kimlikleri: sağlayıcı → Cinemeta → YouTube araması (ayar açıksa). Hepsi önbellekli; aynı yapıma yeniden odaklanınca anında gelir.
 async function heroTrailerIds(it) {
   const info = S.source ? peekVodInfo(S.source, it) : null;
@@ -4548,9 +4550,22 @@ function nuiHeroClick(e) {
   if (b && b.dataset.hero === 'play' && it.kind === 'movie') return startPlay(it, { ctx: movieCtx(it) });
   return it.kind === 'movie' ? openMovie(it) : openSeries(it);
 }
+// Dikey telefonda ana sayfa tek parça kayar (vitrin de kayar). Arka plan afişi ve fragman katmanı sabit durduğundan kaydırma kadar yukarı alınır (--hs, css);
+// vitrinin yarısından fazlası ekrandan çıkınca fragman durur (yukarı dönünce "Fragman" düğmesiyle yeniden başlar).
+function nuiHomeScroll(e) {
+  const y = Math.max(0, e.currentTarget.scrollTop);
+  document.documentElement.style.setProperty('--hs', `${y}px`);
+  if (y > window.innerWidth * 0.5625 * 0.5 && heroTrailerBusy()) {
+    heroTrailer.stop();
+    syncHeroTrailerBtn();
+  }
+}
 function nuiHeroInit(v, list) {
   const box = $('#hero', v);
   if (!box) return;
+  const home = $('.nui-home', v);
+  document.documentElement.style.setProperty('--hs', '0px');
+  if (home) home.addEventListener('scroll', nuiHomeScroll, { passive: true });
   v.removeEventListener('focusin', nuiFocusIn);
   v.addEventListener('focusin', nuiFocusIn);
   const first = list[0];
@@ -6391,7 +6406,7 @@ function generalSheet() {
         chkRow('showProg', 'Devam çubukları', 'Film ve dizi kutularında ve bölümlerde izleme ilerlemesi'),
         chkRow('epThumbs', 'Bölüm küçük resimleri', 'Yatay ekranda dizi bölümlerinin yanındaki resim; kapatınca satırlar sıkışık olur'),
         chkRow('trailerFind', 'Fragmanı otomatik ara', 'Hazır fragman yoksa başlığı YouTube’da arar ve bulduğu resmî fragmanı ekranda gösterir; kapalıyken “YouTube’da ara” düğmesi çıkar', 'trailer'),
-        chkRow('trailerAuto', 'Fragmanı otomatik oynat', 'Açıkken film ve dizi ekranında ve vitrinde fragman sessiz kendiliğinden başlar (zayıf TV kutularını yorar); kapalıyken (varsayılan) “Fragmanı oynat” düğmesiyle ya da küçük resme dokununca oynar. Çocuk modunda fragman gösterilmez', 'trailer'),
+        chkRow('trailerAuto', 'Fragmanı otomatik oynat', 'Açıkken film ve dizi ekranında ve vitrinde fragman sessiz kendiliğinden başlar (zayıf TV kutularını yorar; telefonda ana sayfa vitrininde fragman hep elle başlar); kapalıyken (varsayılan) “Fragmanı oynat” düğmesiyle ya da küçük resme dokununca oynar. Çocuk modunda fragman gösterilmez', 'trailer'),
       ]) +
       setCard('Görünüm ve cihaz', 'gear', [
         selRow('g-lang', 'Dil / Language', 'Uygulamanın dili; değişince uygulama yeniden başlar', LANG_CHOICES.map(([v, name]) => `<option value="${v}"${normalizeLang(store.pref('set.lang', 'auto')) === v ? ' selected' : ''}${v === 'auto' ? '' : ' translate="no"'}>${name}</option>`).join('')),

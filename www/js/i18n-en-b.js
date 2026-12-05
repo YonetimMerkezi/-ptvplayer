@@ -93,7 +93,7 @@ export const EN_B = [
   ["Fragmanı otomatik ara", "Find trailers automatically"],
   ["Hazır fragman yoksa başlığı YouTube’da arar ve bulduğu resmî fragmanı ekranda gösterir; kapalıyken “YouTube’da ara” düğmesi çıkar", "If there's no ready trailer, the title is searched on YouTube and the official trailer found is shown on screen; when off, a “Search on YouTube” button appears"],
   ["Fragmanı otomatik oynat", "Auto-play trailers"],
-  ["Açıkken film ve dizi ekranında ve vitrinde fragman sessiz kendiliğinden başlar (zayıf TV kutularını yorar); kapalıyken (varsayılan) “Fragmanı oynat” düğmesiyle ya da küçük resme dokununca oynar. Çocuk modunda fragman gösterilmez", "When on, the trailer starts muted by itself on the title screen and showcase (it strains weak TV boxes); when off (default) it plays with the “Play trailer” button or when you tap the thumbnail. Trailers are not shown in kids mode"],
+  ["Açıkken film ve dizi ekranında ve vitrinde fragman sessiz kendiliğinden başlar (zayıf TV kutularını yorar; telefonda ana sayfa vitrininde fragman hep elle başlar); kapalıyken (varsayılan) “Fragmanı oynat” düğmesiyle ya da küçük resme dokununca oynar. Çocuk modunda fragman gösterilmez", "When on, the trailer starts muted by itself on the title screen and showcase (it strains weak TV boxes; on phones the home showcase trailer always starts by hand); when off (default) it plays with the “Play trailer” button or when you tap the thumbnail. Trailers are not shown in kids mode"],
   ["Ayarlar ve kayıtlar belleğe alınıyor…", "Loading settings and records into memory…"],
   ["Liste belleğe alınıyor…", "Loading the list into memory…"],
   ["Liste belleğe kaydediliyor…", "Saving the list to memory…"],

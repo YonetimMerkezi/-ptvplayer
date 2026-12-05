@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 236,
+    title: 'Telefonda ana sayfa vitrini sayfayla kayar, fragman elle başlar',
+    items: [
+      'Dikey telefonda vitrin sayfayla birlikte kayar; ekrandan çıkınca fragman durur.',
+      'Ana sayfa vitrininde fragman kendiliğinden başlamaz, “Fragman” düğmesiyle açılır.',
+    ],
+  },
+  {
     id: 235,
     title: 'Yeni arayüzde telefonda “Diğer” düğmesi',
     items: [

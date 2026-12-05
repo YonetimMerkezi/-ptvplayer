@@ -256,7 +256,7 @@ test('bağlantı: vitrin boyanınca fragman denetleyicisine bildirilir; vitrin k
   assert.match(app, /if \(!box \|\| box\.hidden\) return;\n(?:  if \(box\.hasAttribute\('data-mixed'\)\)[^\n]*\n)?  if \(it\.kind === 'live'\) \{\n    heroTrailer\.cancel\(\);[^\n]*\n    syncHeroDots\(it\);\n    return paintLiveHero\(box, it\);[^\n]*\n  \}\n(?:  \/\/[^\n]*\n)?  heroPvCtl\.focus\(it\);\n  document\.documentElement\.classList\.remove\('hero-pvon'\);\n  heroTrailer\.focus\(it\);/, 'paintHero: kanala geçince fragman durur ve yayın penceresi açılır; filme dönünce yayın kapanıp fragman beklemesi başlar');
   assert.match(app, /enabled: \(it\) => heroTrailerOn\(\) && !\(it && it\.kind === 'live'\)/, 'canlı kanal için fragman aranmaz');
   assert.match(app, /function heroOff\(\) \{\n  heroRotStop\(\);\n  document\.documentElement\.classList\.remove\('hero-on'\);\n  heroTrailer\.cancel\(\);/);
-  assert.match(app, /const heroTrailerCan = \(\) => \(isTvUi\(\) \|\| phoneVitrin\(\)\) && !kidActive\(\) && !heroBusy\(\) && document\.visibilityState !== 'hidden';\nconst heroTrailerOn = \(\) => heroTrailerCan\(\) && trailerAutoOn\(\);/, 'TV ya da telefon dikey vitrin, çocuk modu dışı, sayfa/oynatıcı yok; kendiliğinden oynama ayrıca ayara ve Pro\'ya bağlı');
+  assert.match(app, /const heroTrailerCan = \(\) => \(isTvUi\(\) \|\| phoneVitrin\(\)\) && !kidActive\(\) && !heroBusy\(\) && document\.visibilityState !== 'hidden';\n(?:\/\/[^\n]*\n)?const phoneHome = \(\) => !isTvUi\(\) && document\.documentElement\.classList\.contains\('hero-home'\);\nconst heroTrailerOn = \(\) => heroTrailerCan\(\) && trailerAutoOn\(\) && !phoneHome\(\);/, 'TV ya da telefon dikey vitrin, çocuk modu dışı, sayfa/oynatıcı yok; kendiliğinden oynama ayrıca ayara ve Pro\'ya bağlı');
   assert.match(app, /document\.querySelector\('#sheets > \*'\) \|\| document\.body\.classList\.contains\('player-open'\)/);
   assert.match(app, /visibilitychange', \(\) => \{ if \(document\.visibilityState === 'hidden'\) heroTrailer\.cancel\(\)/);
   assert.match(app, /\['pointerdown', 'touchstart', 'touchmove', 'wheel'\]/, 'dokunuş/kaydırma bilgiyi geri getirir');
@@ -531,3 +531,21 @@ test('bağlantı: radyo sayfasında alt satırın adı kırpılmaz (alçak ekran
   const radio = kaynak('www/js/radio-ui.js');
   assert.match(radio, /across: \{ narrow: 3\.4, wide: 7\.4 \}, minW: 72, maxW: 190/);
 });
+
+test('telefonda ana sayfa: vitrin sayfayla kayar, ekrandan çıkınca fragman durur; fragman yalnız elle başlar', () => {
+  const app = kaynak('www/js/app.js');
+  const css = kaynak('www/css/app.css');
+  // kaydırma: katman kaydırma kadar yukarı alınır, vitrinin yarısı çıkınca çalan/yüklenen fragman durur
+  assert.match(app, /function nuiHomeScroll\(e\) \{\n  const y = Math\.max\(0, e\.currentTarget\.scrollTop\);\n  document\.documentElement\.style\.setProperty\('--hs', `\$\{y\}px`\);\n  if \(y > window\.innerWidth \* 0\.5625 \* 0\.5 && heroTrailerBusy\(\)\) \{\n    heroTrailer\.stop\(\);\n    syncHeroTrailerBtn\(\);/);
+  assert.match(app, /home\.addEventListener\('scroll', nuiHomeScroll, \{ passive: true \}\)/);
+  assert.match(app, /document\.documentElement\.style\.setProperty\('--hs', '0px'\);/, 'ana sayfa yeniden kurulunca kaydırma sıfırlanır');
+  assert.match(css, /html:not\(\.tv\)\.hero-home \.home\.nui-home \{ overflow-y: auto;/, 'dikey telefonda ana sayfanın kendisi kayar');
+  assert.match(css, /html:not\(\.tv\)\.hero-home \.nui-rows \{ flex: none; overflow: visible; \}/);
+  assert.match(css, /html:not\(\.tv\)\.hero-home :is\(#hero-bg, #hero-tr\) \{ translate: 0 calc\(var\(--hs, 0px\) \* -1\); \}/);
+  assert.match(css, /html:not\(\.tv\)\.hero-home\.hero-cine #hero-tr \{ translate: none; \}/, 'sinema kipinde video ortada kalır');
+  // elle başlatma: telefonda ana sayfa vitrininde kendiliğinden başlamaz (TV'de aynı kalır); "Fragman" düğmesi allowed ile çalışır
+  assert.match(app, /const phoneHome = \(\) => !isTvUi\(\) && document\.documentElement\.classList\.contains\('hero-home'\);/);
+  assert.match(app, /const heroTrailerOn = \(\) => heroTrailerCan\(\) && trailerAutoOn\(\) && !phoneHome\(\);/);
+  assert.match(app, /allowed: \(it\) => heroTrailerCan\(\) && proOk\('trailer'\)/, 'düğmeyle başlatma phoneHome engelinden etkilenmez');
+});
+
