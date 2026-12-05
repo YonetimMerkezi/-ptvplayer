@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  228: {
+    title: 'Sports: results of finished matches come through',
+    items: [
+      'A finished match sometimes stayed on its kick-off time (e.g. “16:00”) instead of a score: when a team name is spelled differently by the sources (Amed SFK / Amedspor) the match was counted twice and the copy with the score was hidden. Different spellings now merge, and the weekly list shows the row that has the score.',
+      'For matches that should have started but still show as “not started”, the result source now refreshes by itself while the Sports page is open or when you reopen it.',
+    ],
+  },
   227: {
     title: 'Sports: broadcast channels are found faster',
     items: [

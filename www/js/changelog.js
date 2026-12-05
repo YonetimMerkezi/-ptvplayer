@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 228,
+    title: 'Spor: biten maçların sonucu geliyor',
+    items: [
+      'Bitmiş bir maç bazen skor yerine başlama saatiyle (örn. “16:00”) kalıyordu: takım adı kaynaklarda farklı yazılınca (Amed SFK / Amedspor) maç iki kez sayılıyor, skorlu kopya gizleniyordu. Farklı yazımlar artık birleşiyor; hafta listesinde skoru olan satır gösteriliyor.',
+      'Başlamış olması gereken ama listede hâlâ “başlamadı” görünen maçlar için sonuç kaynağı, Spor sayfası açıkken ya da yeniden açılınca kendiliğinden yenileniyor.',
+    ],
+  },
+  {
     id: 227,
     title: 'Spor: yayın kanalları daha hızlı bulunuyor',
     items: [

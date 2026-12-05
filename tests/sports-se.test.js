@@ -188,6 +188,17 @@ test('havuz: en çok es iş eşzamanlı, hata diğerlerini durdurmaz', async () 
   await havuz([], 3, async () => assert.fail('boş liste'));
 });
 
+test('Amed SFK (ESPN) = Amedspor (yayın akışı) = Amed (TheSportsDB): yayın satırı ayrı maç olmaz, kanal ESPN maçına yazılır', () => {
+  const T = Date.parse('2026-12-05T16:00:00+03:00');
+  const espn = { id: 'e1', t: T, src: undefined, state: 'post', lg: 'tur.1', home: { name: 'Amed SFK', label: 'Amed SFK', score: 1 }, away: { name: 'Alanyaspor', label: 'Alanyaspor', score: 1 } };
+  const row = { id: 9, t: T, title: 'Amedspor - Alanyaspor Trendyol Süper Lig', teams: ['Amedspor', 'Alanyaspor'], comp: 'Trendyol Süper Lig', channels: ['beIN Sports 1'], logos: {} };
+  const out = mergeSe([espn], [row]);
+  assert.equal(out.length, 1, 'aynı maç ikinci kez eklenmez (skorsuz kopya "16:00" görünüyordu)');
+  assert.equal(out[0].id, 'e1');
+  assert.deepEqual(seInfoFor(espn, [row]).channels, ['beIN Sports 1']);
+  for (const ad of ['Amed SK', 'Amed', 'Amedspor']) assert.equal(mergeSe([{ ...espn, home: { name: ad, label: ad, score: 1 } }], [row]).length, 1, ad);
+});
+
 // ---- gerçek sayfalardan alınmış satırlar (tests/fixtures) ----
 const fx = (n) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), 'utf8');
 const hhmm = (t) => new Date(t + 3 * 3600e3).toISOString().slice(11, 16); // Türkiye saati

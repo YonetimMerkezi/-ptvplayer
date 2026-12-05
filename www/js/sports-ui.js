@@ -821,10 +821,20 @@ export function openSports(env) {
     const byId = new Map(adaylar.map((x) => [x.id, x]));
     let rows = [];
     for (const m of tur.maclar.map((x) => byId.get(x.id) || eslestir(x, adaylar) || x).sort((a, b) => a.t - b.t || matchRank(a) - matchRank(b) || a.id.localeCompare(b.id))) {
-      // aynı maçın iki kaynakta farklı yazılmış kopyası tek satır olur; yayın kanalı bilinen satır kalır
+      // aynı maçın iki kaynakta farklı yazılmış kopyası tek satır olur: skoru/durumu olan kalır (yoksa biten maç "16:00" görünürdü), yayın kanalı öbüründen alınır
       const i = rows.findIndex((x) => x.id === m.id || ayniMac(x, m));
       if (i < 0) rows.push(m);
-      else if (!(tvFor.get(rows[i].id) || []).length && (tvFor.get(m.id) || []).length) rows[i] = m;
+      else {
+        const k = rows[i];
+        const ileri = (x) => (x.state === 'in' || x.state === 'post' ? 1 : 0);
+        const kanalli = (x) => (tvFor.get(x.id) || []).length > 0;
+        const [kal, at] = ileri(m) !== ileri(k) ? (ileri(m) > ileri(k) ? [m, k] : [k, m]) : !kanalli(k) && kanalli(m) ? [m, k] : [k, m];
+        if (!kanalli(kal) && kanalli(at)) {
+          tvFor.set(kal.id, tvFor.get(at.id));
+          if (tvLogo.has(at.id)) tvLogo.set(kal.id, tvLogo.get(at.id));
+        }
+        rows[i] = kal;
+      }
     }
     if (gruplu(lg) && grup && grupBilinir()) rows = rows.filter((m) => grupOfM(m) === grup); // 2. Lig: yalnız seçili grubun maçları
     ligRows = new Map(rows.map((x) => [x.id, x]));
@@ -1187,7 +1197,11 @@ export function openSports(env) {
     if (el && el.focus) el.focus({ preventScroll: true });
   }
 
-  const lsLiveDay = (d) => matchesOnDay(matches, d).some((m) => (m.src === 'ls' || m.src === 'mk') && (m.state === 'in' || (m.state === 'pre' && m.t - now() < 10 * 60e3 && m.t - now() > -60e3)));
+  // Başlamış olması gereken (ya da 10 dk içinde başlayacak) ama listede hâlâ "başlamadı" görünen maç: liste eski kalmıştır. Yenileme bunu ister; yoksa maç
+  // bittikten sonra bile "16:00" olarak kalırdı (yalnız kalkıştan sonraki 1 dakika yenileniyordu, uygulama o sırada açık değilse sonuç hiç gelmezdi).
+  const BAYAT_MS = 3 * 3600e3;
+  const bayatMi = (m) => m.state === 'pre' && !m.off && m.t - now() < 10 * 60e3 && m.t - now() > -BAYAT_MS;
+  const lsLiveDay = (d) => matchesOnDay(matches, d).some((m) => (m.src === 'ls' || m.src === 'mk') && (m.state === 'in' || bayatMi(m)));
 
   async function refresh({ quiet = false } = {}) {
     if (loading) return;
@@ -1373,7 +1387,7 @@ export function openSports(env) {
       clearInterval(timer);
       return;
     }
-    const soon = matches.some((m) => m.src !== 'se' && m.state === 'pre' && m.t - now() < 10 * 60e3 && m.t - now() > -60e3);
+    const soon = matches.some((m) => m.src !== 'se' && bayatMi(m));
     if (hasLive(matches) || soon) refresh({ quiet: true });
   }
 

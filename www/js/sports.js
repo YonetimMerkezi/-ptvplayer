@@ -71,6 +71,9 @@ const ALIAS = {
   'istanbul basaksehir': ['basaksehir', 'medipol basaksehir'],
   'caykur rizespor': ['rizespor'],
   'gaziantep fk': ['gaziantep'],
+  'amed sfk': ['amedspor', 'amed'], // ESPN "Amed SFK", yayın akışı/Mackolik "Amedspor", LiveScore "Amed Sportif Faaliyetler", TheSportsDB "Amed"
+  'amed sk': ['amedspor'],
+  amed: ['amedspor'],
   'sporting cp': ['sporting lizbon', 'sporting'],
   'benfica': ['sl benfica'],
   'psv eindhoven': ['psv'],
@@ -125,7 +128,7 @@ export function teamStem(name) {
   if (w.endsWith('spor') && w.length - 4 >= 4) w = w.slice(0, -4);
   return w.length >= 4 && !NO_STEM.has(w) ? w : '';
 }
-const GENERIC = new Set(['fc', 'cf', 'sc', 'afc', 'ac', 'as', 'ssc', 'fk', 'sk', 'bk', 'sv', 'vfb', 'vfl', 'tsg', 'ud', 'cd', 'rcd', 'ca', 'us', 'og', 'club', 'de', 'the', 'calcio', 'bsc', 'cfc', 'kv', 'sl', 'if', 'ik']);
+const GENERIC = new Set(['fc', 'cf', 'sc', 'afc', 'ac', 'as', 'ssc', 'fk', 'sk', 'sfk', 'bk', 'sv', 'vfb', 'vfl', 'tsg', 'ud', 'cd', 'rcd', 'ca', 'us', 'og', 'club', 'de', 'the', 'calcio', 'bsc', 'cfc', 'kv', 'sl', 'if', 'ik']);
 // Tek başına bir takımı ayırt etmeyen sözcükler (tek sözcükle eşleştirmede kullanılmaz)
 const AMBIG = new Set(['manchester', 'borussia', 'olympique', 'sporting', 'racing', 'united', 'albion', 'rovers', 'wanderers', 'athletic', 'atletico', 'saint', 'dynamo', 'spartak', 'lokomotiv', 'internacional', 'national', 'republic', 'district', 'herzegovina']);
 
