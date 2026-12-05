@@ -356,7 +356,7 @@ test('parseLsIncidents: gol, kendi kalesine gol, sarı kart; asist golün ayrın
   const goal = ev[0];
   assert.deepEqual([goal.kind, goal.side, goal.minute, goal.player, goal.score, goal.detail], ['goal', 'home', "7'", 'Rafael Leão', '1–0', 'asist: Lucas Torreira']);
   const own = ev.find((e) => e.kind === 'own');
-  assert.deepEqual([own.side, own.player, own.score], ['away', 'Alban Lafont', '2–0']); // Lafont deplasman kalecisi: golü ev sahibi alır
+  assert.deepEqual([own.side, own.player, own.score], ['home', 'Alban Lafont', '2–0']); // Lafont deplasman kalecisi: golü ev sahibi alır, olay ev sahibinin sütununda
   assert.equal(ev.filter((e) => e.kind === 'yellow').length, 3);
   assert.deepEqual(ev.filter((e) => e.kind === 'yellow').map((e) => e.side), ['away', 'away', 'away']);
   const last = ev[ev.length - 1];

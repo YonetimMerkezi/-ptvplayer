@@ -382,7 +382,6 @@ export function parseLsEvents(json, m) {
   return { events, note: events.length ? '' : 'Incs-s boş', warn };
 }
 
-const flip = (side) => (side === 'home' ? 'away' : side === 'away' ? 'home' : '');
 const minuteOf = (ev) => {
   const min = str(ev && ev.Min).replace(/'/g, '');
   if (!min) return '';
@@ -428,7 +427,7 @@ export function parseLsIncidents(json) {
       idx,
       key: minuteKey(ev),
       minute: minuteOf(ev),
-      side: kind === 'own' ? flip(nm) : nm,
+      side: nm, // kendi kalesine gol de golü alan takımın sütununda: sütun ve skor aynı takımı sayar
       player: fullName(ev) || str(ev.Pn).slice(0, 60),
       other: '',
       detail: '',

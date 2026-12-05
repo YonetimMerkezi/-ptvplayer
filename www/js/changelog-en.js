@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  234: {
+    title: 'Own goals and the running score fixed in match details',
+    items: [
+      'An own goal now appears in the column of the team that got the goal and the score counts for that team; later goals show the correct score too.',
+    ],
+  },
   233: {
     title: 'New Sort page: move categories, sort content per category',
     items: [

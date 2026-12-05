@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 234,
+    title: 'Maç ayrıntısında kendi kalesine gol ve skor düzeldi',
+    items: [
+      'Kendi kalesine atılan gol artık golü alan takımın sütununda görünür ve skor o takıma yazılır; sonraki goller de doğru skorla listelenir.',
+    ],
+  },
+  {
     id: 233,
     title: 'Yeni Sırala sayfası: kategorileri taşı, içeriği kategoriye göre sırala',
     items: [

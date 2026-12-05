@@ -262,6 +262,50 @@ test('minuteValue / markerKind: uzatma dakikaları ve devre arası işaretleri',
   assert.equal(markerKind({ type: { text: 'Goal' } }), null);
 });
 
+test('parseSummary: kendi kalesine gol golü alan takıma yazılır; skor akışı 1–0, 1–1, 2–1, 2–2 (Başakşehir–Fenerbahçe)', () => {
+  const ev = (type, min, team, who, extra = {}) => ({ type: { text: type }, clock: { displayValue: min }, team: { id: team }, participants: [{ athlete: { displayName: who } }], scoringPlay: true, ...extra });
+  const j = {
+    header: { competitions: [{ competitors: [{ homeAway: 'home', id: '10' }, { homeAway: 'away', id: '20' }] }] },
+    keyEvents: [
+      ev('Own Goal', "10'", '10', 'Skriniar'), // Fenerbahçe oyuncusu, golü Başakşehir (ev sahibi) alır
+      ev('Goal', "30'", '20', 'Fenerbahçe golcü'),
+      ev('Goal', "55'", '10', 'Başakşehir golcü'),
+      ev('Goal', "80'", '20', 'Nene'),
+    ],
+  };
+  const d = parseSummary(j, {});
+  assert.deepEqual(d.events.map((e) => [e.kind, e.side, e.score]), [
+    ['own', 'home', '1–0'],
+    ['goal', 'away', '1–1'],
+    ['goal', 'home', '2–1'],
+    ['goal', 'away', '2–2'],
+  ]);
+});
+
+test('parseSummary: gol skoru kaynağın olay yazısından olduğu gibi alınır (takım adı Türkçe karakterli), yazıda skor yoksa sayılır', () => {
+  const team = (homeAway, id, displayName) => ({ homeAway, id, team: { id, displayName } });
+  const ev = (type, min, tid, who, text) => ({ type: { text: type }, clock: { displayValue: min }, team: { id: tid }, participants: [{ athlete: { displayName: who } }], scoringPlay: true, text, shortText: `${who} ${type}` });
+  const j = {
+    header: { competitions: [{ competitors: [team('home', '10', 'İstanbul Başakşehir'), team('away', '20', 'Fenerbahçe')] }] },
+    keyEvents: [
+      ev('Own Goal', "10'", '10', 'Skriniar', 'Own Goal by Milan Skriniar, Fenerbahce. Istanbul Basaksehir 1, Fenerbahce 0.'),
+      ev('Goal', "30'", '20', 'Gol 2', 'Goal! Istanbul Basaksehir 1, Fenerbahçe 1. Gol 2 (Fenerbahçe) shot.'),
+      ev('Goal', "55'", '10', 'Gol 3'), // yazısız: kaynağın verdiği takıma göre sayılır (1–1 → 2–1)
+      ev('Goal', "80'", '20', 'Nene', 'Goal! İstanbul Başakşehir 2, Fenerbahçe 2. Nene (Fenerbahçe) shot.'),
+    ],
+  };
+  const d = parseSummary(j, {});
+  assert.deepEqual(d.events.map((e) => [e.kind, e.side, e.score]), [
+    ['own', 'home', '1–0'],
+    ['goal', 'away', '1–1'],
+    ['goal', 'home', '2–1'],
+    ['goal', 'away', '2–2'],
+  ]);
+  // kaynak takımı oyuncunun takımı yazsa bile (ters çevirme yok) skor yazıdaki gibidir
+  const k = parseSummary({ header: j.header, keyEvents: [ev('Own Goal', "5'", '20', 'X', 'Own Goal by X, Fenerbahce. Istanbul Basaksehir 1, Fenerbahce 0.')] }, {});
+  assert.deepEqual([k.events[0].side, k.events[0].score], ['away', '1–0']);
+});
+
 test('parseSummary: olaylar dakikaya göre sıralanır, golde skor, devre arası/maç sonu ayracı, ayrıntı etiketi', () => {
   const ev = (type, min, team, who, extra = {}) => ({ type: { text: type }, clock: { displayValue: min }, team: team ? { id: team } : undefined, participants: who ? [{ athlete: { displayName: who } }] : [], ...extra });
   const j = {
@@ -273,7 +317,7 @@ test('parseSummary: olaylar dakikaya göre sıralanır, golde skor, devre arası
       ev('Full Time', "90'+6'"),
       ev('Penalty - Scored', "45'+2'", '20', 'Penaltıcı', { scoringPlay: true }),
       ev('Halftime', "45'+3'"),
-      ev('Own Goal', "70'", '20', 'Kalesine'),
+      ev('Own Goal', "70'", '10', 'Kalesine'), // deplasman oyuncusunun kendi kalesine golü: ESPN olayı golü alan ev sahibine yazar
       ev('Yellow Red Card', "85'", '10', 'İkinci'),
       { type: { text: 'Substitution' }, clock: { displayValue: "60'" }, team: { id: '10' }, participants: [{ athlete: { displayName: 'Giren' } }, { athlete: { displayName: 'Çıkan' } }] },
     ],
@@ -284,7 +328,7 @@ test('parseSummary: olaylar dakikaya göre sıralanır, golde skor, devre arası
     ["45'+2'", 'goal', '1–1'],
     ["45'+3'", 'ht', '1–1'],
     ["60'", 'sub', ''],
-    ["70'", 'own', '2–1'], // deplasmanın kendi kalesine golü ev sahibine yazılır
+    ["70'", 'own', '2–1'], // golü alan ev sahibi: 1→2, skor sütunla aynı takımı sayar
     ["80'", 'yellow', ''],
     ["85'", 'red', ''],
     ["90'+4'", 'goal', '2–2'],

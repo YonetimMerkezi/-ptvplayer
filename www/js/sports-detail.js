@@ -70,7 +70,40 @@ function sideIds(j, comp) {
   return ids;
 }
 
-function parseEvents(j, ids) {
+// Takım adları (skoru ESPN'in olay yazısından okumak için): "Başakşehir 1, Fenerbahçe 0" gibi.
+const plain = (v) => str(v).toLowerCase().replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function sideNames(comp) {
+  const out = { home: [], away: [] };
+  for (const c of arr(comp && comp.competitors)) {
+    const side = c && c.homeAway;
+    if (side !== 'home' && side !== 'away') continue;
+    const t = c.team || {};
+    for (const n of [t.displayName, t.shortDisplayName, t.name, t.location]) {
+      const v = plain(n);
+      if (v.length >= 2 && !out[side].includes(v)) out[side].push(v);
+    }
+    out[side].sort((x, y) => y.length - x.length);
+  }
+  return out;
+}
+const escRe = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Olay yazısındaki skor (kaynağın kendi söylediği): iki takımın adı da sayıyla birlikte geçiyorsa [ev, deplasman], yoksa null.
+function sourceScore(text, names) {
+  const t = plain(text);
+  if (!t) return null;
+  const find = (list) => {
+    for (const n of list) {
+      const m = new RegExp(`(?:^|[^a-z0-9])${escRe(n)}\\s+(\\d{1,2})(?!\\d)`).exec(t);
+      if (m) return Number(m[1]);
+    }
+    return null;
+  };
+  const h = find(names.home);
+  const a = find(names.away);
+  return h != null && a != null ? [h, a] : null;
+}
+
+function parseEvents(j, ids, names = { home: [], away: [] }) {
   const out = [];
   arr(j.keyEvents).forEach((ke, idx) => {
     try {
@@ -91,6 +124,7 @@ function parseEvents(j, ids) {
         detail: detailOf(ke, kind),
         score: '',
         text: str(ke.shortText || ke.text).slice(0, 160),
+        srcScore: eventKind(ke) === 'goal' || eventKind(ke) === 'own' ? sourceScore(ke.text, names) : null,
       });
     } catch {
       /* bozuk olay atlanır */
@@ -103,17 +137,22 @@ function parseEvents(j, ids) {
     e.key = Number.isFinite(v) ? (last = v) : last;
   }
   out.sort((a, b) => a.key - b.key || a.idx - b.idx);
-  // Golden sonraki skor; takımı bilinmeyen gol varsa o noktadan sonra skor yazılmaz
+  // Golden sonraki skor kaynaktan olduğu gibi alınır (olay yazısındaki skor); yazıda skor yoksa kaynağın verdiği takıma göre sayılır.
+  // Takım da bilinmeyen gol varsa o noktadan sonra skor yazılmaz. Kendi kalesine golde de takım kaynaktakidir, ters çevrilmez.
   let h = 0;
   let a = 0;
   let known = true;
   for (const e of out) {
     if (e.kind === 'goal' || e.kind === 'own') {
-      const side = e.kind === 'own' ? (e.side === 'home' ? 'away' : e.side === 'away' ? 'home' : '') : e.side;
-      if (side === 'home') h++;
-      else if (side === 'away') a++;
+      if (e.srcScore) {
+        h = e.srcScore[0];
+        a = e.srcScore[1];
+        known = true;
+      } else if (e.side === 'home') h++;
+      else if (e.side === 'away') a++;
       else known = false;
     }
+    delete e.srcScore;
     if (known && (e.kind === 'goal' || e.kind === 'own' || e.mark)) e.score = `${h}–${a}`;
     delete e.key;
     delete e.idx;
@@ -214,7 +253,7 @@ export function parseSummary(json, m) {
     city: str(venue.address && (venue.address.city || venue.address.country)),
     attendance: num(info.attendance) || 0,
     referee: ref ? str(ref.fullName || ref.displayName) : '',
-    events: parseEvents(j, ids),
+    events: parseEvents(j, ids, sideNames(comp)),
     lineups: parseLineups(j, ids),
     stats: parseStats(j, ids),
     intl: bc.slice(0, 8),
