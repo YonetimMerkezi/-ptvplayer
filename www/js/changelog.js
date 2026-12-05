@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 235,
+    title: 'Yeni arayüzde telefonda “Diğer” düğmesi',
+    items: [
+      'Alt çubuğa “Diğer” eklendi: TV Rehberi, Bugün TV’de, Spor, Radyo, Çoklu ekran, Kayıtlar, İndirilenler, Medya merkezi ve Ara buradan açılır.',
+    ],
+  },
+  {
     id: 234,
     title: 'Maç ayrıntısında kendi kalesine gol ve skor düzeldi',
     items: [

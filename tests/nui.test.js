@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NUI_ROW_MAX, HERO_ROTATE_MS, HERO_ROTATE_MAX, railItems, railActive, railNow, liveRowItems, heroPick, heroList, nextHero, heroFollowsFocus, heroKindOf, heroFocusKind } from '../www/js/nui.js';
+import { NUI_ROW_MAX, HERO_ROTATE_MS, HERO_ROTATE_MAX, railItems, moreItems, railActive, railNow, liveRowItems, heroPick, heroList, nextHero, heroFollowsFocus, heroKindOf, heroFocusKind } from '../www/js/nui.js';
 
 const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
@@ -24,6 +24,24 @@ test('sol menü: Canlı TV ikinci sırada; üç grup (ana bölümler · medya ve
   assert.deepEqual(groups, [0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2]);
   assert.ok(groups.every((g, i) => i === 0 || g >= groups[i - 1]), 'grup numaraları azalmaz: ayraç yalnız değişimde çizilir');
   assert.ok(railItems({}).every((x) => x.group >= 0 && x.icon && x.label));
+});
+
+test('Diğer (dikey telefonda alt çubuk): alt çubukta olmayan sayfalar listelenir; Android’e özel ve çocuk modu kuralları', () => {
+  const ids = (o) => moreItems(o).map((x) => x.id);
+  assert.deepEqual(ids({ native: true }), ['guide', 'today', 'sport', 'radio', 'multi', 'rec', 'dl', 'local', 'search']);
+  assert.deepEqual(ids({ native: false }), ['guide', 'today', 'sport', 'radio', 'multi', 'search']);
+  assert.deepEqual(ids({ kid: true, native: true }), ['guide', 'today', 'sport', 'search'], 'çocuk modunda radyo, çoklu ekran, kayıt, indirme ve medya merkezi yok');
+  const tabs = ['home', 'live', 'movies', 'series', 'favs', 'sources'];
+  assert.ok(!moreItems({ native: true }).some((x) => tabs.includes(x.id)), 'alt çubuktaki sekmeler tekrarlanmaz');
+  assert.ok(moreItems({ native: true }).every((x) => x.icon && x.label));
+  // yan menüdeki her sayfa (alt çubuktakiler hariç) Diğer'de de var: dikey telefonda hiçbir sayfa kaybolmaz
+  for (const r of railItems({ native: true })) assert.ok(tabs.includes(r.id) || ids({ native: true }).includes(r.id), `${r.id} erişilebilir`);
+  const html = kaynak('www/index.html');
+  assert.match(html, /<button id="tab-more">[^]*?<span>Diğer<\/span>/);
+  assert.match(kaynak('www/css/app.css'), /html\[data-nui\] #tabs #tab-more \{ display: flex; \}/);
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /closest\('#tab-more'\)\) return moreSheet\(\)/);
+  assert.match(app, /moreItems\(\{ kid: kidActive\(\), native: !!nativePlugin \}\)/);
 });
 
 test('menüde şu an açık öğe: sekme adı eşleşir, arama ve bilinmeyen sekme eşleşmez', () => {

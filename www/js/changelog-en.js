@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  235: {
+    title: 'New “Other” button on phones in the new interface',
+    items: [
+      'The bottom bar now has “Other”: TV Guide, On TV today, Sports, Radio, Multi-screen, Recordings, Downloads, Media center and Search open from there.',
+    ],
+  },
   234: {
     title: 'Own goals and the running score fixed in match details',
     items: [

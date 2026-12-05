@@ -364,6 +364,9 @@ body.kid-mode #upd-note { display: none; }
 #tabs { display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
 #tabs button { flex: 1; min-height: var(--tabs-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 0.6875rem; color: var(--muted); }
 #tabs button.on { color: var(--accent); }
+#tabs #tab-more { display: none; } /* yalnız yeni arayüzde (yan menü yatayda ve TV'de çıkar; dikey telefonda kalan sayfalar bu düğmeyle açılır) */
+html[data-nui] #tabs #tab-more { display: flex; }
+html[data-multi] #tabs #tab-more { --tc: var(--p4); }
 
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 9px 12px 10px; margin-top: -5px; flex: none; scrollbar-width: none; } /* üst pay: kumanda odak halkası kırpılmasın */
 .chips::-webkit-scrollbar { display: none; }

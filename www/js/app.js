@@ -87,7 +87,7 @@ import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, f
 import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
-import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroFollowsFocus, heroFocusKind } from './nui.js';
+import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, moreItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroFollowsFocus, heroFocusKind } from './nui.js';
 import { createHeroStage } from './hero-stage.js';
 import { createHeroLive } from './hero-live.js';
 import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml, releaseCardHtml, RELEASE_AVAIL, releaseRows, releaseHeroHtml, releaseNotes } from './title-ui.js';
@@ -4618,6 +4618,23 @@ function nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status 
   return `<div class="home nui-home">${top}<div id="hero" hidden></div><div id="hero-dots" aria-hidden="true"></div><div class="nui-rows">${rows}${bar}${foot}</div></div>`;
 }
 
+// Alt çubuktaki “Diğer”: yeni arayüzde dikey telefonda yan menü olmadığından alt çubukta olmayan sayfalar burada listelenir.
+function moreSheet() {
+  const items = moreItems({ kid: kidActive(), native: !!nativePlugin });
+  const sh = openSheet({
+    title: 'Diğer',
+    html: items.map((x) => `<button class="list-item" data-go="${x.id}">${icon(x.icon)}<span class="t">${esc(x.label)}</span>${icon('chev-r')}</button>`).join(''),
+    mount: (body) =>
+      body.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-go]');
+        if (!b) return;
+        sh.close();
+        if (b.dataset.go === 'search') return globalSearch();
+        goTo(b.dataset.go);
+      }),
+  });
+}
+
 // Ana ekran kutuları ve kumanda renkli tuşları aynı yoldan açar.
 function goTo(go) {
   if (go === 'continue') {
@@ -8346,6 +8363,7 @@ window.addEventListener('resize', layoutPreview);
 document.addEventListener('vl-draw', (e) => marquee(e.target));
 setInterval(tickClock, 20000);
 $('#tabs').addEventListener('click', (e) => {
+  if (e.target.closest('#tab-more')) return moreSheet();
   const b = e.target.closest('[data-tab]');
   if (b) setTab(b.dataset.tab);
 });

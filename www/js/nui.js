@@ -29,6 +29,23 @@ export function railItems({ kid = false, native = false } = {}) {
   );
 }
 
+// Dikey telefonda yan menü yoktur, alt çubukta yalnız altı sekme vardır (Ana, Canlı, Film, Dizi, Favoriler, Ayarlar). Geriye kalan sayfalar alt çubuktaki
+// “Diğer” düğmesinin sayfasında listelenir: [kimlik, simge, ad, yalnız Android uygulamasında, çocuk modunda yok].
+const MORE = [
+  ['guide', 'guide', 'TV Rehberi', false, false],
+  ['today', 'cal', 'Bugün TV’de', false, false],
+  ['sport', 'ball', 'Spor', false, false],
+  ['radio', 'radio', 'Radyo & Müzik', false, true],
+  ['multi', 'grid', 'Çoklu ekran', false, true],
+  ['rec', 'rec', 'Kayıtlar', true, true],
+  ['dl', 'dl', 'İndirilenler', true, true],
+  ['local', 'folder', 'Medya merkezi', true, true],
+  ['search', 'search', 'Ara', false, false],
+];
+export function moreItems({ kid = false, native = false } = {}) {
+  return MORE.filter(([, , , nativeOnly, noKid]) => !(nativeOnly && !native) && !(noKid && kid)).map(([id, icon, label]) => ({ id, icon, label }));
+}
+
 // Menüde hangi öğe “şu an” sayılır (sekme adı → öğe kimliği); eşleşmezse ''.
 export const railActive = (tab) => (ITEMS.some(([id]) => id === tab) && tab !== 'search' ? tab : '');
 
