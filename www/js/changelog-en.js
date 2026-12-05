@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  231: {
+    title: 'New UI by default; Sort button on TV; Now in theaters',
+    items: [
+      'The new UI (icon menu on the left, showcase home page and rows) is now on by default, and the Movies and Series screen starts in the showcase rows view. If you already changed this setting yourself, your choice is kept; the classic layout can be selected in Settings → General settings.',
+      'In TV mode the category Sort button now shows on the Live TV, Movies and Series pages; use it to sort the categories and the items inside a category.',
+      'The “Movies in theaters” section is now called “Now in theaters”, with a note under the row and on the page that these movies may not be in the app.',
+    ],
+  },
   230: {
     title: 'Live TV showcase and side menu blend into the background',
     items: [

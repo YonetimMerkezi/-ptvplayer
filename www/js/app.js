@@ -90,7 +90,7 @@ import { createHeroTrailer } from './hero-trailer.js';
 import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroFollowsFocus, heroFocusKind } from './nui.js';
 import { createHeroStage } from './hero-stage.js';
 import { createHeroLive } from './hero-live.js';
-import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml, releaseCardHtml, releaseRows, releaseHeroHtml, releaseNotes } from './title-ui.js';
+import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml, releaseCardHtml, RELEASE_AVAIL, releaseRows, releaseHeroHtml, releaseNotes } from './title-ui.js';
 import { searchActors } from './people-search.js';
 import { LOCAL_SRC, buildPlaylist } from './local-media.js';
 import { createLibrary } from './library-ui.js';
@@ -127,7 +127,7 @@ const staleCatalogMs = () => hoursMs('auto.cat', 12);
 const staleEpgMs = () => hoursMs('auto.epg', 6);
 // Varsayılanı açık olmayan ayarlar: fragman kendiliğinden oynamaz (zayıf TV kutularını yorar); "Fragmanı oynat" düğmesiyle elle başlar.
 const SETTING_DEFAULTS = { trailerAuto: false };
-const UI_DEFAULTS = { newUi: false, newUiHideHome: false }; // Yeni arayüz ve “ana sayfada menüyü gizle” varsayılan kapalıdır
+const UI_DEFAULTS = { newUi: true, newUiHideHome: false }; // Yeni arayüz varsayılan açıktır (klasik düzen Ayarlar'dan seçilir); “ana sayfada menüyü gizle” varsayılan kapalıdır
 const settingDefault = (k) => (Object.prototype.hasOwnProperty.call(SETTING_DEFAULTS, k) ? SETTING_DEFAULTS[k] : Object.prototype.hasOwnProperty.call(UI_DEFAULTS, k) ? UI_DEFAULTS[k] : true);
 const setting = (k, d = settingDefault(k)) => store.pref('set.' + k, d);
 // Yazı boyutu (Ayarlar → Genel ayarlar): tüm metinler rem ile yazıldığından kök ölçek yeter; sabit yükseklikli listeler de ölçeklenir.
@@ -1270,23 +1270,23 @@ function wireCatbar(kind) {
 }
 
 function drawCatbar(kind, mode, all) {
-  // Satırlarda (vitrinli satır görünümü) çubuk yalnız dokunmatikte durur (kategori ara + Düzenle); kumandada Düzenle en alttaki kutudur.
+  // Satırlarda (vitrinli satır görünümü) çubuk yalnız TV kipinde durur ve yalnız "Sırala" düğmesini taşır (kategorileri ve kategori içindeki
+  // içerikleri sıralar); vitrinin sağ üst köşesine oturur (CSS html.tv.hero-on .catbar), görselin üstünü kapatmaz.
   // Liste/Izgara düğmesi klasik kategori listesi ve kategori içi içindir; satırların görünümü Ayarlar'dan seçilir.
-  // Satırlarda (vitrinli satır görünümü) çubuk yoktur: vitrin görselinin üstünü kapatmasın. Telefonda "Kategorileri düzenle" üst çubuktaki
-  // düğmedir (#btn-catedit); kumandada en alttaki kutudur. Kategori arama, düzenleme açılınca (klasik liste) görünür.
+  // Telefonda "Kategorileri düzenle" üst çubuktaki düğmedir (#btn-catedit); kumandada en alttaki kutudur. Kategori arama, düzenleme açılınca (klasik liste) görünür.
   const rows = mode === 'rows';
-  const visible = (mode === 'cats' || mode === 'items') && all;
+  const visible = ((mode === 'cats' || mode === 'items') && all) || (rows && isTvUi() && all);
   $('#catbar').hidden = !visible;
   $('#btn-catedit').hidden = !(rows && !isTvUi() && all);
   $('#catq').hidden = !(mode === 'cats' && (S.groups[kind].length > 8 || S.catFilter));
-  $('#cat-view').hidden = !visible || S.catEdit || (liveVitrin(kind) && mode === 'items'); // yeni arayüzde kanallar hep kutu ızgarasıdır
+  $('#cat-view').hidden = !visible || rows || S.catEdit || (liveVitrin(kind) && mode === 'items'); // yeni arayüzde kanallar hep kutu ızgarasıdır; satırlarda görünüm Ayarlar'dan seçilir
   const view = displayMode(kind, mode === 'cats' ? 'cats' : 'items');
   $('#cat-view').textContent = view === 'grid' ? '☷ Liste' : '▦ Izgara';
   $('#cat-view').setAttribute('aria-label', view === 'grid' ? 'Liste görünümüne geç' : 'Izgara görünümüne geç');
   const g = S.group[kind];
-  const sortBtn = visible && isTvUi() && !S.catEdit && (mode === 'cats' || (mode === 'items' && !S.query && g != null && !isFixedList(g) && !document.getElementById('sp-sort')));
+  const sortBtn = visible && isTvUi() && !S.catEdit && (mode === 'cats' || rows || (mode === 'items' && !S.query && g != null && !isFixedList(g) && !document.getElementById('sp-sort')));
   $('#cat-sort').hidden = !sortBtn;
-  $('#cat-sort').classList.toggle('on', mode === 'cats' ? catSortMode(kind) !== 'default' : S.sort[kind] !== 'default');
+  $('#cat-sort').classList.toggle('on', mode === 'cats' || rows ? catSortMode(kind) !== 'default' : S.sort[kind] !== 'default');
   $('#cat-new').hidden = $('#cat-reset').hidden = !S.catEdit || mode !== 'cats';
   $('#cat-edit').hidden = mode !== 'cats';
   $('#cat-edit').textContent = S.catEdit ? 'Bitti' : 'Düzenle';
@@ -3071,7 +3071,7 @@ function ensureHomeNew() {
 // Yeni arayüz: vizyon vitrini. Üstte odaktaki filmin bandı (afiş, ad, Oynat / Fragman ve bilgi), altında afiş satırları (listede olanlar, olmayanlar).
 // Adlar Türkçeleşince ve afişler gelince satırlar odak korunarak yeniden kurulur.
 function mountReleasesNui(body, films, note) {
-  body.innerHTML = '<div class="nw-sc"></div><p class="nw-note" hidden></p>';
+  body.innerHTML = `<div class="nw-sc"></div><p class="nw-note">${RELEASE_AVAIL}</p><p class="nw-note" hidden></p>`;
   const noteEl = body.lastChild;
   noteEl.textContent = note;
   noteEl.hidden = !note;
@@ -3105,8 +3105,8 @@ function openNewReleases() {
   const nui = nuiOn();
   return openPage({
     cls: nui ? 'dt-pg ac-pg nw-nui' : 'dt-pg ac-pg',
-    title: 'Vizyondaki filmler',
-    html: actorLoadingHtml('Vizyondaki filmler'),
+    title: 'Şu an sinemalarda',
+    html: actorLoadingHtml('Şu an sinemalarda'),
     mount: async (body) => {
       try {
         if (!newHome) newHome = await loadVizyonList();
@@ -6291,7 +6291,7 @@ function generalSheet() {
         chkRow('newUi', 'Yeni arayüz', 'Yatay ekranda (TV, tablet) solda simge menüsü; üzerine gelince ya da kumandayla odaklanınca açılır. Ana sayfa vitrinli olur: üstte vitrin, altında yatay kayan satırlar. Telefonda dikeyken alt sekmeler kalır', 'rows'),
         chkRow('newUiHideHome', 'Ana sayfada menüyü gizle', 'Yeni arayüz açıkken, TV’de ana sayfada menü şeridi görünmez ve vitrin tam genişlikte kalır. Menüye sol okla girilir; diğer sayfalarda menü hep görünür'),
         nativePlugin && tvDetected ? selRow('g-tvmv', 'TV ana ekranı film satırı', 'Android TV ana ekranındaki film satırında hangi filmler görünsün. Otomatik: listende “Vizyon” kategorisi varsa onun içeriği, yoksa tüm filmlerin en yenileri. Hepsi eklenme tarihine göre en yeniden eskiye dizilir; tarihi olmayan listelerde listenin sonundakiler en yeni sayılır. Kategori seçince satır o kategorinin adını alır', tvMovieRowOptions(), true) : '',
-        btnRow('g-hord', 'Bölüm sırası', isDefaultOrder(normalizeOrder(store.pref(homeOrderKey(nuiOn() ? 'nui' : 'classic'), []), nuiOn() ? 'nui' : 'classic'), nuiOn() ? 'nui' : 'classic') ? 'Varsayılan sıra; örn. Vizyondakileri üste taşıyabilirsiniz' : 'Özel sıra', 'Düzenle'),
+        btnRow('g-hord', 'Bölüm sırası', isDefaultOrder(normalizeOrder(store.pref(homeOrderKey(nuiOn() ? 'nui' : 'classic'), []), nuiOn() ? 'nui' : 'classic'), nuiOn() ? 'nui' : 'classic') ? 'Varsayılan sıra; örn. “Şu an sinemalarda” satırını üste taşıyabilirsiniz' : 'Özel sıra', 'Düzenle'),
       ]) +
       setCard('Son izlenenler', 'history', [
         selRow('g-lim', 'Saklanan sayı', 'Son izlenenler listesinin sınırı', optionsHtml([[20, '20'], [40, '40'], [100, '100']], lim)),

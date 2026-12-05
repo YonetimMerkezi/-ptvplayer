@@ -186,7 +186,7 @@ export const EN_A = [
   ["İçerik uyarıları", "Content warnings"],
   ["Yapımlar alınamadı", "Could not load titles"],
   ["İnternet bağlantınızı kontrol edin.", "Check your internet connection."],
-  ["Vizyondaki filmler", "Movies in theaters"],
+  ["Şu an sinemalarda", "Now in theaters"],
   ["Filmler alınamadı", "Could not load movies"],
   ["Özgün metni göster", "Show original text"],
   ["Türkçe çeviriyi göster", "Show Turkish translation"],

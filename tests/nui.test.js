@@ -100,9 +100,9 @@ test('vitrin: ilk film/dizi seçilir (devam → film → dizi); canlı kutu vitr
   assert.equal(heroFocusKind(undefined), '');
 });
 
-test('bağlantı: ayar varsayılan kapalı, Pro kapılı; menü kabuğu, ana sayfa satır sırası ve D-pad geçişi yerinde', () => {
+test('bağlantı: ayar varsayılan açık, Pro kapılı; menü kabuğu, ana sayfa satır sırası ve D-pad geçişi yerinde', () => {
   const app = kaynak('www/js/app.js');
-  assert.match(app, /const UI_DEFAULTS = \{ newUi: false, newUiHideHome: false \};/);
+  assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false \};/);
   assert.match(app, /const nuiOn = \(\) => setting\('newUi'\) && proOk\('rows'\);/);
   assert.match(app, /chkRow\('newUi', 'Yeni arayüz', '[^']*', 'rows'\)/);
   assert.match(app, /if \(nu && !needPro\('rows'\)\) return;/, 'Pro olmadan açılmaz');
@@ -152,7 +152,7 @@ test('menü: her sayfada simge şeridi, odakla vitrinin/sayfanın üstüne biner
   assert.match(css, /#hero-dots i\.on \{ width: 22px; background: var\(--accent\); \}/);
   const html = kaynak('www/index.html');
   assert.ok(html.indexOf('<nav id="rail"') < html.indexOf('<div id="app">'), 'menü #app dışında: genişleyince sayfaların üstüne binebilir');
-  assert.match(app, /const UI_DEFAULTS = \{ newUi: false, newUiHideHome: false \};/);
+  assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false \};/);
   assert.match(app, /root\.toggleAttribute\('data-nui-hide', on && setting\('newUiHideHome'\) && S\.tab === 'home'\)/);
   assert.match(app, /chkRow\('newUiHideHome', 'Ana sayfada menüyü gizle'/);
   assert.doesNotMatch(app, /RAIL_MINI_KEY|railMini|data-rail="fold"/);
@@ -257,4 +257,33 @@ test('bağlantı: vitrin dönüşü odaktaki kutu vitrindeyse durur ve zamanlay�
   assert.match(tick, /closest\('\.nui-home \[data-hid\]'\)/);
   assert.match(tick, /heroFollowsFocus\(\{ hk: fc\.dataset\.hk, id: fc\.dataset\.hid \}, hero\.current\)\) return heroRotArm\(\);/);
   assert.ok(tick.indexOf('heroFollowsFocus') < tick.indexOf('nextHero('), 'durma denetimi sıradaki yapıma geçmeden önce yapılır');
+});
+
+test('varsayılanlar: yeni arayüz açık, “menüyü gizle” kapalı; vitrinli satır görünümü otomatikte açık', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false \};/);
+  // film/dizi: görünüm 'auto' iken ve TV vitrini kapatılmamışsa vitrinli satırlar
+  assert.match(app, /set\.mvView/);
+  assert.match(app, /set\.tvHero/);
+});
+
+test('bağlantı: TV kipinde vitrinli satır sayfalarında (Canlı TV, Filmler, Diziler) kategori “Sırala” düğmesi görünür', () => {
+  const app = kaynak('www/js/app.js');
+  const bar = app.slice(app.indexOf('function drawCatbar'), app.indexOf('function drawCatbar') + 4200);
+  assert.match(bar, /const visible = \(\(mode === 'cats' \|\| mode === 'items'\) && all\) \|\| \(rows && isTvUi\(\) && all\);/);
+  assert.match(bar, /const sortBtn = visible && isTvUi\(\) && !S\.catEdit && \(mode === 'cats' \|\| rows \|\|/);
+  assert.match(bar, /\$\('#cat-view'\)\.hidden = !visible \|\| rows \|\|/, 'görünüm düğmesi satır kipinde yine gizli');
+});
+
+test('bağlantı: Vizyon bölümü “Şu an sinemalarda” adını ve “uygulamada olmayabilir” notunu taşır', async () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /title: 'Şu an sinemalarda',/);
+  assert.doesNotMatch(app, /title: 'Vizyondaki filmler'|actorLoadingHtml\('Vizyondaki/);
+  const { releasesRowHtml, releasesPageHtml, RELEASE_AVAIL } = await import('../www/js/title-ui.js');
+  const f = { id: 'tt1', imdbId: 'tt1', name: 'Film', local: true };
+  assert.match(releasesRowHtml([f]), /Şu an sinemalarda<\/b><small>Bu filmler uygulamada olmayabilir<\/small>/);
+  assert.match(releasesPageHtml([f]), /Bu filmler uygulamada olmayabilir/);
+  assert.match(releasesPageHtml([{ ...f, local: false }]), /Bu filmler uygulamada olmayabilir/);
+  assert.match(app, /<p class="nw-note">\$\{RELEASE_AVAIL\}<\/p>/, 'yeni arayüz vitrininde de aynı not');
+  assert.equal(RELEASE_AVAIL, 'Bu filmler uygulamada olmayabilir');
 });

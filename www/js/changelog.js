@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 231,
+    title: 'Yeni arayüz varsayılan; Sırala düğmesi TV’de; Şu an sinemalarda',
+    items: [
+      'Yeni arayüz (solda simge menüsü, vitrinli ana sayfa ve satırlar) artık varsayılan olarak açık; Film ve dizi ekranı da vitrinli satır görünümünde başlıyor. Daha önce bu ayarı kendiniz değiştirdiyseniz seçiminiz korunur; klasik görünüm Ayarlar → Genel ayarlar’dan seçilir.',
+      'TV kipinde Canlı TV, Filmler ve Diziler sayfalarında kategorileri sıralama düğmesi (Sırala) artık görünüyor; kategorileri ve kategori içindeki içerikleri buradan sıralayabilirsiniz.',
+      '“Vizyondaki filmler” bölümünün adı “Şu an sinemalarda” oldu; satırın altında ve sayfada bu filmlerin uygulamada olmayabileceğini belirten not var.',
+    ],
+  },
+  {
     id: 230,
     title: 'Canlı TV vitrini ve sol menü zeminle bütünleşti',
     items: [

@@ -176,7 +176,7 @@ test('arayüz: yerel filmin kimliği v:… ile kartlanır; kaynak özeti ve yede
   assert.match(row, /data-nid="v:sapkali-kedi"/);
   const page = releasesPageHtml(films.map((f) => ({ ...f, inLib: false })), { sources: 'Beyazperde 2 · Paribu Cineverse alınamadı (HTTP 403)', stale: true });
   assert.match(page, /data-film="v:sapkali-kedi"/);
-  assert.match(page, /Türkiye sinemalarında vizyondaki filmler/);
+  assert.match(page, /Türkiye sinemalarında şu an gösterilen filmler/);
   assert.match(page, /ac-src">Güncel liste alınamadı/);
   assert.match(page, /ac-src">Beyazperde 2 · Paribu Cineverse alınamadı \(HTTP 403\)/);
   assert.match(releasesPageHtml([{ imdbId: 'tt1', type: 'movie', name: 'A', year: 2026, poster: '', inLib: false }], { fallback: true }), /genel yeni çıkanlar listesi/);

@@ -110,7 +110,7 @@ export const EN_B = [
   ["Animasyon, gölge ve bulanıklığı kapatır; otomatikte 2 GB ve altı bellekli cihazda açılır", "Turns off animation, shadow and blur; in automatic it turns on for devices with 2 GB of memory or less"],
   ["Kumanda ile kullanım: yatay, tam ekran, büyük yazı", "Remote use: landscape, full screen, large text"],
   ["Bölüm sırası", "Section order"],
-  ["Varsayılan sıra; örn. Vizyondakileri üste taşıyabilirsiniz", "Default order; e.g. you can move In Theaters to the top"],
+  ["Varsayılan sıra; örn. “Şu an sinemalarda” satırını üste taşıyabilirsiniz", "Default order; e.g. you can move the “Now in theaters” row to the top"],
   ["Özel sıra", "Custom order"],
   ["Son izlenenler", "Recently watched"],
   ["Saklanan sayı", "Number kept"],

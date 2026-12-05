@@ -58,8 +58,8 @@ test('Vizyondakiler (yeni arayüz): listede olanlar önce, biri boşsa tek satı
   // karışık: iki satır, her satırda yalnız kendi filmleri; sıra korunur
   const rows = releaseRows([f('a', { inLib: true }), f('b'), f('c', { inLib: true }), f('d')]);
   assert.deepEqual(rows.map((r) => [r.id, r.name, r.items.map((x) => x.id)]), [['lib', 'Listende olanlar', ['a', 'c']], ['rest', 'Listende olmayanlar', ['b', 'd']]]);
-  // hepsi listede olmayan / hepsi listede: tek satır; Türkiye listesi "Vizyondaki filmler", yedek liste "Yeni çıkanlar"
-  assert.deepEqual(releaseRows([f('a'), f('b')]).map((r) => [r.id, r.name, r.items.length]), [['all', 'Vizyondaki filmler', 2]]);
+  // hepsi listede olmayan / hepsi listede: tek satır; Türkiye listesi "Şu an sinemalarda", yedek liste "Yeni çıkanlar"
+  assert.deepEqual(releaseRows([f('a'), f('b')]).map((r) => [r.id, r.name, r.items.length]), [['all', 'Şu an sinemalarda', 2]]);
   assert.deepEqual(releaseRows([f('a', { inLib: true, local: false })]).map((r) => [r.id, r.name]), [['all', 'Yeni çıkanlar']]);
   assert.deepEqual(releaseRows([]), []);
   // kimlik: id yoksa imdbId kullanılır; öğe filmi taşır

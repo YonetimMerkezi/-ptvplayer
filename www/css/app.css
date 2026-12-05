@@ -2361,6 +2361,7 @@ html.kbd .media-row:focus .media-row-go { color: var(--ring); }
 .home-row { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .home-row-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .home-row-h b { font-size: 1.0625rem; font-weight: 750; }
+.home-row-h small { color: var(--muted); font-size: 0.75rem; }
 .home-row-h button { color: var(--accent); font-size: 0.875rem; min-height: 36px; }
 .home-row-s { display: flex; gap: 10px; overflow-x: auto; padding: 12px 12px 14px; margin: -12px -12px -8px; scroll-padding: 0 12px; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; } /* iç boşluk: odaktaki kutunun büyümesi ve halkası şeridin kenarında kırpılmaz; eksi kenar boşluğu hizayı korur */
 /* Ana ekran şeritleri: afişler dikey (2:3, vizyondakiler gibi); kart genişliği afiş yüksekliğinden (--hp-h) türer. aspect-ratio eski WebView'da yok sayıldığı için ölçü açık yazılır. */

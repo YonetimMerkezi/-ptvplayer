@@ -7,7 +7,7 @@ test('varsayılan sıra bugünkü ana ekran sırasıdır; kimlikler tekil ve eti
   assert.deepEqual(DEFAULT_ORDER, ['explore', 'tools', 'continue', 'recent', 'fresh', 'picks', 'new', 'radio']);
   assert.equal(new Set(DEFAULT_ORDER).size, DEFAULT_ORDER.length);
   assert.ok(HOME_SECTIONS.every((s) => s.label && s.hint));
-  assert.equal(sectionLabel('new'), 'Vizyondaki filmler');
+  assert.equal(sectionLabel('new'), 'Şu an sinemalarda');
   assert.equal(sectionLabel('yok'), 'yok');
 });
 

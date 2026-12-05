@@ -9,7 +9,7 @@ export const HOME_SECTIONS = [
   { id: 'recent', label: 'Son izlenenler', hint: 'Kanallar · Filmler · Diziler sekmeleri', ui: 'classic' },
   { id: 'fresh', label: 'Son eklenen filmler ve diziler', hint: 'Listenize en son eklenenler' },
   { id: 'picks', label: 'Ne izleyeceğine karar veremedin mi?', hint: 'Türe göre film önerileri' },
-  { id: 'new', label: 'Vizyondaki filmler', hint: 'Sinemada yeni çıkanlar' },
+  { id: 'new', label: 'Şu an sinemalarda', hint: 'Sinemada gösterilen filmler; listende olmayabilir' },
   { id: 'radio', label: 'Radyo & Müzik', hint: 'Favori radyolarınız' },
   { id: 'live', label: 'Canlı TV', hint: 'Favori kanallar önde, sonra son izlenenler', ui: 'nui' },
 ];

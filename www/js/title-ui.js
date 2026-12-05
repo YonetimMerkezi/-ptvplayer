@@ -253,6 +253,8 @@ export const actorLoadingHtml = (name, photo = '') => `<div class="ac"><div clas
 // ---- vizyondaki filmler: ana sayfa satırı ve tüm liste ----
 // films: [{ imdbId, type, name, year, poster }]; inLibOf(film) → listede mi
 // Vizyondaki film kutusu (ana sayfa satırı ve yeni arayüz sayfası aynı işaretlemeyi kullanır); attrs: ek öznitelikler (data-r / data-c)
+// Sinemadaki filmler uygulamada (listende) olmayabilir: satır altyazısı, sayfa ve yeni arayüz vitrini aynı notu gösterir
+export const RELEASE_AVAIL = 'Bu filmler uygulamada olmayabilir';
 export function releaseCardHtml(f, inLib = false, attrs = '') {
   return `<div class="card nw" role="button" tabindex="0" ${attrs} data-nid="${esc(f.id || f.imdbId)}" aria-label="${esc(f.name)}"><div class="poster"><div class="ph">${esc(initialsOf(f.name))}</div>${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">` : ''}${inLib ? '<span class="nw-tag">Listende</span>' : ''}</div><div class="cap">${esc(f.name)}</div></div>`;
 }
@@ -260,7 +262,7 @@ export function releasesRowHtml(films, inLibOf = () => false) {
   if (!films || !films.length) return '';
   const cards = films.slice(0, 12).map((f) => releaseCardHtml(f, inLibOf(f))).join('');
   const more = `<div class="sh-more" role="button" tabindex="0" data-go="new"><span class="sh-more-i">${ic('chev-r')}</span><b>Tümünü gör</b></div>`;
-  return `<section class="home-row nw-row" data-reveal><div class="home-row-h"><b>🎬 Vizyondaki filmler</b></div><div class="home-row-s" data-hrow>${cards}${more}</div></section>`;
+  return `<section class="home-row nw-row" data-reveal><div class="home-row-h"><b>🎬 Şu an sinemalarda</b><small>${RELEASE_AVAIL}</small></div><div class="home-row-s" data-hrow>${cards}${more}</div></section>`;
 }
 
 // Sayfa altındaki uyarı/kaynak satırları (klasik sayfa ve yeni arayüz vitrini aynı metni gösterir)
@@ -272,9 +274,9 @@ export function releaseNotes(info = {}) {
 export function releasesPageHtml(films, info = {}) {
   if (!films || !films.length) return '<div class="ac"><div class="empty"><p>Şu an gösterilecek film bulunamadı.</p></div></div>';
   const local = films.some((f) => f.local);
-  const lead = local ? 'Türkiye sinemalarında vizyondaki filmler.' : 'Yeni çıkan filmler.';
+  const lead = local ? 'Türkiye sinemalarında şu an gösterilen filmler. Bu filmler uygulamada olmayabilir; listendekiler “Oynat”, olmayanlara dokununca fragman ve bilgi açılır.' : 'Yeni çıkan filmler. Bu filmler uygulamada olmayabilir; listendekiler “Oynat”, olmayanlara dokununca fragman ve bilgi açılır.';
   const notes = releaseNotes(info);
-  return `<div class="ac"><p class="ac-note">${lead} Listendekiler “Oynat”; olmayanlara dokununca fragman ve bilgi açılır.</p><div class="ac-grid">${films.map((f, i) => filmCardHtml(f, i)).join('')}</div>${notes.map((n) => `<p class="ac-note ac-src">${esc(n)}</p>`).join('')}</div>`;
+  return `<div class="ac"><p class="ac-note">${lead}</p><div class="ac-grid">${films.map((f, i) => filmCardHtml(f, i)).join('')}</div>${notes.map((n) => `<p class="ac-note ac-src">${esc(n)}</p>`).join('')}</div>`;
 }
 
 // ---- yeni arayüz: vizyon vitrini (üstte odaktaki filmin bandı, altında afiş satırları)
@@ -284,7 +286,7 @@ export function releaseRows(films) {
   if (!list.length) return [];
   const lib = list.filter((x) => x.f.inLib);
   const rest = list.filter((x) => !x.f.inLib);
-  if (!lib.length || !rest.length) return [{ id: 'all', name: (films || []).some((f) => f.local) ? 'Vizyondaki filmler' : 'Yeni çıkanlar', items: list }];
+  if (!lib.length || !rest.length) return [{ id: 'all', name: (films || []).some((f) => f.local) ? 'Şu an sinemalarda' : 'Yeni çıkanlar', items: list }];
   return [
     { id: 'lib', name: 'Listende olanlar', items: lib },
     { id: 'rest', name: 'Listende olmayanlar', items: rest },

@@ -135,7 +135,7 @@ export const EN_C = [
   ["Listenize en son eklenenler", "The latest additions to your list"],
   ["Ne izleyeceğine karar veremedin mi?", "Can't decide what to watch?"],
   ["Türe göre film önerileri", "Movie suggestions by genre"],
-  ["Sinemada yeni çıkanlar", "New in theaters"],
+  ["Sinemada gösterilen filmler; listende olmayabilir", "Movies showing in theaters; may not be in your list"],
   ["Favori radyolarınız", "Your favorite radio stations"],
   ["Türkçe", "Turkish"],
   ["İngilizce", "English"],
