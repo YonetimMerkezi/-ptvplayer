@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 227,
+    title: 'Spor: yayın kanalları daha hızlı bulunuyor',
+    items: [
+      'Spor sayfasında maçların yayınlanacağı kanallar çok daha çabuk geliyor: yanıt vermeyen yayın kaynağı artık beklenmiyor, sıradaki kaynak hemen devreye giriyor; haftanın günleri birlikte yükleniyor ve kanal eşleştirmesi büyük listelerde belirgin biçimde hızlandı.',
+      'Kumandayla seçilen öğelerin etrafındaki parlama biraz azaltıldı.',
+    ],
+  },
+  {
     id: 226,
     title: 'Oynatıcı kilidi ve görüntü oranı düzeldi',
     items: [

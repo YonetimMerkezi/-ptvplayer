@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  227: {
+    title: 'Sports: broadcast channels are found faster',
+    items: [
+      'The channels that will show a match on the Sports page now appear much sooner: a broadcast source that does not answer is no longer waited for, the next source steps in right away, the days of the week load together, and matching channels in large lists is noticeably faster.',
+      'The glow around the item selected with the remote was toned down a little.',
+    ],
+  },
   226: {
     title: 'Player lock and aspect ratio fixed',
     items: [

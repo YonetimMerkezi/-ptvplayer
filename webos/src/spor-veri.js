@@ -10,7 +10,9 @@ import { loadMatches, DAY, dayStart, leagueOf, norm, sections } from '../../www/
 import { TABLE_IDS, loadStandings } from '../../www/js/sports-table.js';
 import { LS_HOSTS, loadLiveScoreDay } from '../../www/js/sports-ls.js';
 import { loadMackolikDay } from '../../www/js/sports-mk.js';
-import { loadSchedDay, seInfoFor } from '../../www/js/sports-se.js';
+import { loadSchedDay, seInfoFor, havuz } from '../../www/js/sports-se.js';
+
+export { havuz };
 import { loadSummary } from '../../www/js/sports-detail.js';
 import { loadTvDay, tvChannelsFor, channelsByName } from '../../www/js/sports-tv.js';
 import { hasFavMatch } from '../../www/js/sports-fav.js';
@@ -23,6 +25,8 @@ export const TAZE_MS = 5 * 60000; // lig haftası ve takım maçları bu süre t
 export const TABLO_TAZE_MS = 10 * 60000;
 export const CANLI_TAZE_MS = 45000;
 export const YAYIN_TAZE_MS = 30 * 60000;
+export const YAYIN_ESKI_MS = 3 * 3600e3; // bu süreye kadar eski yayın akışı hemen gösterilir, arkada tazelenir (Android'deki 3 saatle aynı)
+const YAYIN_YENIDEN_MS = 5 * 60000; // arkadaki tazeleme başarısızsa bu süre yeniden denenmez
 export const TUR_ESPN_GUN = 10; // ikinci kaynak hiç maç vermezse ESPN'den bugünün bu kadar gün öncesi ve sonrası istenir
 const GUN_TAZE_MS = 10 * 60000;
 export const ULKE_LIGLERI = ['tur.1', 'eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1']; // takımın "ülke ligi" aranacak ligler (bu sırayla)
@@ -49,9 +53,16 @@ function tekilSirala(maclar) {
 }
 
 // hatira: ESPN adres basamağı belleği (loadMatches'e verilir); hatiraKaydet(hatira): değişince kalıcı yazım
-export function createSporVeri(net, { now = () => Date.now(), deps = {}, hatira = {}, hatiraKaydet = null } = {}) {
+export function createSporVeri(net, { now = () => Date.now(), deps = {}, hatira = {}, hatiraKaydet = null, yayinOku = null, yayinYaz = null } = {}) {
   const d = Object.assign({ loadEspn: loadMatches, loadTablo: loadStandings, loadLs: loadLiveScoreDay, loadMk: loadMackolikDay, loadSched: loadSchedDay, loadTv: loadTvDay, loadSummary, haftaCoz }, deps);
-  const st = { tablo: {}, takim: {}, canli: null, yakin: null, yayin: {}, gun: {}, ozet: {}, lsDownAt: 0, hafta: new Map() };
+  const st = { tablo: {}, takim: {}, canli: null, yakin: null, yayin: yayinOku ? yayinOku() : {}, gun: {}, ozet: {}, lsDownAt: 0, hafta: new Map() };
+  const schedHafiza = {}; // yayın akışı kaynaklarının sağlığı: çöken kaynak her gün için yeniden beklenmez
+  let yayinYazT = 0;
+  const yayinKaydet = () => {
+    if (!yayinYaz) return;
+    clearTimeout(yayinYazT);
+    yayinYazT = setTimeout(() => yayinYaz(st.yayin), 800); // yazım ağır işleri bölmesin diye gecikmeli ve birleşik
+  };
   const bekleyen = {};
   const bir = (k, fn) => bekleyen[k] || (bekleyen[k] = fn().finally(() => delete bekleyen[k]));
 
@@ -364,14 +375,14 @@ export function createSporVeri(net, { now = () => Date.now(), deps = {}, hatira 
   }
 
   // Günün yayın akışı (maç → kanal adları). Önce Spor Ekranı sayfası, olmazsa TheSportsDB. Alınamazsa null.
-  function yayin(dayMs) {
+  // Taze (30 dk) kayıt doğrudan döner; eski ama 3 saatten yeni kayıt (önceki açılıştan da kalmış olabilir) hemen döner ve arkada tazelenir:
+  // ekran ağ beklemeden kanalları gösterir.
+  function yayinAl(dayMs) {
     return bir('yayin:' + dayMs, async () => {
-      const c = st.yayin[dayMs];
-      if (c && now() - c.at < YAYIN_TAZE_MS) return c.v;
       let v = null;
       const t0 = Date.now();
       try {
-        const r = await d.loadSched({ net, dayMs, nowMs: now(), ara });
+        const r = await d.loadSched({ net, dayMs, nowMs: now(), ara, hafiza: schedHafiza });
         if (r.rows && r.rows.length) v = { tur: 'se', rows: r.rows };
         K.bilgi('Spor yayın: ' + ((r.rows && r.rows.length) || 0) + ' satır, ' + sn(Date.now() - t0) + (r.via ? ' (' + r.via + ')' : ''));
       } catch (e) {
@@ -385,9 +396,24 @@ export function createSporVeri(net, { now = () => Date.now(), deps = {}, hatira 
           /* yayın bilgisi yok */
         }
       }
+      const eski = st.yayin[dayMs];
+      if (!v && eski && eski.v && now() - eski.at < YAYIN_ESKI_MS) {
+        eski.denendi = now(); // alınamadı: eski (iyi) kayıt korunur
+        return eski.v;
+      }
       st.yayin[dayMs] = { at: now(), v };
+      yayinKaydet();
       return v;
     });
+  }
+  function yayin(dayMs) {
+    const c = st.yayin[dayMs];
+    if (c && now() - c.at < YAYIN_TAZE_MS) return Promise.resolve(c.v);
+    if (c && c.v && now() - c.at < YAYIN_ESKI_MS) {
+      if (!c.denendi || now() - c.denendi >= YAYIN_YENIDEN_MS) yayinAl(dayMs).catch(() => {});
+      return Promise.resolve(c.v);
+    }
+    return yayinAl(dayMs);
   }
   // Ağa gitmeden: günün yayın akışı önceden alınmışsa (taze) o, yoksa null
   const yayinVar = (dayMs) => {
@@ -422,10 +448,46 @@ function hatiraYaz(h) {
   }
 }
 
+// Yayın akışı kalıcıdır (3 saat, en çok 8 gün): uygulama yeniden açılınca kanallar ağ beklemeden gelir, arkada tazelenir.
+const YAYIN_ANAHTAR = 'iptv.sporYayin';
+function yayinOkuKalici() {
+  const out = {};
+  try {
+    const k = JSON.parse(localStorage.getItem(YAYIN_ANAHTAR) || 'null');
+    const g = k && k.g;
+    if (g && typeof g === 'object') {
+      const t = Date.now();
+      for (const gun in g) {
+        const e = g[gun];
+        if (e && e.v && typeof e.at === 'number' && t - e.at < YAYIN_ESKI_MS) out[gun] = { at: e.at, v: e.v };
+      }
+    }
+  } catch (e) {
+    /* kayıt yok ya da bozuk */
+  }
+  return out;
+}
+function yayinYazKalici(tum) {
+  try {
+    const t = Date.now();
+    const g = {};
+    Object.keys(tum)
+      .filter((k) => tum[k] && tum[k].v && t - tum[k].at < YAYIN_ESKI_MS)
+      .sort()
+      .slice(-8)
+      .forEach((k) => {
+        g[k] = { at: tum[k].at, v: tum[k].v };
+      });
+    localStorage.setItem(YAYIN_ANAHTAR, JSON.stringify({ g }));
+  } catch (e) {
+    /* depolama dolu ya da kapalı */
+  }
+}
+
 // Tek ortak örnek: Spor ekranı yeniden açılınca önbellek ve bekleyen istekler korunur.
 let ortak = null;
 export function sporVeri(net) {
-  if (!ortak) ortak = createSporVeri(net, { hatira: hatiraOku(), hatiraKaydet: hatiraYaz });
+  if (!ortak) ortak = createSporVeri(net, { hatira: hatiraOku(), hatiraKaydet: hatiraYaz, yayinOku: yayinOkuKalici, yayinYaz: yayinYazKalici });
   return ortak;
 }
 

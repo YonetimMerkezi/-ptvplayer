@@ -493,11 +493,11 @@ input.on2, .on2 input { border-color: #2dd4bf; background: #0f1a2a; }
    Büyüyen öğeler (kart, afiş, düğme, sekme) dışa doğru, satırlar ve paneller içe doğru çerçevelenir (kaydırma kutusu dışa taşan çerçeveyi keser). Satırlar büyütülmez. */
 .tile.on, .tile.hv, .pr.on, .pr.hv, .rl-it.on, .rl-it.hv, .top-back.on, .top-back.hv, .top-ara.on, .top-ara.hv, .s-tab.on, .s-tab.hv, .f-btn.on, .f-btn.hv,
 .p-b.on, .p-b.hv, .p-ov .top-back.on, .p-ov .top-back.hv, .grid .vl-it.on .poster, .grid .vl-it.hv .poster {
-  box-shadow: 0 0 0 .3rem #2dd4bf, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 1.4rem .1rem rgba(45, 212, 191, .3);
+  box-shadow: 0 0 0 .3rem #2dd4bf, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 .8rem 0 rgba(45, 212, 191, .15);
   -webkit-animation: odak-nefes 1.7s ease-in-out infinite; animation: odak-nefes 1.7s ease-in-out infinite;
 }
 .vl-it.on, .vl-it.hv, .sp-d.on, .sp-d.hv, .pk-r.on, .pk-r.hv, .mn-r.on, .mn-r.hv, .info.on {
-  box-shadow: inset 0 0 0 .3rem #2dd4bf, inset 0 0 1.2rem rgba(45, 212, 191, .25);
+  box-shadow: inset 0 0 0 .3rem #2dd4bf, inset 0 0 .7rem rgba(45, 212, 191, .12);
   -webkit-animation: odak-nefes-ic 1.7s ease-in-out infinite; animation: odak-nefes-ic 1.7s ease-in-out infinite;
 }
 /* Izgarada çerçeve afişte (yukarıda); rehberde odak sağdaki panelde (.bi) iken kanal satırı yalnız seçili kalır */
@@ -510,21 +510,21 @@ input.on2, .on2 input { border-color: #2dd4bf; background: #0f1a2a; }
 }
 .grid .vl-it.on, .grid .vl-it.hv { background-image: none; }
 /* Ana (dolu) düğme tema renginde: çerçeve beyaz olur, yoksa zeminle karışırdı */
-.f-btn.pri.on, .f-btn.pri.hv { box-shadow: 0 0 0 .3rem #fff, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 2rem .3rem rgba(255, 255, 255, .35); -webkit-animation: none; animation: none; }
+.f-btn.pri.on, .f-btn.pri.hv { box-shadow: 0 0 0 .3rem #fff, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 1rem .1rem rgba(255, 255, 255, .2); -webkit-animation: none; animation: none; }
 .top-back, .top-ara, .rl-it, .f-btn, .s-tab { -webkit-transition: -webkit-transform .14s, background-color .14s, color .14s; transition: transform .14s, background-color .14s, color .14s; }
 @-webkit-keyframes odak-nefes {
-  0%, 100% { box-shadow: 0 0 0 .3rem #2dd4bf, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 1.4rem .1rem rgba(45, 212, 191, .3); }
-  50% { box-shadow: 0 0 0 .3rem #2dd4bf, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 3rem .6rem rgba(45, 212, 191, .75); }
+  0%, 100% { box-shadow: 0 0 0 .3rem #2dd4bf, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 .8rem 0 rgba(45, 212, 191, .15); }
+  50% { box-shadow: 0 0 0 .3rem #2dd4bf, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 1.6rem .2rem rgba(45, 212, 191, .38); }
 }
 @keyframes odak-nefes {
-  0%, 100% { box-shadow: 0 0 0 .3rem #2dd4bf, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 1.4rem .1rem rgba(45, 212, 191, .3); }
-  50% { box-shadow: 0 0 0 .3rem #2dd4bf, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 3rem .6rem rgba(45, 212, 191, .75); }
+  0%, 100% { box-shadow: 0 0 0 .3rem #2dd4bf, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 .8rem 0 rgba(45, 212, 191, .15); }
+  50% { box-shadow: 0 0 0 .3rem #2dd4bf, 0 1.2rem 2.4rem -.2rem rgba(0, 0, 0, .75), 0 0 1.6rem .2rem rgba(45, 212, 191, .38); }
 }
 @-webkit-keyframes odak-nefes-ic {
-  0%, 100% { box-shadow: inset 0 0 0 .3rem #2dd4bf, inset 0 0 1.2rem rgba(45, 212, 191, .25); }
-  50% { box-shadow: inset 0 0 0 .3rem #2dd4bf, inset 0 0 2.6rem rgba(45, 212, 191, .6); }
+  0%, 100% { box-shadow: inset 0 0 0 .3rem #2dd4bf, inset 0 0 .7rem rgba(45, 212, 191, .12); }
+  50% { box-shadow: inset 0 0 0 .3rem #2dd4bf, inset 0 0 1.4rem rgba(45, 212, 191, .3); }
 }
 @keyframes odak-nefes-ic {
-  0%, 100% { box-shadow: inset 0 0 0 .3rem #2dd4bf, inset 0 0 1.2rem rgba(45, 212, 191, .25); }
-  50% { box-shadow: inset 0 0 0 .3rem #2dd4bf, inset 0 0 2.6rem rgba(45, 212, 191, .6); }
+  0%, 100% { box-shadow: inset 0 0 0 .3rem #2dd4bf, inset 0 0 .7rem rgba(45, 212, 191, .12); }
+  50% { box-shadow: inset 0 0 0 .3rem #2dd4bf, inset 0 0 1.4rem rgba(45, 212, 191, .3); }
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { seDateKey, seUrl, decodeEntities, tokensOf, extractChannels, splitChannels, parseSporEkrani, parseSahadan, parseLiveSoccerTv, loadSchedDay, SCHED_BASES, imgsOf, seChannelsFor, seInfoFor, seDiagText, seTime, logosOf, splitTitle, seMatches, mergeSe, fixTr, compGroup, findLsMatch } from '../www/js/sports-se.js';
+import { seDateKey, seUrl, decodeEntities, tokensOf, extractChannels, splitChannels, parseSporEkrani, parseSahadan, parseLiveSoccerTv, loadSchedDay, havuz, SCHED_BASES, imgsOf, seChannelsFor, seInfoFor, seDiagText, seTime, logosOf, splitTitle, seMatches, mergeSe, fixTr, compGroup, findLsMatch } from '../www/js/sports-se.js';
 
 const DAYMS = new Date(2026, 10, 12, 0, 0, 0).getTime();
 const href = (id, y, m, d, slug) => `https://www.sporekrani.com/home/match/${id}/${y}/${m}/${d}/${slug}-hangi-kanalda`;
@@ -142,6 +142,50 @@ test('loadSchedDay: yedek kaynaklar sırayla denenir (Sahadan yalnız bugün iç
   assert.equal(r.via, 'mr');
   r = await loadSchedDay({ net: mk([[/sporekrani/, tenis]]), dayMs: new Date(2026, 10, 13).getTime(), nowMs: TODAY });
   assert.deepEqual(r.rows, []);
+});
+
+test('loadSchedDay: yavaş kaynak beklenmez (hedge), kötü kaynak sona alınır (hafıza)', async () => {
+  const fx = (n) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), 'utf8');
+  const DAY = new Date(2026, 10, 13).getTime();
+  const TODAY = new Date(2026, 10, 11).getTime();
+  const calls = [];
+  // Spor Ekranı yanıt vermiyor: 20 sn beklemek yerine hedgeMs sonra Maç Rehberi paralel başlar ve onun sonucu kullanılır
+  const net = { text: (u) => { calls.push(u); return /macrehberi/.test(u) ? Promise.resolve(fx('mr-rows.html')) : new Promise(() => {}); } };
+  const t0 = Date.now();
+  const r = await loadSchedDay({ net, dayMs: DAY, nowMs: TODAY, timeoutMs: 5000, hedgeMs: 30 });
+  assert.equal(r.via, 'mr');
+  assert.ok(Date.now() - t0 < 1500, 'zaman aşımı beklenmedi');
+  assert.deepEqual(calls.map((u) => new URL(u).hostname), ['www.sporekrani.com', 'www.macrehberi.com']);
+  // hafıza: hata veren kaynak sonraki günde sona alınır; çalışan kaynak ilk istenir
+  const hafiza = {};
+  calls.length = 0;
+  const net2 = { text: async (u) => { calls.push(u); if (/sporekrani/.test(u)) throw new Error('HTTP 503'); return fx('mr-rows.html'); } };
+  await loadSchedDay({ net: net2, dayMs: DAY, nowMs: TODAY, hafiza });
+  assert.ok(hafiza.se, 'çöken kaynak not edilir');
+  calls.length = 0;
+  const r2 = await loadSchedDay({ net: net2, dayMs: DAY, nowMs: TODAY, hafiza });
+  assert.equal(r2.via, 'mr');
+  assert.equal(calls.length, 1, 'ikinci günde çöken kaynağa boşuna gidilmez');
+  assert.match(calls[0], /macrehberi/);
+  // bütün kaynaklar hata verirse yine hepsi denenir (sona alınmış olsa da) ve hata nedenleri kaynak adıyla gelir
+  await assert.rejects(loadSchedDay({ net: { text: async () => { throw new Error('HTTP 403'); } }, dayMs: DAY, nowMs: TODAY, hafiza }), (e) => /Spor Ekranı: HTTP 403/.test(e.detail) && /Maç Rehberi: HTTP 403/.test(e.detail));
+});
+
+test('havuz: en çok es iş eşzamanlı, hata diğerlerini durdurmaz', async () => {
+  let aktif = 0;
+  let en = 0;
+  const bitti = [];
+  await havuz([1, 2, 3, 4, 5, 6], 3, async (x) => {
+    aktif++;
+    en = Math.max(en, aktif);
+    await new Promise((c) => setTimeout(c, 5));
+    aktif--;
+    if (x === 2) throw new Error('x');
+    bitti.push(x);
+  });
+  assert.equal(en, 3);
+  assert.deepEqual(bitti.sort(), [1, 3, 4, 5, 6]);
+  await havuz([], 3, async () => assert.fail('boş liste'));
 });
 
 // ---- gerçek sayfalardan alınmış satırlar (tests/fixtures) ----

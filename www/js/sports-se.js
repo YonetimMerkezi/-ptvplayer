@@ -371,29 +371,93 @@ const SCHED = [
   { key: 'lst', label: 'LiveSoccerTV', url: (d, b) => `${b.lst}/tr/schedules/${seDateKey(d)}/`, parse: (h, b) => parseLiveSoccerTv(h, b.lst) },
 ];
 
-// Bir günün yayın akışı: kaynaklar sırayla denenir, ilk satır veren kullanılır. Döner: { rows, diag, url, via, note }; sayfa tanınan ama futbol satırı olmayan
-// bir kaynak varsa boş sonuç döner; hiçbir kaynak alınamazsa hata atar (hata.detail: her kaynağın nedeni).
+// Bir günün yayın akışı: kaynaklar öncelik sırasıyla başlatılır, ilk satır veren kullanılır. Bir kaynak hata verirse sıradaki hemen başlar; yalnız yavaşsa
+// (hedgeMs dolunca) sıradaki ona beklemeden paralel başlar: yanıt vermeyen ilk kaynak yüzünden her gün için 20 sn beklenmez.
+// Döner: { rows, diag, url, via, note }; sayfa tanınan ama futbol satırı olmayan bir kaynak varsa boş sonuç döner; hiçbir kaynak alınamazsa hata atar
+// (hata.detail: her kaynağın nedeni).
+// hafiza: verilirse ({} — uygulama boyunca ortak) hata/boş dönen kaynak 10 dakika sona alınır; çalışan kaynak her gün için ilk denenir.
 // ara: verilirse ayrıştırma dilimlenir (her dilimden sonra ara() beklenir); Android'de verilmez.
-export async function loadSchedDay({ net, dayMs, bases = SCHED_BASES, timeoutMs = 20000, nowMs = Date.now(), ara = null } = {}) {
-  const notes = [];
-  let empty = null;
-  for (const src of SCHED) {
-    if (src.todayOnly && seDateKey(dayMs) !== seDateKey(nowMs)) continue;
-    const url = src.url(dayMs, bases);
-    try {
-      const html = await withTimeout(net.text(url, { fast: true, nazik: true, chunk: 24576 }), timeoutMs); // nazik: TV'de parçalar tek tek ve aralarda bekleyerek okunur (tuşlar işlensin)
-      const r = await src.parse(html, bases, dayMs, ara);
-      if (r.rows.length) return { ...r, url, via: src.key, note: [...notes, `${src.label}: ${seDiagText(r.diag, r.rows.length)}`].join(' · ') };
-      notes.push(`${src.label}: ${r.diag.anchors ? seDiagText(r.diag, 0) : `${r.diag.bytes} bayt, maç bağlantısı yok`}`);
-      if (r.diag.anchors && !empty) empty = { ...r, url, via: src.key };
-    } catch (e) {
-      notes.push(`${src.label}: ${String((e && e.message) || e || 'hata').slice(0, 100)}`);
-    }
+const KOTU_MS = 10 * 60000;
+export function loadSchedDay({ net, dayMs, bases = SCHED_BASES, timeoutMs = 20000, hedgeMs = 5000, nowMs = Date.now(), ara = null, hafiza = null } = {}) {
+  const list = SCHED.filter((src) => !(src.todayOnly && seDateKey(dayMs) !== seDateKey(nowMs)));
+  if (hafiza) {
+    const t = Date.now();
+    const kotu = (src) => !!hafiza[src.key] && t - hafiza[src.key] < KOTU_MS;
+    list.sort((x, y) => Number(kotu(x)) - Number(kotu(y))); // kararlı sıralama: kötü olanlar sona, kendi aralarında özgün sıra
   }
-  if (empty) return { ...empty, note: notes.join(' · ') };
-  const err = new Error('Yayın akışı alınamadı.');
-  err.detail = notes.join(' · ').slice(0, 300) || 'hata';
-  throw err;
+  return new Promise((resolve, reject) => {
+    const notes = [];
+    const notOf = new Map(); // kaynak → not (özgün sırayla birleştirilir)
+    let empty = null;
+    let next = 0;
+    let running = 0;
+    let done = false;
+    let hedgeT = 0;
+    const bitir = (fn) => {
+      done = true;
+      clearTimeout(hedgeT);
+      fn();
+    };
+    const sonuc = () => {
+      for (const src of list) if (notOf.has(src)) notes.push(notOf.get(src));
+      if (empty) return bitir(() => resolve({ ...empty, note: notes.join(' · ') }));
+      const err = new Error('Yayın akışı alınamadı.');
+      err.detail = notes.join(' · ').slice(0, 300) || 'hata';
+      bitir(() => reject(err));
+    };
+    const basla = () => {
+      if (done || next >= list.length) return false;
+      const src = list[next++];
+      running++;
+      clearTimeout(hedgeT);
+      if (next < list.length) hedgeT = setTimeout(basla, hedgeMs);
+      const url = src.url(dayMs, bases);
+      (async () => {
+        try {
+          const html = await withTimeout(net.text(url, { fast: true, nazik: true, chunk: 24576 }), timeoutMs); // nazik: TV'de parçalar tek tek ve aralarda bekleyerek okunur (tuşlar işlensin)
+          const r = await src.parse(html, bases, dayMs, ara);
+          if (done) return;
+          if (r.rows.length) {
+            if (hafiza) delete hafiza[src.key];
+            const own = `${src.label}: ${seDiagText(r.diag, r.rows.length)}`;
+            const before = list.slice(0, list.indexOf(src)).filter((x) => notOf.has(x)).map((x) => notOf.get(x));
+            return bitir(() => resolve({ ...r, url, via: src.key, note: [...before, own].join(' · ') }));
+          }
+          notOf.set(src, `${src.label}: ${r.diag.anchors ? seDiagText(r.diag, 0) : `${r.diag.bytes} bayt, maç bağlantısı yok`}`);
+          if (hafiza) hafiza[src.key] = Date.now();
+          if (r.diag.anchors && !empty) empty = { ...r, url, via: src.key };
+        } catch (e) {
+          if (done) return;
+          notOf.set(src, `${src.label}: ${String((e && e.message) || e || 'hata').slice(0, 100)}`);
+          if (hafiza) hafiza[src.key] = Date.now();
+        }
+      })().then(() => {
+        running--;
+        if (done) return;
+        if (!basla() && running === 0) sonuc(); // sıradaki varsa hemen başlar; kalmadıysa ve çalışan da yoksa sonuç
+      });
+      return true;
+    };
+    if (!basla()) sonuc();
+  });
+}
+
+// liste öğelerini en çok es eşzamanlı iş olacak biçimde işler (sırayla başlatılır); fn(öğe, sıra). Biri hata atarsa diğerleri sürer; hatalar yutulur.
+export async function havuz(liste, es, fn) {
+  let i = 0;
+  const isci = async () => {
+    while (i < liste.length) {
+      const k = i++;
+      try {
+        await fn(liste[k], k);
+      } catch {
+        /* diğer öğeler sürer */
+      }
+    }
+  };
+  const isciler = [];
+  for (let j = Math.max(1, Math.min(es, liste.length)); j > 0; j--) isciler.push(isci()); // (Array.from yok: eski TV tarayıcıları)
+  await Promise.all(isciler);
 }
 
 // Teşhis özeti (hiç futbol satırı çıkmadıysa): "412 bağlantı, 0 futbol, 0 kanallı; örnek: Tenis | 00:30 | …"

@@ -13,7 +13,7 @@ const maç = (id, t, h, a, ek = {}) => ({ id, lg: 'tur.1', t, state: 'pre', text
 
 // espn: lig kimliği → maç dizisi | Error; ls/mk: dizi | Error
 // hafta: hafta kaynağı (TheSportsDB) yanıtı — verilmezse kaynak yokmuş gibi (null) gün gün yönteme düşülür; Error | işlev | sonuç
-function kur({ espn = {}, ls, mk, sched, tv, tablo, hafta, saat = 12, ozetHata = null } = {}) {
+function kur({ espn = {}, ls, mk, sched, tv, tablo, hafta, saat = 12, ozetHata = null, yayinOku = null, yayinYaz = null } = {}) {
   const say = { espn: 0, ls: 0, mk: 0, sched: 0, tv: 0, tablo: 0, hafta: 0 };
   const cagrilar = [];
   let t = gun0 + saat * 3600e3;
@@ -68,7 +68,7 @@ function kur({ espn = {}, ls, mk, sched, tv, tablo, hafta, saat = 12, ozetHata =
     },
   };
   const kayit = [];
-  const v = createSporVeri({}, { now: () => t, deps, hatira: {}, hatiraKaydet: (h) => kayit.push(h) });
+  const v = createSporVeri({}, { now: () => t, deps, hatira: {}, hatiraKaydet: (h) => kayit.push(h), yayinOku, yayinYaz });
   return { v, say, cagrilar, kayit, ilerle: (ms) => (t += ms) };
 }
 
@@ -163,6 +163,47 @@ test('spor: yayinVar ağa gitmez; yayın alınmışsa taze sürece o döner', as
   assert.equal(say.sched, 1);
   ilerle(31 * 60000);
   assert.equal(v.yayinVar(gun0), null, '30 dk sonra bayat');
+});
+
+test('spor: eski (3 saatten yeni) yayın akışı hemen verilir, arkada tazelenir; 3 saatten eskisi beklenir', async () => {
+  const satir = [{ id: 's1', t: gun0 + 20 * 3600e3, teams: ['Galatasaray', 'Fenerbahçe'], channels: ['beIN Sports 1'] }];
+  const { v, say, ilerle } = kur({ sched: satir });
+  const ilk = await v.yayin(gun0);
+  assert.equal(say.sched, 1);
+  ilerle(40 * 60000); // taze değil ama kullanılabilir
+  const y = await v.yayin(gun0);
+  assert.equal(y, ilk, 'ağ beklenmeden eski kayıt döner');
+  await new Promise((c) => setTimeout(c, 5));
+  assert.equal(say.sched, 2, 'arkada yeniden indirilir');
+  assert.ok(v.yayinVar(gun0), 'tazelenince taze sayılır');
+  ilerle(4 * 3600e3); // 3 saatten eski: beklenir
+  const z = await v.yayin(gun0);
+  assert.equal(say.sched, 3);
+  assert.equal(z.tur, 'se');
+});
+
+test('spor: tazeleme başarısız olursa eski iyi kayıt korunur (5 dk yeniden denenmez); kayıt kalıcı yazılır ve okunur', async () => {
+  const satir = [{ id: 's1', t: gun0 + 20 * 3600e3, teams: ['Galatasaray', 'Fenerbahçe'], channels: ['beIN Sports 1'] }];
+  const eski = { tur: 'se', rows: satir };
+  const yazilan = [];
+  const { v, say, ilerle } = kur({ sched: new Error('x'), tv: new Error('y'), yayinOku: () => ({ [gun0]: { at: gun0 + 12 * 3600e3 - 60 * 60000, v: eski } }), yayinYaz: (t) => yazilan.push(t) });
+  assert.equal(await v.yayin(gun0), eski, 'önceki açılıştan kalan kayıt ağ beklemeden gelir');
+  await new Promise((c) => setTimeout(c, 5));
+  assert.equal(say.sched, 1, 'arkada denendi');
+  assert.equal(await v.yayin(gun0), eski);
+  await new Promise((c) => setTimeout(c, 5));
+  assert.equal(say.sched, 1, 'başarısız tazeleme 5 dk içinde tekrarlanmaz');
+  ilerle(6 * 60000);
+  await v.yayin(gun0);
+  await new Promise((c) => setTimeout(c, 5));
+  assert.equal(say.sched, 2);
+  // başarılı tazeleme kalıcı yazılır (gecikmeli ve birleşik)
+  const a = kur({ sched: satir, yayinYaz: (t) => yazilan.push(t) });
+  await a.v.yayin(gun0);
+  assert.equal(yazilan.length, 0, 'yazım gecikmeli');
+  await new Promise((c) => setTimeout(c, 900));
+  assert.equal(yazilan.length, 1);
+  assert.equal(yazilan[0][gun0].v.tur, 'se');
 });
 
 test('spor: yayın akışı önce Spor Ekranı, olmazsa TheSportsDB; ikisi de yoksa null', async () => {

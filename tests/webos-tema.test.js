@@ -105,7 +105,7 @@ test('tema: özgün kimlikte CSS değişmez; paletli temalarda renkler tek geçi
   assert.ok(!/#0a0e17/i.test(c), 'eski zemin kalmadı');
   // Odak parıltısı da paletin vurgu rengine döner (rgb'ye çevrilmiş mor: 167, 139, 250)
   assert.ok(!/rgba\(45, ?212, ?191/.test(c), 'eski vurgunun şeffaf hali kalmadı');
-  assert.ok(c.includes('rgba(167, 139, 250, .75)') && c.includes('0 0 0 .3rem ' + MOR.accent), 'odak çerçevesi ve nefes alan parlama palet vurgusunda');
+  assert.ok(c.includes('rgba(167, 139, 250, .38)') && c.includes('0 0 0 .3rem ' + MOR.accent), 'odak çerçevesi ve nefes alan parlama palet vurgusunda');
   // Boyut ve düzen kuralları aynen korunur
   const yalin = (x) => x.replace(/#[0-9a-f]{6}\b/gi, '#').replace(/rgba\(45, ?212, ?191,/g, 'rgba(V,').replace(/rgba\(167, 139, 250,/g, 'rgba(V,').replace(/rgba\(10, ?14, ?23,/g, 'rgba(Z,').replace(/rgba\(11, ?8, ?24,/g, 'rgba(Z,').replace(/rgba\(27, ?36, ?55,/g, 'rgba(K,').replace(/rgba\(24, ?18, ?51,/g, 'rgba(K,');
   assert.equal(yalin(c), yalin(css));

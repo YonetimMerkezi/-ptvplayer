@@ -17,7 +17,7 @@ import { TABLE_IDS, TABLE_LEAGUES_ALL, loadStandings } from './sports-table.js';
 import { loadMackolikDay } from './sports-mk.js';
 import { broadcastGroups } from './sports-detail.js';
 import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName, yerliKanal } from './sports-tv.js';
-import { SCHED_BASES, loadSchedDay, seInfoFor, mergeSe } from './sports-se.js';
+import { SCHED_BASES, loadSchedDay, havuz, seInfoFor, mergeSe } from './sports-se.js';
 import { BADGE_HOST, badgeSearchUrl, pickBadge, sideLogo, logoHtml, nationFlags, makeLogoIndex } from './sports-logos.js';
 import { FAV_CHIP, FAV_KEY, LEAD_KEY, cleanFavs, isFavSide, hasFavMatch, toggleFav, applyAutoRemind, readDone as readDoneOf } from './sports-fav.js';
 
@@ -33,6 +33,8 @@ const BADGE_GAP_MS = 2200; // aramalar arası bekleme (ücretsiz anahtar dakikad
 const BADGE_BACKOFF_MS = 2 * 60e3; // hata/sınır aşımında bu süre aranmaz
 const TV_CACHE_KEY = 'sports-tv:v3'; // yayın akışı (gün bazlı): hem takvim hem kanal bilgisi; yedek kaynak yalnız kanal
 const TV_FRESH_MS = 3 * 3600e3; // yayın programı sık değişmez
+const SCHED_HAFIZA = {}; // yayın akışı kaynaklarının sağlığı (uygulama boyunca ortak): çöken kaynak günler boyu yeniden beklenmez
+const TV_ES = 3; // haftalık görünümde aynı anda indirilen gün sayısı
 const CACHE_MAX_AGE = 6 * 3600e3; // kayıtlı veri bundan eskiyse hiç gösterilmez
 const FRESH_MS = 2 * 60e3; // bundan yeni veri yeniden indirilmez
 const LS_FUTURE_MS = 30 * 60e3; // ileri günlerin LiveScore listesi bu süre yeni sayılır
@@ -1022,7 +1024,7 @@ export function openSports(env) {
     const p = (async () => {
       let seNote = '';
       try {
-        const r = await loadSchedDay({ net, dayMs: d, bases: schedBases, nowMs: now() });
+        const r = await loadSchedDay({ net, dayMs: d, bases: schedBases, nowMs: now(), hafiza: SCHED_HAFIZA });
         seNote = r.note;
         if (r.rows.length) {
           await saveTv(d, { at: now(), src: 'se', via: r.via, rows: r.rows, seNote });
@@ -1330,15 +1332,16 @@ export function openSports(env) {
     draw();
   }
 
-  // Haftanın henüz oynanmamış maçı olan günlerin yayın akışı sırayla (her biri tek ağır sayfa) indirilir; kanallar listede görünür
+  // Haftanın henüz oynanmamış maçı olan günlerin yayın akışı (her biri tek ağır sayfa) birkaç günlük gruplar hâlinde paralel indirilir, açık gün önce;
+  // her gün gelince kanallar listede görünür
   async function turKanallar(n) {
     if (!tur) return;
     const t0 = dayStart(now());
-    const gunler = [...new Set(tur.maclar.filter((m) => m.state !== 'post' && !m.off && dayStart(m.t) >= t0).map((m) => dayStart(m.t)))].sort((x, y) => x - y);
-    for (const d of gunler) {
+    const gunler = [...new Set(tur.maclar.filter((m) => m.state !== 'post' && !m.off && dayStart(m.t) >= t0).map((m) => dayStart(m.t)))].sort((x, y) => (y === day) - (x === day) || x - y);
+    await havuz(gunler, TV_ES, async (d) => {
       if (n !== turN || !page.el.isConnected) return;
       await ensureTv(d);
-    }
+    });
   }
 
   function haftaDegis(yon) {

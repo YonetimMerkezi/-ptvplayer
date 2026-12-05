@@ -5,13 +5,14 @@
 import { ctx, open, ustCubuk } from '../ctx.js';
 import { VList } from '../vlist.js';
 import { el, esc, px, saat, toast, enYakin } from '../ui.js';
-import { sporVeri, kanalHaritasi, ULKE_LIGLERI, TABLOLU_LIGLER, TUM_LIGLER, ligBul, ikinciLigMi } from '../spor-veri.js';
+import { sporVeri, kanalHaritasi, havuz, ULKE_LIGLERI, TABLOLU_LIGLER, TUM_LIGLER, ligBul, ikinciLigMi } from '../spor-veri.js';
 import { dayStart, dayLabel, dayMonth, sections, lgLine } from '../../../www/js/sports.js';
 import { cleanFavs, toggleFav, setFavLeague, isFavSide, FAV_KEY } from '../../../www/js/sports-fav.js';
 import { turEtiketi, turNoKomsu, turNoTablodan, gunEkle } from '../../../www/js/sports-tur.js';
 import { lang } from '../../../www/js/i18n.js';
 import * as K from '../log.js';
 
+const YAYIN_ES = 2; // aynı anda indirilen yayın günü (TV işlemcisi yavaş: iki sayfa yeter, ağ beklemesi örtüşür)
 const TABLAR = ['Canlı', 'Lig', 'Puan durumu', 'Takımlarım', 'Liglerim'];
 const CANLI = 0;
 const LIG = 1;
@@ -457,10 +458,10 @@ export function sporScreen() {
     if (!progM && !progHata) progM = [];
     progCiz();
     duzen();
+    yayinZamanla(n); // kanal araması puan durumunu beklemez (ağ beklemeleri örtüşür)
     if (!tabloG && !tabloYuk) await puanYukle(false, true); // puan durumu sekmesi açıldığında hazır olsun (tek hafif istek)
     if (n !== ligN || kapali) return;
     numaraTamamla();
-    yayinZamanla(n);
   }
   // Puan durumu (Puan durumu sekmesi): tek ESPN isteği; alt liglerde yok
   async function puanYukle(zorla, sessiz) {
@@ -502,7 +503,7 @@ export function sporScreen() {
       }
       yayinGetir(true);
     };
-    yayinT = setTimeout(dene, 1200);
+    yayinT = setTimeout(dene, 300);
   }
   function ligSec(id, yukle) {
     if (!ligBul(id)) return;
@@ -560,21 +561,25 @@ export function sporScreen() {
     const gunler = turGunleri().filter((g) => progM.some((m) => dayStart(m.t) === g && m.state !== 'post' && !m.off) && g >= simdi);
     if (!gunler.length) return sessiz ? undefined : toast('Bu haftada yayını aranacak maç yok');
     let bos = 0;
-    for (let i = 0; i < gunler.length; i++) {
+    let biten = 0;
+    yayinDurum = 'Yayın 0/' + gunler.length + '…';
+    altCiz();
+    await havuz(gunler, YAYIN_ES, async (g) => {
       if (n !== yayinN || kapali || sekme !== LIG) return;
-      yayinDurum = 'Yayın ' + (i + 1) + '/' + gunler.length + '…';
-      altCiz();
       let y = null;
       try {
-        y = await veri.yayin(gunler[i]);
+        y = await veri.yayin(g);
       } catch (e) {
         K.uyar('Yayın akışı: ' + (e && e.message ? e.message : e));
       }
       if (n !== yayinN || kapali || sekme !== LIG) return;
       if (!y) bos++;
-      await kanalIsle(gunler[i], y, n);
-    }
-    if (n !== yayinN || kapali) return;
+      biten++;
+      yayinDurum = 'Yayın ' + biten + '/' + gunler.length + '…';
+      altCiz();
+      await kanalIsle(g, y, n);
+    });
+    if (n !== yayinN || kapali || sekme !== LIG) return;
     yayinDurum = bos === gunler.length ? 'Yayın alınamadı' : 'Yayın kanalları ✓';
     altCiz();
   }

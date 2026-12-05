@@ -66,22 +66,46 @@ export function parseTv(json) {
 }
 
 // Bir günün yayın listesi. Döner: { events }; hiçbir adres çalışmazsa hata atar (hata.detail: ilk neden).
-export async function loadTvDay({ net, dayMs, hosts = TV_HOSTS, timeoutMs = 15000 } = {}) {
+export function loadTvDay({ net, dayMs, hosts = TV_HOSTS, timeoutMs = 15000, hedgeMs = 4000 } = {}) {
   const urls = tvUrls(dayMs, hosts);
-  const errs = [];
-  for (const url of urls) {
-    try {
-      const json = await withTimeout(net.json(url, { fast: true }), timeoutMs);
-      if (!json || typeof json !== 'object') throw new Error('Boş yanıt');
-      if (!('tvevents' in json || 'tvevent' in json || 'events' in json)) throw new Error('Beklenmeyen yanıt biçimi');
-      return { events: parseTv(json), url };
-    } catch (e) {
-      errs.push(String((e && e.message) || e || 'hata').slice(0, 100));
-    }
-  }
-  const err = new Error('Yayın listesi alınamadı.');
-  err.detail = errs[0] ? `${errs[0]}${errs.length > 1 ? ` (${errs.length} adres denendi)` : ''}` : 'hata';
-  throw err;
+  return new Promise((resolve, reject) => {
+    const errs = [];
+    let next = 0;
+    let running = 0;
+    let done = false;
+    let hedgeT = 0;
+    const basla = () => {
+      if (done || next >= urls.length) return false;
+      const url = urls[next++];
+      running++;
+      clearTimeout(hedgeT);
+      if (next < urls.length) hedgeT = setTimeout(basla, hedgeMs); // adres yavaşsa sıradaki beklemeden paralel denenir
+      (async () => {
+        try {
+          const json = await withTimeout(net.json(url, { fast: true }), timeoutMs);
+          if (!json || typeof json !== 'object') throw new Error('Boş yanıt');
+          if (!('tvevents' in json || 'tvevent' in json || 'events' in json)) throw new Error('Beklenmeyen yanıt biçimi');
+          if (done) return;
+          done = true;
+          clearTimeout(hedgeT);
+          resolve({ events: parseTv(json), url });
+        } catch (e) {
+          errs.push(String((e && e.message) || e || 'hata').slice(0, 100));
+        }
+      })().then(() => {
+        running--;
+        if (done) return;
+        if (basla() || running > 0) return;
+        done = true;
+        clearTimeout(hedgeT);
+        const err = new Error('Yayın listesi alınamadı.');
+        err.detail = errs[0] ? `${errs[0]}${errs.length > 1 ? ` (${errs.length} adres denendi)` : ''}` : 'hata';
+        reject(err);
+      });
+      return true;
+    };
+    if (!basla()) reject(Object.assign(new Error('Yayın listesi alınamadı.'), { detail: 'hata' }));
+  });
 }
 
 // Maçın Türkiye'deki kanalları (tekrarsız ad listesi). Saat varsa ±3 saat, yoksa yalnız takımlar eşleşirse (aynı gün listesinden geldiği için) kabul edilir.
@@ -100,12 +124,13 @@ export function tvChannelsFor(match, events, { tolerance = 3 * 3600e3 } = {}) {
 const ULKE_KOD = new Set(('fr de az ar uk gb us es it pt nl be ru ro bg gr pl sa ae qa eg ma dz tn ca au in pk ir iq sy lb jo kw bh om ye ly se no dk fi at ch cz sk hu rs hr ba al mk xk si me ie il ua by kz ge am uz tm tj kg mx br ar cl co pe uy ec ve cn jp kr id my th vn ph za ng ke gh sn ci cm usa gbr ger deu fra esp ita aze rus ukr ned bel ' +
   'france germany spain italy english arabic arab azerbaijan portugal russia usa').split(' '));
 const SEP = '[:|\\-–—/·•»>]';
+const ON_EK = new RegExp(`^([A-Za-z]{2,7})\\s*${SEP}\\s*\\S`); // her çağrıda yeniden derlenmez
 // Ad (ya da kategori) hangi ülke koduyla başlıyor? Döner: küçük harf kod ('tr' dahil) ya da ''.
 export function ulkeEki(text) {
   const raw = String(text == null ? '' : text).trim();
   if (!raw) return '';
   let m = raw.match(/^[\[(｜|]\s*([A-Za-z]{2,7})\s*[\])｜|]/); // [FR] / (DE) / |FR|
-  if (!m) m = raw.match(new RegExp(`^([A-Za-z]{2,7})\\s*${SEP}\\s*\\S`)); // FR: / AZ | / DE - / AR/
+  if (!m) m = raw.match(ON_EK); // FR: / AZ | / DE - / AR/
   let code = m ? m[1].toLowerCase() : '';
   if (!code) {
     const w = raw.match(/^([A-Za-z]{2,7})\s+\S/); // "AR BEIN SPORTS 2": yalnız bilinen ülke kodlarında
@@ -184,16 +209,31 @@ export function unmaskTokens(rawName, wantTokens) {
   return out;
 }
 
+// Kanalın sabit bilgisi (ülke ön eki, sadeleşmiş sözcükler) kanal başına bir kez hesaplanır: aynı liste için her maçta onbinlerce adı yeniden
+// ayrıştırmak yerine sonraki aramalar bu kayıttan okur. Ad ya da grup değişmişse (nesne yeniden kullanıldıysa) yeniden hesaplanır.
+const KANAL_BILGI = new WeakMap();
+function kanalBilgi(it) {
+  const ad = it ? it.name : undefined;
+  const gr = it ? it.group : undefined;
+  let b = it && typeof it === 'object' ? KANAL_BILGI.get(it) : null;
+  if (b && b.ad === ad && b.gr === gr) return b;
+  const t = tok(ad);
+  b = { ad, gr, yerli: yerliKanal(it), maske: String(ad == null ? '' : ad).includes('*'), t, k: t.join('') };
+  if (it && typeof it === 'object') KANAL_BILGI.set(it, b);
+  return b;
+}
+
 export function channelsByName(items, names, max = 14) {
   const wants = (names || []).map((n) => { const t = tok(n); return { t, k: t.join('') }; }).filter((w) => w.k.length >= 2);
   if (!wants.length) return [];
   const wantTokens = new Set(wants.flatMap((w) => w.t).filter((x) => x.length >= 3 && !/^\d+$/.test(x)));
   const hits = [];
   for (const it of items || []) {
-    if (!yerliKanal(it)) continue; // FR/DE/AZ… ön ekli yabancı yayınlar Türkiye maçına eşlenmez
-    const t = unmaskTokens(it.name, wantTokens) || tok(it.name);
+    const b = kanalBilgi(it);
+    if (!b.yerli) continue; // FR/DE/AZ… ön ekli yabancı yayınlar Türkiye maçına eşlenmez
+    const t = (b.maske && unmaskTokens(it.name, wantTokens)) || b.t;
     if (!t.length) continue;
-    const k = t.join('');
+    const k = t === b.t ? b.k : t.join('');
     let kind = 0;
     for (const w of wants) {
       if (k === w.k) { kind = 2; break; }
