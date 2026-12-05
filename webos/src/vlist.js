@@ -70,8 +70,7 @@ export class VList {
 
   setActive(on) {
     this.active = on;
-    const n = this.nodes[this.index];
-    if (n) n.className = this.cls(this.index);
+    this.sinifYaz(this.index);
   }
 
   cls(i) {
@@ -129,11 +128,21 @@ export class VList {
   setIndex(i) {
     if (!this.items.length) return;
     i = Math.max(0, Math.min(this.items.length - 1, i));
+    const onceki = this.index;
     this.index = i;
     this.fit();
     this.draw();
-    for (const k in this.nodes) this.nodes[k].className = this.cls(Number(k));
+    // Yalnız odağı bırakan ve alan satırın sınıfı değişir; her tuşta tüm satırların stilini yeniden hesaplamak eski TV'lerde odağı geciktiriyordu
+    if (onceki !== i) this.sinifYaz(onceki);
+    this.sinifYaz(i);
     this.fire();
+  }
+
+  sinifYaz(i) {
+    const n = this.nodes[i];
+    if (!n) return;
+    const c = this.cls(i);
+    if (n.className !== c) n.className = c;
   }
 
   fire() {

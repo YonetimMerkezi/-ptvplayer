@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 237,
+    title: 'webOS: kenarlıksız açık liste tasarımı ve akıcı odak',
+    items: [
+      'Canlı TV, Filmler, Diziler, Rehber, Spor ve Ara sayfalarında kategori paneli, kanal listesi, sekmeler ve bilgi paneli dolgusuz ve çerçevesiz: seçili öğe yumuşak solan ışıkla, seçili kategori ve sekme vurgu renginde görünür.',
+      'Odaktaki öğede sürekli dönen parlama animasyonu kaldırıldı ve liste her tuşta yalnız iki satırı güncelliyor; kumanda odağı çok daha çabuk değişir.',
+    ],
+  },
+  {
     id: 236,
     title: 'Telefonda ana sayfa vitrini sayfayla kayar, fragman elle başlar',
     items: [

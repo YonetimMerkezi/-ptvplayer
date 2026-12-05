@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  237: {
+    title: 'webOS: borderless open-list design and snappier focus',
+    items: [
+      'On Live TV, Movies, Series, Guide, Sports and Search the category panel, channel list, tabs and info panel have no fill or border: the selected item shows a soft fading glow, and the selected category and tab use the accent color.',
+      'The endlessly pulsing glow on the focused item is gone and lists update only two rows per key press; remote focus moves much faster.',
+    ],
+  },
   236: {
     title: 'Home showcase scrolls with the page on phones, trailer starts by hand',
     items: [

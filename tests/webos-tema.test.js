@@ -103,9 +103,9 @@ test('tema: özgün kimlikte CSS değişmez; paletli temalarda renkler tek geçi
   assert.ok(!/#2dd4bf/i.test(c), 'eski vurgu kalmadı');
   assert.ok(c.includes(MOR.accent) && c.includes(MOR.bg) && c.includes(MOR.ink));
   assert.ok(!/#0a0e17/i.test(c), 'eski zemin kalmadı');
-  // Odak parıltısı da paletin vurgu rengine döner (rgb'ye çevrilmiş mor: 167, 139, 250)
+  // Odak çerçevesi paletin vurgu renginde (şeffaf vurgu da paletin rgb'sine döner)
   assert.ok(!/rgba\(45, ?212, ?191/.test(c), 'eski vurgunun şeffaf hali kalmadı');
-  assert.ok(c.includes('rgba(167, 139, 250, .38)') && c.includes('0 0 0 .3rem ' + MOR.accent), 'odak çerçevesi ve nefes alan parlama palet vurgusunda');
+  assert.ok(c.includes('0 0 0 .3rem ' + MOR.accent), 'odak çerçevesi palet vurgusunda');
   // Boyut ve düzen kuralları aynen korunur
   const yalin = (x) => x.replace(/#[0-9a-f]{6}\b/gi, '#').replace(/rgba\(45, ?212, ?191,/g, 'rgba(V,').replace(/rgba\(167, 139, 250,/g, 'rgba(V,').replace(/rgba\(10, ?14, ?23,/g, 'rgba(Z,').replace(/rgba\(11, ?8, ?24,/g, 'rgba(Z,').replace(/rgba\(27, ?36, ?55,/g, 'rgba(K,').replace(/rgba\(24, ?18, ?51,/g, 'rgba(K,');
   assert.equal(yalin(c), yalin(css));
@@ -128,19 +128,16 @@ test('tema: tek renkli tema kalmadı; hepsi çok renkli, varsayılan canlı tema
   for (let i = 1; i <= 8; i++) assert.ok(c.includes('.tile.c' + i + ' { background: ' + canli.p[i]), 'karo ' + i + ' dolu renkte');
 });
 
-test('tema: odak çerçevesi ve nefes alan parlama her temada paletin vurgu rengindedir (outline kullanılmaz, köşeleri izlemez)', () => {
+test('tema: odak çerçevesi her temada paletin vurgu rengindedir (outline kullanılmaz, köşeleri izlemez); seçili kategori ve sekme de vurgu renginde', () => {
   assert.ok(!/outline: *\.?\d/.test(css), 'tv.css odak için outline kullanmaz');
   for (const id of [VARSAYILAN_TEMA, 'cards', 'solid', 'neon', 'sunset']) {
     const t = temaBul(id);
     const c = cssUret(css, t);
     assert.ok(!/outline: *\.?\d/.test(c), id + ': outline yok');
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(t.accent.slice(i, i + 2), 16));
-    for (const ad of ['odak-nefes', 'odak-nefes-ic']) {
-      const kare = c.slice(c.indexOf('@keyframes ' + ad + ' {'));
-      assert.ok(kare.includes('0 0 0 .3rem ' + t.accent) || kare.includes('inset 0 0 0 .3rem ' + t.accent), id + ' ' + ad + ' çerçeve vurgu renginde');
-      assert.ok(kare.includes('rgba(' + r + ', ' + g + ', ' + b + ','), id + ' ' + ad + ' parlama vurgu renginde');
-    }
-    for (let i = 1; i <= 8; i++) assert.ok(!new RegExp('\\.tile\\.c' + i + '\\.on \\{[^}]*box-shadow').test(c), id + ' c' + i + ': karoya özel gölge yok (ortak odak animasyonu çizer)');
+    assert.ok(c.includes('0 0 0 .3rem ' + t.accent), id + ' odak çerçevesi vurgu renginde');
+    assert.ok(c.includes('.cats .vl-it.cur, .cats .vl-it.on, .cats .vl-it.hv { color: ' + t.accent), id + ' seçili kategori vurgu renginde');
+    assert.ok(c.includes('.sp-d.sel { color: ' + t.accent), id + ' seçili sekme vurgu renginde');
+    for (let i = 1; i <= 8; i++) assert.ok(!new RegExp('\\.tile\\.c' + i + '\\.on \\{[^}]*box-shadow').test(c), id + ' c' + i + ': karoya özel gölge yok (ortak odak çerçevesi çizer)');
   }
 });
 
