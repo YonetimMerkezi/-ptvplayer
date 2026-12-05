@@ -47,6 +47,25 @@ test('holeClip: birden çok delik yalnız kendi dikdörtgenlerini açar', () => 
   }
 });
 
+test('holeClip: yarıçaplı delik köşelerde dolu kalır, içte ve kenar ortalarında açılır', () => {
+  const W = 400;
+  const H = 300;
+  const r = { x: 100, y: 80, w: 200, h: 120, r: 20 };
+  const poly = parse(holeClip([r]), W, H);
+  assert.equal(inside(poly, r.x + 1, r.y + 1), true, 'sol üst köşe dolu kalmalı (yuvarlak)');
+  assert.equal(inside(poly, r.x + r.w - 1, r.y + r.h - 1), true, 'sağ alt köşe dolu kalmalı');
+  assert.equal(inside(poly, r.x + r.w / 2, r.y + r.h / 2), false, 'orta delik olmalı');
+  assert.equal(inside(poly, r.x + r.w / 2, r.y + 1), false, 'üst kenar ortası delik olmalı');
+  assert.equal(inside(poly, r.x + 8, r.y + 8), false, 'köşe yayının içi delik olmalı');
+  assert.equal(inside(poly, 10, 10), true, 'dışarısı dolu');
+});
+
+test('holeClip: yarıçap pencerenin yarısını aşamaz', () => {
+  const poly = parse(holeClip([{ x: 10, y: 10, w: 40, h: 20, r: 500 }]), 100, 100);
+  assert.equal(inside(poly, 30, 20), false);
+  assert.equal(inside(poly, 11, 11), true);
+});
+
 function supSetup(policy) {
   const log = [];
   let t = 0;

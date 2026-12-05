@@ -131,7 +131,8 @@ test('menü: her sayfada simge şeridi, odakla vitrinin/sayfanın üstüne biner
   const app = kaynak('www/js/app.js');
   const rail = css.slice(css.indexOf('#rail { display: none; }'), css.indexOf('/* Ana sayfa: üstte vitrin'));
   assert.doesNotMatch(rail, /rgba\(6, 10, 16/, 'sabit koyu renk yok: arka plan temanın --bg değerinden');
-  assert.match(rail, /#rail \{[^}]*background: color-mix\(in srgb, var\(--bg\)/);
+  assert.match(rail, /#rail \{[^}]*background: transparent;/); // şerit zeminle aynı renkte, yan kenar çizgisi yok
+  assert.ok(!/#rail \{[^}]*border-right/.test(rail));
   assert.match(rail, /#rail:not\(\.fold\):is\(:hover, :focus-within\) \{[^}]*background: var\(--surface\)/, 'açıkken opak, tema yüzeyi');
   assert.match(rail, /html\[data-nui\] \{ --rail-w: 3\.9rem; --rail-wx: 13rem; \}/, 'her sayfada dar şerit; genişleyince 13rem');
   assert.doesNotMatch(rail, /data-rail-mini|rail-fold/, 'daralt/genişlet düğmesi yok: şerit tek davranış');
@@ -235,7 +236,7 @@ test('CSS: <html> durum sınıflarıyla aynı adlı yalın seçici yok (hero-liv
     }
   }
   assert.deepEqual(kotu, [], 'yalın durum sınıfı seçicisi: ' + kotu.join(' | '));
-  assert.match(css, /b\.hero-live \{ align-self: center; padding: 0 0\.6em;/);
+  assert.match(css, /b\.hero-live \{ align-self: center; padding: 0 0\.7em;/);
   assert.match(css, /div\.hero-ch \{ display: flex;/);
 });
 

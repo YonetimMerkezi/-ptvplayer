@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 230,
+    title: 'Canlı TV vitrini ve sol menü zeminle bütünleşti',
+    items: [
+      'Canlı TV vitrinindeki kanal bilgisi paneli artık zemin renginden farklı bir dolgu taşımıyor; yayın (önizleme) penceresinin ince çerçevesi kalktı ve köşeleri yuvarlandı (yerel Android’de görüntü de yuvarlak köşeyle kesiliyor). CANLI ve program rozetleri tam yuvarlak.',
+      'Sol menü (Android ve LG webOS) zeminle aynı renkte: koyu bir şerit ve yan kenar çizgisi yok. Menü açılınca etiketleri okunsun diye dolgulu panel olarak açılmaya devam ediyor.',
+    ],
+  },
+  {
     id: 229,
     title: 'Paneller kenarlıksız',
     items: [

@@ -130,6 +130,20 @@ test('Favoriler (yeni arayüz): Canlı/Film/Dizi satırları, karışık vitrin 
   assert.match(app, /heroSync\('movie', 'items', false\); \/\/ klasik liste: vitrin kapalı/);
 });
 
+test('Canlı TV vitrini yumuşak: panel dolgusu yok (zeminle aynı), yayın penceresi çerçevesiz ve yuvarlak, rozetler yuvarlak; yerel delik de aynı yarıçapla açılır', () => {
+  const css = kaynak('www/css/app.css');
+  const app = kaynak('www/js/app.js');
+  assert.ok(!/html\.hero-ch #hero \{[^}]*background/.test(css), 'vitrin paneli zemin renginden farklı dolgu taşımaz');
+  assert.ok(!/#rail \{[^}]*border-right/.test(css.replace(/#rail:not\([^}]*\}/g, '')), 'sol menüde kenar çizgisi yok');
+  assert.match(css, /#rail \{ position: fixed;[^}]*background: transparent;/);
+  assert.match(css, /html\.hero-ch\.hero-pvon \.hero-pv \{[^}]*border-radius: var\(--pv-r\);/);
+  assert.ok(!/\.hero-pv \{[^}]*outline:/.test(css), 'yayın penceresinde ince çerçeve yok');
+  assert.match(css, /html\.hero-ch\.hero-pvon #player\.preview \{ border-radius: var\(--pv-r\); overflow: hidden; \}/);
+  assert.match(css, /b\.hero-live \{[^}]*border-radius: 999px;/);
+  assert.match(css, /\.hero-r \{[^}]*border-radius: 999px;/);
+  assert.match(app, /return \{ x: Math\.round\(r\.left\), y: Math\.round\(r\.top\), w: Math\.round\(r\.width\), h: Math\.round\(r\.height\), r: parseFloat\(getComputedStyle\(hp\)\.borderTopLeftRadius\) \|\| 0 \};/);
+});
+
 test('Canlı TV vitrininde yayın: yuva, önizleme dikdörtgeni, ayar, durma/sürme ve tam ekran bağları', () => {
   const app = kaynak('www/js/app.js');
   const css = kaynak('www/css/app.css');

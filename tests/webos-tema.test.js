@@ -167,7 +167,9 @@ test('tema: soldaki menü her temada paletin renklerini taşır (sabit lacivert/
     // tv.css'ten gelen menü kuralları boyanır; temaya özgü c1..c8 kuralları paletten gelir
     const govde = satirlar.filter((l) => !/^\.rl-it\.c\d/.test(l)).join('\n');
     assert.ok(!(t.koyu ? koyuTemaRengi : varsayilanRenk).test(govde), t.id + ': menüde boyanmamış varsayılan renk kalmadı');
-    assert.ok(govde.includes('rgba(' + parseInt(t.bg.slice(1, 3), 16) + ', ' + parseInt(t.bg.slice(3, 5), 16) + ', ' + parseInt(t.bg.slice(5, 7), 16) + ','), t.id + ': menü zemini tema zemininden');
+    // menü şeridinin kendi dolgusu ve kenar çizgisi yok: zeminle aynı renkte durur
+    const serit = satirlar.find((l) => /^\.rl \{/.test(l)) || '';
+    assert.ok(serit && !/background|border/.test(serit), t.id + ': menü şeridi zeminle aynı (dolgu ve kenar çizgisi yok)');
     assert.ok(govde.includes('.rl-it.on, .rl-it.hv { background: ' + karistir(t.raised, '#ffffff', 0.14) + '; color: #fff'), t.id + ': odak yüzeyi vurgulu kutunun açığı, yazı beyaz');
     for (let i = 1; i <= 8; i++) {
       assert.ok(c.includes('.rl-it.c' + i + ' { color: ' + t.p[i] + '; }'), t.id + ' c' + i + ' simge rengi');

@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  230: {
+    title: 'Live TV showcase and side menu blend into the background',
+    items: [
+      'The channel info panel in the Live TV showcase no longer has a fill that differs from the background; the thin frame around the stream (preview) window is gone and its corners are rounded (on native Android the picture itself is cut with rounded corners). The LIVE and programme badges are fully rounded.',
+      'The side menu (Android and LG webOS) now has the same colour as the background: no dark strip and no edge line. When the menu opens it still shows as a filled panel so the labels stay readable.',
+    ],
+  },
   229: {
     title: 'Borderless panels',
     items: [

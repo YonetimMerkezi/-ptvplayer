@@ -4675,7 +4675,7 @@ function previewRect() {
   const hp = heroPvMode() ? $('#hero-pv') : null; // Canlı TV vitrini (yeni arayüz): yayın vitrinin sağındaki pencerede
   if (hp) {
     const r = hp.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
+    if (r.width > 0 && r.height > 0) return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: parseFloat(getComputedStyle(hp).borderTopLeftRadius) || 0 };
   }
   if (S.miniplayer) {
     const w = Math.min(220, Math.round(window.innerWidth * 0.43));

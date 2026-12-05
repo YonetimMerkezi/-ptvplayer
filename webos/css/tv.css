@@ -25,7 +25,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 
 /* Sol menü: tüm bölümler dikey simge şeridinde; içerik şeridin sağından başlar */
 .screen.rl-ekran { left: 9.4rem; } /* sol menü açıkken ekran menünün sağında başlar (ana sayfada menü yok) */
-.rl { position: absolute; top: 0; left: 0; bottom: 0; width: 9.4rem; padding: 1.4rem 0; display: none; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; background: rgba(10, 14, 23, .62); z-index: 20; }
+.rl { position: absolute; top: 0; left: 0; bottom: 0; width: 9.4rem; padding: 1.4rem 0; display: none; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; z-index: 20; }
 .rl.gor { display: -webkit-flex; display: flex; }
 .rl-it { position: relative; -webkit-flex: 0 1 5.6rem; flex: 0 1 5.6rem; min-height: 0; margin: .2rem .8rem; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; border-radius: 1rem; color: #9aa6bf; }
 .rl-it .ic { display: block; line-height: 0; }
