@@ -688,6 +688,18 @@ html[data-nui] .page > .sect { margin: 20px 4px 10px; font-size: 1.0625rem; font
 .list-item .t { flex: 1; min-width: 0; }
 .list-item .t small { display: block; color: var(--muted); }
 .list-item .ic.ok { color: var(--accent); }
+.ord-row { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+.ord-row.hid { opacity: 0.55; }
+.ord-name { flex: 1; min-width: 0; min-height: 56px; padding: 8px 4px; text-align: left; }
+.ord-name .t { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ord-name .t small { display: block; color: var(--muted); }
+.ord-name .ic { width: 1.1em; height: 1.1em; margin-right: 6px; vertical-align: -3px; color: var(--gold); }
+.ord-b { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 24px; border: 1px solid transparent; background: var(--accent-soft); color: var(--text); }
+.ord-b:disabled, .ord-mvb:disabled { opacity: 0.3; }
+.ord-mv { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.ord-mvb { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.ord-pos { margin: 6px 4px 8px; }
+.ord-h { margin: 18px 4px 2px; font-size: 0.9375rem; font-weight: 750; }
 
 .detail { display: flex; gap: 14px; margin-bottom: 14px; }
 .detail .pos { width: 110px; aspect-ratio: 2/3; border-radius: 10px; background: var(--raised); overflow: hidden; flex: none; display: grid; place-items: center; color: var(--muted); font-size: 2rem; font-weight: 700; }

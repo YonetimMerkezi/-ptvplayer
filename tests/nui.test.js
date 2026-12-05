@@ -213,13 +213,34 @@ test('anasayfa: giriş odağı sağ üstteki simgelere (mikrofon, arama…) değ
   assert.match(kaynak('www/js/app.js'), /<div class="nui-top">/); // simgeler hâlâ yukarı okla erişilebilir (odaklanabilir düğmeler)
 });
 
-test('Sırala: vitrindeki kutu önce kategoriler mi içerikler mi sorar; içerik sıralamasında yıl seçenekleri film/dizide var, canlıda yok', () => {
+test('Sırala: üst çubukta simge; tek sayfa (kategoriler + taşıma + kategori içeriği sırası); eski iki menü ve yazılı düğme yok; yıl seçenekleri film/dizide var, canlıda yok', () => {
   const app = kaynak('www/js/app.js');
-  assert.match(app, /onSort: \(\) => sortMenuSheet\(kind\),/);
-  assert.match(app, /\(browseMode\(kind\) === 'items' \? sortSheet\(kind\) : sortMenuSheet\(kind\)\)/);
-  assert.match(app, /\(b\.dataset\.m === 'cat' \? catSortSheet : sortSheet\)\(kind\);/);
   assert.match(app, /SORTS\.filter\(\(\[k\]\) => \(k !== 'rate' \|\| rated\) && \(kind !== 'live' \|\| !k\.startsWith\('year'\)\)\)/);
-  assert.match(app, /<b>Sırala<\/b><small>Kategoriler ve içerikler<\/small>/);
+  // eski yapı gitti: iki aşamalı menü, ayrı kategori sıralama sayfası, çubuktaki yazılı düğme, vitrindeki kutu
+  assert.doesNotMatch(app, /sortMenuSheet|catSortSheet|id="cat-sort"|#cat-sort|onSort|__sort/);
+  assert.doesNotMatch(kaynak('www/js/shelves.js'), /data-sort|onSort|row\.sort/);
+  // üst çubuktaki simge: favorilerde genel sıra, kategori listesi/satırlarda Sırala sayfası, kategori içinde sayfa o kategoriyle açılır
+  assert.match(app, /if \(S\.tab === 'favs'\) return sortSheet\(S\.favKind\);/);
+  assert.match(app, /orderSheet\(kind, g != null && !isFixedList\(g\) \? g : null\);/);
+  // bölmeli ekranın kendi düğmesi kategori içeriğini kategoriye özel sıralar
+  assert.match(app, /sortSheet\('live', S\.group\.live\)/);
+});
+
+test('Sırala sayfası: kategori listesi + yukarı/aşağı, kategori seçince taşıma ve içerik sırası, otomatik sıra elle sırayı siler', () => {
+  const app = kaynak('www/js/app.js');
+  const sh = app.slice(app.indexOf('function orderSheet'), app.indexOf('// ---- özel klasörler ----'));
+  assert.match(sh, /data-act="up"/);
+  assert.match(sh, /data-act="down"/);
+  assert.match(sh, /b\('top', 'top', 'En üste al'\)/, 'seçili kategoride en üste al da var');
+  assert.match(sh, /contentSorts\(kind\)\.map/, 'seçili kategoride içerik sıralama şekilleri');
+  assert.match(sh, /withGroupSort\(groupSorts\(kind\), sel, so\.dataset\.s\)/, 'içerik sırası kategoriye özel saklanır');
+  assert.match(sh, /savePrefs\(kind, clearOrder\(prefsOf\(kind\)\)\)/, 'otomatik sıra seçilince elle verilen sıra silinir');
+  assert.match(sh, /move\(prefs, ids, id, dir\)/);
+  assert.match(sh, /api\.onBack = back/, 'TV sayfasında geri oku önce bir adım geri döner');
+  // içerik sırası kategoriye özel okunur
+  assert.match(app, /sortItems\(base, contentSortOf\(kind, g\)\)/);
+  assert.match(app, /sortItems\(base, contentSortOf\(kind, row\.id\)\)/);
+  assert.match(app, /const contentSortOf = \(kind, g\) => groupSortOf\(groupSorts\(kind\), g, S\.sort\[kind\]\);/);
 });
 
 test('CSS: <html> durum sınıflarıyla aynı adlı yalın seçici yok (hero-live rozeti <html>e kırmızı dolgu ve boşluk veriyordu)', () => {
@@ -267,12 +288,15 @@ test('varsayılanlar: yeni arayüz açık, “menüyü gizle” kapalı; vitrinl
   assert.match(app, /set\.tvHero/);
 });
 
-test('bağlantı: TV kipinde vitrinli satır sayfalarında (Canlı TV, Filmler, Diziler) kategori “Sırala” düğmesi görünür', () => {
+test('bağlantı: Sırala simgesi (üst çubuk) kategori listesinde, satırlarda ve kategori içinde görünür; çubuk satırlarda yok, içi boşsa yer tutmaz', () => {
   const app = kaynak('www/js/app.js');
-  const bar = app.slice(app.indexOf('function drawCatbar'), app.indexOf('function drawCatbar') + 4200);
-  assert.match(bar, /const visible = \(\(mode === 'cats' \|\| mode === 'items'\) && all\) \|\| \(rows && isTvUi\(\) && all\);/);
-  assert.match(bar, /const sortBtn = visible && isTvUi\(\) && !S\.catEdit && \(mode === 'cats' \|\| rows \|\|/);
-  assert.match(bar, /\$\('#cat-view'\)\.hidden = !visible \|\| rows \|\|/, 'görünüm düğmesi satır kipinde yine gizli');
+  const bar = app.slice(app.indexOf('function drawCatbar'), app.indexOf('function renderBrowse'));
+  assert.match(bar, /const visible = \(mode === 'cats' \|\| mode === 'items'\) && all;/, 'satırlarda çubuk yok');
+  assert.match(bar, /const sortIcon = !!all && !S\.catEdit && \(mode === 'cats' \|\| rows \|\| inGroup\)/);
+  assert.match(bar, /\$\('#crumb-sort'\)\.hidden = !sortIcon;/);
+  assert.match(bar, /contentSortOf\(kind, g\) !== 'default' : catSortMode\(kind\) !== 'default' \|\| prefsOf\(kind\)\.order\.length > 0/);
+  assert.match(bar, /\$\('#cat-view'\)\.hidden = !visible \|\| S\.catEdit \|\|/);
+  assert.match(bar, /!\[\.\.\.\$\('#catbar'\)\.children\]\.some\(\(c\) => !c\.hidden\)/);
 });
 
 test('bağlantı: Vizyon bölümü “Şu an sinemalarda” adını ve “uygulamada olmayabilir” notunu taşır', async () => {

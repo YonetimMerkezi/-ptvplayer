@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 233,
+    title: 'Yeni Sırala sayfası: kategorileri taşı, içeriği kategoriye göre sırala',
+    items: [
+      'Sırala artık üst çubukta simge: Canlı TV, Filmler ve Diziler’de, TV’de ve telefonda aynı yerde; vitrinin üstüne binmez.',
+      'Simgeye basınca tüm kategoriler açılır, yukarı/aşağı taşınır. Kategoriye dokununca taşıma düğmeleri ve o kategorinin içerik sırası çıkar.',
+      '“Otomatik sırala” seçilince elle verdiğiniz sıra silinir; otomatik sıra artık gerçekten uygulanır.',
+    ],
+  },
+  {
     id: 232,
     title: 'TV’de Sırala düğmesi yayın penceresini kapatmıyor',
     items: [

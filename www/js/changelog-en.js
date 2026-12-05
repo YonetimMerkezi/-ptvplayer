@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  233: {
+    title: 'New Sort page: move categories, sort content per category',
+    items: [
+      'Sort is now an icon in the top bar of Live TV, Movies and Series, in the same place on TV and phone; it no longer covers the showcase.',
+      'Tapping it lists all categories to move up or down. Tap a category for its move buttons and how its content is sorted.',
+      'Picking “Sort automatically” clears your custom order, so the automatic order now really applies.',
+    ],
+  },
   232: {
     title: 'Sort button no longer covers the stream window on TV',
     items: [

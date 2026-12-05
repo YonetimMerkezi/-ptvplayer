@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  emptyPrefs, normalizePrefs, arrange, toggleHidden, isHidden, move, resetOrderAndHidden, hiddenGroupNames, isLocked, toggleLocked, lockedGroupNames,
+  emptyPrefs, normalizePrefs, arrange, toggleHidden, isHidden, move, resetOrderAndHidden, clearOrder, groupSortOf, withGroupSort, canMove, hiddenGroupNames, isLocked, toggleLocked, lockedGroupNames,
   addFolder, renameFolder, deleteFolder, toggleInFolder, inFolder, folderOf, folderKey, groupKey,
 } from '../www/js/cats.js';
 
@@ -105,4 +105,29 @@ test('klasör içi sıra: yukarı, aşağı, en üste, en alta; uçlarda yerinde
   assert.equal(moveInFolder(p, 'f1', 'zzz', 'top'), p);
   assert.equal(moveInFolder(p, 'yok', 'a', 'top'), p);
   assert.equal(ids(p), 'abcd', 'özgün tercihler bozulmaz');
+});
+
+test('Sırala sayfası mantığı: elle sırayı silme, kategoriye özel içerik sırası, taşıma sınırları', () => {
+  const p = { ...emptyPrefs(), order: ['g:A', 'g:B'], hidden: ['g:C'] };
+  assert.deepEqual(clearOrder(p), { ...emptyPrefs(), order: [], hidden: ['g:C'] }, 'yalnız sıra silinir, gizli kalır');
+  // arrange: elle sıra silinince varsayılan (otomatik) sıra görünür
+  const base = [{ id: 'g:B' }, { id: 'g:A' }];
+  assert.deepEqual(arrange(base, clearOrder(p)).map((r) => r.id), ['g:B', 'g:A']);
+  // kategoriye özel içerik sırası: kayıt yoksa genel sıra, geçersiz kayıt yok sayılır
+  assert.equal(groupSortOf({}, 'g:A', 'za'), 'za');
+  assert.equal(groupSortOf({ 'g:A': 'az' }, 'g:A', 'za'), 'az');
+  assert.equal(groupSortOf({ 'g:A': 'bozuk' }, 'g:A', 'za'), 'za');
+  assert.equal(groupSortOf(null, 'g:A'), 'default');
+  const m1 = withGroupSort({ 'g:A': 'az' }, 'g:B', 'new');
+  assert.deepEqual(m1, { 'g:A': 'az', 'g:B': 'new' });
+  assert.deepEqual(withGroupSort(m1, 'g:A', 'default'), { 'g:A': 'default', 'g:B': 'new' }, 'varsayılan sıra da açıkça kaydedilir (genel sırayı geçersiz kılar)');
+  assert.deepEqual(withGroupSort(m1, 'g:A', 'bozuk'), { 'g:B': 'new' }, 'geçersiz kip kaydı siler');
+  assert.deepEqual(m1, { 'g:A': 'az', 'g:B': 'new' }, 'girdi değişmez');
+  // taşıma düğmeleri: ilkte yukarı, sonda aşağı kapalı
+  const ids = ['x', 'y', 'z'];
+  assert.equal(canMove(ids, 'x', 'up'), false);
+  assert.equal(canMove(ids, 'x', 'down'), true);
+  assert.equal(canMove(ids, 'z', 'down'), false);
+  assert.equal(canMove(ids, 'y', 'up'), true);
+  assert.equal(canMove(ids, 'yok', 'up'), false);
 });

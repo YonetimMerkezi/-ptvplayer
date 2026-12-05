@@ -4,7 +4,7 @@
 // prefs = { order: [kimlik], hidden: [kimlik], locked: [kimlik], folders: [{ id, name, items: [öğe kimliği] }] }
 // Kimlikler: grup "g:<ad>", klasör "f:<id>".
 import { fold, allMatches } from './util.js';
-import { compareNames } from './sort.js';
+import { compareNames, isSortMode } from './sort.js';
 
 export const emptyPrefs = () => ({ order: [], hidden: [], locked: [], folders: [] });
 
@@ -63,6 +63,27 @@ export function lockedGroupNames(prefs) {
 }
 
 export const resetOrderAndHidden = (prefs) => ({ ...prefs, order: [], hidden: [] });
+
+// Sırala sayfası: elle verilen sırayı siler (otomatik sıra seçilince sonuç görünsün: elle verilen sıra her zaman öne geçtiğinden silinmezse görünmezdi).
+export const clearOrder = (prefs) => ({ ...prefs, order: [] });
+
+// Kategori içi içerik sırası: { kategori kimliği: sıralama kipi } (kaynak + tür başına saklanır); kaydı olmayan kategori genel sırayı (fallback) izler.
+export const groupSortOf = (map, id, fallback = 'default') => {
+  const v = map && typeof map === 'object' ? map[id] : undefined;
+  return isSortMode(v) ? v : fallback;
+};
+export function withGroupSort(map, id, mode) {
+  const out = { ...(map && typeof map === 'object' ? map : {}) };
+  if (isSortMode(mode)) out[id] = mode;
+  else delete out[id];
+  return out;
+}
+
+// Taşıma düğmelerinin açık olup olmadığı: ids sıralı kimlik listesi; 'up' ilkte, 'down' sonda kapalı.
+export const canMove = (ids, id, where) => {
+  const i = ids.indexOf(id);
+  return i >= 0 && (where === 'down' ? i < ids.length - 1 : i > 0);
+};
 
 // Gizli grup adları (öğe süzmesi için)
 export function hiddenGroupNames(prefs) {
