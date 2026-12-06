@@ -1253,30 +1253,27 @@ export function playerScreen({ list, index, fresh }) {
     sesGrafigi.d.delayTime.value = gecikmeMs / 1000;
     return true;
   }
+  // Ses gecikmesi adımı: ◀▶ tek basışta 1 ms; art arda basılı tutulunca hızlanır (1 → 5 → 25 → 50 ms), 3000 ms'e hızla varılabilsin
+  let senkronSon = 0;
+  let senkronSeri = 0;
   function senkronAc() {
     const yap = () => [{ ad: 'Sesi geciktir', sag: gecikmeMs + ' ms' }, { ad: 'Sıfırla' }];
-    // Tuş basılı tutulursa adım büyür: ilk 10 basış 1 ms, sonraki 15 basış 5 ms, 25'ten sonra 25 ms (yön değişince küçülür)
-    let seri = 0;
-    let sonBasis = 0;
-    let sonYon = 0;
     const s = {
       baslik: 'Ses senkronu',
       satirlar: yap(),
       idx: 0,
-      not: '◀▶ ile 1 ms adımla ayarlayın (tuşu basılı tutarsanız adım büyür). Ses görüntüden önce geliyorsa gecikme ekleyin (yalnız sesi geciktirebilir, ileri alamaz). Deneysel: ayar sonrası ses kesilirse Geri ile çıkıp yayını yeniden açın.',
-      yan(d) {
-        const simdi = Date.now();
-        seri = simdi - sonBasis < 350 && d === sonYon ? seri + 1 : 0;
-        sonBasis = simdi;
-        sonYon = d;
-        const adim = seri >= 25 ? 25 : seri >= 10 ? 5 : 1;
-        this.ayarla(gecikmeMs + d * adim);
-      },
+      not: '◀▶ ile 1 ms adımla ayarlayın; basılı tutunca hızlanır. Ses görüntüden önce geliyorsa gecikme ekleyin. Ses görüntüden geç kalıyorsa bu yöntem sesi öne alamaz; TV’nin kendi ses ayarlarındaki senkron seçeneğini deneyin. Deneysel: ayar sonrası ses kesilirse Geri ile çıkıp yayını yeniden açın.',
       ayarla(ms) {
-        gecikmeMs = Math.max(0, Math.min(3000, Math.round(ms)));
+        gecikmeMs = Math.max(0, Math.min(3000, ms));
         if (!gecikmeUygula()) gecikmeMs = 0;
         this.satirlar = yap();
         secimCiz();
+      },
+      yan(d) {
+        const n = Date.now();
+        senkronSeri = n - senkronSon < 260 ? senkronSeri + 1 : 0;
+        senkronSon = n;
+        this.ayarla(gecikmeMs + d * (senkronSeri < 6 ? 1 : senkronSeri < 14 ? 5 : senkronSeri < 30 ? 25 : 50));
       },
       calis(i) {
         if (i === 1) this.ayarla(0);
