@@ -61,7 +61,7 @@ export const EN_WEBOS_B = [
   ['Web Audio yok', 'Web Audio is not available'],
   ['Ses gecikmesi kurulamadı: {0}', 'The audio delay could not be set: {0}'],
   ['Bu TV ses gecikmesini desteklemiyor', 'This TV does not support audio delay'],
-  ['◀▶ ile 10 ms adımla ayarlayın; basılı tutunca hızlanır. Ses görüntüden önce geliyorsa gecikme ekleyin. Ses görüntüden geç kalıyorsa bu yöntem sesi öne alamaz; TV’nin kendi ses ayarlarındaki senkron seçeneğini deneyin. Deneysel: ayar sonrası ses kesilirse Geri ile çıkıp yayını yeniden açın.', 'Adjust in 10 ms steps with ◀▶; holding speeds it up. If the sound comes before the picture, add delay. If the sound lags behind the picture, this method cannot advance it; try the sync option in the TV’s own sound settings. Experimental: if the sound cuts out after changing it, leave with Back and reopen the stream.'],
+  ['◀▶ ile 1 ms adımla ayarlayın (tuşu basılı tutarsanız adım büyür). Ses görüntüden önce geliyorsa gecikme ekleyin (yalnız sesi geciktirebilir, ileri alamaz). Deneysel: ayar sonrası ses kesilirse Geri ile çıkıp yayını yeniden açın.', 'Adjust in 1 ms steps with ◀▶ (hold the key and the step grows). If the sound comes before the picture, add delay (it can only delay the sound, not advance it). Experimental: if the sound cuts out after changing it, leave with Back and reopen the stream.'],
   ['Ses / Altyazı yolu', 'Audio / subtitle path'],
   // altyazı arama ve seçme
   ['indiriliyor…', 'downloading…'],
