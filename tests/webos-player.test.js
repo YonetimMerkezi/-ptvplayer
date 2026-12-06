@@ -259,7 +259,7 @@ test('oynatıcı: film/dizi özgün oranda (Sığdır) açılır; kanal ve film 
   secili.bitir();
 });
 
-test('oynatıcı: Senkron ◀▶ ile 1 ms adımla sesi geciktirir (basılı tutulunca adım büyür); Web Audio yoksa uyarır ve sıfırda kalır', () => {
+test('oynatıcı: Senkron ◀▶ ile 1 ms adımla (basılı tutunca hızlanarak) sesi geciktirir; Web Audio yoksa uyarır ve sıfırda kalır', () => {
   const o = kur();
   dugmeAc(o, 6);
   assert.match(o.q('.p-pick').innerHTML, /0 ms/);
@@ -287,12 +287,13 @@ test('oynatıcı: Senkron ◀▶ ile 1 ms adımla sesi geciktirir (basılı tutu
     assert.match(z.q('.p-pick').innerHTML, /2 ms/);
     assert.equal(gecik.delayTime.value, 0.002);
     z.tus('left');
-    assert.equal(gecik.delayTime.value, 0.001, 'yön değişince 1 ms adım');
+    assert.equal(gecik.delayTime.value, 0.001);
     z.tus('left');
-    assert.equal(gecik.delayTime.value, 0, 'sıfırın altına inmez');
-    for (let i = 0; i < 12; i++) z.tus('right'); // seri: ilk 10 basış 1 ms, sonrakiler 5 ms
-    assert.match(z.q('.p-pick').innerHTML, /20 ms/, '10×1 + 2×5 = 20');
-    assert.equal(gecik.delayTime.value, 0.02);
+    z.tus('left'); // 0'ın altına inilmez (DelayNode sesi yalnız geciktirir)
+    assert.equal(gecik.delayTime.value, 0);
+    assert.match(z.q('.p-pick').innerHTML, />0 ms</);
+    for (let i = 0; i < 8; i++) z.tus('right'); // seri hâlâ sürüyor (önceki 5 basışla 13 basış): ilk 6 basış 1 ms, sonrakiler 5 ms
+    assert.equal(gecik.delayTime.value, 0.036, '1×1 + 7×5 = 36 ms');
     z.tus('down');
     z.tus('ok'); // Sıfırla
     assert.equal(gecik.delayTime.value, 0);

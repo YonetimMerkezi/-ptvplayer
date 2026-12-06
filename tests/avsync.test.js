@@ -39,11 +39,11 @@ test('fmtDelay / describeDelay', () => {
   assert.match(describeDelay(0), /olduğu gibi/);
 });
 
-test('ön ayarlar: hem geciktirme (+) hem öne alma (−) yönünde, küçükten büyüğe, 1 ms\'den başlar', () => {
+test('ön ayarlar: hem geciktirme (+) hem öne alma (−) yönünde, 1 ms\'den başlar, küçük adımlı', () => {
   assert.equal(DELAY_STEP, 1);
   const eksi = DELAY_PRESETS.filter((d) => d < 0).map(Math.abs).sort((a, b) => a - b);
   const arti = DELAY_PRESETS.filter((d) => d > 0).sort((a, b) => a - b);
   assert.deepEqual(eksi, arti, 'iki yönde de aynı adımlar var');
   assert.equal(arti[0], 1);
-  assert.ok(Math.max(...arti) <= 25, 'ön ayarlar küçük adım');
+  assert.ok(Math.max(...arti) <= 25);
 });
