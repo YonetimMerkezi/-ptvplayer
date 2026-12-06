@@ -4079,6 +4079,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await require('./takim.cjs').takimSection({ browser, base, mock, ok, sleep });
   await require('./dizi.cjs').diziSection({ browser, base, mock, ok, sleep });
   await require('./kategori.cjs').kategoriSection({ browser, base, mock, ok, sleep });
+  await require('./arama-oyuncu.cjs').aramaOyuncuSection({ browser, base, mock, ok, sleep });
 
   await browser.close();
   www.close();

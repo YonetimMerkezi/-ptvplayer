@@ -5966,6 +5966,7 @@ function globalSearch({ voice = false } = {}) {
   const KINDS = [['live', 'Canlı TV'], ['movie', 'Filmler'], ['series', 'Diziler']];
   const SHOW_ALL = 40; // “Tümü” görünümünde her türden en çok bu kadar sonuç
   const SHOW_ONE = 300; // tek tür seçilince
+  const SHOW_PPL = 3; // “Tümü” görünümünde en çok bu kadar oyuncu
   const CAP = 3000;
   let kind = 'all';
   openPage({
@@ -6022,7 +6023,7 @@ function globalSearch({ voice = false } = {}) {
       };
       // Oyuncu sekmesi: adı yazılan oyuncu/yönetmenler (Wikidata) fotoğraflarıyla listelenir; seçilince oyuncu sayfası (yapımları) açılır.
       const ppl = { q: '', list: [], photos: new Map(), busy: false, err: false, seq: 0, timer: 0 };
-      const pplRows = () => ppl.list.map((p) => `<button class="list-item gs-ppl" data-person="${esc(p.name)}">${avatarHtml(p.name, ppl.photos.get(nameKey(p.name)) || '')}<span class="t">${esc(p.name)}<small>${esc(p.desc)}</small></span></button>`).join('');
+      const pplRows = (list = ppl.list) => list.map((p) => `<button class="list-item gs-ppl" data-person="${esc(p.name)}">${avatarHtml(p.name, ppl.photos.get(nameKey(p.name)) || '')}<span class="t">${esc(p.name)}<small>${esc(p.desc)}</small></span></button>`).join('');
       const pplPhotos = () => {
         for (const b of $$('[data-person]', res)) {
           const u = ppl.photos.get(nameKey(b.dataset.person));
@@ -6030,17 +6031,8 @@ function globalSearch({ voice = false } = {}) {
           if (u && av && !$('img', av)) av.outerHTML = avatarHtml(b.dataset.person, u); // yerinde: odak satırda kalır
         }
       };
-      const drawPeople = () => {
-        const t = q.value.trim();
-        if (t.length < 2) {
-          res.innerHTML = '<div class="empty">Oyuncu veya yönetmen adı yazın</div>';
-          return;
-        }
-        if (ppl.q === t && !ppl.busy) {
-          res.innerHTML = ppl.err ? '<div class="empty">Oyuncu araması yapılamadı. İnternet bağlantınızı kontrol edin.</div>' : ppl.list.length ? pplRows() : '<div class="empty">Sonuç yok</div>';
-          return;
-        }
-        res.innerHTML = '<div class="empty">Oyuncular aranıyor…</div>';
+      // Adı yazılan oyuncuları arar (350 ms bekleyerek); sonuç gelince Oyuncu sekmesi yeniden çizilir, Tümü'nde yalnız oyuncular bölümü yerinde güncellenir.
+      const pplFetch = (t) => {
         clearTimeout(ppl.timer);
         const my = ++ppl.seq;
         ppl.timer = setTimeout(async () => {
@@ -6056,16 +6048,46 @@ function globalSearch({ voice = false } = {}) {
           ppl.q = t;
           ppl.busy = false;
           if (kind === 'person') drawPeople();
+          else pplBox();
           if (!ppl.err && ppl.list.length) {
             loadPersonPhotos({ net, cache: store.cache, names: ppl.list.map((p) => p.name) })
               .then((m) => {
                 if (my !== ppl.seq) return;
                 for (const [k, u] of m) ppl.photos.set(k, u);
-                if (kind === 'person' && ppl.q === t) pplPhotos();
+                if (ppl.q === t && (kind === 'person' || kind === 'all')) pplPhotos();
               })
               .catch(() => {});
           }
         }, 350);
+      };
+      // Tümü: oyuncular bölümü en üstte, en çok SHOW_PPL kişi; fazlası "tamamını göster" ile Oyuncu sekmesinde
+      const peopleSect = () => {
+        const t = q.value.trim();
+        if (ppl.q !== t || ppl.busy || ppl.err || !ppl.list.length) return '';
+        const more = ppl.list.length > SHOW_PPL ? `<button class="list-item more" data-more="person">${ppl.list.length} oyuncunun tamamını göster</button>` : '';
+        return `<div class="sect">Oyuncu ve yönetmenler${actorsLocked() ? '<em class="set-pro">PRO</em>' : ''}<small>${ppl.list.length}</small></div>${pplRows(ppl.list.slice(0, SHOW_PPL))}${more}`;
+      };
+      // Ana sonuç listesine dokunmadan oyuncular bölümünü doldurur (odak ve kaydırma bozulmaz); oyuncu bulunduysa "Sonuç yok" kalkar
+      const pplBox = () => {
+        const box = $('#gs-pl', res);
+        if (!box || kind !== 'all') return;
+        const h = peopleSect();
+        box.innerHTML = h;
+        const none = $('[data-none]', res);
+        if (h && none) none.remove();
+      };
+      const drawPeople = () => {
+        const t = q.value.trim();
+        if (t.length < 2) {
+          res.innerHTML = '<div class="empty">Oyuncu veya yönetmen adı yazın</div>';
+          return;
+        }
+        if (ppl.q === t && !ppl.busy) {
+          res.innerHTML = ppl.err ? '<div class="empty">Oyuncu araması yapılamadı. İnternet bağlantınızı kontrol edin.</div>' : ppl.list.length ? pplRows() : '<div class="empty">Sonuç yok</div>';
+          return;
+        }
+        res.innerHTML = '<div class="empty">Oyuncular aranıyor…</div>';
+        pplFetch(t);
       };
       const draw = () => {
         if (kind === 'person') return drawPeople();
@@ -6089,7 +6111,9 @@ function globalSearch({ voice = false } = {}) {
           return `<div class="sect">${title}<small>${n}</small></div>${list.slice(0, cap).map((e, i) => row(e, k, i)).join('')}${more}`;
         });
         const note = scope === 'all' && missing ? `<p class="hint">${missing} kaynağın listesi henüz indirilmediği için aranamadı; o kaynağı bir kez açın.</p>` : '';
-        res.innerHTML = (parts.join('') || '<div class="empty">Sonuç yok</div>') + note;
+        res.innerHTML = '<div id="gs-pl">' + peopleSect() + '</div>' + (parts.join('') || '<div class="empty" data-none="1">Sonuç yok</div>') + note;
+        // Tümü'nde oyuncu adı da aranır: bu sorgu için henüz aranmadıysa arka planda başlatılır
+        if (kind === 'all' && t.length >= 2 && ppl.q !== t) pplFetch(t);
       };
       $('#gs-kind', body).addEventListener('click', (e) => {
         const b = e.target.closest('[data-k]');
@@ -6139,6 +6163,7 @@ function globalSearch({ voice = false } = {}) {
         if (more) {
           kind = more.dataset.more;
           $$('#gs-kind button', body).forEach((x) => x.classList.toggle('on', x.dataset.k === kind));
+          q.placeholder = kind === 'person' ? 'Oyuncu veya yönetmen ara…' : 'Kanal, film veya dizi ara…';
           return draw();
         }
         const b = e.target.closest('[data-k]');

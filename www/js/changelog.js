@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 239,
+    title: 'Arama: Tümü sekmesinde oyuncular',
+    items: [
+      'Arama sayfasında Tümü sekmesine bir oyuncu veya yönetmen adı yazınca kişiler kanal, film ve dizi sonuçlarının üstünde "Oyuncu ve yönetmenler" bölümünde çıkar; Oyuncu sekmesine geçmek gerekmez. Fazlası için "tamamını göster" Oyuncu sekmesini açar.',
+    ],
+  },
+  {
     id: 238,
     title: 'webOS: üst üste binme ve siyah liste giderildi, odak anında değişir',
     items: [

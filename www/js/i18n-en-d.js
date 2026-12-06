@@ -532,6 +532,8 @@ export const EN_D = [
   ["Oyuncu", "Actor"],
   ["Oyuncu veya yönetmen ara…", "Search actors or directors…"],
   ["Oyuncu veya yönetmen adı yazın", "Type an actor or director name"],
+  ["Oyuncu ve yönetmenler", "Actors and directors"],
+  ["{0} oyuncunun tamamını göster", "Show all {0} actors"],
   ["Oyuncular aranıyor…", "Searching actors…"],
   ["Oyuncu araması yapılamadı. İnternet bağlantınızı kontrol edin.", "Actor search failed. Check your internet connection."],
   ["Ana sayfa", "Home"],

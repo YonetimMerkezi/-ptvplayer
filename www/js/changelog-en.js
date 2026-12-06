@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  239: {
+    title: 'Search: actors in the All tab',
+    items: [
+      'Typing an actor or director name in the All tab of Search now lists the people in an "Actors and directors" section above the channel, movie and series results; no need to switch to the Actor tab. "Show all" opens the Actor tab for more.',
+    ],
+  },
   238: {
     title: 'webOS: no more overlap or black list, focus changes instantly',
     items: [
