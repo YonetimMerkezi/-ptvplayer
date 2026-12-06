@@ -71,20 +71,9 @@ export function createPlayerUI({ engine, player, env }) {
       else if (!on && stats.parentNode !== root) root.append(stats);
     }
   }
-  // Kilitliyken "Kilitli · Açmak için dokunun" yazısı görüntünün ortasında kalmaz: birkaç saniye sonra solar, ekrana (ya da tuşa) dokununca yeniden görünür.
-  const LOCK_HINT_MS = 3000;
-  let lockHintTimer = 0;
-  const lockHint = () => {
-    root.classList.add('lock-hint');
-    clearTimeout(lockHintTimer);
-    lockHintTimer = setTimeout(() => root.classList.remove('lock-hint'), LOCK_HINT_MS);
-  };
   const setPlayerLocked = (on) => {
     playerLocked = !!on;
     root.classList.toggle('locked', playerLocked);
-    clearTimeout(lockHintTimer);
-    root.classList.remove('lock-hint');
-    if (playerLocked) lockHint();
     q('#pl-lock').innerHTML = icon(playerLocked ? 'lock-open' : 'lock') + '<span>' + (playerLocked ? 'Kilidi aç' : 'Kilitle') + '</span>';
     q('#pl-lock').setAttribute('aria-label', playerLocked ? 'Oynatıcı kilidini aç' : 'Oynatıcıyı kilitle');
     q('#pl-unlock').hidden = !playerLocked;
@@ -112,18 +101,11 @@ export function createPlayerUI({ engine, player, env }) {
   let autoFor = null;
   const autoOrientOn = () => !!env.autoOrient && env.autoOrient() && !onTv();
   // Ekran dönemiyorsa (TV, projeksiyon) ya da kullanıcı yatayı seçtiyse dikey video uzatılmaz: kayıtlı "uzat/doldur" tercihi bu video için yok sayılır, şeritli sığdırma kullanılır.
-  let resizeFor = null; // kullanıcının en-boy kipi, kanal/bölüm değişince de her yayında bir kez yeniden uygulanır (yalnız ilk açılışta değil)
   let fitFor = null;
-  function keepResize(st) {
-    if (!open || !st.item) return;
-    const key = st.item.id + '|' + (st.ep ? st.ep.id : '');
-    if (resizeFor !== key) {
-      resizeFor = key;
-      fitFor = null;
-      engine.setResize(RESIZE[resizeIdx][0]).catch(() => {}); // önceki yayında dikey video yüzünden sığdırılmış olsa bile seçilen kip geri gelir
-    }
-    if (st.item.kind === 'live' || st.item.kind === 'recording' || st.item.cast) return;
+  function fitPortraitVideo(st) {
+    if (!open || !st.item || st.item.kind === 'live' || st.item.kind === 'recording' || st.item.cast) return;
     if (!(st.vh > st.vw) || (!orientOverride && autoDir === 'portrait')) return;
+    const key = st.item.id + '|' + (st.ep ? st.ep.id : '');
     if (fitFor === key) return;
     fitFor = key;
     if (RESIZE[resizeIdx][0] !== 'fit') engine.setResize('fit').catch(() => {});
@@ -643,7 +625,7 @@ export function createPlayerUI({ engine, player, env }) {
       if (v.width > 0 && v.height > 0) engine.setRect({ x: v.left, y: v.top, w: v.width, h: v.height }).catch(() => {});
     });
     autoOrient(st);
-    keepResize(st);
+    fitPortraitVideo(st);
     renderVodShelf(st);
     q('#pl-prog').classList.toggle('live', live);
     const sh = shiftCh(st); // arşivli kanalda canlıdan geri sarma açık
@@ -774,8 +756,7 @@ export function createPlayerUI({ engine, player, env }) {
   let langDone = { key: '', audio: false, text: false };
   async function applyLangPref(st, t) {
     const pref = env.langPref ? env.langPref() : null;
-    // Her şey otomatikse yalnız "altyazıyı yalnız tercih ettiğim ses yoksa aç" kuralı işler (kapalıysa hiçbir iz değişmez)
-    if (!pref || (pref.audio === 'auto' && pref.sub === 'auto' && pref.subIfMissing === false)) return false;
+    if (!pref || (pref.audio === 'auto' && pref.sub === 'auto')) return false;
     const key = st.item.id + (st.ep ? st.ep.id : '');
     if (langDone.key !== key) langDone = { key, audio: false, text: false };
     const r = decideTracks(t, pref);
@@ -1247,7 +1228,7 @@ export function createPlayerUI({ engine, player, env }) {
     openSheet({
       title: 'Ses senkronu',
       className: 'player-sheet sync-player-sheet',
-      html: `<p class="hint">Ses görüntüden önce geliyorsa + yönüne (geciktir), sonra geliyorsa − yönüne (öne al) ayarlayın. Değer tüm yayınlarda geçerlidir.</p><div class="sy-val" id="sy-val" aria-live="polite"></div><p class="hint" id="sy-desc"></p><label class="sy-manual-label" for="sy-range">Hassas ayar · 10 ms adım</label><input id="sy-range" class="sy-range" type="range" min="-1000" max="2000" step="10" value="${audioDelay()}"><div class="sy-manual"><input id="sy-manual" type="number" min="-1000" max="2000" step="10" value="${audioDelay()}" inputmode="numeric" aria-label="Ses senkronu milisaniye"><span>ms</span></div><div class="sy-btns">${DELAY_PRESETS.map(btn).join('')}</div><button class="btn ghost sy-reset" data-r>Sıfırla</button><p class="hint">Eksi değer sesi öne alır, artı değer geciktirir. Hassas aralık: −1000 ile +2000 ms.</p><p class="hint">Gecikme ayarlıyken Dolby/DTS sesler çözülerek işlenir. İlk ayarda yayın yeniden açılır.</p>`,
+      html: `<p class="hint">Ses görüntüden önce geliyorsa + yönüne (geciktir), sonra geliyorsa − yönüne (öne al) ayarlayın. Değer tüm yayınlarda geçerlidir.</p><div class="sy-val" id="sy-val" aria-live="polite"></div><p class="hint" id="sy-desc"></p><label class="sy-manual-label" for="sy-range">Hassas ayar · 1 ms adım</label><input id="sy-range" class="sy-range" type="range" min="-1000" max="2000" step="1" value="${audioDelay()}"><div class="sy-manual"><input id="sy-manual" type="number" min="-1000" max="2000" step="1" value="${audioDelay()}" inputmode="numeric" aria-label="Ses senkronu milisaniye"><span>ms</span></div><div class="sy-btns">${DELAY_PRESETS.map(btn).join('')}</div><button class="btn ghost sy-reset" data-r>Sıfırla</button><p class="hint">Eksi değer sesi öne alır, artı değer geciktirir. Hassas aralık: −1000 ile +2000 ms.</p><p class="hint">Gecikme ayarlıyken Dolby/DTS sesler çözülerek işlenir. İlk ayarda yayın yeniden açılır.</p>`,
       mount: (body) => {
         box = body;
         body.addEventListener('click', (e) => {
@@ -1367,7 +1348,6 @@ export function createPlayerUI({ engine, player, env }) {
     autoDir = null;
     autoFor = null;
     fitFor = null;
-    resizeFor = null;
     leavePreview();
     enterFullscreen(item);
     player.open(item, targets, { ep: opts.ep || null, startAt: opts.startAt || 0 });
@@ -1574,7 +1554,6 @@ export function createPlayerUI({ engine, player, env }) {
     autoDir = null;
     autoFor = null;
     fitFor = null;
-    resizeFor = null;
     orientOverride = null; // oturumluk tam ekran/küçük ekran seçimi biter; ayardaki yön geçerli olur
     root.classList.remove('vod-portrait');
     setPortraitSplit(false);
@@ -1918,10 +1897,6 @@ export function createPlayerUI({ engine, player, env }) {
     setPlayerLocked(false);
     showUi(true);
   });
-  // Kilitliyken boş bir yere dokunmak kilit yazısını yeniden gösterir (yazının kendisine dokunmak kilidi açar)
-  root.addEventListener('pointerdown', (e) => {
-    if (playerLocked && !e.target.closest('#pl-unlock')) lockHint();
-  });
   q('#pl-last').addEventListener('click', () => {
     lastChannel();
     showUi(false);
@@ -2052,7 +2027,6 @@ export function createPlayerUI({ engine, player, env }) {
   document.addEventListener('keydown', (e) => {
     if (!open && !(previewing && MEDIA_KEYS.has(e.key))) return;
     if (e.target.matches && e.target.matches('input[type=search], input[type=text]')) return;
-    if (open && playerLocked) lockHint(); // kumandada da kilit yazısı tuşa basınca yeniden görünür
     const st = player.state();
     const live = st.live;
     const k = e.key;
