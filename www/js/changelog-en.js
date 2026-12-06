@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  240: {
+    title: 'Turkish and original titles on the actor page',
+    items: [
+      'Film and series cards on the actor page now show the Turkish (original) title with the English title in small text below; the Info screen heading uses it too. Titles without a known Turkish name stay in English.',
+    ],
+  },
   239: {
     title: 'Search: actors in the All tab',
     items: [

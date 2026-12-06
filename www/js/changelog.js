@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 240,
+    title: 'Oyuncu sayfasında Türkçe ve özgün yapım adları',
+    items: [
+      'Oyuncu sayfasındaki film ve dizi kartlarında yapımın Türkçe (özgün) adı gösterilir, İngilizce adı altında küçük yazılır; aynı ad Bilgi ekranının başlığında da kullanılır. Türkçe adı bulunamayan yapımlar İngilizce kalır.',
+    ],
+  },
+  {
     id: 239,
     title: 'Arama: Tümü sekmesinde oyuncular',
     items: [

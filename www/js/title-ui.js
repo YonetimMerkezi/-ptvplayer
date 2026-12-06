@@ -232,10 +232,16 @@ export function peopleHtml(people, locked = false) {
 
 // ---- oyuncu sayfası ----
 // films: [{ imdbId, type, name, year, poster, inLib: bool }]
+// Ekranda gösterilen ad: Wikidata'dan Türkçe özgün ad (trTitle) varsa o, yoksa Cinemeta'nın adı; ikisi farklıysa Cinemeta adı alt satırda ayrıca yazılır
+export const shownName = (f) => String((f && (f.trTitle || f.name)) || '');
+const sameName = (a, b) => String(a || '').toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim() === String(b || '').toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
+export const altName = (f) => (f && f.trTitle && f.name && !sameName(f.trTitle, f.name) ? String(f.name) : '');
 export function filmCardHtml(f, i = 0) {
+  const shown = shownName(f);
+  const alt = altName(f);
   const img = f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
   const meta = [f.type === 'series' ? 'Dizi' : 'Film', f.year || ''].filter(Boolean).join(' · ');
-  return `<button class="ac-card k${i % 6}${f.inLib ? ' lib' : ' off'}" data-film="${esc(f.id || f.imdbId)}" data-type="${esc(f.type)}" aria-label="${esc(f.name)}${f.inLib ? '' : ', listende yok'}"><span class="ac-poster"><i>${esc(initialsOf(f.name))}</i>${img}</span><b>${esc(f.name)}</b><small>${esc(meta)}</small><em>${f.inLib ? `${ic('play')}Oynat` : 'Listende yok'}</em></button>`;
+  return `<button class="ac-card k${i % 6}${f.inLib ? ' lib' : ' off'}" data-film="${esc(f.id || f.imdbId)}" data-type="${esc(f.type)}" aria-label="${esc(shown)}${alt ? ` (${esc(alt)})` : ''}${f.inLib ? '' : ', listende yok'}"><span class="ac-poster"><i>${esc(initialsOf(shown))}</i>${img}</span><b>${esc(shown)}</b>${alt ? `<small class="ac-alt">${esc(alt)}</small>` : ''}<small>${esc(meta)}</small><em>${f.inLib ? `${ic('play')}Oynat` : 'Listende yok'}</em></button>`;
 }
 
 export function actorHtml(name, role, films, photo = '') {
@@ -307,5 +313,5 @@ export function titleInfoHtml(film, detail, loading = false) {
   const poster = d.poster || film.poster;
   const posterHtml = poster ? `<img src="${esc(poster)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : esc(initialsOf(film.name));
   const chips = [film.type === 'series' ? 'Dizi' : 'Film', d.year || film.year || '', String(d.runtime || '').replace(/\s*min\b/i, ' dk'), ...(d.genres || []).map(genreTr)].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join('');
-  return `<div class="dt"><div class="dt-tr" id="ti-trailer"></div><div class="dt-pos">${posterHtml}</div><div class="dt-head"><h1 class="dt-t">${esc(d.name || film.name)}</h1><div class="dt-m">${chips}</div><div class="dt-btns"><button class="btn lg" disabled>${ic('alert-triangle')}Listenizde yok</button></div></div><div class="dt-body"><h2>Hakkında</h2><p class="dt-plot">${loading ? '<span class="dt-load">Yükleniyor…</span>' : esc(d.description || 'Bu yapım için özet bulunamadı.')}</p><div class="dt-pp" id="ti-people"></div></div></div>`;
+  return `<div class="dt"><div class="dt-tr" id="ti-trailer"></div><div class="dt-pos">${posterHtml}</div><div class="dt-head"><h1 class="dt-t">${esc(film.trTitle || d.name || film.name)}</h1><div class="dt-m">${chips}</div><div class="dt-btns"><button class="btn lg" disabled>${ic('alert-triangle')}Listenizde yok</button></div></div><div class="dt-body"><h2>Hakkında</h2><p class="dt-plot">${loading ? '<span class="dt-load">Yükleniyor…</span>' : esc(d.description || 'Bu yapım için özet bulunamadı.')}</p><div class="dt-pp" id="ti-people"></div></div></div>`;
 }

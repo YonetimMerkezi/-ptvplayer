@@ -2959,7 +2959,7 @@ const inLibrary = (film) => {
   return findInLibrary(film, { titleIndex: film.type === 'series' ? ix.series : ix.movie, imdbIndex: ix.byImdb });
 };
 // Cinemeta'dan İngilizce adla gelen yapımlar listenin Türkçe adlarıyla eşleştirilir; her aşamada eşleşme değişirse onChange çağrılır (ekran yeniden boyanır):
-//  1) Wikidata'dan Türkçe adlar (tr-names.js; SPARQL, olmazsa API) — tam ve bulanık eşleşme;
+//  1) Wikidata'dan Türkçe adlar (tr-names.js; SPARQL, olmazsa API) — tam ve bulanık eşleşme; Türkçe özgün ad (trTitle) ekranda gösterilir;
 //  2) hâlâ listede olmayan, yılı bilinen yapımların adı makine çevirisiyle Türkçeye çevrilir (en çok 24, 4 paralel) — yıl şartlı gevşek eşleşme (trGuess).
 // Ağ yoksa sessizce hiçbir şey yapmaz.
 async function enrichTrNames(films, onChange = () => {}) {
@@ -2970,8 +2970,14 @@ async function enrichTrNames(films, onChange = () => {}) {
     const before = snap();
     const map = await loadTrNames({ net, cache: store.cache, ids: need.map((f) => f.imdbId) }).catch(() => null);
     if (map && map.size) {
-      for (const f of need) if (map.has(f.imdbId)) f.trNames = map.get(f.imdbId);
-      if (changed(before)) onChange();
+      let titled = false;
+      for (const f of need) {
+        const e = map.get(f.imdbId);
+        if (!e) continue;
+        f.trNames = e.names;
+        if (e.title) { f.trTitle = e.title; titled = true; } // kartta ve bilgi ekranında İngilizce adın yerine gösterilir
+      }
+      if (titled || changed(before)) onChange();
     }
   }
   const rest = films.filter((f) => f.year && !Array.isArray(f.trGuess) && !inLibrary(f)).slice(0, 24);

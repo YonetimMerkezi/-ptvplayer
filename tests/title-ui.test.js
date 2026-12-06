@@ -80,6 +80,15 @@ test('oyuncu sayfası: listede olanlar "Oynat", olmayanlar soluk "Listende yok";
   assert.match(h, /aria-label="The Green Mile, listende yok"/);
   assert.match(filmCardHtml(films[0], 7), /ac-card k1 lib/, 'renk sırası 6\'da döner');
   assert.match(actorHtml('Kimse', '', []), /başka yapım bulunamadı/);
+  // Wikidata'dan Türkçe özgün ad gelince kartta o gösterilir, Cinemeta'nın İngilizce adı altına küçük yazılır; aynıysa tekrarlanmaz
+  const tr = filmCardHtml({ imdbId: 'tt1', type: 'movie', name: 'Diamond Elite Platinum Plus', trTitle: 'Cem Yılmaz: Diamond Elite Platinum Plus', year: 2021, inLib: false }, 0);
+  assert.match(tr, /<b>Cem Yılmaz: Diamond Elite Platinum Plus<\/b><small class="ac-alt">Diamond Elite Platinum Plus<\/small><small>Film · 2021<\/small>/);
+  assert.match(tr, /aria-label="Cem Yılmaz: Diamond Elite Platinum Plus \(Diamond Elite Platinum Plus\), listende yok"/);
+  assert.ok(tr.includes(`<i>${initialsOf('Cem Yılmaz: Diamond Elite Platinum Plus')}</i>`) && !tr.includes(`<i>${initialsOf('Diamond Elite Platinum Plus')}</i>`), 'baş harfler gösterilen addan');
+  const ayni = filmCardHtml({ imdbId: 'tt2', type: 'movie', name: 'Arog', trTitle: 'AROG', year: 2008, inLib: true }, 0);
+  assert.ok(!ayni.includes('ac-alt') && ayni.includes('<b>AROG</b>'), 'büyük/küçük harf farkı ikinci satır açmaz');
+  assert.ok(!filmCardHtml(films[0], 0).includes('ac-alt'), 'Türkçe ad yoksa ikinci satır yok');
+  assert.match(titleInfoHtml({ imdbId: 'tt1', type: 'movie', name: 'Inception', trTitle: 'Başlangıç' }, { name: 'Inception' }), /<h1 class="dt-t">Başlangıç<\/h1>/, 'bilgi ekranı başlığı da Türkçe ad');
   assert.match(actorHtml('Tom Hanks', 'Yönetmen', films), /<div class="dt-m"><span>Yönetmen<\/span>/);
   assert.match(actorLoadingHtml('Tom Hanks'), /spinner/);
   assert.match(h, /<span class="pp-av lg" style="--h:\d+"><i>TH<\/i><\/span>/);
@@ -407,7 +416,7 @@ test('fragman sahnesi: iframe yüklendi ama durum iletisi yoksa 4,5 sn sonra sah
 test('oyuncu ve vizyon ekranları: Türkçe adlar (Wikidata) gelince eşleşme yeniden hesaplanır ve ekran yeniden boyanır', () => {
   const app = kaynak('www/js/app.js');
   assert.match(app, /import \{ loadTrNames \} from '\.\/tr-names\.js'/);
-  assert.match(app, /async function enrichTrNames\(films, onChange = \(\) => \{\}\)[\s\S]*loadTrNames\(\{ net, cache: store\.cache, ids: need\.map\(\(f\) => f\.imdbId\) \}\)[\s\S]*f\.trNames = map\.get\(f\.imdbId\)/);
+  assert.match(app, /async function enrichTrNames\(films, onChange = \(\) => \{\}\)[\s\S]*loadTrNames\(\{ net, cache: store\.cache, ids: need\.map\(\(f\) => f\.imdbId\) \}\)[\s\S]*f\.trNames = e\.names[\s\S]*f\.trTitle = e\.title/);
   assert.match(app, /f\.year && !Array\.isArray\(f\.trGuess\) && !inLibrary\(f\)\)\.slice\(0, 24\)/, 'ikinci aşama: listede olmayan, yılı bilinen en çok 24 yapım');
   assert.match(app, /translateToTr\(\{ net, cache: store\.cache, text: f\.name \}\)[\s\S]*f\.trGuess = \[t\]/, 'adlar makine çevirisiyle Türkçeye çevrilir');
   const actor = app.slice(app.indexOf('function openActor'), app.indexOf('function openNewReleases'));
