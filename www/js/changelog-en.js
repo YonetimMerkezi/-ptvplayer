@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  242: {
+    title: 'Finer audio sync',
+    items: [
+      'Android: audio sync now adjusts in 1 ms steps; the quick buttons are ±1, ±5 and ±25 ms. Delaying (+) and advancing (−) the sound have the same precision',
+      'webOS: ◀▶ moves 1 ms at a time; holding the key grows the step to 5, 25 and 50 ms. webOS can only delay the sound',
+    ],
+  },
   241: {
     title: 'Sports: inconsistent name, logo and broadcaster fixed for matches like AEK–Galatasaray',
     items: [
