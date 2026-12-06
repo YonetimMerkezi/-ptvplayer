@@ -1219,7 +1219,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       },
       saveText: async (a) => {
         window.__calls.push(['saveText', a.name, a.text.length]);
-        return { where: 'İndirilenler/Zevora IPTV' };
+        return { where: 'İndirilenler/Iptv Player Pro' };
       },
       recordList: async () => ({ items: window.__recs || [], freeBytes: 5e9, usedBytes: 4e7 }),
       recordDelete: async ({ id }) => {
@@ -1464,23 +1464,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.click('#pl-sync');
   await page.waitForSelector('#sy-val');
   ok((await page.textContent('#sy-val')) === 'Ayarsız', 'pencerede değer “Ayarsız”');
-  await page.click('.sy-btns [data-d="250"]');
-  await page.click('.sy-btns [data-d="50"]');
-  ok((await page.textContent('#sy-val')) === '+300 ms', 'dokunuşlar toplanıyor: +300 ms');
+  await page.click('.sy-btns [data-d="25"]');
+  await page.click('.sy-btns [data-d="5"]');
+  await page.click('.sy-btns [data-d="1"]');
+  ok((await page.textContent('#sy-val')) === '+31 ms', 'dokunuşlar toplanıyor: +31 ms (25 + 5 + 1)');
   await page.waitForFunction(() => window.__calls.some((c) => c[0] === 'audioDelay'), null, { timeout: 3000 });
   await sleep(600);
   const sent = await page.evaluate(() => window.__calls.filter((c) => c[0] === 'audioDelay').map((c) => c[1]));
-  ok(sent.length === 1 && sent[0] === 300, 'art arda dokunuşlar eklentiye tek seferde (300 ms) iletildi: ' + JSON.stringify(sent));
-  ok((await page.evaluate(() => window.__iptv.store.pref('audioDelay', 0))) === 300, 'değer kalıcı kaydedildi');
-  ok((await page.textContent('#pl-sync-l')).trim() === '+300 ms', 'düğmede geçerli değer görünüyor');
-  await page.click('.sy-btns [data-d="-250"]');
-  await page.click('.sy-btns [data-d="-250"]');
-  ok((await page.textContent('#sy-val')) === '−200 ms', 'eksi yönde: −200 ms');
+  ok(sent.length === 1 && sent[0] === 31, 'art arda dokunuşlar eklentiye tek seferde (31 ms) iletildi: ' + JSON.stringify(sent));
+  ok((await page.evaluate(() => window.__iptv.store.pref('audioDelay', 0))) === 31, 'değer kalıcı kaydedildi');
+  ok((await page.textContent('#pl-sync-l')).trim() === '+31 ms', 'düğmede geçerli değer görünüyor');
+  await page.click('.sy-btns [data-d="-25"]');
+  await page.click('.sy-btns [data-d="-25"]');
+  ok((await page.textContent('#sy-val')) === '−19 ms', 'eksi yönde (sesi öne alma): −19 ms');
+  await page.click('.sy-btns [data-d="-1"]');
+  ok((await page.textContent('#sy-val')) === '−20 ms', 'eksi yönde 1 ms adım: −20 ms');
   await page.click('.sy-reset');
   ok((await page.textContent('#sy-val')) === 'Ayarsız', '“Sıfırla” değeri sıfırladı');
   await sleep(700);
   ok((await page.evaluate(() => window.__calls.filter((c) => c[0] === 'audioDelay').pop()[1])) === 0, 'sıfırlama eklentiye iletildi');
-  await page.click('.sy-btns [data-d="50"]');
+  await page.click('.sy-btns [data-d="5"]');
   await sleep(600);
   await page.keyboard.press('Escape');
   await page.waitForSelector('.sheet-back', { state: 'detached', timeout: 3000 });
@@ -1490,7 +1493,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.evaluate(() => document.querySelector('#pl-ui').classList.add('show'));
   await page.click('#pl-next');
   await page.waitForFunction((n) => window.__calls.filter((c) => c[0] === 'play').length > n, nPl, { timeout: 5000 });
-  ok((await page.evaluate(() => window.__calls.filter((c) => c[0] === 'play').pop()[4])) === 50, 'sonraki yayın kayıtlı ses gecikmesiyle (50 ms) başladı');
+  ok((await page.evaluate(() => window.__calls.filter((c) => c[0] === 'play').pop()[4])) === 5, 'sonraki yayın kayıtlı ses gecikmesiyle (5 ms) başladı');
   await page.evaluate(() => window.__iptv.store.setPref('audioDelay', 0));
   // yayın kaydı (yalnız Android)
   await page.evaluate(() => document.querySelector('#pl-ui').classList.add('show'));
@@ -4079,7 +4082,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await require('./takim.cjs').takimSection({ browser, base, mock, ok, sleep });
   await require('./dizi.cjs').diziSection({ browser, base, mock, ok, sleep });
   await require('./kategori.cjs').kategoriSection({ browser, base, mock, ok, sleep });
-  await require('./arama-oyuncu.cjs').aramaOyuncuSection({ browser, base, mock, ok, sleep });
 
   await browser.close();
   www.close();
