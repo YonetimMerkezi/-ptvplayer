@@ -1219,7 +1219,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       },
       saveText: async (a) => {
         window.__calls.push(['saveText', a.name, a.text.length]);
-        return { where: 'İndirilenler/Iptv Player Pro' };
+        return { where: 'İndirilenler/Zevora IPTV' };
       },
       recordList: async () => ({ items: window.__recs || [], freeBytes: 5e9, usedBytes: 4e7 }),
       recordDelete: async ({ id }) => {
@@ -4082,6 +4082,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await require('./takim.cjs').takimSection({ browser, base, mock, ok, sleep });
   await require('./dizi.cjs').diziSection({ browser, base, mock, ok, sleep });
   await require('./kategori.cjs').kategoriSection({ browser, base, mock, ok, sleep });
+  await require('./arama-oyuncu.cjs').aramaOyuncuSection({ browser, base, mock, ok, sleep });
 
   await browser.close();
   www.close();
