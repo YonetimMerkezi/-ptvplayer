@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  241: {
+    title: 'Sports: inconsistent name, logo and broadcaster fixed for matches like AEK–Galatasaray',
+    items: [
+      'A match written differently by two sources (e.g. "AEK Athens" and "AEK") is now treated as one: the day list no longer says "No broadcast" and the league view no longer shows a logo-less short name; both screens show the same full name, logo and broadcaster (TRT 1).',
+    ],
+  },
   240: {
     title: 'Turkish and original titles on the actor page',
     items: [

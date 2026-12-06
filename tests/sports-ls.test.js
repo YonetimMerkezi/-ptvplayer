@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lsDateKey, lsTz, lsUrls, parseEsd, lsStatus, groupOf, parseLiveScore, loadLiveScoreDay, sameTeam, mergeSources, lsDetailUrls, lsEidOf, parseLsEvents, loadLsEvents, parseLsIncidents, parseLsLineups, parseLsStats, inScope, isWomenTeam, trStage } from '../www/js/sports-ls.js';
+import { lsDateKey, lsTz, lsUrls, parseEsd, lsStatus, groupOf, parseLiveScore, loadLiveScoreDay, sameTeam, collapseDuplicates, mergeSources, lsDetailUrls, lsEidOf, parseLsEvents, loadLsEvents, parseLsIncidents, parseLsLineups, parseLsStats, inScope, isWomenTeam, trStage } from '../www/js/sports-ls.js';
 import { sections, chipsFor, capSections, teamKeys } from '../www/js/sports.js';
 
 const esd = (y, mo, d, h, mi) => `${y}${String(mo).padStart(2, '0')}${String(d).padStart(2, '0')}${String(h).padStart(2, '0')}${String(mi).padStart(2, '0')}00`;
@@ -520,4 +520,17 @@ test('kıta kulüp kupaları (CAF/AFC Şampiyonlar Ligi…) UEFA Şampiyonlar Li
   assert.equal(groupOf('South America', 'Copa Libertadores'), 'conmebol');
   assert.equal(groupOf('Africa', 'Africa Cup of Nations'), 'int', 'milli takım turnuvası Uluslararası’da kalır');
   assert.equal(inScope('Egypt', 'CAF Champions League'), true);
+});
+
+test('sameTeam / collapseDuplicates: "AEK Athens" ile "AEK" / "AEK Atina" aynı takım; kopya tek maç olur, ESPN adı ve logosu kalır, kanal eklenir', () => {
+  assert.ok(sameTeam('AEK Athens', 'AEK'));
+  assert.ok(sameTeam('AEK Athens', 'AEK Atina'));
+  assert.ok(!sameTeam('AEK Athens', 'AEK Larnaca'), 'başka kulüp');
+  const t0 = Date.UTC(2026, 11, 8, 20, 0);
+  const espn = { id: 'espn:1', t: t0, state: 'pre', home: { name: 'AEK Athens', logo: 'logo' }, away: { name: 'Galatasaray' } };
+  const se = { id: 'se:1', src: 'se', t: t0, state: 'pre', home: { name: 'AEK', logo: '' }, away: { name: 'Galatasaray' }, channels: ['TRT 1'], logos: {} };
+  const r = collapseDuplicates([se, espn]);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].home.name, 'AEK Athens');
+  assert.deepEqual(r[0].channels, ['TRT 1']);
 });

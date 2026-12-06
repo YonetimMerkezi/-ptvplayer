@@ -9,7 +9,7 @@ import {
   ESPN_BASE, ESPN_BASES, leagueOf, findPrograms, lgLine, loadMatches, matchRank, findProgram, slicePrograms, dayStrip, dayStart, dayLabel,
   matchesOnDay, sections, chipsFor, capSections, hasLive, noScore, isYouthMatch,
 } from './sports.js';
-import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates, sameTeam } from './sports-ls.js';
+import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates, sameTeam, rankOf } from './sports-ls.js';
 import { HAFTALI_LIGLER, ligMaci, ikinciLigMi, gruplu, ligGrubu, grupHaritasi, GRUPLAR, grupAdiOf } from './sports-lig.js';
 import { turCoz, turEtiketi, turNoKomsu, turNoTablodan, gunEkle, ayniMac } from './sports-tur.js';
 import { haftaCoz, eslestir } from './sports-hafta.js';
@@ -828,7 +828,8 @@ export function openSports(env) {
         const k = rows[i];
         const ileri = (x) => (x.state === 'in' || x.state === 'post' ? 1 : 0);
         const kanalli = (x) => (tvFor.get(x.id) || []).length > 0;
-        const [kal, at] = ileri(m) !== ileri(k) ? (ileri(m) > ileri(k) ? [m, k] : [k, m]) : !kanalli(k) && kanalli(m) ? [m, k] : [k, m];
+        // eşitse kaynak sırası belirler (ESPN: logo, tam ad, ayrıntı; yayın akışı satırı yalnız kanal taşır): kanal yoksa öbüründen alınır, ad/logo ESPN'den kalır
+        const [kal, at] = ileri(m) !== ileri(k) ? (ileri(m) > ileri(k) ? [m, k] : [k, m]) : rankOf(m) < rankOf(k) ? [m, k] : [k, m];
         if (!kanalli(kal) && kanalli(at)) {
           tvFor.set(kal.id, tvFor.get(at.id));
           if (tvLogo.has(at.id)) tvLogo.set(kal.id, tvLogo.get(at.id));

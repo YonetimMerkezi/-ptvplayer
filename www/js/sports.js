@@ -72,6 +72,7 @@ const ALIAS = {
   'caykur rizespor': ['rizespor'],
   'gaziantep fk': ['gaziantep'],
   'sporting cp': ['sporting lizbon', 'sporting'],
+  'aek athens': ['aek', 'aek atina'],
   'benfica': ['sl benfica'],
   'psv eindhoven': ['psv'],
   'club brugge': ['brugge'],

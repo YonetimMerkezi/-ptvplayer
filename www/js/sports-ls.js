@@ -661,7 +661,7 @@ export function sameMatch(a, b, tolerance = 90 * 60000) {
 
 // Kaynaklar birleştikten sonra kalan yinelenen kayıtları tek maça indirir (ESPN > LiveScore > Mackolik > yayın akışı); kaybedenin kanal/tur bilgisi kazanana eklenir.
 const SRC_RANK = { ls: 1, mk: 2, se: 3 };
-const rankOf = (m) => SRC_RANK[m.src] || 0;
+export const rankOf = (m) => SRC_RANK[m.src] || 0;
 export function collapseDuplicates(list, tolerance = 90 * 60000) {
   const sorted = [...(list || [])].sort((a, b) => a.t - b.t || String(a.id).localeCompare(String(b.id)));
   const out = [];

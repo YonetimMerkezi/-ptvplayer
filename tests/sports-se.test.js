@@ -387,6 +387,17 @@ test('mergeSe / seInfoFor: aynı saatte "Menemen FK" ↔ "Menemenspor" (sözcük
   assert.equal(mergeSe(ls2, other).length, 2, 'aynı saatte rakip farklıysa satır ayrı maçtır');
 });
 
+test('ESPN "AEK Athens" ↔ yayın akışında "AEK" / "AEK Atina": aynı takım; satır çoğaltılmaz, kanalı (TRT 1) ESPN maçına gelir', () => {
+  const t0 = Date.UTC(2026, 11, 8, 20, 0);
+  const side = (name) => ({ name, label: name, logo: 'x', score: null });
+  const espn = [{ id: 'espn:1', lg: 'uefa.champions', lgName: 'Şampiyonlar Ligi', t: t0, state: 'pre', text: '', home: side('AEK Athens'), away: side('Galatasaray') }];
+  for (const baslik of ['AEK - Galatasaray', 'AEK Atina - Galatasaray', 'AEK Athens - Galatasaray']) {
+    const rows = [{ id: 'r1', t: t0, title: baslik, teams: baslik.split(' - '), comp: 'UEFA Şampiyonlar Ligi', channels: ['TRT 1'], logos: {} }];
+    assert.equal(mergeSe(espn, rows), espn, baslik + ': satır ESPN maçıyla aynı, ikinci maç olarak eklenmez');
+    assert.deepEqual(seInfoFor(espn[0], rows).channels, ['TRT 1'], baslik + ': kanal ESPN maçına gelir');
+  }
+});
+
 test('findLsMatch: yayın sitesi maçının LiveScore karşılığı (saat ±35 dk, iki takım, sözcük başı), en yakın saatli seçilir', () => {
   const t0 = Date.UTC(2026, 10, 18, 10, 0);
   const se = seMatches([{ id: '21', t: t0, title: 'Elazığspor - Menemenspor TFF 2. Lig', teams: ['Elazığspor', 'Menemenspor'], comp: 'TFF 2. Lig', channels: [], logos: {} }])[0];

@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 241,
+    title: 'Spor: AEK–Galatasaray gibi maçlarda tutarsız ad, logo ve yayıncı düzeltildi',
+    items: [
+      'Aynı maç kaynaklarda farklı yazıldığında (örn. "AEK Athens" ve "AEK") artık tek maç sayılır: gün listesinde "Yayın yok" yazması ve lig görünümünde logosuz kısa adla çıkması giderildi; iki ekranda da tam ad, logo ve yayıncı (TRT 1) aynıdır.',
+    ],
+  },
+  {
     id: 240,
     title: 'Oyuncu sayfasında Türkçe ve özgün yapım adları',
     items: [

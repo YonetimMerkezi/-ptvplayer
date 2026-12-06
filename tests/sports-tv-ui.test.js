@@ -97,3 +97,10 @@ test('sağdaki maç paneli: aşağı/yukarı ok panelin içinde gezer, sola maç
   assert.match(b, /scrollStep\(body, up \? 'up' : 'down'\)/); // içerik uzunsa panel kayar
   assert.match(b, /e\.preventDefault\(\);\n\s+if \(to !== here\) to\.focus\(\);\n\s+return;/); // ok tuşu hiçbir koşulda dpad'in sol sütuna atlamasına kalmaz
 });
+
+test('lig görünümü: aynı maçın iki kopyasında (ESPN + yayın akışı) kaynak sırası kazananı belirler, kanal öbüründen alınır; ad ve logo ESPN\'den kalır', () => {
+  const ui = readFileSync(new URL('../www/js/sports-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /import \{[^}]*\brankOf\b[^}]*\} from '\.\/sports-ls\.js'/);
+  assert.match(ui, /: rankOf\(m\) < rankOf\(k\) \? \[m, k\] : \[k, m\];\s*if \(!kanalli\(kal\) && kanalli\(at\)\) \{\s*tvFor\.set\(kal\.id, tvFor\.get\(at\.id\)\);/);
+  assert.doesNotMatch(ui, /!kanalli\(k\) && kanalli\(m\) \? \[m, k\]/, 'kanalı olan kopya yalnız kanalı olduğu için kazanmaz');
+});
