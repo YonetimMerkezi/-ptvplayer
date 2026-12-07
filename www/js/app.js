@@ -1329,8 +1329,8 @@ const heroActive = (kind, mode) => {
   return v === 'hero' && isTvUi() && mode === 'items';
 };
 const hero = createHero({
-  peek: (it) => (S.source ? peekVodInfo(S.source, it) : null),
-  canLoad: (it) => !!S.source && S.source.type === 'xtream' && it.kind === 'movie',
+  peek: (it) => (S.source && !it.ext ? peekVodInfo(S.source, it) : null),
+  canLoad: (it) => !!S.source && S.source.type === 'xtream' && it.kind === 'movie' && !it.ext, // ext: listede olmayan sinema filmi
   load: (it) => loadVodInfo(S.source, net, it),
   paint: paintHero,
 });
@@ -4527,7 +4527,28 @@ function syncRailNow(st = player.state()) {
 player.on(syncRailNow);
 
 // Vitrin: odaktaki film/dizi kutusunu ya da canlı kanalı (şimdiki program + yayın penceresi) üstte gösterir. Radyo kutusu vitrini değiştirmez.
+// "Şu an sinemalarda" kutusu: listede olan film o yapımla, olmayan sinema filmi kendi adı/afişiyle vitrine gelir (canlı yayın penceresi kapanır).
+// Listede olmayan film için vitrin öğesi işaretlidir (ext): ayrıntı istenmez, Oynat/Bilgi film bilgisi sayfasını açar.
+const nwHeroCache = new Map();
+function nwHeroItem(film) {
+  const lib = inLibrary(film);
+  if (lib) return lib;
+  const id = 'nw:' + (film.id || film.imdbId);
+  let it = nwHeroCache.get(id);
+  if (!it) {
+    it = { id, kind: 'movie', name: film.name, year: film.year || '', logo: film.poster || '', backdrop: film.background || '', plot: film.description || '', ext: film };
+    nwHeroCache.set(id, it);
+  }
+  return it;
+}
 function nuiFocusIn(e) {
+  const nw = e.target.closest && e.target.closest('.nui-home .card.nw[data-nid]');
+  if (nw) {
+    const film = newHome && newHome.films.find((f) => (f.id || f.imdbId) === nw.dataset.nid);
+    const it = film && nwHeroItem(film);
+    if (it && !(hero.current && hero.current.id === it.id && hero.current.kind === it.kind)) hero.focus(it);
+    return;
+  }
   const c = e.target.closest && e.target.closest('.nui-home [data-hid]');
   if (!c || !heroFocusKind(c.dataset.hk)) return;
   const idx = S.idx[CAT_KEY[c.dataset.hk]];
@@ -4546,6 +4567,7 @@ function nuiHeroClick(e) {
   if (b && b.dataset.hero === 'sound') return toggleHeroSound();
   if (b && b.dataset.hero === 'trailer') return toggleHeroTrailer();
   if (!it || document.documentElement.classList.contains('kbd')) return;
+  if (it.ext) return openTitleInfo(it.ext); // listede olmayan sinema filmi: oynatılamaz, bilgi ve fragman sayfası
   if (b && b.dataset.hero === 'play' && it.kind === 'movie') return startPlay(it, { ctx: movieCtx(it) });
   return it.kind === 'movie' ? openMovie(it) : openSeries(it);
 }

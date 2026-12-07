@@ -451,3 +451,9 @@ test('webOS mağaza başlığı: LG QA "aynı başlıkla zaten yayınlandı" —
   assert.ok(oku('index.html').includes('<title>' + app.title + '</title>'));
   assert.ok(!/^iptv player pro$/i.test(app.title), 'LG mağazasında başka bir uygulama bu başlığı kullanıyor');
 });
+
+test('webOS başlatıcı: uygulama kutusunun rengi simgenin zemin rengiyle aynı (simge kutuda ayrı kare gibi durmaz)', async () => {
+  const app = JSON.parse(oku('appinfo.json'));
+  assert.equal(app.iconColor, '#000127', 'başlatıcı kutu rengi = icon.png zemini (0,1,39)');
+  assert.equal(app.bgColor, app.iconColor);
+});

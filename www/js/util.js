@@ -16,18 +16,16 @@ export function allMatches(re, s) {
 
 // Yalnız ASCII içeren adlar (çoğu kanal/film adı) için kısa yol: "tr" yerel ayarlı küçük harf (yavaş) gerekmez, sonuç aynıdır
 // (ASCII'de tek fark "I" → "ı" idi ve o zaten sonra "i"ye çevriliyordu). Türkçe harf varsa tam yol: İ → i, küçült, aksan at, ı → i.
+// Türkçe harfler doğrudan eşlenir; yalnız başka aksanlı harf kalırsa (é, ñ…) pahalı Unicode ayrıştırmasına (NFD) gidilir. Sonuç eskisiyle birebir aynıdır.
 const NON_ASCII = /[^\x00-\x7f]/;
+const TR_MAP = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
+const TR_RE = /[çğıöşüâîû]/g;
 export function fold(s) {
   s = String(s ?? '');
   if (!NON_ASCII.test(s)) return s.toLowerCase().replace(/\s+/g, ' ').trim();
-  return s
-    .replace(/İ/g, 'i')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ı/g, 'i')
-    .replace(/\s+/g, ' ')
-    .trim();
+  s = s.replace(/İ/g, 'i').toLowerCase().replace(TR_RE, (c) => TR_MAP[c]);
+  if (NON_ASCII.test(s)) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+  return s.replace(/\s+/g, ' ').trim();
 }
 
 // Genç / yaş grubu takımı ya da yarışması mı: "Fenerbahce U19", "Turkey U-21", "Under 19", "UEFA Youth League", "UEFA Gençlik Ligi",

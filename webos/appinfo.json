@@ -7,6 +7,8 @@
   "title": "Zevora IPTV",
   "icon": "icon.png",
   "largeIcon": "largeIcon.png",
+  "iconColor": "#000127",
+  "bgColor": "#000127",
   "bgImage": "splash.png",
   "splashBackground": "splash.png",
   "resolution": "1920x1080",

@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  247: {
+    title: 'On TV today and the guide open faster',
+    items: [
+      'On TV today opens about 3x faster with a large guide; programme types are worked out once and kept',
+      'Rows outside the screen are not drawn in the guide and On TV today; finding the broadcast channel of matches is faster too',
+      'Android TV home: focusing a "Now in theaters" card shows that film in the showcase and closes the live preview',
+      'webOS: the app tile in the launcher has the same colour as the icon',
+    ],
+  },
   246: {
     title: 'Player windows and undecodable audio',
     items: [

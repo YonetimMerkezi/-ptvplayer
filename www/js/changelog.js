@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 247,
+    title: 'Bugün TV\'de ve Rehber daha hızlı açılıyor',
+    items: [
+      'Bugün TV\'de büyük rehberle yaklaşık 3 kat hızlı açılır; program türleri bir kez hesaplanıp saklanır',
+      'Rehber ve Bugün TV\'de listelerinde ekran dışındaki satırlar çizilmez; maçların yayın kanalı aramaları da hızlandı',
+      'Android TV ana sayfa: "Şu an sinemalarda" kutusuna gelince vitrin o filme geçer, canlı yayın penceresi kapanır',
+      'webOS: başlatıcıda uygulama kutusu simgeyle aynı renkte',
+    ],
+  },
+  {
     id: 246,
     title: 'Oynatıcı pencereleri ve çözülemeyen ses',
     items: [

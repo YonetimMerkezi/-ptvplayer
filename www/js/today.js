@@ -21,7 +21,23 @@ const RE_FILM_TITLE = /^(film|sinema)\s*[:\-–]/;
 const RE_EPISODE = /\b(\d{1,3}\s*\.?\s*bolum|sezon|s\d{1,2}\s*e\d{1,3})\b/;
 const RE_NON_FILM = /\b(haber|haberleri|bulten|news|talk show|sohbet|magazin|magazine|reality|yarismasi|yarisma|cocuk|cocuklar|cizgi film|muzik|music|konser|hava durumu|weather|vaaz|ibadet|egitim|education|game show)\b/;
 
+// Kanal türü ve program türü sık sorulur (Bugün TV'de her çizimde aynı programlar için birkaç kez, on binlerce program): sonuçlar saklanır.
+// Kanal türü ada göre; program türü program nesnesine göre (rehber aynı programı her seferinde aynı nesneyle verir), yoksa başlık/tür/açıklamaya göre.
+const channelKindMemo = new Map();
+const kindByProg = new WeakMap();
+const kindByText = new Map();
+const MEMO_MAX = 20000;
 export function channelKind(name) {
+  const key = String(name || '');
+  let k = channelKindMemo.get(key);
+  if (k === undefined) {
+    k = channelKindOf(key);
+    if (channelKindMemo.size > MEMO_MAX) channelKindMemo.clear();
+    channelKindMemo.set(key, k);
+  }
+  return k;
+}
+function channelKindOf(name) {
   const n = fold(String(name || '')).replace(/[^a-z0-9]+/g, ' ').trim();
   if (!n) return '';
   // Kanal türü EPG başlığından/kategorisinden üstündür.
@@ -35,6 +51,21 @@ export function channelKind(name) {
 }
 
 export function kindOf(p) {
+  if (p && typeof p === 'object') {
+    const hit = kindByProg.get(p);
+    if (hit !== undefined) return hit;
+  }
+  const text = `${(p && p.c) || ''}\u0001${(p && p.t) || ''}\u0001${(p && p.d) || ''}`;
+  let k = kindByText.get(text);
+  if (k === undefined) {
+    k = kindOfText(p);
+    if (kindByText.size > MEMO_MAX) kindByText.clear();
+    kindByText.set(text, k);
+  }
+  if (p && typeof p === 'object') kindByProg.set(p, k);
+  return k;
+}
+function kindOfText(p) {
   const c = fold(String((p && p.c) || ''));
   const t = fold(String((p && p.t) || ''));
   const d = fold(String((p && p.d) || ''));
@@ -78,6 +109,18 @@ const isKnownSeries = (p, titles) => {
   return false;
 };
 
+const channelKeyMemo = new Map();
+function channelKeyOf(channel) {
+  const key = String(channel || '');
+  let k = channelKeyMemo.get(key);
+  if (k === undefined) {
+    k = fold(key).replace(/[^a-z0-9]+/g, '').replace(/^tr/, '').replace(/(uhd|fhd|hd|hevc)$/g, '');
+    if (channelKeyMemo.size > MEMO_MAX) channelKeyMemo.clear();
+    channelKeyMemo.set(key, k);
+  }
+  return k;
+}
+
 export function todayRows({ entries, kind, now, day = 0, includePast = false, maxRows = MAX_ROWS, seriesTitles = null }) {
   const from = dayStart(now, day);
   const to = from + DAY_MS;
@@ -89,8 +132,8 @@ export function todayRows({ entries, kind, now, day = 0, includePast = false, ma
     if (!p || p.s < from || p.s >= to) continue;
     const byChannel = channelKind(channel);
     if (byChannel === 'ignore') continue;
-    const title = fold(String(p.t || '')).replace(/[^a-z0-9]+/g, '');
-    const channelKey = fold(String(channel || '')).replace(/[^a-z0-9]+/g, '').replace(/^tr/, '').replace(/(uhd|fhd|hd|hevc)$/g, '');
+    const channelKey = channelKeyOf(channel);
+    const title = channelKey === 'kanald' ? fold(String(p.t || '')).replace(/[^a-z0-9]+/g, '') : '';
     const kanalDSeries = channelKey === 'kanald' && [
       'gullervegunahlar', 'daha17', 'uzaksehir', 'esrefruya', 'haysiyet',
       'uckizkardes', 'kucukaga', 'yaprakdokumu', 'siyahbeyazask', 'ikizlermemocan',

@@ -369,6 +369,10 @@ export class EpgView {
   listFor(item) {
     const eid = this.data.map[item.id];
     if (!eid) return [];
+    return this._list(eid);
+  }
+  // Rehber kanalının açılmış program listesi (bir kez açılır, saklanır): aynı program her çağrıda aynı nesnedir.
+  _list(eid) {
     let l = this._cache.get(eid);
     if (!l) {
       l = (this.data.prog[eid] || []).map(unpackProg);
@@ -404,14 +408,68 @@ export class EpgView {
     return out.slice(0, limit);
   }
   // Başlangıcı [from, to] aralığında olan tüm programlar ({ id: kanal öğesi no, p }); her rehber kanalı için bir öğe (search ile aynı).
+  // Başlangıcı [from, to] aralığında olan programlar: { id: kanal öğesi no, p: program }; sıra rehberdeki gibi (kanal kanal, kanal içinde saat sırası).
+  // Başlangıç saatine göre sıralı dizin bir kez kurulur; her çağrı yalnız aralıktaki programlara bakar (maç başına kanal eşleme, Bugün TV'de
+  // ve Spor sayfaları her seferinde 100 binlerce programı baştan taramıyordu artık). Aynı aralık ikinci kez istenirse önceki sonuç verilir.
+  // Dönen dizi ve programlar paylaşılır: çağıran değiştirmemeli (süzme/eşleme yeni dizi üretir).
   between(from, to) {
+    if (this._btw && this._btw.from === from && this._btw.to === to) return this._btw.out;
+    const ix = this._timeIndex();
+    let lo = 0;
+    let hi = ix.s.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (ix.s[mid] < from) lo = mid + 1;
+      else hi = mid;
+    }
+    const hits = [];
+    for (let k = lo; k < ix.s.length && ix.s[k] <= to; k++) hits.push(k);
+    hits.sort((a, b) => ix.c[a] - ix.c[b] || ix.j[a] - ix.j[b]);
+    const out = new Array(hits.length);
+    for (let n = 0; n < hits.length; n++) {
+      const k = hits[n];
+      out[n] = { id: ix.items[ix.c[k]], p: this._list(ix.eids[ix.c[k]])[ix.j[k]] };
+    }
+    this._btw = { from, to, out };
+    return out;
+  }
+  _timeIndex() {
+    if (this._tix) return this._tix;
     this._ensureRep();
-    const out = [];
+    const eids = [];
+    const items = [];
+    let n = 0;
     for (const [eid, list] of Object.entries(this.data.prog)) {
       const itemId = this._rep.get(eid);
       if (!itemId) continue;
-      for (const row of list) if (row[0] >= from && row[0] <= to) out.push({ id: itemId, p: unpackProg(row) });
+      eids.push(eid);
+      items.push(itemId);
+      n += list.length;
     }
-    return out;
+    const order = new Array(n);
+    const st = new Float64Array(n);
+    const ch = new Int32Array(n);
+    const jj = new Int32Array(n);
+    let k = 0;
+    for (let c = 0; c < eids.length; c++) {
+      const list = this.data.prog[eids[c]];
+      for (let j = 0; j < list.length; j++, k++) {
+        st[k] = list[j][0];
+        ch[k] = c;
+        jj[k] = j;
+        order[k] = k;
+      }
+    }
+    order.sort((a, b) => st[a] - st[b]);
+    const s = new Float64Array(n);
+    const c2 = new Int32Array(n);
+    const j2 = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      s[i] = st[order[i]];
+      c2[i] = ch[order[i]];
+      j2[i] = jj[order[i]];
+    }
+    this._tix = { s, c: c2, j: j2, eids, items };
+    return this._tix;
   }
 }

@@ -66,3 +66,48 @@ test('çözülemeyen ses: oynatıcının Ses sekmesinde yazılım ses çözücü
   assert.match(app, /softAudio: \{ available: \(\) => softAudioAvailable\(\), on: \(\) => store\.pref\('set\.softAudio', 'off'\) === 'on', set: \(on\) => setSoftAudio\(on\) \}/);
   assert.match(app, /if \(gsaud\) gsaud\.addEventListener\('change', \(e\) => setSoftAudio\(e\.target\.value === 'on'\)\);/);
 });
+
+test('rehber aralık sorgusu (between): saate göre dizinle aynı sonucu aynı sırayla verir; aynı aralık önbellekten', async () => {
+  const { EpgView } = await import('../www/js/catalog.js');
+  const { packProg } = await import('../www/js/epg.js');
+  const H = 3600e3;
+  const prog = {};
+  for (const [eid, off] of [['e1', 0], ['e2', 0.5], ['e3', 0.25]]) prog[eid] = Array.from({ length: 30 }, (_, i) => packProg({ s: (i + off) * H, e: (i + off + 1) * H, t: `${eid} ${i}`, d: '', c: '' }));
+  const view = new EpgView({ map: { a: 'e1', b: 'e2', c: 'e3', c2: 'e3' }, prog });
+  const eski = (from, to) => { const out = []; const rep = new Map(); for (const [id, eid] of Object.entries(view.data.map)) if (!rep.has(eid)) rep.set(eid, id); for (const [eid, list] of Object.entries(prog)) { const id = rep.get(eid); if (!id) continue; for (const row of list) if (row[0] >= from && row[0] <= to) out.push({ id, s: row[0], t: row[2] }); } return out; };
+  for (const [f, t] of [[0, 5 * H], [2.5 * H, 2.5 * H], [10 * H, 20 * H], [-H, 0], [100 * H, 200 * H]]) {
+    assert.deepEqual(view.between(f, t).map((h) => ({ id: h.id, s: h.p.s, t: h.p.t })), eski(f, t), `${f}-${t}`);
+  }
+  assert.equal(view.between(0, 5 * H), view.between(0, 5 * H), 'aynı aralık: aynı sonuç dizisi');
+  assert.equal(view.between(0, 5 * H)[0].p, view.listFor({ id: 'a' })[0], 'programlar listFor ile aynı nesne');
+});
+
+test('Bugün TV\'de: program/kanal türü sonuçları saklanır; yalnız seçili günün programları türlerine ayrılır', async () => {
+  const { kindOf, channelKind } = await import('../www/js/today.js');
+  const p = { t: 'Galatasaray - Fenerbahçe maçı', c: 'Spor', d: '' };
+  assert.equal(kindOf(p), 'spor');
+  assert.equal(kindOf({ ...p }), 'spor');
+  assert.equal(channelKind('TR: beIN SPORTS 1 HD'), 'spor');
+  assert.equal(channelKind('TR: beIN SPORTS 1 HD'), 'spor');
+  const ui = kaynak('www/js/today-ui.js');
+  assert.match(ui, /const allEntries = entries\(\)\.filter\(\(x\) => x\.p && x\.p\.s >= dayFrom && x\.p\.s < dayTo && match\(x\)\);/);
+  const css = kaynak('www/css/app.css');
+  assert.match(css, /\.td-nr \{[^}]*content-visibility: auto;/);
+  assert.match(css, /\.tl-row \{[^}]*content-visibility:auto;/);
+});
+
+test('fold: Türkçe harfler doğrudan eşlenir, diğer aksanlarda eski yol; sonuç aynı', async () => {
+  const { fold } = await import('../www/js/util.js');
+  assert.equal(fold('  ÇAĞRI  Gökşen İstanbul Işık  '), 'cagri goksen istanbul isik');
+  assert.equal(fold('Pokémon Señor'), 'pokemon senor');
+  assert.equal(fold('hikâye Ümit'), 'hikaye umit');
+  assert.equal(fold('Çay bahçesi'), 'cay bahcesi');
+});
+
+test('ana sayfa vitrini: "Şu an sinemalarda" kutusuna gelince vitrin o filme geçer (canlı yayın penceresi kapanır)', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /const nw = e\.target\.closest && e\.target\.closest\('\.nui-home \.card\.nw\[data-nid\]'\);/);
+  assert.match(app, /function nwHeroItem\(film\) \{\n  const lib = inLibrary\(film\);\n  if \(lib\) return lib;/);
+  assert.match(app, /if \(it\.ext\) return openTitleInfo\(it\.ext\);/);
+  assert.match(app, /canLoad: \(it\) => !!S\.source && S\.source\.type === 'xtream' && it\.kind === 'movie' && !it\.ext/);
+});

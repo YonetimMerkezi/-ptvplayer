@@ -244,7 +244,10 @@ export function openToday(env) {
     const ready = env.epgReady() || !!seriesData || (kind === 'film' && day === 0 && filmSource.loaded);
     const needle = fold(term.trim());
     const match = (x) => !needle || fold(`${(x.p && x.p.t) || ''} ${x.channel || ''}`).includes(needle);
-    const allEntries = entries().filter(match);
+    // Yalnız seçili günün programları türlerine ayrılır (rehberden 3 günlük veri gelir; sayaçlar ve satırlar zaten yalnız seçili günü sayar)
+    const dayFrom = dayStart(t, day);
+    const dayTo = dayFrom + 24 * 3600e3;
+    const allEntries = entries().filter((x) => x.p && x.p.s >= dayFrom && x.p.s < dayTo && match(x));
     const seriesTitles = knownSeriesTitles();
     const externalFilmDay = day === 0 && filmSource.loaded && filmSource.entries.length > 0;
     const sourceFilmEntries = externalFilmDay ? filmSource.entries.filter((x) => x.sourceOnly || !sel.length || sel.includes(String(x.id))) : [];
