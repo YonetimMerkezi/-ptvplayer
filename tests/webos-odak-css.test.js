@@ -12,12 +12,17 @@ test('eski JS odak katmanı (odak.js, #odak, dolanan ışıklar) kalktı', () =>
   assert.doesNotMatch(css, /#odak\b|isik-dolan/);
 });
 
-test('odak: büyüyen öğeler keskin sabit çerçeve taşır; animasyon, geçiş ve bulanık gölge yok (eski TV\'lerde her karede yeniden boyama tuşları geciktiriyordu)', () => {
+test('odak: öğeler keskin sabit çerçeve taşır; büyütme, animasyon, geçiş, gradyan vurgu, saydam afiş ve bulanık gölge yok (eski TV\'lerde her karede yeniden boyama tuşları geciktiriyordu)', () => {
+  assert.doesNotMatch(css, /scale\(/, 'odakta büyütme yok');
+  assert.doesNotMatch(css, /blur|drop-shadow|mask-image|background-attachment/);
+  assert.doesNotMatch(css, /linear-gradient\(to right, rgba\(255, 255, 255/, 'satır vurgusu gradyan değil');
+  assert.doesNotMatch(css, /\.pr \{[^}]*opacity|\.grid \.poster \{[^}]*opacity/, 'afişler soluk (saydam) çizilmez');
+  assert.doesNotMatch(css, /box-shadow: 0 [.\d]+rem [.\d]+rem/, 'bulanık gölge yok');
   assert.doesNotMatch(css, /odak-nefes/);
   assert.doesNotMatch(css, /animation: odak/);
-  assert.match(css, /\.tile\.on, \.tile\.hv, \.pr\.on, \.pr\.hv,[\s\S]*?\.grid \.vl-it\.on \.poster, \.grid \.vl-it\.hv \.poster \{\s*box-shadow: 0 0 0 \.3rem #2dd4bf;\s*\}/);
+  assert.match(css, /\.tile\.on, \.tile\.hv, \.pr\.on, \.pr\.hv,[\s\S]*?\.grid \.vl-it\.on \.poster, \.grid \.vl-it\.hv \.poster \{\s*box-shadow: 0 0 0 \.2rem rgba\(0, 0, 0, \.6\), 0 0 0 \.5rem #2dd4bf;\s*\}/);
   // odak tek karede değişir: odaklanan öğelerde ve tam ekran arka planda geçiş yok
-  const gecissiz = ['.tile', '.tile:before', '.pr', '.grid .poster', '.p-b', '.p-ov .top-back', '.v-bg'];
+  const gecissiz = ['.tile', '.pr', '.grid .poster', '.p-b', '.p-ov .top-back', '.v-bg', '.hm-pi', '.sp-in', '.dt-bg'];
   for (const s of gecissiz) {
     const l = css.split('\n').find((x) => x.startsWith(s + ' {'));
     assert.ok(l && !/transition/.test(l), s + ' geçişsiz');
@@ -29,10 +34,10 @@ test('odak: büyüyen öğeler keskin sabit çerçeve taşır; animasyon, geçi�
   assert.deepEqual(donenler, ['dn']);
 });
 
-test('satırlar, sekmeler ve bilgi paneli çerçevesiz: yumuşak solan ışıkla gösterilir (Canlı TV kategori ve kanal listesi, Spor, Arama)', () => {
-  // satır: dolgu ve çerçeve yok, odakta soldan sağa solan beyaz ışık
+test('satırlar, sekmeler ve bilgi paneli çerçevesiz: düz yarı saydam yüzeyle gösterilir (Canlı TV kategori ve kanal listesi, Spor, Arama)', () => {
+  // satır: çerçeve yok, odakta düz yarı saydam açık yüzey (gradyan her odakta yeniden çiziliyordu)
   assert.match(css, /\.vl-it \{[^}]*border-radius: 2\.4rem/);
-  assert.match(css, /\.vl-it\.on, \.vl-it\.hv \{ background: -webkit-linear-gradient\(left, rgba\(255, 255, 255, \.26\), rgba\(255, 255, 255, 0\) 96%\); background: linear-gradient\(to right, rgba\(255, 255, 255, \.26\)/);
+  assert.match(css, /\.vl-it\.on, \.vl-it\.hv \{ background: rgba\(255, 255, 255, \.2\); color: #fff; \}/);
   assert.doesNotMatch(css, /\.vl-it\.on, \.vl-it\.hv[^{]*\{[^}]*box-shadow/);
   // kategori paneli: seçili kategori vurgu renginde kalın, solda ince çubuk
   assert.match(css, /\.cats \.vl-it\.cur, \.cats \.vl-it\.on, \.cats \.vl-it\.hv \{ color: #2dd4bf; font-weight: 700; \}/);

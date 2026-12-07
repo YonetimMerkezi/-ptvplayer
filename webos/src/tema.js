@@ -177,7 +177,10 @@ export function cssUret(css, t) {
     c = c.replace(/rgba\(10, ?14, ?23,/g, 'rgba(' + rgbMetni(t.bg) + ',');
     c = c.replace(/rgba\(27, ?36, ?55,/g, 'rgba(' + rgbMetni(t.surface) + ',');
   }
-  if (t.zemin) c += '\nhtml, body { background: ' + t.zemin + '; }\n.screen { background: transparent; }\n.player { background: #000; }\n.k-movie .cats, .k-series .cats { background: ' + t.zemin + '; background-attachment: fixed; }'; // açılan kategori paneli zeminden ayırt edilmez, altındaki afişi örter
+  // Gradyan zemin tek, sabit bir katmanda bir kez boyanır (kendi GPU katmanı): odak değiştikçe ekranın tamamındaki gradyan yeniden boyanmaz.
+  // Eskiden html/body'ye konuyordu ve kategori paneli "background-attachment: fixed" ile aynı gradyanı taşıyordu: eski TV'lerde her adımda
+  // tam ekran yeniden boyama yapıp gezinmeyi takıltıyordu. Açılan kategori paneli artık temanın düz zemin renginde (altındaki afişi örter).
+  if (t.zemin) c += '\nhtml { background: ' + t.bg + '; }\nbody { background: transparent; }\nbody:before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; background: ' + t.zemin + '; -webkit-transform: translateZ(0); transform: translateZ(0); }\n.screen { background: transparent; }\n.player { background: #000; }\n.k-movie .cats, .k-series .cats { background: ' + t.bg + '; }';
   if (t.multi && t.p) {
     for (let i = 1; i <= 8; i++) {
       const p = t.p[i];

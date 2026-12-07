@@ -105,7 +105,7 @@ test('tema: özgün kimlikte CSS değişmez; paletli temalarda renkler tek geçi
   assert.ok(!/#0a0e17/i.test(c), 'eski zemin kalmadı');
   // Odak çerçevesi paletin vurgu renginde (şeffaf vurgu da paletin rgb'sine döner)
   assert.ok(!/rgba\(45, ?212, ?191/.test(c), 'eski vurgunun şeffaf hali kalmadı');
-  assert.ok(c.includes('0 0 0 .3rem ' + MOR.accent), 'odak çerçevesi palet vurgusunda');
+  assert.ok(c.includes('0 0 0 .5rem ' + MOR.accent), 'odak çerçevesi palet vurgusunda');
   // Boyut ve düzen kuralları aynen korunur
   const yalin = (x) => x.replace(/#[0-9a-f]{6}\b/gi, '#').replace(/rgba\(45, ?212, ?191,/g, 'rgba(V,').replace(/rgba\(167, 139, 250,/g, 'rgba(V,').replace(/rgba\(10, ?14, ?23,/g, 'rgba(Z,').replace(/rgba\(11, ?8, ?24,/g, 'rgba(Z,').replace(/rgba\(27, ?36, ?55,/g, 'rgba(K,').replace(/rgba\(24, ?18, ?51,/g, 'rgba(K,');
   assert.equal(yalin(c), yalin(css));
@@ -134,7 +134,7 @@ test('tema: odak çerçevesi her temada paletin vurgu rengindedir (outline kulla
     const t = temaBul(id);
     const c = cssUret(css, t);
     assert.ok(!/outline: *\.?\d/.test(c), id + ': outline yok');
-    assert.ok(c.includes('0 0 0 .3rem ' + t.accent), id + ' odak çerçevesi vurgu renginde');
+    assert.ok(c.includes('0 0 0 .5rem ' + t.accent), id + ' odak çerçevesi vurgu renginde');
     assert.ok(c.includes('.cats .vl-it.cur, .cats .vl-it.on, .cats .vl-it.hv { color: ' + t.accent), id + ' seçili kategori vurgu renginde');
     assert.ok(c.includes('.sp-d.sel { color: ' + t.accent), id + ' seçili sekme vurgu renginde');
     for (let i = 1; i <= 8; i++) assert.ok(!new RegExp('\\.tile\\.c' + i + '\\.on \\{[^}]*box-shadow').test(c), id + ' c' + i + ': karoya özel gölge yok (ortak odak çerçevesi çizer)');
@@ -146,10 +146,13 @@ test('tema: çok renkli temalar karo renk kuralları, gradyan temalar zemin kura
   for (let i = 1; i <= 8; i++) assert.ok(kartlar.includes('.tile.c' + i + ' {'));
   assert.ok(!kartlar.includes('linear-gradient(135deg, #2b0f4d'));
   const neon = cssUret(css, temaBul('neon'));
-  assert.ok(neon.includes('html, body { background: linear-gradient'));
+  const t = temaBul('neon');
+  assert.ok(neon.includes('body:before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; background: linear-gradient'), 'gradyan tek sabit katmanda');
+  assert.ok(/body:before \{[^}]*translateZ\(0\)/.test(neon), 'gradyan katmanı kendi GPU katmanında: odak değişimi onu yeniden boyamaz');
+  assert.ok(neon.includes('html { background: ' + t.bg + '; }\nbody { background: transparent; }'), 'html düz renk, body saydam (gradyan katmanını örtmez)');
   assert.ok(neon.includes('.player { background: #000; }'), 'oynatıcı zemini siyah kalır');
-  assert.ok(neon.includes('.k-movie .cats, .k-series .cats { background: linear-gradient'), 'Filmler/Diziler kategori paneli zemin gradyanını taşır');
-  assert.ok(neon.includes('background-attachment: fixed'), 'panel gradyanı ekranda sabit durur: zeminden ayırt edilmez, altındaki afişi örter');
+  assert.ok(neon.includes('.k-movie .cats, .k-series .cats { background: ' + t.bg + '; }'), 'Filmler/Diziler kategori paneli düz zemin renginde, altındaki afişi örter');
+  assert.ok(!neon.includes('background-attachment: fixed'), 'sabit arka plan eki yok (her adımda tam ekran yeniden boyama yapıyordu)');
   const duz = cssUret(css, MOR);
   assert.ok(!duz.includes('.tile.c1 {'));
 });

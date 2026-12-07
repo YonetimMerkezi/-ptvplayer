@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 250,
+    title: 'webOS: gecikmeye yol açan görsel efektler kaldırıldı',
+    items: [
+      'webOS: odaklanan kart ve afişler artık büyümüyor; odak keskin bir çerçeveyle gösterilir, her adımda ekranın büyük kısmı yeniden çizilmez',
+      'webOS: satır vurgularındaki geçişli renkler, soluk afişler, kayan şerit animasyonu ve bulanık gölgeler kaldırıldı',
+      'webOS: renkli temaların zemin geçişi tek seferde çizilen sabit bir katmanda; kategori paneli düz renkte',
+    ],
+  },
+  {
     id: 249,
     title: 'Bugün TV\'de: haber kanalları Film sekmesinde çıkmaz',
     items: [

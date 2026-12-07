@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  250: {
+    title: 'webOS: visual effects that caused lag removed',
+    items: [
+      'webOS: focused cards and posters no longer grow; focus is shown with a sharp frame, so large parts of the screen are not redrawn at every step',
+      'webOS: gradient row highlights, faded posters, the sliding strip animation and blurred shadows are gone',
+      'webOS: the background gradient of colourful themes sits in a fixed layer drawn once; the category panel is a solid colour',
+    ],
+  },
   249: {
     title: 'On TV today: news channels no longer appear under Movies',
     items: [
