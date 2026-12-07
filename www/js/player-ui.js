@@ -1235,7 +1235,12 @@ export function createPlayerUI({ engine, player, env }) {
     // Her dokunuş değeri hemen kaydeder; oynatıcıya kısa bir bekleyişten sonra, art arda dokunuşlar tek seferde iletilir.
     const send = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => engine.setAudioDelay(audioDelay()).catch(() => toast('Ses senkronu uygulanamadı', 2500)), 400);
+      timer = setTimeout(() => {
+        engine
+          .setAudioDelay(audioDelay())
+          .then(() => setTimeout(diag, 1500)) // ses hattı sarma ve yeniden kurulumdan sonra durumunu bildirir
+          .catch(() => toast('Ses senkronu uygulanamadı', 2500));
+      }, 400);
     };
     const set = (ms) => {
       env.setPref('audioDelay', ms);
@@ -1247,7 +1252,7 @@ export function createPlayerUI({ engine, player, env }) {
     openSheet({
       title: 'Ses senkronu',
       className: 'player-sheet sync-player-sheet',
-      html: `<p class="hint">Ses görüntüden önce geliyorsa + yönüne (geciktir), sonra geliyorsa − yönüne (öne al) ayarlayın. Değer tüm yayınlarda geçerlidir.</p><div class="sy-val" id="sy-val" aria-live="polite"></div><p class="hint" id="sy-desc"></p><label class="sy-manual-label" for="sy-range">Hassas ayar · 1 ms adım</label><input id="sy-range" class="sy-range" type="range" min="-1000" max="2000" step="1" value="${audioDelay()}"><div class="sy-manual"><input id="sy-manual" type="number" min="-1000" max="2000" step="1" value="${audioDelay()}" inputmode="numeric" aria-label="Ses senkronu milisaniye"><span>ms</span></div><div class="sy-btns">${DELAY_PRESETS.map(btn).join('')}</div><button class="btn ghost sy-reset" data-r>Sıfırla</button><p class="hint">Eksi değer sesi öne alır, artı değer geciktirir. Hassas aralık: −1000 ile +2000 ms.</p><p class="hint">Gecikme ayarlıyken Dolby/DTS sesler çözülerek işlenir. İlk ayarda yayın yeniden açılır.</p>`,
+      html: `<p class="hint">Ses görüntüden önce geliyorsa + yönüne (geciktir), sonra geliyorsa − yönüne (öne al) ayarlayın. Değer tüm yayınlarda geçerlidir.</p><div class="sy-val" id="sy-val" aria-live="polite"></div><p class="hint" id="sy-desc"></p><p class="hint" id="sy-diag" aria-live="polite"></p><label class="sy-manual-label" for="sy-range">Hassas ayar · 1 ms adım</label><input id="sy-range" class="sy-range" type="range" min="-1000" max="2000" step="1" value="${audioDelay()}"><div class="sy-manual"><input id="sy-manual" type="number" min="-1000" max="2000" step="1" value="${audioDelay()}" inputmode="numeric" aria-label="Ses senkronu milisaniye"><span>ms</span></div><div class="sy-btns">${DELAY_PRESETS.map(btn).join('')}</div><button class="btn ghost sy-reset" data-r>Sıfırla</button><p class="hint">Eksi değer sesi öne alır, artı değer geciktirir. Hassas aralık: −1000 ile +2000 ms.</p><p class="hint">Gecikme ayarlıyken Dolby/DTS sesler çözülerek işlenir. İlk ayarda yayın yeniden açılır.</p>`,
       mount: (body) => {
         box = body;
         body.addEventListener('click', (e) => {
@@ -1266,6 +1271,27 @@ export function createPlayerUI({ engine, player, env }) {
         draw();
       },
     });
+    // Ses hattının gerçek durumu: istenen değer hatta uygulandı mı, bu yayının ses biçimi işlenebiliyor mu
+    function diag() {
+      if (!engine.audioDelayInfo || !box) return;
+      engine
+        .audioDelayInfo()
+        .then((r) => {
+          const el = $('#sy-diag', box);
+          if (!el) return;
+          const d = audioDelay();
+          let t = '';
+          if (d) {
+            if (!r.installed) t = 'Ses hattı: ses işlemcisi kurulu değil; yayını yeniden açın.';
+            else if (r.configured && !r.active) t = `Ses hattı: bu yayının ses biçimi (${r.encoding}) işlenemiyor, senkron uygulanamaz.`;
+            else if (!r.configured || !r.queued) t = 'Ses hattı: kuruldu, ses verisi bekleniyor.';
+            else if (r.applied !== d) t = `Ses hattı: etkin (${r.rate} Hz, ${r.encoding}); istenen ${d} ms, uygulanan ${r.applied} ms.`;
+            else t = `Ses hattı: etkin (${r.rate} Hz, ${r.encoding}); ${d} ms uygulandı.`;
+          }
+          el.textContent = t;
+        })
+        .catch(() => {});
+    }
     function draw() {
       const value = audioDelay();
       $('#sy-val', box).textContent = fmtDelay(value);

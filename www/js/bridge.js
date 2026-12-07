@@ -63,6 +63,7 @@ export function nativePlugin(name, win = globalThis.window) {
     dlResumeAll: call('dlResumeAll'),
     dlRemove: call('dlRemove'),
     setAudioDelay: call('setAudioDelay'),
+    audioDelayInfo: call('audioDelayInfo'),
     setBackgroundAudio: call('setBackgroundAudio'),
     setNightMode: call('setNightMode'),
     setDecoder: call('setDecoder'),
