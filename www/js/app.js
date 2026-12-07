@@ -8,7 +8,7 @@ import { loadFreeData, matchFree, mergeEpgData } from './epg-free.js';
 import {
   loadCatalog, catalogToStorable, catalogFromStorable, catalogFromStorableAsync, emptyCatalog, search, groupList, inGroup,
   playTargets, buildAltIndex, altsOf, loadSeriesInfo, loadVodInfo, peekVodInfo, loadShortEpg, loadEpg, epgSourceUrls, EpgView,
-  loadArchiveEpg, archiveTargets, recordTarget,
+  loadArchiveEpg, archiveTargets, recordTarget, movieKey,
 } from './catalog.js';
 import { makePlan, activePlans, addPlan, removePlan, hasPlan, recConflict, planId, planWhen, isYouthPlan } from './plan.js';
 import { parseXtreamLink, normalizeServer } from './xtream.js';
@@ -4212,17 +4212,8 @@ function tickClock() {
 // Ana ekran kısayol kutusunun simgesi; sayı (favori/izleme) yazıyla yarışmasın diye simgenin köşesinde rozet olur.
 const miniIc = (name, n) => `<span class="t-ic">${icon(name)}${n ? `<i class="t-n">${n > 99 ? '99+' : n}</i>` : ''}</span>`;
 // ---- Ana ekran: "Ne izleyeceğine karar veremedin mi?" — kendi film listenden türe göre öneri. Tür çipine dokun; aynı çipe yine dokunursan başka filmler gelir.
-// Anahtar öğeye bağlı saklanır: ana sayfa her açıldığında binlerce film adı yeniden temizlenmesin (telefonda saniyeye yaklaşıyordu).
-const picksKeyCache = new WeakMap();
-const picksKey = (it) => {
-  let k = picksKeyCache.get(it);
-  if (k === undefined) {
-    const ct = cleanTitle(it.name, it.year);
-    k = ct.key ? `${ct.key}|${ct.year || ''}` : it.id;
-    picksKeyCache.set(it, k);
-  }
-  return k;
-};
+// Film anahtarı katalog dizininde (it.mk) hazır gelir, diskte saklanır: açılışta binlerce film adı yeniden temizlenmez. Dizini olmayan öğede bir kez hesaplanır.
+const picksKey = (it) => (it.mk !== undefined ? it.mk : (it.mk = movieKey(it)));
 const homePick = { src: '', genre: '', ids: [], seen: new Map() };
 const pickWatched = (it) => !!(S.prog[it.id] && S.prog[it.id].pos > 0);
 const PICKS_MAX = 3; // bir türde en fazla 3 öneri; "Şaşırt beni" tek film önerir

@@ -2,6 +2,16 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  244: {
+    title: 'Faster and smoother',
+    items: [
+      'Android: the app is now published as an optimised (release) build; the player, recording and downloads use less CPU. It installs over the current app.',
+      'Faster start-up with large lists: the work behind film suggestions and genre buttons is done once when the list updates and saved, not repeated at every start.',
+      'The screen no longer freezes for long while a list is added or refreshed; the work is split into small pieces.',
+      'Removed the "Loading data into memory… the app may stutter" notice that appeared every half hour while the app was open, along with the stutter.',
+      'Android: the 400 KB player library that is only needed in a browser is no longer loaded at start-up.',
+    ],
+  },
   243: {
     title: 'Standings fit a phone in portrait',
     items: [

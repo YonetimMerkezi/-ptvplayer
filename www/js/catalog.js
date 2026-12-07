@@ -3,24 +3,40 @@ import { M3UParser, groupSeries } from './m3u.js';
 import * as X from './xtream.js';
 import { XmltvParser, buildEpgIndex, resolveEpgId, nowNext, packProg, unpackProg } from './epg.js';
 import { fold } from './util.js';
+import { cleanTitle } from './titleclean.js';
 
 const sourceCfg = (src) => ({ server: src.server, user: src.user, pass: src.pass });
 
-// Arama dizini (it.f = sadeleştirilmiş ad) yalnız eksik olanlar için hesaplanır; katalogla birlikte diskte saklanır, bu yüzden
-// açılışta yeniden hesaplanmaz (100 bin adda ~0,25 sn masaüstünde, zayıf TV kutusunda saniyeler sürüyordu). Dönen: liste.
+// Film anahtarı: temizlenmiş ad + yıl ("Film X (2010) HD" ile "Film X 2010" aynı film sayılır). Ana sayfa önerileri ve tür çipleri aynı filmi
+// farklı kategorilerde bir kez sayar. Ad temizleme pahalı olduğundan anahtar da dizinle birlikte hesaplanıp saklanır.
+export function movieKey(it) {
+  const ct = cleanTitle(it.name, it.year);
+  return ct.key ? `${ct.key}|${ct.year || ''}` : it.id;
+}
+
+// Dizin alanları: it.f (aramada sadeleştirilmiş ad), filmlerde it.mk (film anahtarı). Yalnız eksik olanlar hesaplanır; katalogla birlikte diskte
+// saklanır, bu yüzden açılışta yeniden hesaplanmaz (100 bin adda ~0,25 sn masaüstünde, zayıf TV kutusunda saniyeler sürüyordu; 40 bin filmde
+// film anahtarı açılışı TV kutusunda ~1 sn bekletiyordu).
+const missing = (it) => it.f === undefined || (it.kind === 'movie' && it.mk === undefined);
+function index(it) {
+  if (it.f === undefined) it.f = fold(it.name);
+  if (it.kind === 'movie' && it.mk === undefined) it.mk = movieKey(it);
+}
+
+// Dönen: liste.
 export function prepare(list) {
-  for (const it of list) if (it.f === undefined) it.f = fold(it.name);
+  for (const it of list) if (missing(it)) index(it);
   return list;
 }
 
 const nextTick = () => new Promise((r) => setTimeout(r, 0));
 
-// Aynısının ilerlemeli sürümü: eksik adlar parça parça hesaplanır, arada arayüze nefes aldırılır. onProgress(0..1); dönen: hesaplanan ad sayısı.
+// Aynısının ilerlemeli sürümü: eksik alanlar parça parça hesaplanır, arada arayüze nefes aldırılır. onProgress(0..1); dönen: hesaplanan kayıt sayısı.
 export async function prepareAsync(lists, { onProgress = () => {}, chunk = 4000, tick = nextTick } = {}) {
   const todo = [];
-  for (const list of lists) for (const it of list) if (it.f === undefined) todo.push(it);
+  for (const list of lists) for (const it of list) if (missing(it)) todo.push(it);
   for (let i = 0; i < todo.length; i += chunk) {
-    for (const it of todo.slice(i, i + chunk)) it.f = fold(it.name);
+    for (const it of todo.slice(i, i + chunk)) index(it);
     onProgress(Math.min(1, (i + chunk) / todo.length));
     await tick();
   }
@@ -110,9 +126,8 @@ export async function loadCatalog(source, net, { onStage = () => {}, onProgress 
     throw new Error(cat.warnings[0] || 'Kaynakta oynatılabilir içerik bulunamadı.');
   }
   cat.fetchedAt = Date.now();
-  prepare(cat.live);
-  prepare(cat.movies);
-  prepare(cat.series);
+  // dizin parça parça kurulur: 50 bin kayıtta tek seferde arayüz TV kutusunda 1 sn'den uzun donuyordu (liste arka planda yenilenirken de)
+  await prepareAsync([cat.live, cat.movies, cat.series]);
   return cat;
 }
 

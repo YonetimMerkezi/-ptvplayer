@@ -1,0 +1,49 @@
+// Açılış hızı: pahalı hesaplar (film adı temizleme, tür eşleme) açılışta binlerce öğe için yeniden yapılmaz; Android'de hls.js yüklenmez.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { prepare, prepareAsync, movieKey } from '../www/js/catalog.js';
+import { genresOfMovie, genreChips } from '../www/js/genre-picks.js';
+
+const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+
+test('katalog dizini: filmlere film anahtarı (mk) eklenir, kanal ve dizilere eklenmez; anahtar ad + yıldan', () => {
+  const movies = prepare([{ id: 'm1', kind: 'movie', name: 'Film X (2010) HD' }, { id: 'm2', kind: 'movie', name: 'Film X 2010' }]);
+  const live = prepare([{ id: 'l1', kind: 'live', name: 'TRT 1 HD' }]);
+  assert.equal(movies[0].mk, movies[1].mk, 'aynı film iki yazımda aynı anahtar');
+  assert.equal(movies[0].mk, movieKey({ id: 'm1', name: 'Film X (2010) HD' }));
+  assert.match(movies[0].mk, /\|2010$/);
+  assert.equal(live[0].mk, undefined);
+  assert.equal(typeof live[0].f, 'string');
+});
+
+test('eski sürümden kalan katalog (dizin var, film anahtarı yok): anahtar bir kez hesaplanır ve geri yazılması istenir', async () => {
+  const eski = [{ id: 'm1', kind: 'movie', name: 'Film Y', f: 'film y' }, { id: 'l1', kind: 'live', name: 'A', f: 'a' }];
+  const n = await prepareAsync([eski], { tick: async () => {} });
+  assert.equal(n, 1, 'yalnız eksik film anahtarı hesaplandı');
+  assert.ok(eski[0].mk);
+  assert.equal(await prepareAsync([eski], { tick: async () => {} }), 0, 'ikinci okumada hesaplanacak bir şey kalmaz');
+});
+
+test('liste yüklenirken dizin parça parça kurulur (tek uzun donma yok)', () => {
+  assert.match(kaynak('www/js/catalog.js'), /await prepareAsync\(\[cat\.live, cat\.movies, cat\.series\]\);\n  return cat;/);
+});
+
+test('tür eşleme metne göre bir kez yapılır; tür çipleri saklı film anahtarıyla sayılır', () => {
+  const a = { id: '1', kind: 'movie', name: 'A', group: 'Aksiyon Filmleri' };
+  const b = { id: '2', kind: 'movie', name: 'B', group: 'Aksiyon Filmleri' };
+  assert.deepEqual(genresOfMovie(a), ['aksiyon']);
+  assert.equal(genresOfMovie(a), genresOfMovie(b), 'aynı kategori metni aynı (paylaşılan) sonucu verir');
+  const movies = prepare([1, 2, 3, 4].map((i) => ({ id: 'x' + i, kind: 'movie', name: `Film ${i}`, group: 'Komedi' })).concat([{ id: 'y', kind: 'movie', name: 'Film 1', group: 'Komedi HD' }]));
+  const chips = genreChips(movies, { key: (it) => it.mk });
+  assert.equal(chips.find((c) => c.id === 'komedi').n, 4, 'iki kategorideki aynı film bir sayılır');
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /const picksKey = \(it\) => \(it\.mk !== undefined \? it\.mk : \(it\.mk = movieKey\(it\)\)\);/);
+});
+
+test('Android: hls.js (yalnız tarayıcı oynatıcısı) yüklenmez; tarayıcıda uygulamadan önce yüklenir', () => {
+  const html = kaynak('www/index.html');
+  assert.doesNotMatch(html, /<script src="vendor\/hls\.min\.js"><\/script>/, 'koşulsuz yükleme yok');
+  assert.match(html, /isNativePlatform\(\)\)\) document\.write\('<script src="vendor\/hls\.min\.js"><\\\/script>'\)/);
+  assert.ok(html.indexOf('vendor/hls.min.js') < html.indexOf('<script type="module" src="js/app.js">'), 'uygulamadan önce');
+});

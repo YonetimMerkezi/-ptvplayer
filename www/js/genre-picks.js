@@ -22,16 +22,21 @@ export const MOVIE_GENRES = [
 export const SURPRISE_ID = 'sasirt';
 export const MIN_GENRE = 4; // bir tür çipi için gereken en az film
 
-const cache = new WeakMap();
+// Tür sonucu tür + kategori metnine göre saklanır: on binlerce filmde yalnız birkaç yüz farklı metin olur, her biri bir kez sadeleştirilip
+// kalıplarla eşleşir (açılışta her film için ayrı ayrı yapılması TV kutusunda yüzlerce ms sürüyordu). Dönen dizi paylaşılır, değiştirilmemeli.
+const byText = new Map();
 
-// Bir filmin türleri (id listesi). Sonuç öğe nesnesine bağlı saklanır.
+// Bir filmin türleri (id listesi).
 export function genresOfMovie(item) {
   if (!item || typeof item !== 'object') return [];
-  const hit = cache.get(item);
-  if (hit) return hit;
-  const text = fold(`${item.genre || ''} ${item.group || ''}`);
-  const ids = text.trim() ? MOVIE_GENRES.filter((g) => g.re.test(text)).map((g) => g.id) : [];
-  cache.set(item, ids);
+  const raw = `${item.genre || ''} ${item.group || ''}`;
+  let ids = byText.get(raw);
+  if (ids === undefined) {
+    const text = fold(raw);
+    ids = text.trim() ? MOVIE_GENRES.filter((g) => g.re.test(text)).map((g) => g.id) : [];
+    if (byText.size > 5000) byText.clear(); // tür alanı her filmde farklı olan sağlayıcıda sınırsız büyümesin
+    byText.set(raw, ids);
+  }
   return ids;
 }
 

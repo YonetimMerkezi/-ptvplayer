@@ -160,7 +160,11 @@ try { var nv = performance.getEntriesByType('navigation')[0]; if (nv && nv.type 
 
 <div id="sheets"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="vendor/hls.min.js"></script>
+<script>
+// hls.js yalnız tarayıcıdaki oynatıcı için gerekir. Android'de yayınları yerel oynatıcı (Media3) çalar: ~400 KB'lık betik orada hiç yüklenmez,
+// açılışta okunup çalıştırılması (zayıf TV kutusunda yüzlerce ms) beklenmez. Tarayıcıda uygulamadan önce, sırası bozulmadan yüklenir.
+(function () { var C = window.Capacitor; if (!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform())) document.write('<script src="vendor/hls.min.js"><\/script>'); })();
+</script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>
