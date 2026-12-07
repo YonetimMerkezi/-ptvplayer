@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  248: {
+    title: 'webOS: smoother navigation',
+    items: [
+      'webOS: holding an arrow key no longer queues up steps; focus moves without stuttering and stops as soon as you let go',
+      'webOS: while moving quickly through Movies and Series, the background image waits until you stop instead of changing at every step',
+    ],
+  },
   247: {
     title: 'On TV today and the guide open faster',
     items: [

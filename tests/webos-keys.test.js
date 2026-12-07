@@ -260,3 +260,23 @@ test('keys: Ara düğmesi odaktayken Geri tuşu geri döner; araAc tanımsızsa 
   t.down(39);
   assert.deepEqual([geri.odak, geri.dugme], [true, 'geri']);
 });
+
+test('keys: basılı tutulan yön tuşu: önceki adım çizilmeden gelen tekrarlar atılır (kuyruk birikmez); tek basışlar atılmaz', () => {
+  sifirla();
+  const t = sahte();
+  const kareler = [];
+  tuslariBagla(t.doc, { kare: (f) => kareler.push(f) });
+  const alinan = [];
+  push(ekran('a', (a) => (alinan.push(a), true)));
+  t.down(40);
+  t.down(40, { repeat: true });
+  t.down(40, { repeat: true });
+  t.down(40, { repeat: true });
+  assert.deepEqual(alinan, ['down', 'down'], 'tek basış + ilk tekrar işlendi; kare çizilmeden gelen iki tekrar atıldı');
+  kareler.splice(0).forEach((f) => f());
+  t.down(40, { repeat: true });
+  assert.equal(alinan.length, 3, 'kare çizildi: sıradaki tekrar işlenir');
+  t.down(40);
+  t.down(40);
+  assert.equal(alinan.length, 5, 'tek tek basışlar hiç atılmaz');
+});

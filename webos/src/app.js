@@ -55,7 +55,13 @@ const yaziOlcegi = () => Number(ctx.store.setting('fontScale', '1')) || 1;
 
 let sol = null; // soldaki menü (solmenu.js); start() kurar
 
-export function tuslariBagla(doc) {
+// Basılı tutulan yön tuşu: TV saniyede ~30 tekrar gönderir. Bir adım ekrana çizilmeden sonraki tekrarlar işlenirse kuyruk birikir: odak takılarak
+// ilerler, tuş bırakılınca da kaymaya devam eder (zayıf TV'lerde "dolaşımda takılma"). Önceki adım çizilene (bir sonraki kare) dek gelen tekrarlar
+// atılır; tek tek basışlar ve OK/Geri hiç atılmaz.
+const YON = { up: 1, down: 1, left: 1, right: 1 };
+const sonrakiKare = (f) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(f) : setTimeout(f, 16));
+export function tuslariBagla(doc, { kare = sonrakiKare } = {}) {
+  let kareBekliyor = false;
   let okAsagida = false;
   let okUzun = false;
   let okT = 0;
@@ -147,6 +153,13 @@ export function tuslariBagla(doc) {
     if (!a) return;
     e.preventDefault();
     if (a === 'back' && e.repeat) return; // tuşa basılı tutmak art arda çıkış sayılmasın
+    if (YON[a] && e.repeat) {
+      if (kareBekliyor) return;
+      kareBekliyor = true;
+      kare(() => {
+        kareBekliyor = false;
+      });
+    }
     if (a === 'ok') {
       if (t.longOk) {
         if (!okAsagida) {

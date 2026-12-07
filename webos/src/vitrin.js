@@ -25,6 +25,7 @@ export function vitrinMetni(m) {
 }
 
 const bos = (a) => (a || []).filter(Boolean);
+export const ZEMIN_BEKLE_MS = 300;
 
 // Görseli arka planda dener (sınama için değiştirilebilir)
 export function resimDene(url, tamam, hata) {
@@ -85,11 +86,28 @@ export function createVitrin(host, { zemin, saglayici, resim = resimDene, ipucu 
   const arka = createArkaPlan(zemin.querySelector('.v-bg'), { resim });
   const bilgi = {};
 
+  // Hızlı gezinmede (önceki kutudan 300 ms içinde başka kutuya geçildi) tam ekran zemin görseli hemen değişmez: her adımda büyük görsel çözülüp
+  // ekranın tamamı yeniden boyanıyordu (webOS 3'te tuşa basılı tutunca takılma). Ad ve bilgi hemen yazılır, zemin durunca gelir.
+  const zSet = zamanlayici ? zamanlayici.set : (f, ms) => setTimeout(f, ms);
+  const zClr = zamanlayici ? zamanlayici.clear : (n) => clearTimeout(n);
+  let sonIt = null;
+  let sonAn = 0;
+  let zeminT = 0;
   const paint = (it, info) => {
     const m = heroModel(it, info);
     metin.innerHTML = vitrinMetni(m);
+    const an = Date.now();
+    const hizli = it !== sonIt && an - sonAn < ZEMIN_BEKLE_MS;
+    if (it !== sonIt) sonAn = an;
+    sonIt = it;
+    if (zeminT) zClr(zeminT);
+    zeminT = 0;
     // Geniş görsel önce, yoksa (ya da yüklenmezse) dikey afiş: ekran zemininde sağda tam boy gösterilir; zemin hiçbir zaman boş kalmaz
-    arka.goster(m.bg, m.backs);
+    if (!hizli) return arka.goster(m.bg, m.backs);
+    zeminT = zSet(() => {
+      zeminT = 0;
+      arka.goster(m.bg, m.backs);
+    }, ZEMIN_BEKLE_MS);
   };
   const ekstra = zamanlayici ? { setTimer: zamanlayici.set, clearTimer: zamanlayici.clear, delay: zamanlayici.delay } : {};
   const hero = createHero(
@@ -114,6 +132,9 @@ export function createVitrin(host, { zemin, saglayici, resim = resimDene, ipucu 
     bilgi: (it) => (it ? bilgi[it.id] || null : null),
     temizle() {
       hero.stop();
+      if (zeminT) zClr(zeminT);
+      zeminT = 0;
+      sonIt = null;
       metin.innerHTML = '';
       arka.temizle();
     },

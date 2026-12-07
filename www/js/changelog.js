@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 248,
+    title: 'webOS: gezinme daha akıcı',
+    items: [
+      'webOS: yön tuşuna basılı tutunca adımlar birikmez; odak takılmadan ilerler, tuşu bırakınca hemen durur',
+      'webOS: Filmler ve Diziler\'de hızlı gezerken zemin görseli her adımda değişmez, durunca gelir',
+    ],
+  },
+  {
     id: 247,
     title: 'Bugün TV\'de ve Rehber daha hızlı açılıyor',
     items: [
