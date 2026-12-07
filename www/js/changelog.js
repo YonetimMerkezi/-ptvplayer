@@ -9,6 +9,7 @@ export const CHANGELOG = [
       'Dikey ekranda videonun altında 6 eşit düğme: canlıda Kanallar, Altyazı, Senkron, Kaydet, Ayarlar; filmde Altyazı, Ses, Senkron, İndir, Ayarlar',
       'Ayarlı ses senkronu (+55 ms), süren kayıt ve kurulu uyku çubukta değeriyle görünür; ses çözülemiyorsa uyarı en başta',
       'Android TV ve webOS: Diğer kumandayla açılır, ▲▼ ile seçilir, Geri kapatır',
+      'webOS: Diğer açıkken kanal tuşu pencereyi kapatıp kanalı değiştirir; Magic Remote imleci pencere satırlarını vurgular',
     ],
   },
   {

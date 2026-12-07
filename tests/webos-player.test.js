@@ -212,6 +212,22 @@ test('oynatıcı çubuğu: sık kullanılanlar küçük düğmeler, az kullanıl
   o.bitir();
 });
 
+test('oynatıcı çubuğu: Diğer açıkken ◀▶ pencereyi kapatmaz; kanal tuşu pencereyi kapatır ve kanalı değiştirir; pencere açıkken çubuk gizlenmez', () => {
+  const o = kur();
+  o.tus('down');
+  for (let i = 0; i < 10; i++) o.tus('right');
+  o.tus('ok');
+  o.tus('right');
+  o.tus('left');
+  assert.equal(o.q('.p-more').className, 'p-more on', '◀▶ pencerede bir şey yapmaz');
+  assert.equal(o.q('.p-ov').className, 'p-ov on');
+  const once = o.baslik();
+  o.tus('chup');
+  assert.equal(o.q('.p-more').className, 'p-more', 'kanal tuşu pencereyi kapatır');
+  assert.notEqual(o.baslik(), once, 've kanal değişir');
+  o.bitir();
+});
+
 test('oynatıcı çubuğu: uyku kuruluysa düğme çubuğa gelir ve kalan süreyi adıyla yazar', () => {
   const o = kur();
   o.tus('down');

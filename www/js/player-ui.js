@@ -623,6 +623,9 @@ export function createPlayerUI({ engine, player, env }) {
         apply(plan);
       }
     }
+    // Kumanda odağındaki düğme Diğer'e düştüyse (ör. kayıt süresi yazısı uzadı) odak Diğer düğmesine geçer: gizli düğmede takılı kalmaz
+    const act = document.activeElement;
+    if (act && act.classList && act.classList.contains('ovf') && bar.contains(act) && !more.hidden) more.focus({ preventScroll: true });
     if (moreOpen) {
       if (plan.more.length) renderMoreMenu();
       else setMore(false);

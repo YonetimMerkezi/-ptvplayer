@@ -1499,8 +1499,10 @@ export function playerScreen({ list, index, fresh }) {
           if (dg[digerIdx]) dugmeCalistir(dg[digerIdx][0]);
           return true;
         }
-        digerKapat(); // Geri (ve diğer tuşlar) pencereyi kapatır; odak Diğer düğmesine döner
-        return true;
+        if (a === 'left' || a === 'right') return true; // tek sütun: yana gidilmez, pencere açık kalır
+        digerKapat(); // Geri pencereyi kapatır, odak Diğer düğmesine döner
+        if (a === 'back' || a === 'stop') return true;
+        // Kanal +/-, rakam, renkli tuşlar: pencere kapanır ve tuş her zamanki işini yapar (aşağıda)
       } else if (odak === 'alt') {
         const d = bolum().cubuk;
         if (a === 'left' || a === 'right') {

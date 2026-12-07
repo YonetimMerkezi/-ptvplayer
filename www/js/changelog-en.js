@@ -9,6 +9,7 @@ export const CHANGELOG_EN = {
       'In portrait, 6 equal buttons under the video: Channels, Subtitles, Sync, Record, Settings for live TV; Subtitles, Audio, Sync, Download, Settings for movies',
       'A set audio sync (+55 ms), a running recording and a sleep timer show their value on the bar; if audio cannot be decoded the warning comes first',
       'Android TV and webOS: More opens with the remote, ▲▼ choose, Back closes',
+      'webOS: with More open, the channel key closes it and changes channel; the Magic Remote pointer highlights its rows',
     ],
   },
   253: {
