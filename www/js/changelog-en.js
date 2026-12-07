@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  252: {
+    title: 'Sports: full 1. Lig table',
+    items: [
+      'The Türkiye 1. Lig table now shows every team in the league, not just the top 5 (Android, Android TV and webOS)',
+    ],
+  },
   251: {
     title: 'Parts that depend on outside sites no longer hold up the app',
     items: [

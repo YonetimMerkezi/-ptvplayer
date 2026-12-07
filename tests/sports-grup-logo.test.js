@@ -128,9 +128,15 @@ test('grupHaritasi: önceki oturumdan öğrenilen takımlar tohum olur; yüklü 
   assert.equal(grupHaritasi([], 'tff.2', { x: 'yok-grup' }).ogrenilen().x, undefined, 'geçersiz grup kimliği alınmaz');
 });
 
-test('loadStandings: TFF ligleri TheSportsDB’den; ikinci adres yedek; boşsa ayrıntılı hata', async () => {
+test('loadStandings: LiveScore alınamazsa TFF ligleri TheSportsDB’den; ikinci adres yedek; boşsa ayrıntılı hata', async () => {
   const urls = [];
-  const net = { json: async (u) => (urls.push(u), urls.length === 1 ? { table: null } : { table: [satir(1, 'Erzurumspor', 33)] }) };
+  const net = {
+    json: async (u) => {
+      if (u.includes('livescore')) throw new Error('HTTP 404');
+      urls.push(u);
+      return urls.length === 1 ? { table: null } : { table: [satir(1, 'Erzurumspor', 33)] };
+    },
+  };
   const g = await loadStandings({ net, slug: 'tff.1', now: Date.UTC(2026, 10, 29) });
   assert.equal(g[0].rows[0].name, 'Erzurumspor');
   assert.match(urls[0], /lookuptable\.php\?l=4676&s=2026-2027$/);

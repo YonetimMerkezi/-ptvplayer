@@ -4,10 +4,10 @@
 import { esc, fmtClock } from './util.js';
 import { $, openPage } from './ui.js';
 import { ESPN_BASE } from './sports.js';
-import { TABLE_LEAGUES_ALL as TABLE_LEAGUES, loadStandings, yedekBolunmus } from './sports-table.js';
+import { TABLE_LEAGUES_ALL as TABLE_LEAGUES, TABLE_CACHE_KEY, loadStandings, yedekBolunmus } from './sports-table.js';
 import { isFavSide } from './sports-fav.js';
 
-const CACHE_KEY = 'sports-table:v3'; // v3: TheSportsDB'nin 5 satırlık kısıtlı tabloları atılır (v2: yanlış bölünmüş 2. Lig tabloları)
+const CACHE_KEY = TABLE_CACHE_KEY;
 const FRESH_MS = 20 * 60e3;
 const MAX_AGE = 12 * 3600e3;
 

@@ -13,7 +13,7 @@ import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates, sameTeam,
 import { HAFTALI_LIGLER, ligMaci, ikinciLigMi, gruplu, ligGrubu, grupHaritasi, GRUPLAR, grupAdiOf } from './sports-lig.js';
 import { turCoz, turEtiketi, turNoKomsu, turNoTablodan, gunEkle, ayniMac } from './sports-tur.js';
 import { haftaCoz, eslestir } from './sports-hafta.js';
-import { TABLE_IDS, TABLE_LEAGUES_ALL, loadStandings } from './sports-table.js';
+import { TABLE_IDS, TABLE_LEAGUES_ALL, TABLE_CACHE_KEY, loadStandings } from './sports-table.js';
 import { loadMackolikDay } from './sports-mk.js';
 import { broadcastGroups } from './sports-detail.js';
 import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName, yerliKanal } from './sports-tv.js';
@@ -477,7 +477,7 @@ export function openSports(env) {
   // kayıtlı puan durumlarındaki logolar (tablo sayfası açılmış olmasa da önceki oturumdan kalan)
   (async () => {
     try {
-      const c = await store.cache.get('sports-table:v3');
+      const c = await store.cache.get(TABLE_CACHE_KEY);
       let n = 0;
       for (const [, v] of c && Array.isArray(c.map) ? c.map : []) for (const g of (v && v.groups) || []) for (const r of g.rows || []) if (r.logo) (learnLogo(r.name, r.logo), n++);
       if (n && page.el.isConnected) redrawSoon();

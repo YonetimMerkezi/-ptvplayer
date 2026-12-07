@@ -168,9 +168,16 @@ test('loadStandings tff.2: iki kaynak da başarısızsa hata ikisinin nedenini b
   assert.deepEqual(g.map((x) => x.name), ['Beyaz Grup']);
 });
 
-test('loadStandings tff.1: LiveScore adresi tanımlı değil, doğrudan TheSportsDB', async () => {
-  const net = { calls: [], json: async function (u) { this.calls.push(u); return { table: [tsdbRow('', 1, 'Birinci', 9), tsdbRow('', 2, 'İkinci', 7)] }; } };
-  const g = await loadStandings({ net, slug: 'tff.1', now: Date.UTC(2026, 10, 29, 9) });
-  assert.equal(g[0].rows[0].name, 'Birinci');
-  assert.ok(net.calls.every((u) => u.includes('lookuptable.php')));
+test('loadStandings tff.1: tablo LiveScore’un 1. Lig aşamasından (tüm takımlar), TheSportsDB’ye (5 satır) gidilmez; LiveScore çalışmazsa TheSportsDB', async () => {
+  assert.deepEqual(LS_TABLO['tff.1'].map((x) => x.yol), ['turkey/1st-lig']);
+  const ls = { calls: [], json: async function (u) { this.calls.push(u); if (u.includes('/turkey/1st-lig/')) return LS_BEYAZ; throw new Error('beklenmeyen adres ' + u); } };
+  const g = await loadStandings({ net: ls, slug: 'tff.1', now: Date.UTC(2026, 10, 29, 9) });
+  assert.equal(g.length, 1);
+  assert.equal(g[0].name, '', 'tek tablo: grup başlığı yok');
+  assert.equal(g[0].rows[0].name, 'Mus Spor');
+  assert.equal(g[0].rows.length, parseLsTable(LS_BEYAZ).length);
+  assert.ok(!ls.calls.some((u) => u.includes('lookuptable.php')));
+  const net = { calls: [], json: async function (u) { this.calls.push(u); if (u.includes('livescore')) throw new Error('HTTP 404'); return { table: [tsdbRow('', 1, 'Birinci', 9), tsdbRow('', 2, 'İkinci', 7)] }; } };
+  const y = await loadStandings({ net, slug: 'tff.1', now: Date.UTC(2026, 10, 29, 9) });
+  assert.equal(y[0].rows[0].name, 'Birinci');
 });

@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 252,
+    title: 'Spor: 1. Lig puan durumu tam',
+    items: [
+      'Türkiye 1. Lig puan durumunda artık yalnız ilk 5 takım değil, ligdeki bütün takımlar görünür (Android, Android TV ve webOS)',
+    ],
+  },
+  {
     id: 251,
     title: 'Dış sitelere bağlı bölümler uygulamayı bekletmiyor',
     items: [

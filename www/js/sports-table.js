@@ -6,6 +6,10 @@ import { LS_HOSTS, lsTz, lsLogo } from './sports-ls.js';
 import { TV_HOSTS } from './sports-tv.js';
 import { HAFTA_LIGLERI, tsdbSezon } from './sports-hafta.js';
 
+// Kayıtlı puan durumlarının anahtarı (tablo sayfası yazar, spor ekranı logoları oradan da öğrenir).
+// v4: 1. Lig'in TheSportsDB'den gelen 5 satırlık tablosu atılır (v3: 2. Lig'inki; v2: yanlış bölünmüş 2. Lig tabloları)
+export const TABLE_CACHE_KEY = 'sports-table:v4';
+
 // Tablosu olan ligler (kupa/milli maç yarışmalarında lig tablosu yok)
 export const TABLE_IDS = ['tur.1', 'eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'uefa.champions', 'uefa.europa', 'uefa.europa.conf'];
 export const TABLE_LEAGUES = TABLE_IDS.map((id) => LEAGUES.find((l) => l.id === id)).filter(Boolean);
@@ -238,11 +242,12 @@ export async function loadTsdbStandings({ net, slug, now = Date.now(), timeoutMs
 // TheSportsDB ücretsiz anahtarı tabloyu 5 satırla kısıyor (2. Lig'de 36 takım yerine 5 satır geliyordu); LiveScore'un aşama adresi grubun tüm takımlarını verir.
 // Adres: /v1/api/app/stage/soccer/{ülke}/{aşama}/{saat dilimi}?locale=en. Gruplu ligde her grubun ayrı aşaması vardır.
 // dogrulandi: adres gerçek yanıtla denendi. Doğrulanmamış adres çalışmazsa o grup TheSportsDB'den tamamlanır, hata atılmaz.
-// Başka bir ligi eklemek için buraya satır eklemek yeter (tff.1'in aşama adresi henüz bilinmiyor: TheSportsDB'de kalır).
+// Başka bir ligi eklemek için buraya satır eklemek yeter. 1. Lig de TheSportsDB'den yalnız 5 takımla geliyordu; aşama adresi 20 takımı verir.
 export const LS_TABLO = {
+  'tff.1': [{ grup: '', yol: 'turkey/1st-lig', dogrulandi: true }],
   'tff.2': [
     { grup: 'beyaz', yol: 'turkey/2nd-lig-white-group', dogrulandi: true },
-    { grup: 'kirmizi', yol: 'turkey/2nd-lig-red-group', dogrulandi: false },
+    { grup: 'kirmizi', yol: 'turkey/2nd-lig-red-group', dogrulandi: true },
   ],
 };
 // Doğrulanan adres cdn sunucusunda denendi: o önce, genel sunucu yedek
