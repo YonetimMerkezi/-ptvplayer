@@ -46,12 +46,13 @@ android {
             keyPassword System.getenv('PLAY_KEY_PASSWORD') ?: 'iptvplayer'
         }
     }
+    // Dağıtılan iki paket de release derlemesidir (hata ayıklama derlemesinde oynatıcının Java tarafı belirgin yavaş çalışır).
+    // İmza türe göre değil dağıtıma göre seçilir (aşağıda productFlavors): direct → iptv, play → upload. Bu yüzden release türünde imza yazılmaz.
     buildTypes {
         debug {
             signingConfig signingConfigs.iptv
         }
         release {
-            signingConfig signingConfigs.upload
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -63,10 +64,12 @@ android {
         direct {
             dimension "dist"
             buildConfigField "boolean", "PLAY", "false"
+            signingConfig signingConfigs.iptv // kurulu uygulamanın üstüne güncellenebilmesi için hep aynı anahtar
         }
         play {
             dimension "dist"
             buildConfigField "boolean", "PLAY", "true"
+            signingConfig signingConfigs.upload
         }
     }
 }
