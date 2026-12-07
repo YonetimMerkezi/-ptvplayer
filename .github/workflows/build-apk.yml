@@ -59,6 +59,15 @@ jobs:
           done
           exit 1
 
+      # Kurulu uygulamaların üstüne güncellenebilmesi için APK hep aynı anahtarla imzalı olmalı; hata ayıklama derlemesi (yavaş) yayınlanmamalı.
+      - name: APK'yı doğrula (imza ve release)
+        run: |
+          APK=android/app/build/outputs/apk/direct/release/app-direct-release.apk
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          "$BT/apksigner" verify --print-certs "$APK" | tee imza.txt
+          grep -qi "SHA-256 digest: e822522ae84ecd520c92fc39287480d97aa8b16364cb3695b446adc664140cee" imza.txt || { echo "::error::APK iptv anahtarıyla imzalı değil"; exit 1; }
+          if "$BT/aapt" dump badging "$APK" | grep -q "application-debuggable"; then echo "::error::APK hata ayıklama derlemesi"; exit 1; fi
+
       - uses: actions/upload-artifact@v4
         with:
           name: iptv-oynatici-apk
