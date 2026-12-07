@@ -332,8 +332,11 @@ test('ses senkronu: yöntem köprüde, yalnız ana oynatıcıda ses işlemcisi, 
   assert.match(kaynak, /Math\.max\(-1000, Math\.min\(2000, ms\)\)/, 'gecikme sınırlanmalı');
   assert.match(kaynak, /private void releasePlayer\(\) \{\s*delayProc = null;\s*nightProc = null;/, 'oynatıcı bırakılınca işlemci referansları da bırakılmalı');
   const islemci = oku('AudioDelayProcessor.java');
-  assert.match(islemci, /C\.ENCODING_PCM_16BIT\) return AudioProcessor\.AudioFormat\.NOT_SET/, 'PCM 16 bit dışında ses olduğu gibi geçmeli');
+  assert.match(islemci, /!isLinearPcm\(input\.encoding\)[\s\S]*?return AudioProcessor\.AudioFormat\.NOT_SET/, 'doğrusal PCM dışında (kodlu) ses olduğu gibi geçmeli');
+  assert.match(islemci, /ENCODING_PCM_FLOAT/, 'float çıkışlı çözücülerde de gecikme uygulanmalı');
   assert.match(islemci, /protected void onFlush\(\)[\s\S]*?core\.reset\(/, 'değer her sarmada yeniden okunmalı');
+  assert.match(kaynak, /public void audioDelayInfo\(/, 'ses hattı tanısı Java\'da yok');
+  assert.equal(typeof pl.audioDelayInfo, 'function', 'audioDelayInfo köprüde yok');
 });
 
 test('gece modu ve altyazı görünümü: yöntemler köprüde, düzey her açılışta iletilir, işlemci yalnız PCM 16 bitle çalışır', () => {
