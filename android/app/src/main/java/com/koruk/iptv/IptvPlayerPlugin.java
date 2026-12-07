@@ -1014,6 +1014,25 @@ public class IptvPlayerPlugin extends Plugin {
         return Math.max(-1000, Math.min(2000, ms));
     }
 
+    // Ses senkronu tanısı: ses işlemcisi takılı mı, bu yayının ses biçimi işlenebiliyor mu, istenen değer ses hattına uygulandı mı.
+    @PluginMethod
+    public void audioDelayInfo(final PluginCall call) {
+        final JSObject o = new JSObject();
+        final AudioDelayProcessor p = delayProc;
+        o.put("delay", audioDelayMs);
+        o.put("installed", p != null);
+        if (p != null) {
+            o.put("configured", p.isConfigured());
+            o.put("active", p.isFormatActive());
+            o.put("encoding", p.encodingName());
+            o.put("rate", p.rate());
+            o.put("flushes", p.flushes());
+            o.put("queued", p.queued());
+            o.put("applied", p.applied());
+        }
+        call.resolve(o);
+    }
+
     // Ses senkronu (ms): + sesi geciktirir, − öne alır. Açık oynatıcıya anında uygulanır.
     @PluginMethod
     public void setAudioDelay(final PluginCall call) {
