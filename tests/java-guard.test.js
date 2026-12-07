@@ -127,8 +127,10 @@ test('Google Play sürümü: kendini indirip kurma kodu, kurulum izni ve FFmpeg 
   assert.doesNotMatch(gradle, /^\s*implementation "org\.jellyfin/m, 'FFmpeg yalnız directImplementation olmalı');
   assert.match(gradle, /play \{[\s\S]*?buildConfigField "boolean", "PLAY", "true"/);
   assert.match(gradle, /direct \{[\s\S]*?buildConfigField "boolean", "PLAY", "false"/);
-  assert.match(gradle, /release \{\s*signingConfig signingConfigs\.upload/, 'Play paketi yükleme anahtarıyla imzalanmalı');
-  assert.match(gradle, /debug \{\s*signingConfig signingConfigs\.iptv/, 'APK anahtarı değişmemeli: kullanıcılar üstüne güncelliyor');
+  assert.match(gradle, /play \{[^}]*signingConfig signingConfigs\.upload/, 'Play paketi yükleme anahtarıyla imzalanmalı');
+  assert.match(gradle, /direct \{[^}]*signingConfig signingConfigs\.iptv/, 'APK anahtarı değişmemeli: kullanıcılar üstüne güncelliyor');
+  assert.match(gradle, /debug \{\s*signingConfig signingConfigs\.iptv/);
+  assert.doesNotMatch(gradle, /release \{[^}]*signingConfig/, 'release türü imza seçmez (dağıtımdaki imzayı ezer)');
   assert.match(kaynak, /public void distInfo[\s\S]*?BuildConfig\.PLAY/);
 });
 
@@ -137,6 +139,8 @@ test('derleme akışı her sürümde version.json yayınlıyor (uygulama içi g�
   assert.match(wf, /version\.json/);
   assert.match(wf, /gh release create latest iptv-oynatici\.apk version\.json/);
   assert.match(wf, /versionCode:\$code/);
+  assert.match(wf, /\.\/gradlew assembleDirectRelease /, 'dağıtılan APK release derlemesi (hata ayıklama derlemesi yavaş)');
+  assert.match(wf, /cp android\/app\/build\/outputs\/apk\/direct\/release\/app-direct-release\.apk iptv-oynatici\.apk/);
 });
 
 test('Java eklentisindeki her @PluginMethod, köprü sarmalayıcısında (bridge.js) da tanımlı', () => {
