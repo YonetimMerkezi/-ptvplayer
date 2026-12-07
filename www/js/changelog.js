@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 246,
+    title: 'Oynatıcı pencereleri ve çözülemeyen ses',
+    items: [
+      'Oynatıcıda Bilgi, Kanallar, Ses senkronu ve Ayarlar pencereleri pencere dışına dokununca kapanır',
+      '"Ses çözülemiyor" düğmesine dokununca açılan Ses sekmesinde yazılım ses çözücüsü tek dokunuşla açılır (AC3, E-AC3, DTS)',
+    ],
+  },
+  {
     id: 245,
     title: 'Oynatıcı güncellendi',
     items: [

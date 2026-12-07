@@ -47,3 +47,22 @@ test('Android: hls.js (yalnız tarayıcı oynatıcısı) yüklenmez; tarayıcıd
   assert.match(html, /isNativePlatform\(\)\)\) document\.write\('<script src="vendor\/hls\.min\.js"><\\\/script>'\)/);
   assert.ok(html.indexOf('vendor/hls.min.js') < html.indexOf('<script type="module" src="js/app.js">'), 'uygulamadan önce');
 });
+
+test('oynatıcı pencereleri: dışarı dokununca kapanır (bilgi, kanal listesi, ses senkronu); o dokunuş başka iş yapmaz', () => {
+  const ui = kaynak('www/js/player-ui.js');
+  assert.match(ui, /if \(statsOn && !q\('#pl-stats-box'\)\.contains\(t\) && !t\.closest\('#pl-stats'\)\) \{/);
+  assert.match(ui, /if \(chp\.open && chp\.el && !chp\.el\.contains\(t\) && !t\.closest\('#pl-chs'\)\) \{/);
+  assert.match(ui, /if \(!\(t instanceof Element\) \|\| t\.closest\('#sheets'\)\) return;/, 'üstteki alt pencereye dokunmak sayılmaz');
+  assert.match(ui, /outsideSwallowUntil = Date\.now\(\) \+ 700;/);
+  const css = kaynak('www/css/app.css');
+  assert.doesNotMatch(css, /\.sheet-back\.sync-player-sheet \{[^}]*pointer-events:none/, 'ses senkronu arka planı dokunuş alır');
+});
+
+test('çözülemeyen ses: oynatıcının Ses sekmesinde yazılım ses çözücüsü anahtarı; Genel ayarlarla aynı işlev', () => {
+  const ui = kaynak('www/js/player-ui.js');
+  const app = kaynak('www/js/app.js');
+  assert.match(ui, /env\.softAudio && env\.softAudio\.available\(\) && \(bad\.length \|\| env\.softAudio\.on\(\)\)/);
+  assert.match(ui, /b\.dataset\.sw === 'softaud'/);
+  assert.match(app, /softAudio: \{ available: \(\) => softAudioAvailable\(\), on: \(\) => store\.pref\('set\.softAudio', 'off'\) === 'on', set: \(on\) => setSoftAudio\(on\) \}/);
+  assert.match(app, /if \(gsaud\) gsaud\.addEventListener\('change', \(e\) => setSoftAudio\(e\.target\.value === 'on'\)\);/);
+});

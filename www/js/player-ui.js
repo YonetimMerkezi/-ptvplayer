@@ -912,7 +912,11 @@ export function createPlayerUI({ engine, player, env }) {
       const bad = t.audioBad || [];
       const rows = list.map((x) => `<button class="ps-row${x.selected ? ' on' : ''}" data-aud="${esc(x.id)}"><span>${esc(x.label)}</span>${x.selected ? icon('check') : ''}</button>`).join('');
       const badRows = bad.map((x) => `<button class="ps-row dis" data-bad="1" aria-disabled="true"><span>${esc(x.label)}<small>Bu cihaz çözemiyor${x.codec ? ' (' + esc(x.codec.replace(/^audio\//, '')) + ')' : ''}</small></span></button>`).join('');
-      const langs = rows || badRows ? `<h4 class="ps-h">Mevcut ses dilleri</h4>${rows}${badRows}<hr class="ps-hr">` : '';
+      // Çözülemeyen ses izi varken yazılım ses çözücüsü buradan açılır (Genel ayarlara gitmeden); açılınca yayın yeniden açılır
+      const soft = env.softAudio && env.softAudio.available() && (bad.length || env.softAudio.on())
+        ? sw('softaud', 'Yazılım ses çözücüsü', 'Bu cihazın çözemediği AC3, E-AC3 ve DTS sesini uygulamanın kendi çözücüsüyle çalar. Açınca ya da kapatınca yayın yeniden açılır.', env.softAudio.on())
+        : '';
+      const langs = rows || badRows ? `<h4 class="ps-h">Mevcut ses dilleri</h4>${rows}${badRows}${soft}<hr class="ps-hr">` : soft;
       const night = nightNow();
       const dyn = engine.setNightMode || engine.setDialogBoost
         ? `<h4 class="ps-h">Dinamik ses iyileştirme ayarları</h4>${engine.setNightMode ? sw('night', 'Gece modu', 'Sesleri daha yumuşak ve rahat dinlenebilir hale getir', night !== 'off') : ''}${engine.setNightMode && night !== 'off' ? `<div class="ps-chips">${NIGHT_LEVELS.filter(([id]) => id !== 'off').map(([id, label]) => chip(id === night, `data-nl="${id}"`, label)).join('')}</div>` : ''}${engine.setDialogBoost ? sw('dialog', 'Diyalog vurgulama', 'Konuşma ve diyalogları daha net öne çıkar', dialogNow()) : ''}`
@@ -999,6 +1003,16 @@ export function createPlayerUI({ engine, player, env }) {
             const on = !dialogNow();
             env.setPref('dialog', on);
             Promise.resolve(engine.setDialogBoost(on)).catch(() => toast('Diyalog vurgulama uygulanamadı', 2500));
+          } else if (b.dataset.sw === 'softaud') {
+            const on = !env.softAudio.on();
+            await env.softAudio.set(on);
+            toast(on ? 'Yazılım ses çözücüsü açıldı · yayın yeniden açılıyor' : 'Yazılım ses çözücüsü kapatıldı', 2500);
+            // yayın yeniden açılınca ses izleri yeniden okunur (çözülemeyen iz artık seçilebilir olur)
+            for (const ms of [1500, 4000]) setTimeout(async () => {
+              if (!sh.el.isConnected) return;
+              t = await engine.tracks().catch(() => t);
+              draw();
+            }, ms);
           } else if (b.dataset.sw === 'mini') {
             const on = !env.pref('miniOnBack', true);
             env.setPref('miniOnBack', on);
@@ -1842,6 +1856,34 @@ export function createPlayerUI({ engine, player, env }) {
   root.addEventListener('pointerup', gestureEnd);
   root.addEventListener('pointercancel', pinchEnd);
   root.addEventListener('pointercancel', gestureEnd);
+  // Oynatıcının üstündeki pencereler (yayın bilgisi, kanal listesi) pencere dışına dokununca kapanır. O dokunuş yalnız kapatır:
+  // arayüzü açıp kapatmaz, alttaki düğmeye basmaz, kaydırma/yakınlaştırma hareketi başlatmaz. Pencereyi açan düğme kendi işini yapar
+  // (açık pencereyi kapatır). Üstte açık alt pencere/sayfaya (#sheets) dokunmak sayılmaz. Alt pencereler (ayarlar, ses senkronu…)
+  // aynı şeyi openSheet'te arka plana dokununca yapar.
+  let outsideSwallowUntil = 0;
+  document.addEventListener('pointerdown', (e) => {
+    if (!open || playerLocked) return;
+    const t = e.target;
+    if (!(t instanceof Element) || t.closest('#sheets')) return;
+    let closed = false;
+    if (statsOn && !q('#pl-stats-box').contains(t) && !t.closest('#pl-stats')) {
+      setStats(false);
+      closed = true;
+    }
+    if (chp.open && chp.el && !chp.el.contains(t) && !t.closest('#pl-chs')) {
+      chpDismiss();
+      closed = true;
+    }
+    if (!closed) return;
+    outsideSwallowUntil = Date.now() + 700;
+    e.stopPropagation();
+  }, true);
+  document.addEventListener('click', (e) => {
+    if (Date.now() > outsideSwallowUntil) return;
+    outsideSwallowUntil = 0;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
   root.addEventListener('click', (e) => {
     // Düğme tıklamaları (geri oku, kapat vb.) kök dinleyiciye de ulaşır; düğme oynatıcıyı bölmeli ekran önizlemesine
     // döndürmüşse, aynı tıklama önizlemeyi hemen yeniden tam ekran yapmasın.

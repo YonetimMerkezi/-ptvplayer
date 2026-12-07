@@ -3397,7 +3397,8 @@ html.kbd .td-pa:focus, html.kbd .td-na:focus { outline: none; position: relative
 .nw-note[hidden] { display: none; }
 
 /* Ses senkronu: küçük, yarı saydam kayan panel (sağ alt); görüntü arkada görünür kalır, panel dışına dokunmak oynatıcıya geçer */
-.sheet-back.sync-player-sheet { background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; align-items:flex-end; justify-content:flex-end; padding:max(8px,var(--safe-t)) max(8px,var(--safe-r)) max(8px,var(--safe-b)) max(8px,var(--safe-l)); pointer-events:none; }
+/* arka plan saydam (görüntü görünür kalır) ama dokunuş alır: pencere dışına dokununca ses senkronu penceresi kapanır */
+.sheet-back.sync-player-sheet { background:transparent; -webkit-backdrop-filter:none; backdrop-filter:none; align-items:flex-end; justify-content:flex-end; padding:max(8px,var(--safe-t)) max(8px,var(--safe-r)) max(8px,var(--safe-b)) max(8px,var(--safe-l)); }
 .sheet-back.sync-player-sheet .sheet { pointer-events:auto; width:min(340px,100%); max-width:340px; height:auto; min-height:0; max-height:none; border:1px solid rgba(255,255,255,.14); border-radius:14px; background:rgba(10,14,24,.5); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); box-shadow:0 6px 22px rgba(0,0,0,.35); padding-bottom:0; }
 .sync-player-sheet .sheet-h { min-height:0; padding:4px 4px 0 12px; border-bottom:0; }
 .sync-player-sheet .sheet-h h3 { font-size:.82rem; font-weight:700; letter-spacing:0; opacity:.9; }

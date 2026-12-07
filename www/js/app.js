@@ -364,6 +364,8 @@ const pui = createPlayerUI({
     onShift: (ch, target, dir, ctx, prev) => shiftTo(ch, target, dir, ctx, prev),
     pref: (k, d) => store.pref(k, d),
     setPref: (k, v) => store.setPref(k, v),
+    // Cihazın çözemediği ses (AC3/E-AC3/DTS, "Ses çözülemiyor"): oynatıcının Ses sekmesinden yazılım çözücü tek dokunuşla açılır
+    softAudio: { available: () => softAudioAvailable(), on: () => store.pref('set.softAudio', 'off') === 'on', set: (on) => setSoftAudio(on) },
     langPref: () => ({ audio: normalizeAudioLang(store.pref('set.audioLang', 'auto')), sub: normalizeSubLang(store.pref('set.subLang', 'auto')), subIfMissing: setting('subMissing') }),
     autoNext: () => setting('autoNext'),
     autoOrient: () => setting('autoOrient'),
@@ -6341,12 +6343,7 @@ function playerSheet() {
         applyDecoder();
       });
       const gsaud = $('#g-saud', body);
-      if (gsaud) gsaud.addEventListener('change', (e) => {
-        const on = e.target.value === 'on';
-        store.setPref('set.softAudio', on ? 'on' : 'off');
-        store.setPref('set.softAudioCrashed', false);
-        if (nativePlugin && nativePlugin.setSoftAudio) nativePlugin.setSoftAudio({ on }).catch(() => toast('Yazılım ses çözücüsü uygulanamadı', 2500));
-      });
+      if (gsaud) gsaud.addEventListener('change', (e) => setSoftAudio(e.target.value === 'on'));
       const gwarm = $('#g-warm', body);
       if (gwarm) {
         gwarm.addEventListener('change', (e) => store.setPref('set.warm', e.target.value === 'off' ? 'off' : 'on'));
@@ -8463,6 +8460,14 @@ function applyDecoder() {
   if (nativePlugin) nativePlugin.setDecoder({ mode: normalizeDecoder(store.pref('set.decoder', DEFAULT_DECODER)) }).catch(() => toast('Görüntü çözücü uygulanamadı', 2500));
 }
 applyDecoder();
+// Yazılım ses çözücüsü açma/kapama (Genel ayarlar ve oynatıcıdaki Ses sekmesi aynı işlevi kullanır): açık yayın yerelde yeniden açılır.
+const softAudioAvailable = () => !!(nativePlugin && nativePlugin.setSoftAudio) && !isPlay();
+function setSoftAudio(on) {
+  store.setPref('set.softAudio', on ? 'on' : 'off');
+  store.setPref('set.softAudioCrashed', false);
+  if (nativePlugin && nativePlugin.setSoftAudio) return nativePlugin.setSoftAudio({ on }).catch(() => toast('Yazılım ses çözücüsü uygulanamadı', 2500));
+  return Promise.resolve();
+}
 // Yazılım ses çözücüsü: esas olan yerel durumdur (çökme sonrası kendiliğinden kapanmış olabilir); JS yalnız yansıtır, açılışta yerele geri yazmaz.
 function syncSoftAudio() {
   if (!nativePlugin || !nativePlugin.getSoftAudio) return;

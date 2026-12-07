@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  246: {
+    title: 'Player windows and undecodable audio',
+    items: [
+      'In the player, the Info, Channels, Audio sync and Settings windows close when you tap outside them',
+      'Tapping "Audio not supported" opens the Audio tab, where the software audio decoder can be switched on with one tap (AC3, E-AC3, DTS)',
+    ],
+  },
   245: {
     title: 'Player updated',
     items: [
