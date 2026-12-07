@@ -46,13 +46,14 @@ jobs:
           npm run build:web
           npx cap sync android
 
-      - name: Debug APK derle
+      # Dağıtılan APK release derlemesidir (iptv anahtarıyla imzalı, sürüm kodu her derlemede artar): eski APK'nın üstüne kurulur.
+      - name: APK derle (release)
         working-directory: android
         run: |
           chmod +x gradlew
           # Maven/Google depolarından kütüphane indirirken geçici ağ hataları olabiliyor; 3 kez denenir.
           for deneme in 1 2 3; do
-            ./gradlew assembleDirectDebug --no-daemon --stacktrace && exit 0
+            ./gradlew assembleDirectRelease --no-daemon --stacktrace && exit 0
             echo "Derleme $deneme. denemede başarısız oldu; 20 sn sonra yeniden denenecek."
             sleep 20
           done
@@ -60,8 +61,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: iptv-oynatici-debug-apk
-          path: android/app/build/outputs/apk/direct/debug/app-direct-debug.apk
+          name: iptv-oynatici-apk
+          path: android/app/build/outputs/apk/direct/release/app-direct-release.apk
           if-no-files-found: error
 
       # Sabit indirme bağlantısı: telefonda bu adresi açıp APK'yı eskisinin üstüne kurabilirsin.
@@ -71,7 +72,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/direct/debug/app-direct-debug.apk iptv-oynatici.apk
+          cp android/app/build/outputs/apk/direct/release/app-direct-release.apk iptv-oynatici.apk
           # Uygulama içi güncelleme bu dosyayı okur (www/js/update.js): numara gradle versionCode ile aynıdır.
           jq -n --argjson code "${{ github.run_number }}" --arg name "1.0.${{ github.run_number }}" \
             --argjson size "$(stat -c %s iptv-oynatici.apk)" --arg notes "$(cat notes.txt 2>/dev/null || echo "Derleme ${{ github.run_number }} (${GITHUB_SHA::7})")" \
