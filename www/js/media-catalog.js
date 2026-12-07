@@ -41,27 +41,43 @@ function saveBundle(value) {
 const NORMALIZE = (v) => String(v || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('tr').replace(/ı/g, 'i').replace(/[^a-z0-9]+/g, ' ').trim();
 let memory = null;
 let loading = null;
+const BUNDLE_FRESH_MS = 24 * 3600e3;
+const FETCH_MS = 5000; // uzak dosya bu sürede gelmezse paketteki dosya kullanılır
+async function getJson(url) {
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
+  const t = ac ? setTimeout(() => ac.abort(), FETCH_MS) : 0;
+  try {
+    const r = await fetch(url, ac ? { cache: 'no-cache', signal: ac.signal } : { cache: 'no-cache' });
+    return r.ok ? await r.json() : null;
+  } finally {
+    clearTimeout(t);
+  }
+}
 
 async function readBundle() {
   if (memory) return memory;
   if (loading) return loading;
   loading = (async () => {
+    // Kayıtlı katalog 24 saatten yeniyse ağa gidilmez: ilk film bilgisi her oturumda GitHub'daki iki dosyayı beklemez
+    const saved = await cachedBundle();
+    if (saved && Array.isArray(saved.records) && Date.now() - Number(saved.savedAt || 0) < BUNDLE_FRESH_MS) {
+      memory = saved;
+      return memory;
+    }
     let data = null;
     for (const manifestUrl of [REMOTE_MANIFEST_URL, MANIFEST_URL]) {
       try {
-        const response = await fetch(manifestUrl, { cache: 'no-cache' });
-        if (!response.ok) continue;
-        const manifest = await response.json();
+        const manifest = await getJson(manifestUrl);
         const file = manifest && manifest.file;
         if (!file || !/^[a-zA-Z0-9._-]+\.json$/.test(file)) continue;
         const base = new URL('.', manifestUrl);
-        const body = await fetch(new URL(file, base).href, { cache: 'no-cache' });
-        if (body.ok) { data = await body.json(); break; }
+        data = await getJson(new URL(file, base).href);
+        if (data) break;
       } catch (_) { /* sıradaki kaynak/önbellek denensin */ }
     }
-    if (!data) data = await cachedBundle();
+    if (!data) data = saved;
     memory = data && Array.isArray(data.records) ? data : { version: 0, records: [] };
-    if (data && data.records) await saveBundle(data);
+    if (data && data.records && data !== saved) await saveBundle({ ...data, savedAt: Date.now() });
     return memory;
   })().finally(() => { loading = null; });
   return loading;

@@ -19,6 +19,11 @@ const onbellek = {}; // adres → data: adresi
 const sira = []; // onbellek anahtarları, eskiden yeniye
 let bellekte = 0;
 const basarisiz = {}; // adres → true (aynı adres yeniden denenmez)
+// Ölü sunucu: servis bile aynı sunucudan art arda HOST_ESIK resmi alamadıysa (kapanmış logo sitesi, IPTV listelerinde sık) o sunucudaki öbür
+// resimler için servise gidilmez ve satırlar <img> hiç koymaz: her kaydırmada tarayıcı yeniden bağlanmaya çalışıp bağlantı/işlemci harcamaz.
+const HOST_ESIK = 3;
+const hostHata = {}; // sunucu → servis hatası sayısı
+const hostIyi = {}; // sunucu → en az bir resmi geldi (ölü sayılmaz)
 const bekleyen = []; // { url, coz, red, hedefler } — en yeni istek (ekranda görünen) önce işlenir
 const surenler = {}; // adres → Promise (aynı adres için tek istek)
 const isler = {}; // adres → bekleyen/süren iş (aynı adrese bakan <img>'ler hedefler listesinde toplanır)
@@ -62,10 +67,13 @@ function siradaki() {
       .then((r) => {
         const u = 'data:' + r.mime + ';base64,' + r.data;
         bellegeAl(is.url, u);
+        hostIyi[hostOf(is.url)] = true;
         is.coz(u);
       })
       .catch((e) => {
         basarisiz[is.url] = true;
+        const h = hostOf(is.url);
+        hostHata[h] = (hostHata[h] || 0) + 1;
         K.uyar('Logo yüklenemedi: ' + hostOf(is.url) + ' (' + ((e && e.message) || 'hata') + ')');
         is.red(e);
       })
@@ -80,9 +88,17 @@ function siradaki() {
 
 // Adresi servis üzerinden getirir; dönen: data: adresi. Aynı adres önbellekten, başarısızlar hemen reddedilir.
 // hedef: adresi isteyen <img> (varsa); belgeden kalkmış öğeler için bekleyen istek bırakılır.
+// Bu adres daha önce yüklenemedi ya da sunucusu ölü: çizimde <img> konmaz (harf/yer tutucu kalır)
+export function resimOlu(url) {
+  if (!url) return false;
+  if (basarisiz[url]) return true;
+  const h = hostOf(url);
+  return !hostIyi[h] && (hostHata[h] || 0) >= HOST_ESIK;
+}
+
 export function resimYukle(url, hedef) {
   if (onbellek[url]) return Promise.resolve(onbellek[url]);
-  if (basarisiz[url]) return Promise.reject(new Error('Daha önce yüklenemedi'));
+  if (resimOlu(url)) return Promise.reject(new Error('Daha önce yüklenemedi'));
   if (surenler[url]) {
     if (hedef && isler[url]) isler[url].hedefler.push(hedef);
     return surenler[url];
@@ -106,7 +122,10 @@ export function resimHatasi(t) {
   const src = t.getAttribute('src') || '';
   if (!/^https?:\/\//i.test(src) || t.getAttribute('data-r')) return gizle(t); // data: adresi de yüklenemedi ya da yedek denendi
   t.setAttribute('data-r', '1');
-  if (!varlik()) return gizle(t); // masaüstü tarayıcı: servis yok
+  if (!varlik()) {
+    basarisiz[src] = true; // masaüstü tarayıcı: servis yok; yeniden çizimde bu adres istenmez
+    return gizle(t);
+  }
   resimYukle(src, t).then(
     (u) => {
       if (t.getAttribute('src') === src) t.setAttribute('src', u);

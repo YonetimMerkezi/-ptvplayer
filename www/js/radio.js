@@ -134,6 +134,13 @@ const cacheKey = (cc) => 'radio:' + String(cc || 'TR').toUpperCase();
 const searchUrl = (base, cc) => `${base}/json/stations/search?countrycode=${encodeURIComponent(cc)}&hidebroken=true&order=clickcount&reverse=true&limit=600`;
 
 // Liste: 24 saat önbellekten; süresi dolunca ya da zorlanınca yansılardan çekilir. Ağ yoksa eski önbellek kullanılır.
+// Ağa gitmeden kayıtlı dizin (yaşı ne olursa olsun): ana sayfa radyo satırı beklemeden dolar. Dönüş: { items, at, stale } | null
+export async function readStationsCache(cache, country = 'TR', now = Date.now()) {
+  const hit = cache ? await cache.get(cacheKey(country)).catch(() => null) : null;
+  if (!hit || !Array.isArray(hit.items) || !hit.items.length) return null;
+  return { items: hit.items, at: hit.at, stale: now - Number(hit.at || 0) >= RADIO_TTL };
+}
+
 export async function loadStations({ net, cache, country = 'TR', version = '1', now = Date.now(), force = false, mirrors = RADIO_MIRRORS }) {
   const cc = String(country || 'TR').toUpperCase();
   const key = cacheKey(cc);

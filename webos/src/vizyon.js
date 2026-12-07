@@ -115,10 +115,25 @@ function benzersiz(l) {
 const bekle = () => new Promise((r) => setTimeout(r, 0)); // ayrıştırmalar arasında ekran donmasın
 
 // Dönüş: { films, kaynak: 'beyazperde' | 'cinemeta' | 'onbellek', eski }. depo: { al(), yaz(v) } (kalıcı önbellek)
-export async function vizyonYukle({ net, depo = null, simdi = Date.now(), yedek = loadNewReleases } = {}) {
+// arkaPlan(is): verilirse eski (6 saati geçmiş) liste beklemeden döner, yenisi bu işle arka planda indirilip kaydedilir (sonraki açılışta görünür);
+// ana sayfa sinema sitesini (25 sn'ye kadar) beklemez, indirme de açılış ve gezinme sırasında ağ/işlemci için yarışmaz.
+let arkaIs = false;
+export async function vizyonYukle({ net, depo = null, simdi = Date.now(), yedek = loadNewReleases, arkaPlan = null } = {}) {
   const hit = depo ? depo.al() : null;
   const var_ = hit && Array.isArray(hit.films) && hit.films.length;
   if (var_ && simdi - Number(hit.at || 0) < VIZYON_TTL) return { films: hit.films, kaynak: 'onbellek', eski: false };
+  if (var_ && arkaPlan) {
+    if (!arkaIs) {
+      arkaIs = true; // oturumda bir kez (ana sayfa yeniden açılsa da ikinci indirme kurulmaz)
+      arkaPlan(() => indir({ net, depo, simdi: Date.now(), yedek, hit }).catch(() => {}));
+    }
+    return { films: hit.films, kaynak: 'onbellek', eski: true };
+  }
+  return indir({ net, depo, simdi, yedek, hit });
+}
+
+async function indir({ net, depo, simdi, yedek, hit }) {
+  const var_ = hit && Array.isArray(hit.films) && hit.films.length;
   try {
     const sayfa1 = await net.text(BEYAZPERDE_URL, { timeoutMs: 25000, headers: HEADERS });
     let films = beyazperdeOku(sayfa1);

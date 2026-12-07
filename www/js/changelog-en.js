@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  251: {
+    title: 'Parts that depend on outside sites no longer hold up the app',
+    items: [
+      '"Now in cinemas" and the radio row open at once from the saved list; cinema sites and the radio directory refresh in the background after your list loads',
+      'On TV today no longer revisits the movie and series schedule sites on every visit: movies are kept for 1 hour, series for 3 hours',
+      'Update and membership checks no longer compete with your list at startup; an unreachable site is not retried every time you return home',
+      'webOS: logo servers that do not respond are not contacted again; an old cinema list shows at once while the new one loads in the background',
+    ],
+  },
   250: {
     title: 'webOS: visual effects that caused lag removed',
     items: [

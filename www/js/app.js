@@ -73,7 +73,7 @@ import { BIND_URL, subId, bestToken, callClaim, nextBind, bindAllowed, bindDue }
 import { buildReport, encodeReport, describeReport, pushError } from './report.js';
 import { dlId, pickTarget, makeMeta, parseMeta, dlName, buildVersionIndex, versionsOf, pctOf, dlSub, sortJobs, summary, seriesDone, isActive, isDone } from './dl.js';
 import { recommendMovies } from './movie-recommendations.js';
-import { loadStations, listStations, radioItem, radioFavs, isRadioFav, toggleRadioFav, countClick, RADIO_COUNTRY_KEY, LIST_RADIO_PREFIX } from './radio.js';
+import { loadStations, readStationsCache, listStations, radioItem, radioFavs, isRadioFav, toggleRadioFav, countClick, RADIO_COUNTRY_KEY, LIST_RADIO_PREFIX } from './radio.js';
 import { radioRowHtml, homeRadio, openRadio as openRadioPage } from './radio-ui.js';
 import { genreChips, pickMovies, SURPRISE_ID } from './genre-picks.js';
 import { catArtId, catArtImg } from './cat-art.js';
@@ -82,7 +82,7 @@ import { loadSeriesMetadata } from './media-scan.js';
 import { translateToTr, wantsTurkishPlot } from './translate.js';
 import { createFilmResolver } from './film-lookup.js';
 import { findTrailerOnYoutube, describeFind } from './yt-search.js';
-import { loadVizyon, sourcesNote, fillPosters } from './vizyon.js';
+import { loadVizyon, readVizyonCache, sourcesNote, fillPosters } from './vizyon.js';
 import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, findInLibrary, hasExactTitle, trailerIds, trailerQuery, trailerTitle } from './cinemeta.js';
 import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
@@ -3140,9 +3140,21 @@ function openActor(name, role = '', photo = '') {
   });
 }
 
+// Açılış sakinleşti mi: liste (kaynak) etkinleşti ya da 20 sn geçti. Dış sitelere giden, beklemesi gerekmeyen istekler (sinema siteleri, radyo dizini,
+// sürüm/üyelik denetimi) bundan sonra başlar: zayıf cihazda liste indirme/ayrıştırma ve vitrin yayınıyla aynı anda bant genişliği ve işlemci için yarışmaz.
+let bootReady = null;
+const booted = new Promise((r) => (bootReady = r));
+setTimeout(() => bootReady(), 20000);
+const afterBoot = (ms = 0) => booted.then(() => new Promise((r) => setTimeout(r, ms)));
+// Alınamayan dış kaynak her ana sayfa çiziminde yeniden denenmez (bu süre geçmeden)
+const RETRY_EXT_MS = 10 * 60e3;
+
 // Vizyondaki filmler (Türkiye sinema siteleri: Beyazperde, Paribu Cineverse, Biletinial; vizyon.js — alınamazsa Cinemeta "yeni çıkanlar"): ana sayfa satırı oturumda bir kez doldurulur, 6 saat saklanır; kart yapımın ekranını açar (listedeyse Oynat, değilse fragmanlı bilgi). Çocuk modunda yok.
+// Kayıtlı liste (eski olsa da) hemen gösterilir; eskiyse yenisi açılış sakinleşince arka planda alınır, gelince satır yerinde tazelenir.
 let newHome = null;
 let newBusy = false;
+let newFailAt = 0;
+let newTried = false; // eski liste bu oturumda bir kez yenilenmeye çalışıldı
 const loadVizyonList = () => loadVizyon({ net, cache: store.cache, fallback: () => loadNewReleases({ net, cache: store.cache }) });
 // Sinema sitesinden afişi gelmeyen filmin afişi, bilgi ekranının kullandığı kaynaktan (Türkçe ad + yıldan bulunan IMDb kaydı) tamamlanır; gelince ekran yeniden çizilir
 let posterJob = null;
@@ -3162,16 +3174,28 @@ function fillHomeNew() {
 }
 function ensureHomeNew() {
   if (kidActive() || newBusy) return;
-  if (newHome) return fillHomeNew();
+  if (newHome && (!newHome.stale || newTried)) return fillHomeNew();
+  if (!newHome && Date.now() - newFailAt < RETRY_EXT_MS) return;
   newBusy = true;
-  loadVizyonList().then((r) => { newHome = r; }, () => {}).finally(() => {
-    newBusy = false;
+  const shown = () => {
     fillHomeNew();
     if (newHome) {
       enrichTrNames(newHome.films, fillHomeNew);
       fillVizyonPosters(fillHomeNew);
     }
-  });
+  };
+  (newHome ? Promise.resolve(newHome) : readVizyonCache(store.cache))
+    .then((c) => {
+      if (c && !newHome) { newHome = c; shown(); }
+      if (c && !c.stale) return;
+      newTried = true;
+      return afterBoot(c ? 6000 : 2500).then(loadVizyonList).then((r) => { newHome = r; shown(); });
+    })
+    .catch(() => { if (!newHome) newFailAt = Date.now(); }) // eski liste varsa o kalır
+    .finally(() => {
+      newBusy = false;
+      if (!newHome) fillHomeNew();
+    });
 }
 // Yeni arayüz: vizyon vitrini. Üstte odaktaki filmin bandı (afiş, ad, Oynat / Fragman ve bilgi), altında afiş satırları (listede olanlar, olmayanlar).
 // Adlar Türkçeleşince ve afişler gelince satırlar odak korunarak yeniden kurulur.
@@ -3811,11 +3835,22 @@ function fillHomeRadio() {
   const el = $('#home-radio');
   if (el) el.innerHTML = kidActive() ? '' : radioRowHtml(radioFavs(store), homeRadioItems());
 }
+let radioFailAt = 0;
 function ensureHomeRadio() {
   if (kidActive() || radioBusy) return;
   if (radioHome || listRadios().length) return fillHomeRadio(); // listede radyo varsa internet dizinine gidilmez
+  if (Date.now() - radioFailAt < RETRY_EXT_MS) return;
   radioBusy = true;
-  radioLoad(radioCountry(), false).then((r) => { radioHome = r; }, () => {}).finally(() => { radioBusy = false; fillHomeRadio(); });
+  const cc = radioCountry();
+  // Kayıtlı dizin (eski olsa da) hemen; eskiyse ya da yoksa dizin açılış sakinleşince istenir (liste o sırada yüklenip radyo kanalı çıkarsa hiç gidilmez)
+  readStationsCache(store.cache, cc)
+    .then((c) => {
+      if (c) { radioHome = c; fillHomeRadio(); }
+      if (c && !c.stale) return;
+      return afterBoot(c ? 8000 : 3000).then(() => (listRadios().length ? null : radioLoad(cc, true).then((r) => { radioHome = r; })));
+    })
+    .catch(() => { if (!radioHome) radioFailAt = Date.now(); })
+    .finally(() => { radioBusy = false; fillHomeRadio(); });
 }
 function playRadio(st, list) {
   const items = (Array.isArray(list) && list.length ? list : [st]).map(radioItem);
@@ -3834,6 +3869,8 @@ async function openToday() {
     m.openToday({
       nui: nuiOn(),
       net,
+      cache: store.cache, // film yayın akışı 1 saat saklanır
+      flowStore: store, // haftalık dizi akışı Dizi akışı ekranıyla ortak kayıttan
       liveItems: () => visibleAll('live'),
       epgReady: () => S.epg.ready,
       films: filmResolver,
@@ -8582,10 +8619,15 @@ function warmStart(tries = 0) {
     finishIntro();
     return sourceForm();
   }
-  setTimeout(() => checkForUpdate({ launch: true }), 2500); // açılışta yeni sürüm var mı bak; varsa üstte şerit çıkar
-  setTimeout(() => refreshManaged({ launch: true }), 4000); // davet koduyla gelen listeler hâlâ geçerli mi
-  setTimeout(() => refreshRemoteConfig({ launch: true }), 5000); // Pro temaların güncel listesi ve bu cihaza verilmiş hediye üyelik
+  // Açılış denetimleri liste etkinleştikten sonra (en geç 20 sn): ilk ekranın verisiyle yarışmasınlar
+  afterBoot(2500).then(() => checkForUpdate({ launch: true })).catch(() => {}); // açılışta yeni sürüm var mı bak; varsa üstte şerit çıkar
+  afterBoot(4000).then(() => refreshManaged({ launch: true })).catch(() => {}); // davet koduyla gelen listeler hâlâ geçerli mi
+  afterBoot(5000).then(() => refreshRemoteConfig({ launch: true })).catch(() => {}); // Pro temaların güncel listesi ve bu cihaza verilmiş hediye üyelik
   setTimeout(() => maybeWhatsNew(), 1800);
-  await activate(src.id);
+  try {
+    await activate(src.id);
+  } finally {
+    bootReady();
+  }
   setTimeout(() => warmStart(), 15000); // arayüz yerleştikten sonra, arka planda
 })();

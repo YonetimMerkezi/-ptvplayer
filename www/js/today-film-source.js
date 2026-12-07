@@ -101,6 +101,25 @@ export function parseFilmSchedule(html) {
   return out;
 }
 
+// Ekran her açılışta siteye yeniden gitmesin: aynı gün (İstanbul) içinde 1 saat saklanır (bellekte ve kalıcı önbellekte)
+export const FILM_SCHEDULE_TTL = 3600e3;
+const FILM_CACHE_KEY = 'today-films:v1';
+let filmMemo = null; // { day, at, result }
+export async function loadFilmScheduleCached({ net, cache = null, now = Date.now(), load = loadFilmSchedule } = {}) {
+  const day = istDayStart(now, 0);
+  const fresh = (c) => c && c.day === day && now - Number(c.at || 0) < FILM_SCHEDULE_TTL && c.result && Array.isArray(c.result.films) && c.result.films.length;
+  if (fresh(filmMemo)) return filmMemo.result;
+  const saved = cache ? await cache.get(FILM_CACHE_KEY).catch(() => null) : null;
+  if (fresh(saved)) {
+    filmMemo = saved;
+    return saved.result;
+  }
+  const result = await load({ net });
+  filmMemo = { day, at: now, result };
+  if (cache) await cache.set(FILM_CACHE_KEY, filmMemo).catch(() => {});
+  return result;
+}
+
 export async function loadFilmSchedule({ net, url = FILM_SCHEDULE_URL } = {}) {
   if (!net || typeof net.text !== 'function') throw new Error('Ağ katmanı kullanılamıyor');
   let html = '';

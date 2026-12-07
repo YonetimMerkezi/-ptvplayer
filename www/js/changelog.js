@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 251,
+    title: 'Dış sitelere bağlı bölümler uygulamayı bekletmiyor',
+    items: [
+      '"Şu an sinemalarda" ve radyo satırı kayıtlı listeyle hemen açılır; sinema siteleri ve radyo dizini, liste yüklendikten sonra arka planda yenilenir',
+      'Bugün TV\'de her açılışta film ve dizi akışı sitelerine yeniden gitmez: film akışı 1 saat, dizi akışı 3 saat saklanır',
+      'Sürüm ve üyelik denetimleri açılışta listeyle yarışmaz; erişilemeyen bir site her ana sayfa dönüşünde yeniden denenmez',
+      'webOS: açılmayan logo sunucularına yeniden bağlanılmaz; vizyon listesi eskiyse beklemeden gösterilir, yenisi arka planda alınır',
+    ],
+  },
+  {
     id: 250,
     title: 'webOS: gecikmeye yol açan görsel efektler kaldırıldı',
     items: [

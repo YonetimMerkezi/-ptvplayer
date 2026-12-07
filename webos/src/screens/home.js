@@ -7,6 +7,8 @@ import { vizyonYukle } from '../vizyon.js';
 import * as K from '../log.js';
 import { t } from '../../../www/js/i18n.js';
 
+const VIZYON_ARKA_MS = 30000; // eski vizyon listesi açılıştan bu kadar sonra arka planda yenilenir
+
 // id'ler Ayarlar › Kumanda tuşları'ndaki eylem adlarıyla aynıdır
 export const KAROLAR = [
   { id: 'live', ad: 'Canlı TV', kisa: 'Canlı TV', ic: ikon.tv, ekran: ['browse', { kind: 'live' }] },
@@ -137,7 +139,7 @@ export function homeScreen() {
     ileti.style.display = '';
     ileti.textContent = 'Vizyondakiler yükleniyor…';
     const depo = { al: () => ctx.store.setting('vizyon.onbellek', null), yaz: (v) => ctx.store.setSetting('vizyon.onbellek', v) };
-    vizyonYukle({ net: ctx.net, depo }).then(
+    vizyonYukle({ net: ctx.net, depo, arkaPlan: (is) => setTimeout(is, VIZYON_ARKA_MS) }).then(
       (s) => {
         yukleniyor = false;
         if (olu) return;

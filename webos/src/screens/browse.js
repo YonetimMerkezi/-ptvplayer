@@ -9,6 +9,7 @@ import { fragmanOynat } from '../fragman.js';
 import { createMenu } from '../menu.js';
 import * as D from '../duzen.js';
 import { gunProgramlari, gunHtml } from '../gunepg.js';
+import { resimOlu } from '../resim.js';
 
 const BASLIK = { live: 'Canlı TV', guide: 'TV Rehberi', movie: 'Filmler', series: 'Diziler', favs: 'Favoriler', recents: 'Son izlenenler' };
 const TUR_AD = { live: 'Canlı', movie: 'Filmler', series: 'Diziler' };
@@ -19,7 +20,8 @@ const ONYUKLE_ZINCIR = 1; // aynı anda çalışan önyükleme sayısı (afişle
 const ONYUKLE_BEKLEME = 2500; // içerik ve afişler yerleşmeden komşu önyüklemesi başlamaz
 const SUTUN_VITRIN = 8; // kategoriler gizli olduğundan afişler tüm genişliğe dizilir; altta ikinci satırın başı görünür kalır
 
-const logoHtml = (u) => (u ? '<img src="' + esc(u) + '" alt="">' : '');
+// Daha önce yüklenemeyen ya da sunucusu ölü logo için <img> konmaz: kaydırdıkça aynı adrese yeniden bağlanılmaz
+const logoHtml = (u) => (u && !resimOlu(u) ? '<img src="' + esc(u) + '" alt="">' : '');
 const yildiz = (sid, it) => (ctx.store.isFav(sid, it.id) ? '<i class="star">' + ikon.yildiz + '</i>' : '');
 
 export function browseScreen({ kind, katAc }) {

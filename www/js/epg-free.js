@@ -561,7 +561,26 @@ export function mergeEpgData(base, extra) {
 
 // Ücretsiz rehberi getirir. Sıra: 1) sunucu işinin birleşik JSON'u (iki adres), 2) kaynaklara doğrudan (yalnız cihazda alınabilenler).
 // En az bir yol geçerli veri verirse döner; hiçbiri vermezse nedenleriyle hata atar.
-export async function loadFreeData(net, { now = Date.now(), sources = FREE_SOURCES, aggUrls = AGG_URLS } = {}) {
+// Aynı 10 dakikalık dilimde (birleşik dosyanın adresi de bu dilime göre değişir) aynı ağ katmanıyla ikinci istek indirmez:
+// rehber yenileme, Bugün TV'de'nin dizi akışı ve Kanal D onarımı aynı anda istese de dosya bir kez iner. Başarısız sonuç saklanmaz.
+const freeMemo = new WeakMap(); // net → { key, p }
+export function loadFreeData(net, opts = {}) {
+  const now = opts.now === undefined ? Date.now() : opts.now;
+  const o = { ...opts, now };
+  if (!net || typeof net !== 'object') return loadFreeDataNow(net, o);
+  const key = Math.floor(now / 600e3) + '|' + (opts.aggUrls || AGG_URLS).join(',') + '|' + (opts.sources ? opts.sources.map((x) => x.id).join(',') : '');
+  const m = freeMemo.get(net);
+  if (m && m.key === key) return m.p;
+  const p = loadFreeDataNow(net, o);
+  freeMemo.set(net, { key, p });
+  p.catch(() => {
+    const cur = freeMemo.get(net);
+    if (cur && cur.p === p) freeMemo.delete(net);
+  });
+  return p;
+}
+
+async function loadFreeDataNow(net, { now = Date.now(), sources = FREE_SOURCES, aggUrls = AGG_URLS } = {}) {
   const why = [];
   for (const url of aggUrls) {
     try {

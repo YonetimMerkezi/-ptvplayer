@@ -187,7 +187,7 @@ const getText = (net, url) => net.text(url, { fast: true, headers: HEADERS });
 async function loadBeyazperde(net) {
   const first = await getText(net, BEYAZPERDE_URL);
   const items = parseBeyazperde(first);
-  const last = Math.min(10, Math.max(lastPage(first), items.length >= 10 ? BEYAZPERDE_PAGES : 1));
+  const last = Math.min(BEYAZPERDE_PAGES, Math.max(lastPage(first), items.length >= 10 ? BEYAZPERDE_PAGES : 1)); // en çok 6 sayfa: sinema sayısına göre sıralı listenin sonu zaten diğer iki kaynakta var
   const pages = await Promise.allSettled(Array.from({ length: Math.max(0, last - 1) }, (_, i) => getText(net, `${BEYAZPERDE_URL}?page=${i + 2}`)));
   for (const p of pages) if (p.status === 'fulfilled') items.push(...parseBeyazperde(p.value));
   return items;
@@ -199,10 +199,20 @@ export const SOURCES = [
   { id: 'biletinial', name: 'Biletinial', load: async (net) => parseBiletinial(await getText(net, BILETINIAL_URL)) },
 ];
 
+export const VIZYON_KEY = 'vizyon:v2'; // v2: arama önerileri film sayılmıyor (v1 önbelleği "Dijital Esaret" gibi afişsiz kayıtlar içerir)
+
+// Ağa gitmeden kayıtlı liste (yaşı ne olursa olsun): ana sayfa satırı hemen dolar; eskiyse yenisi arka planda, açılış sakinleşince alınır.
+// Dönüş: { films, at, stale (6 saatten eski mi), sources, fallback: false } | null
+export async function readVizyonCache(cache, now = Date.now()) {
+  const hit = cache ? await cache.get(VIZYON_KEY).catch(() => null) : null;
+  if (!hit || !Array.isArray(hit.films) || !hit.films.length) return null;
+  return { films: hit.films, at: hit.at, stale: now - Number(hit.at || 0) >= VIZYON_TTL, sources: hit.sources || [], fallback: false };
+}
+
 // Dönüş: { films, at, stale, sources: [{ id, name, count, error }], fallback }
 // 6 saat önbellekten; hiçbir kaynak film vermezse eski önbellek (stale), o da yoksa fallback() (Cinemeta "yeni çıkanlar"), o da yoksa hata.
 export async function loadVizyon({ net, cache = null, now = Date.now(), fallback = null, sources = SOURCES, timeoutMs = 25000 } = {}) {
-  const key = 'vizyon:v2'; // v2: arama önerileri film sayılmıyor (v1 önbelleği "Dijital Esaret" gibi afişsiz kayıtlar içerir)
+  const key = VIZYON_KEY;
   const hit = cache ? await cache.get(key).catch(() => null) : null;
   const ok = hit && Array.isArray(hit.films) && hit.films.length;
   if (ok && now - Number(hit.at || 0) < VIZYON_TTL) return { films: hit.films, at: hit.at, stale: false, sources: hit.sources || [], fallback: false };

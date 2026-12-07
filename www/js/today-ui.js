@@ -6,11 +6,11 @@ import { esc, fmtClock, fold } from './util.js';
 import { $, icon, logo, openPage, openSheet } from './ui.js';
 import { KINDS, todayRows, todaySlots, dayStart, normalizeChannels, channelKind, kindOf, seriesTitleKey } from './today.js';
 import { keyOf } from './film-lookup.js';
-import { loadSeriesWeek, dayIndex, isSportsChannel } from './series-flow.js';
+import { loadSeriesWeek, dayIndex, isSportsChannel, readFlowCache, refreshFlow, FLOW_FRESH_MS } from './series-flow.js';
 import { istDayStart, IST_MS } from './epg-free.js';
 import { channelsByName } from './sports-tv.js';
 import { makePlan, planId } from './plan.js';
-import { loadFilmSchedule } from './today-film-source.js';
+import { loadFilmScheduleCached } from './today-film-source.js';
 
 const HINT_NONE = 'Hiçbiri seçili değil: bütün rehber kanalları gösterilir. Rehberi olan kanallar listelenir.';
 const KIND_EMPTY = { spor: 'spor', film: 'film', dizi: 'dizi' };
@@ -45,9 +45,9 @@ export function openToday(env) {
     if (!env.net || filmSource.loading) return;
     const token = ++filmLoadToken;
     filmSource = { ...filmSource, loading: true, error: '' };
-    if (root.isConnected) drawLater(0);
+    if (root.isConnected) drawLater(150);
     try {
-      const result = await loadFilmSchedule({ net: env.net });
+      const result = await loadFilmScheduleCached({ net: env.net, cache: env.cache || null, now: now() });
       const live = env.liveItems() || [];
       const mapped = [];
       const channelIds = new Set();
@@ -71,7 +71,25 @@ export function openToday(env) {
       if (token !== filmLoadToken) return;
       filmSource = { ...filmSource, loading: false, error: String((e && e.message) || e || 'Kaynak alınamadı') };
     }
-    if (root.isConnected) drawLater(0);
+    if (root.isConnected) drawLater(150);
+  }
+
+  // Haftalık dizi akışı: Dizi akışı ekranıyla aynı kayıt kullanılır; 3 saatten yeniyse 8 sayfa yeniden indirilmez, eskiyse eski kayıt hemen görünür, yenisi gelince değişir.
+  async function seriesWeek() {
+    const store = env.flowStore;
+    if (!store) return loadSeriesWeek({ net: env.net, nowMs: now() });
+    const c = await readFlowCache(store, now());
+    if (c && now() - Number(c.at || 0) < FLOW_FRESH_MS) return c;
+    if (c) {
+      seriesData = c;
+      if (root.isConnected) drawLater(150);
+    }
+    try {
+      return await refreshFlow({ net: env.net, store, nowMs: now(), prev: c });
+    } catch (e) {
+      if (c) return c;
+      throw e;
+    }
   }
 
   const dayLabel = (d) => (d === 0 ? 'Bugün' : d === 1 ? 'Yarın' : new Date(dayStart(now(), d)).toLocaleDateString(loc(), { weekday: 'long' }));
@@ -752,13 +770,13 @@ export function openToday(env) {
       epgError = String((e && e.message) || e || 'TV rehberi alınamadı');
     }).finally(() => {
       epgLoading = false;
-      if (root.isConnected) drawLater(0);
+      if (root.isConnected) drawLater(150);
     }));
   }
   if (env.net) startupTasks.push(refreshFilmSource());
-  if (env.net) startupTasks.push(loadSeriesWeek({ net: env.net, nowMs: now() }).then((r) => {
+  if (env.net) startupTasks.push(seriesWeek().then((r) => {
     seriesData = r;
-    if (root.isConnected) drawLater(0);
+    if (root.isConnected) drawLater(150);
   }).catch(() => {}));
   Promise.allSettled(startupTasks);
   // şimdi/biten durumu dakikada bir yenilenir
