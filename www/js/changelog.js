@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 245,
+    title: 'Oynatıcı güncellendi',
+    items: [
+      'Android: oynatıcı kitaplığı (Media3) 1.3.1 sürümünden 1.9.0 sürümüne güncellendi; canlı yayın, çözücü ve kararlılık düzeltmeleri içerir',
+      'AC3/DTS sesler için kullanılan yazılım ses çözücüsü de aynı sürüme yükseltildi',
+    ],
+  },
+  {
     id: 244,
     title: 'Daha hızlı ve akıcı',
     items: [
