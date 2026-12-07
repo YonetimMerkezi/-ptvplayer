@@ -5,11 +5,11 @@ export const CHANGELOG_EN = {
   254: {
     title: 'Player buttons no longer scroll sideways',
     items: [
-      'Frequently used player buttons are small icons on one row; rarely used ones and those that do not fit are in a small window under the More (⋯) button at the end',
-      'In portrait, 6 equal buttons under the video: Channels, Subtitles, Sync, Record, Settings for live TV; Subtitles, Audio, Sync, Download, Settings for movies',
-      'A set audio sync (+55 ms), a running recording and a sleep timer show their value on the bar; if audio cannot be decoded the warning comes first',
+      'Common player buttons are small icons on one row; the rest are under More (⋯)',
+      'Portrait: 6 equal buttons under the video (live: Channels, Subtitles, Sync, Record, Settings)',
+      'Audio sync (+55 ms), recording and sleep timer show their value on the bar',
       'Android TV and webOS: More opens with the remote, ▲▼ choose, Back closes',
-      'webOS: with More open, the channel key closes it and changes channel; the Magic Remote pointer highlights its rows',
+      'webOS: the channel key closes More and zaps; the pointer highlights its rows',
     ],
   },
   253: {

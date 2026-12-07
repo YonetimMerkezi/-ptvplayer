@@ -5,11 +5,11 @@ export const CHANGELOG = [
     id: 254,
     title: 'Oynatıcı düğmeleri yana kaymıyor',
     items: [
-      'Oynatıcıda sık kullanılan düğmeler küçük simgeler olarak tek satırda; az kullanılanlar ve sığmayanlar en sondaki Diğer (⋯) düğmesinin açtığı küçük pencerede',
-      'Dikey ekranda videonun altında 6 eşit düğme: canlıda Kanallar, Altyazı, Senkron, Kaydet, Ayarlar; filmde Altyazı, Ses, Senkron, İndir, Ayarlar',
-      'Ayarlı ses senkronu (+55 ms), süren kayıt ve kurulu uyku çubukta değeriyle görünür; ses çözülemiyorsa uyarı en başta',
+      'Sık kullanılan düğmeler küçük simgeler olarak tek satırda; kalanlar en sondaki Diğer (⋯) penceresinde',
+      'Dikeyde videonun altında 6 eşit düğme (canlı: Kanallar, Altyazı, Senkron, Kaydet, Ayarlar)',
+      'Ayarlı ses senkronu (+55 ms), süren kayıt ve kurulu uyku çubukta değeriyle görünür',
       'Android TV ve webOS: Diğer kumandayla açılır, ▲▼ ile seçilir, Geri kapatır',
-      'webOS: Diğer açıkken kanal tuşu pencereyi kapatıp kanalı değiştirir; Magic Remote imleci pencere satırlarını vurgular',
+      'webOS: kanal tuşu Diğer\'i kapatıp kanalı değiştirir; imleç satırları vurgular',
     ],
   },
   {
