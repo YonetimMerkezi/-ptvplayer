@@ -175,7 +175,7 @@ export function playerScreen({ list, index, fresh }) {
     lg.innerHTML = it.logo ? '<img src="' + esc(it.logo) + '" alt="">' : esc(bas || 'R');
     lg.style.background = 'hsl(' + h + ', 60%, 40%)';
     radyoEl.querySelector('.pr-t b').textContent = it.name || '';
-    radyoEl.querySelector('.pr-t small').textContent = (it.num ? 'Kanal ' + it.num + (it.group ? ' · ' : '') : '') + (it.group || '');
+    radyoEl.querySelector('.pr-t small').textContent = (it.num ? '#' + it.num + (it.group ? ' · ' : '') : '') + (it.group || '');
   }
   // Odak bölgesini değiştirir
   function odakAyarla(o) {

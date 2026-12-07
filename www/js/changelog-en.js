@@ -2,6 +2,16 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  256: {
+    title: 'webOS: a new, simpler layout',
+    items: [
+      'The left menu is gone; sections are tabs at the top, centred on screen',
+      'Search, Remote and Settings sit in the top right corner on every screen',
+      'Home: one row of section tiles, plus Continue watching and Favorite channels',
+      'Live TV rows show what is on now and its progress',
+      'Movies and Series: category chips; the selected title’s poster fills the background',
+    ],
+  },
   255: {
     title: 'A new player for music and radio',
     items: [

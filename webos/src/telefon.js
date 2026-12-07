@@ -5,7 +5,7 @@ import { YAPI } from './version.js';
 import { luna, varlik, SERVIS } from './luna.js';
 import { yolAc } from './fragman.js';
 import { imlecKur } from './imlec.js';
-import { KAROLAR } from './screens/home.js';
+import { KAROLAR } from './bolumler.js';
 import { toast } from './ui.js';
 import * as K from './log.js';
 

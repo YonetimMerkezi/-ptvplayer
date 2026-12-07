@@ -43,17 +43,27 @@ export async function kaynakEkle(src) {
 
 const ust = () => ctx.stack[ctx.stack.length - 1];
 
-// Üst çubuktaki düğmelerin ("‹ Geri", varsa "Ara") odak durumu: ekranın üst kenarında ▲ ile oraya çıkılır, ▼ ile içeriğe dönülür,
-// ◀▶ iki düğme arasında gezer. geri.dugme: odaktaki düğme ('geri' | 'ara').
+// Üst çubuğun odak durumu. Çubuktaki her düğme data-ub kimliği taşır: eski çubukta "geri" ve (varsa) "ara"; bölüm ekranlarının
+// üst menüsünde (ustmenu.js) sekmeler (home, live, movie…) ve sağdaki ara / kumanda / ayar. Ekranın üst kenarında ▲ ile çubuğa çıkılır,
+// ▼ ile içeriğe dönülür. geri.dugme: odaktaki düğmenin kimliği.
 export const geri = { odak: false, dugme: 'geri' };
-// Odak üst çubuğa çıkınca içeriğin odak sınıfları (.on/.on2) geçici kalkar, inince geri gelir: aynı anda iki yerde odak görünmez.
-// Ekran içeriğini odak dönünce yeniden çizmesi gerekiyorsa (çizim üst çubuktayken değiştiyse) odakDon() işlevi sağlar.
+const ubDugumleri = (t) => (t && t.el && t.el.querySelectorAll ? t.el.querySelectorAll('.top [data-ub]') : []);
+// Üstteki ekranın çubuğundaki düğme kimlikleri, soldan sağa
+export function ustDugmeler() {
+  const l = ubDugumleri(ust());
+  const r = [];
+  for (let i = 0; i < l.length; i++) r.push(l[i].getAttribute('data-ub'));
+  return r;
+}
+// Odak çubuğa çıkınca içeriğin odak sınıfları (.on/.on2) geçici kalkar, inince geri gelir: aynı anda iki yerde odak görünmez.
+// Ekran bunu kendisi yapıyorsa ustGir() / ustCik() sağlar (örn. sekmeyle açılan bölümde liste sonradan yüklenince vurgulanmasın).
+// Ekran içeriğini odak dönünce yeniden çizmesi gerekiyorsa (çizim çubuktayken değiştiyse) odakDon() işlevi sağlar.
 let gizlenen = [];
 function icerikOdaginiSakla(t) {
   const l = t && t.el && t.el.querySelectorAll ? t.el.querySelectorAll('.on, .on2') : [];
   for (let i = 0; i < l.length; i++) {
     const e = l[i];
-    if (e.classList.contains('top-back') || e.classList.contains('top-ara')) continue;
+    if (e.getAttribute && e.getAttribute('data-ub') != null) continue;
     if (e.classList.contains('on')) { e.classList.remove('on'); gizlenen.push([e, 'on']); }
     if (e.classList.contains('on2')) { e.classList.remove('on2'); gizlenen.push([e, 'on2']); }
   }
@@ -63,39 +73,46 @@ function icerikOdaginiGeriVer(t) {
   gizlenen = [];
   for (let i = 0; i < l.length; i++) if (!t || !t.el || !t.el.contains || t.el.contains(l[i][0])) l[i][0].classList.add(l[i][1]); // yeniden çizilen düğümler atlanır
 }
+// ac: çubuğa çık (dugme: odaklanacak düğme; verilmezse bulunulan sekme, o da yoksa ilk düğme) · ac false: içeriğe dön.
+// Çubuğu olmayan ekranda false döner.
 export function geriOdakla(ac, dugme) {
   const t = ust();
-  const q = (s) => (t && t.el && t.el.querySelector ? t.el.querySelector(s) : null);
-  const g = q('.top-back');
-  const a = q('.top-ara');
+  const l = ubDugumleri(t);
   const idi = geri.odak;
   geri.odak = false;
   geri.dugme = 'geri';
-  if (!g) {
+  if (!l.length) {
     icerikOdaginiGeriVer(t);
     return false;
   }
-  const arada = !!ac && dugme === 'ara' && !!a;
+  let hedef = '';
+  if (ac) {
+    const ids = [];
+    for (let i = 0; i < l.length; i++) ids.push(l[i].getAttribute('data-ub'));
+    if (dugme && ids.indexOf(dugme) >= 0) hedef = dugme;
+    else {
+      const c = t.el.querySelector('.top .cur[data-ub]');
+      hedef = c ? c.getAttribute('data-ub') : ids[0];
+    }
+  }
   geri.odak = !!ac;
-  geri.dugme = arada ? 'ara' : 'geri';
-  if (ac) icerikOdaginiSakla(t);
+  geri.dugme = hedef || 'geri';
+  if (ac) {
+    if (t.ustGir) t.ustGir();
+    else icerikOdaginiSakla(t);
+  } else if (t.ustCik) t.ustCik();
   else icerikOdaginiGeriVer(t);
-  g.className = 'top-back' + (ac && !arada ? ' on' : '');
-  if (a) a.className = 'top-ara' + (arada ? ' on' : '');
+  for (let i = 0; i < l.length; i++) {
+    if (ac && l[i].getAttribute('data-ub') === hedef) l[i].classList.add('on');
+    else l[i].classList.remove('on');
+  }
   if (idi && !ac && t.odakDon) t.odakDon();
   return true;
 }
 // Üst çubukta Ara düğmesi var mı (ekran adına bakmadan, çizime göre)
 export function araVar() {
-  const t = ust();
-  return !!(t && t.el && t.el.querySelector && t.el.querySelector('.top-ara'));
+  return ustDugmeler().indexOf('ara') >= 0;
 }
-
-// Ekran yığını değişince (gösterilmeden önce) sol menüyü günceller: hangi ekranlarda görünür, ekran sağa kayar. solmenu.js bağlar.
-export const kanca = { yigin: null };
-const yiginDegisti = () => {
-  if (kanca.yigin) kanca.yigin();
-};
 
 export function push(ekran) {
   geriOdakla(false);
@@ -107,7 +124,6 @@ export function push(ekran) {
   ctx.stack.push(ekran);
   ctx.root.appendChild(ekran.el);
   saatleriYaz();
-  yiginDegisti(); // ekran ölçüleri onShow'dan önce son halini almalı
   if (ekran.onShow) ekran.onShow();
 }
 
@@ -121,7 +137,6 @@ export function pop() {
   const t = ust();
   if (t) {
     t.el.style.display = '';
-    yiginDegisti();
     if (t.onShow) t.onShow();
   }
   return true;
@@ -134,7 +149,7 @@ export function open(ad, arg) {
   push(e);
 }
 
-// Soldaki menüden bölüm değiştirme: üstteki ekranın yerine yenisi konur (geri tuşu aynı yere döner; yığın şişmez).
+// Üst menüden bölüm değiştirme: üstteki ekranın yerine yenisi konur (geri tuşu aynı yere döner; yığın şişmez).
 // Alttaki ekran zaten gizli ve onHide almıştı: yeniden gösterilmez.
 // ek: yalnız kurucuya giden geçici seçenekler (kayıtlı açılış verisine, yani fragmandan dönüşe girmez)
 export function degistir(ad, arg, ek) {
@@ -156,7 +171,6 @@ export function degistir(ad, arg, ek) {
   ctx.stack.push(e);
   ctx.root.appendChild(e.el);
   saatleriYaz();
-  yiginDegisti();
   if (e.onShow) e.onShow();
 }
 
@@ -234,5 +248,5 @@ export const ikon = {
 
 // Üst çubuk: solda "‹ Geri" düğmesi ve başlık (kök ekranda düğme yok), sağda (isteğe bağlı) "Ara" düğmesi, kaynak adı ve saat
 export function ustCubuk(baslik, alt, kok, ara) {
-  return '<div class="top"><div class="top-l">' + (kok ? '' : '<div class="top-back" data-geri="1">‹ Geri</div>') + '<h1>' + baslik + '</h1></div><div class="top-r">' + (ara ? '<div class="top-ara" data-ara="1">' + ikon.ara + '<span>Ara</span></div>' : '') + (alt ? '<span class="top-src">' + alt + '</span>' : '') + '<span class="clock"></span></div></div>';
+  return '<div class="top"><div class="top-l">' + (kok ? '' : '<div class="top-back" data-geri="1" data-ub="geri">‹ Geri</div>') + '<h1>' + baslik + '</h1></div><div class="top-r">' + (ara ? '<div class="top-ara" data-ara="1" data-ub="ara">' + ikon.ara + '<span>Ara</span></div>' : '') + (alt ? '<span class="top-src">' + alt + '</span>' : '') + '<span class="clock"></span></div></div>';
 }

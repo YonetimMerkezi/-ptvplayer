@@ -129,11 +129,26 @@ test('keys: Geri ve tanınmayan tuşlar Hata kaydına yazılır', () => {
   assert.match(l, /Tuş keydown 461 → back/);
 });
 
+// Üst çubuk düğmesi: data-ub kimliği ve sınıf listesi (className metni üzerinden)
+function ubDugme(sinif, ub) {
+  const d = { className: sinif, getAttribute: (k) => (k === 'data-ub' ? ub : null) };
+  const l = () => d.className.split(' ').filter(Boolean);
+  d.classList = {
+    add: (c) => { if (!l().includes(c)) d.className = l().concat(c).join(' '); },
+    remove: (c) => { d.className = l().filter((x) => x !== c).join(' '); },
+    contains: (c) => l().includes(c),
+  };
+  return d;
+}
+const cubukKur = (e, dugmeler) => {
+  e.el.querySelectorAll = (sel) => (sel === '.top [data-ub]' ? dugmeler : []);
+  e.el.querySelector = () => null;
+};
 // Üst çubukta "‹ Geri" düğmesi olan sahte ekran
 function ekranGeriliDugme(ad, onKey) {
-  const dugme = { className: 'top-back' };
+  const dugme = ubDugme('top-back', 'geri');
   const e = ekran(ad, onKey);
-  e.el.querySelector = (sel) => (sel === '.top-back' ? dugme : null);
+  cubukKur(e, [dugme]);
   e.dugme = dugme;
   return e;
 }
@@ -203,10 +218,10 @@ test('keys: oynatıcıda ▲ Geri düğmesine çıkmaz (kanal/ses işlevleri ekr
 
 // Üst çubukta Geri ve Ara düğmesi olan sahte ekran
 function ekranAraliDugme(ad, onKey, araAc) {
-  const geriD = { className: 'top-back' };
-  const araD = { className: 'top-ara' };
+  const geriD = ubDugme('top-back', 'geri');
+  const araD = ubDugme('top-ara', 'ara');
   const e = ekran(ad, onKey, araAc ? { araAc } : {});
-  e.el.querySelector = (sel) => (sel === '.top-back' ? geriD : sel === '.top-ara' ? araD : null);
+  cubukKur(e, [geriD, araD]);
   e.geriD = geriD;
   e.araD = araD;
   return e;

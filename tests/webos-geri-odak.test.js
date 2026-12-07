@@ -7,9 +7,10 @@ globalThis.document = globalThis.document || { createElement: () => ({ style: {}
 globalThis.getComputedStyle = globalThis.getComputedStyle || (() => ({ fontSize: '20px' }));
 const { ctx, geriOdakla, geri } = await import('../webos/src/ctx.js');
 
-function dugum(sinif) {
+function dugum(sinif, ub) {
   const set = new Set(sinif.split(' ').filter(Boolean));
   const d = {
+    getAttribute: (k) => (k === 'data-ub' && ub ? ub : null),
     classList: { add: (c) => set.add(c), remove: (c) => set.delete(c), contains: (c) => set.has(c) },
     get className() { return Array.from(set).join(' '); },
     set className(v) { set.clear(); String(v).split(' ').filter(Boolean).forEach((c) => set.add(c)); },
@@ -17,11 +18,12 @@ function dugum(sinif) {
   return d;
 }
 function ekran(...ogeler) {
-  const g = dugum('top-back');
+  const g = dugum('top-back', 'geri');
   const kayip = new Set();
   const el = {
-    querySelector: (s) => (s === '.top-back' ? g : null),
-    querySelectorAll: () => [g].concat(ogeler).filter((e) => e.classList.contains('on') || e.classList.contains('on2')),
+    querySelector: () => null,
+    // üst çubuğun düğmeleri data-ub taşır; içerikteki odak sınıfları ayrıca aranır
+    querySelectorAll: (s) => (s === '.top [data-ub]' ? [g] : [g].concat(ogeler).filter((e) => e.classList.contains('on') || e.classList.contains('on2'))),
     contains: (e) => !kayip.has(e),
   };
   const t = { el, name: 'mac', kayip, geriDugme: g };

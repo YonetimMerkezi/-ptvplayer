@@ -2,7 +2,8 @@
 // Canlı sekmesi ekran açılınca kendiliğinden yüklenir (canlı maç varsa onlar, yoksa bugünden başlayarak en yakın maç günü); diğer sekmelerin verisi
 // yalnız kullanıcı lig/takım seçip OK basınca yüklenir (yavaş TV'de arayüz donmasın).
 // İstekler tek tek atılır; yanıtlar servisten budanmış gelir; kanal eşleme küçük dilimlerle yapılır.
-import { ctx, open, ustCubuk } from '../ctx.js';
+import { ctx, open } from '../ctx.js';
+import { ustMenu } from '../ustmenu.js';
 import { VList } from '../vlist.js';
 import { el, esc, px, saat, toast, enYakin } from '../ui.js';
 import { sporVeri, kanalHaritasi, havuz, ULKE_LIGLERI, TABLOLU_LIGLER, TUM_LIGLER, ligBul, ikinciLigMi } from '../spor-veri.js';
@@ -54,7 +55,6 @@ function ilkSatir(l, tercih) {
 
 export function sporScreen() {
   const kok = el('div', 'screen k-spor');
-  const src = ctx.store.active();
   const veri = sporVeri(ctx.net); // ekran kapanıp açılınca önbellek paylaşılır
   const BUGUN = dayStart(Date.now());
   const AYAR = (k, v) => ctx.store.setting(k, v);
@@ -104,7 +104,7 @@ export function sporScreen() {
   let sec = null; // { mod: 'lig' | 'favlig', list }
 
   kok.innerHTML =
-    ustCubuk('Spor', src ? esc(src.name) : '') +
+    ustMenu('spor') +
     '<div class="sp-days"><div class="sp-in" id="sp-t"></div></div>' +
     '<div class="sp-chips"><div class="sp-in" id="sp-a"></div></div>' +
     '<div class="sp-body"><div class="sp-p1"><div class="content"></div></div><div class="sp-p2"><div class="st-hd" id="st-h"></div><div class="st-lst"></div></div></div>' +
@@ -820,8 +820,6 @@ export function sporScreen() {
   return {
     el: kok,
     name: 'spor',
-    // ◀ en soldayken soldaki menüye geçer
-    solKenar: () => !sec && ((bolge === 'tab' && sekme === 0) || (bolge === 'alt' && altNo === 0) || bolge === 'liste' || bolge === 'tablo'),
     onShow() {
       gorunur = true;
       tabloBaslikCiz();

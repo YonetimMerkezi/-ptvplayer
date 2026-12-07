@@ -92,6 +92,14 @@ export const EN_WEBOS_A = [
   ['Sarı / OK basılı tut: favori', 'Yellow / hold OK: favorite'],
   ['▲▼◀▶ gezin · ◀ menü (bekle: kategoriler) · ', '▲▼◀▶ move · ◀ menu (wait: categories) · '],
   ['▲▼◀▶ gezin · ', '▲▼◀▶ move · '],
+  // üst menü, ana sayfa satırları ve bölüm ekranlarının ipuçları
+  ['Kaldığın yerden', 'Continue watching'], ['Favori kanallar', 'Favorite channels'], ['Tüm geçmiş', 'All history'],
+  ['Tüm kategoriler ({0})', 'All categories ({0})'],
+  ['Gezin: ▲▼◀▶ · Seç: OK · En üstte ▲: Ara · Kumanda · Ayarlar · Çıkış: Geri ×2', 'Move: ▲▼◀▶ · Select: OK · At the top ▲: Search · Remote · Settings · Exit: Back ×2'],
+  ['▲ en üstte: üst menü', '▲ at the top: top menu'], ['◀ kategoriler', '◀ categories'], ['▲ kategoriler', '▲ categories'],
+  ['▲▼ kategori seç', '▲▼ choose category'], ['▲▼ kategori', '▲▼ category'], ['▶ kanallar', '▶ channels'], ['OK aç', 'OK: open'], ['Geri kapat', 'Back: close'],
+  ['◀ türler', '◀ types'], ['Sarı: favoriden çıkar', 'Yellow: remove from favorites'], ['▶ yayın akışı', '▶ schedule'],
+  ['RADYO · CANLI', 'RADIO · LIVE'],
   [' · Kırmızı: fragman', ' · Red: trailer'], [' · Mavi: ara', ' · Blue: search'], [' · Yeşil: düzenle', ' · Green: edit'],
   ['Burada gösterilecek bir şey yok', 'Nothing to show here'],
   ['Bu klasör boş — bir öğenin üzerinde Yeşil tuşa basıp “Klasöre ekle / çıkar” seçin', 'This folder is empty — press Green on an item and choose “Add to / remove from folder”'],
@@ -139,7 +147,6 @@ export const EN_WEBOS_A = [
   // ana sayfa
   ['Vizyondakiler', 'In cinemas'],
   ['Vizyondakiler yükleniyor…', 'Loading what’s in cinemas…'],
-  ['Gezin: ▲▼◀▶ · Seç: OK · Çıkış: Geri ×2', 'Move: ▲▼◀▶ · Select: OK · Exit: Back ×2'],
   ['Vizyondakiler alınamadı (ana sayfaya dönünce yeniden denenir)', 'Could not load what’s in cinemas (it is retried when you return to the home screen)'],
   ['Beyazperde sayfası okunamadı', 'The cinema listings page could not be read'],
   // arama

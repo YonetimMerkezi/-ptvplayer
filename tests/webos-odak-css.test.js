@@ -41,15 +41,15 @@ test('satırlar, sekmeler ve bilgi paneli çerçevesiz: düz yarı saydam yüzey
   assert.doesNotMatch(css, /\.vl-it\.on, \.vl-it\.hv[^{]*\{[^}]*box-shadow/);
   // kategori paneli: seçili kategori vurgu renginde kalın, solda ince çubuk
   assert.match(css, /\.cats \.vl-it\.cur, \.cats \.vl-it\.on, \.cats \.vl-it\.hv \{ color: #2dd4bf; font-weight: 700; \}/);
-  // vitrin sayfalarında kategori paneli: siyah perde, gölge ve geçiş yok; menülü ekranlarda da siyah perde yok
-  const vitrinKat = css.split('\n').find((l) => l.startsWith('.k-movie .cats, .k-series .cats, .k-live .cats {'));
+  // vitrin sayfalarında kategori paneli ("Tüm kategoriler"): siyah perde, gölge ve geçiş yok
+  const vitrinKat = css.split('\n').find((l) => l.startsWith('.k-movie .cats, .k-series .cats {'));
   assert.ok(vitrinKat && !/box-shadow|background|transition|rgba\(4, 7, 18/.test(vitrinKat));
   assert.doesNotMatch(css, /rgba\(4, 7, 18/);
-  assert.match(css, /\.k-movie \.cats\.gizli, \.k-series \.cats\.gizli, \.k-live \.cats\.gizli \{ visibility: hidden; \}/);
-  // Filmler/Diziler: panel zeminle aynı renkte dolgulu (altındaki afişi örter); Canlı TV: panel kanal listesini iter, üst üste binmez
+  assert.match(css, /\.k-movie \.cats\.gizli, \.k-series \.cats\.gizli \{ visibility: hidden; \}/);
+  // Filmler/Diziler: panel zeminle aynı renkte dolgulu (altındaki afişi örter); Canlı TV: kategoriler hep solda, akışta (üst üste binmez)
   assert.match(css, /\n\.k-movie \.cats, \.k-series \.cats \{ background: #0a0e17; \}/);
-  assert.match(css, /\.k-live \.cats:not\(\.gizli\) ~ \.content \{ margin-left: 30rem; \}/);
-  assert.match(css, /\.k-live \.cats:not\(\.gizli\) ~ \.info \{ display: none; \}/);
+  assert.doesNotMatch(css, /\.k-live \.cats[^{]*\{[^}]*position: absolute/);
+  assert.match(css, /\n\.k-live \.cats \{ width: 24rem; \}/);
   // bilgi paneli: dolgu yok
   const info = css.split('\n').find((l) => l.startsWith('.info {'));
   assert.ok(info && !/background/.test(info));

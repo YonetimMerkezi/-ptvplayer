@@ -173,7 +173,7 @@ export function cssUret(css, t) {
     });
     // Parıltılardaki şeffaf vurgu rengi de paletin vurgusuna döner
     c = c.replace(/rgba\(45, ?212, ?191,/g, 'rgba(' + rgbMetni(t.accent) + ',');
-    // Koyu lacivert katmanlar (afiş altı, ayrıntı perdesi, açık paneller, soldaki menü, bildirim) temanın kendi zemin ve kutu rengine döner
+    // Koyu lacivert katmanlar (afiş altı, ayrıntı perdesi, açık paneller, bildirim) temanın kendi zemin ve kutu rengine döner
     c = c.replace(/rgba\(10, ?14, ?23,/g, 'rgba(' + rgbMetni(t.bg) + ',');
     c = c.replace(/rgba\(27, ?36, ?55,/g, 'rgba(' + rgbMetni(t.surface) + ',');
   }
@@ -186,8 +186,6 @@ export function cssUret(css, t) {
       const p = t.p[i];
       if (t.dolu) c += '\n.tile.c' + i + ' { background: ' + p + '; color: ' + t.ink + '; }\n.tile.c' + i + '.on { background: ' + p + '; color: ' + t.ink + '; }';
       else c += '\n.tile.c' + i + ' { background: ' + karistir(t.surface, p, 0.22) + '; color: ' + p + '; }\n.tile.c' + i + '.on { background: ' + p + '; color: ' + t.ink + '; }';
-      // Soldaki menü: simge ve yazı bölümün paletteki rengini taşır; odaklanınca/üzerine gelince o renkle dolar
-      c += '\n.rl-it.c' + i + ' { color: ' + p + '; }\n.rl-it.c' + i + '.on, .rl-it.c' + i + '.hv { background: ' + p + '; color: ' + t.ink + '; }';
     }
   }
   return c;

@@ -157,27 +157,19 @@ test('tema: çok renkli temalar karo renk kuralları, gradyan temalar zemin kura
   assert.ok(!duz.includes('.tile.c1 {'));
 });
 
-test('tema: soldaki menü her temada paletin renklerini taşır (sabit lacivert/turkuaz kalmaz); simgeler bölümün palet rengindedir', () => {
-  const MENU = /^(\.screen\.rl-ekran|\.rl[ .{]|\.rl-it|\[data-fs="xl"\] \.rl)/;
+test('tema: üst menü (sol menünün yerini aldı) her temada paletin renklerini taşır; bulunulan sekme ve düğme adı her temada beyaz üstüne koyu yazı', () => {
+  const MENU = /^(\.um[ .{,-]|\[data-fs="(l|xl)"\] \.um)/;
   const varsayilanRenk = /#(0a0e17|151b2b|1b2437|26324b|2b3855|2dd4bf|04141a|e8ecf4|9aa6bf)\b/i;
-  // Koyu temalarda özgün açık yazı renkleri bilerek korunur (zemin zaten koyu); diğer rollerin hepsi paletten gelir
   const koyuTemaRengi = /#(0a0e17|151b2b|1b2437|26324b|2b3855|2dd4bf|04141a)\b/i;
   for (const t of TEMALAR) {
     const c = cssUret(css, t);
     const satirlar = c.split('\n').filter((l) => MENU.test(l));
-    assert.ok(satirlar.length >= 10, t.id + ': menü kuralları var');
-    // tv.css'ten gelen menü kuralları boyanır; temaya özgü c1..c8 kuralları paletten gelir
-    const govde = satirlar.filter((l) => !/^\.rl-it\.c\d/.test(l)).join('\n');
-    assert.ok(!(t.koyu ? koyuTemaRengi : varsayilanRenk).test(govde), t.id + ': menüde boyanmamış varsayılan renk kalmadı');
-    // menü şeridinin kendi dolgusu ve kenar çizgisi yok: zeminle aynı renkte durur
-    const serit = satirlar.find((l) => /^\.rl \{/.test(l)) || '';
-    assert.ok(serit && !/background|border/.test(serit), t.id + ': menü şeridi zeminle aynı (dolgu ve kenar çizgisi yok)');
-    assert.ok(govde.includes('.rl-it.on, .rl-it.hv { background: ' + karistir(t.raised, '#ffffff', 0.14) + '; color: #fff'), t.id + ': odak yüzeyi vurgulu kutunun açığı, yazı beyaz');
-    for (let i = 1; i <= 8; i++) {
-      assert.ok(c.includes('.rl-it.c' + i + ' { color: ' + t.p[i] + '; }'), t.id + ' c' + i + ' simge rengi');
-      assert.ok(c.includes('.rl-it.c' + i + '.on, .rl-it.c' + i + '.hv { background: ' + t.p[i] + '; color: ' + t.ink), t.id + ' c' + i + ' odak dolgusu');
-    }
+    assert.ok(satirlar.length >= 15, t.id + ': üst menü kuralları var');
+    assert.ok(!(t.koyu ? koyuTemaRengi : varsayilanRenk).test(satirlar.join('\n')), t.id + ': üst menüde boyanmamış varsayılan renk kalmadı');
+    assert.ok(c.includes('.um-t.cur { background: #fff; color: #120a2a;'), t.id + ': seçili sekme okunur');
+    assert.ok(c.includes('.um-e i { display: inline-block; padding: .3rem .9rem; border-radius: .7rem; background: #fff; color: #120a2a;'), t.id + ': düğme adı okunur');
   }
+  assert.doesNotMatch(css, /\.rl-it|rl-ekran/, 'sol menü kuralları kalmadı');
 });
 
 test('tema: karistir iki rengi orantıyla birleştirir', () => {

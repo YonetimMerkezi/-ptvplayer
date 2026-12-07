@@ -1,7 +1,9 @@
-// Gözatma: solda kategoriler, sağda kanal listesi ya da afiş ızgarası. Canlı TV'de altta şimdi/sonra bilgisi.
-import { ctx, provider, open, ustCubuk, ikon } from '../ctx.js';
+// Gözatma: üstte üst menü (bölüm sekmeleri); Canlı TV ve Rehber'de solda kategoriler, ortada şimdi/sonra yazan kanal satırları, sağda bilgi;
+// Filmler/Diziler'de kategori çipleri, odaktaki yapımın bilgisi (afişi tüm arka plana yayılır) ve afiş ızgarası.
+import { ctx, provider, open, ikon } from '../ctx.js';
+import { ustMenu } from '../ustmenu.js';
 import { VList } from '../vlist.js';
-import { el, esc, px, saat, toast } from '../ui.js';
+import { el, esc, px, saat, toast, enYakin } from '../ui.js';
 import * as K from '../log.js';
 import { createVitrin } from '../vitrin.js';
 import { heroName } from '../../../www/js/hero.js';
@@ -11,7 +13,6 @@ import * as D from '../duzen.js';
 import { gunProgramlari, gunHtml } from '../gunepg.js';
 import { resimOlu } from '../resim.js';
 
-const BASLIK = { live: 'Canlı TV', guide: 'TV Rehberi', movie: 'Filmler', series: 'Diziler', favs: 'Favoriler', recents: 'Son izlenenler' };
 const TUR_AD = { live: 'Canlı', movie: 'Filmler', series: 'Diziler' };
 const SUTUN = 5;
 const ONYUKLE_ILERI = 2; // açılan kategorinin altındaki, arka planda önceden yüklenen kategori sayısı
@@ -19,32 +20,34 @@ const ONYUKLE_GERI = 1; // üstündeki
 const ONYUKLE_ZINCIR = 1; // aynı anda çalışan önyükleme sayısı (afişlerle aynı bağlantıları paylaşır: tek istek)
 const ONYUKLE_BEKLEME = 2500; // içerik ve afişler yerleşmeden komşu önyüklemesi başlamaz
 const SUTUN_VITRIN = 8; // kategoriler gizli olduğundan afişler tüm genişliğe dizilir; altta ikinci satırın başı görünür kalır
+const CIP_AZAMI = 9; // Filmler/Diziler'de çip satırındaki en çok kategori (sığmayan gizlenir; hepsi "Tüm kategoriler"de)
+const SEKME = { live: 'live', guide: 'guide', movie: 'movie', series: 'series', favs: 'favs' }; // üst menüde seçili sekme (Son izlenenler'de yok)
 
 // Daha önce yüklenemeyen ya da sunucusu ölü logo için <img> konmaz: kaydırdıkça aynı adrese yeniden bağlanılmaz
 const logoHtml = (u) => (u && !resimOlu(u) ? '<img src="' + esc(u) + '" alt="">' : '');
 const yildiz = (sid, it) => (ctx.store.isFav(sid, it.id) ? '<i class="star">' + ikon.yildiz + '</i>' : '');
 
-export function browseScreen({ kind, katAc }) {
+export function browseScreen({ kind }) {
   const kok = el('div', 'screen browse k-' + kind);
   const src = ctx.store.active();
   const sid = src ? src.id : '';
   const gercekTur = kind === 'favs' || kind === 'recents' ? '' : kind === 'guide' ? 'live' : kind;
-  const canliTur = kind === 'live' || kind === 'guide'; // sağda şimdi/sonra paneli olan türler
+  const canliTur = kind === 'live' || kind === 'guide'; // sağda şimdi/sonra paneli olan, satırlarında program yazan türler
   const solVar = kind !== 'recents';
   const vitrinli = kind === 'movie' || kind === 'series';
-  const acilir = kind === 'live' || vitrinli; // kategori paneli soldaki menünün yanında açılıp kapanan bölümler
+  const acilir = vitrinli; // kategori paneli açılıp kapanan bölümler ("Tüm kategoriler"); Canlı TV'de kategoriler hep solda
   kok.innerHTML =
     (vitrinli ? '<div class="v-zm"></div>' : '') +
-    ustCubuk(BASLIK[kind], src ? esc(src.name) : '', false, kind !== 'recents') +
+    ustMenu(SEKME[kind] || null) +
     '<div class="br">' +
-    (solVar ? '<div class="cats' + (vitrinli && !katAc ? ' gizli' : '') + '"></div>' : '') +
-    (vitrinli ? '<div class="rt"><div class="vit"></div><div class="content"></div></div>' : '<div class="content' + (solVar ? '' : ' wide') + '"></div>') +
+    (solVar ? '<div class="cats' + (vitrinli ? ' gizli' : '') + '"></div>' : '') +
+    (vitrinli ? '<div class="rt"><div class="cips"></div><div class="vit"></div><div class="content"></div></div>' : '<div class="content' + (solVar ? '' : ' wide') + '"></div>') +
     (canliTur ? '<div class="info"></div>' : '') +
     '</div>' +
     '<div class="hint" id="hint"></div>';
 
   let catsEl = kok.querySelector('.cats');
-  const baslikEl = kok.querySelector('.top h1');
+  const cipEl = vitrinli ? kok.querySelector('.cips') : null;
   const katAnahtar = 'kat:' + kind + ':' + sid; // Filmler/Diziler'de son açılan kategori hatırlanır
   // Düzen (kategori sırası, liste sıralaması, klasörler): kaynak ve tür başına saklanır; yalnız canlı/film/dizi gözatmasında
   const duzenli = kind === 'live' || kind === 'movie' || kind === 'series';
@@ -58,9 +61,8 @@ export function browseScreen({ kind, katAc }) {
   const sirala = (l) => (duzenli ? D.listeSirala(l, duzen) : l);
   let hamKats = []; // sağlayıcının kategorileri (düzenlenmemiş)
   let bekleyenYenile = false; // ad girişi ekranından dönünce kategori listesi yenilenir
-  const baslikYaz = (kat) => {
-    if (baslikEl) baslikEl.textContent = BASLIK[kind] + (kat ? ' · ' + kat : '') + (duzenli && duzen.sira !== 'default' ? ' · ' + D.siraKisa(duzen.sira) : '');
-  };
+  // Bölümün adı üst menüdeki sekmede; varsayılan dışındaki liste sıralaması ipucu satırının başında yazar
+  const baslikYaz = () => ipucu();
   let contEl = kok.querySelector('.content');
   const infoEl = kok.querySelector('.info');
   const hint = kok.querySelector('#hint');
@@ -76,8 +78,9 @@ export function browseScreen({ kind, katAc }) {
   }
   const menu = createMenu(kok);
   let bolge = solVar && !vitrinli ? 'cats' : 'list'; // Filmler/Diziler'de kategoriler gizli başlar, odak afişlerde
-  let railAcik = acilir && !!katAc; // kategori paneli soldaki menüde beklenerek açıldı (odak menüde, panel görünür)
-  let solda = false; // kumanda odağı soldaki menüde: içerikte hiçbir satır vurgulanmaz
+  let ustte = false; // kumanda odağı üst menüde: içerikte hiçbir satır vurgulanmaz
+  let cipler = []; // çip satırındaki kategoriler (görünenler)
+  let ci = 0; // çip satırında odaktaki çip (cipler.length: "Tüm kategoriler")
   let cats = null; // VList
   let list = null; // VList
   let yuklendi = false;
@@ -95,14 +98,77 @@ export function browseScreen({ kind, katAc }) {
   let epgCalisan = 0;
 
   const ipucu = () => {
+    if (!hint) return;
     if (bolge === 'info') {
       hint.innerHTML = '▲▼ yayın akışını kaydır · ◀ / Geri: kanal listesi';
       return;
     }
-    const o = canliTur ? 'OK: izle' : kind === 'recents' ? 'OK: devam et' : 'OK: aç';
-    const f = kind === 'recents' ? 'Sarı: geçmişi temizle' : 'Sarı / OK basılı tut: favori';
-    hint.innerHTML = (acilir ? '▲▼◀▶ gezin · ◀ menü (bekle: kategoriler) · ' : '▲▼◀▶ gezin · ') + o + (vitrinli ? ' · Kırmızı: fragman' : '') + ' · ' + f + (kind === 'recents' ? '' : ' · Mavi: ara') + (duzenli ? ' · Yeşil: düzenle' : '') + ' · Geri' + (kind === 'guide' ? ' · ▶ yayın akışı' : '');
+    const sira = duzenli && duzen.sira !== 'default' ? 'Sıralama: ' + D.siraKisa(duzen.sira) + ' · ' : '';
+    let h;
+    if (kind === 'recents') h = 'Son izlenenler · OK: devam et · Sarı: geçmişi temizle';
+    else if (kind === 'favs') h = 'OK: aç · ◀ türler · Sarı: favoriden çıkar · Mavi: ara';
+    else if (vitrinli) h = bolge === 'cats' ? '▲▼ kategori seç · OK aç · Geri kapat' : 'OK: aç · ▲ kategoriler · Kırmızı: fragman · Sarı: favori · Mavi: ara · Yeşil: düzenle';
+    else h = (bolge === 'cats' ? '▲▼ kategori · ▶ kanallar' : 'OK: izle · ◀ kategoriler') + ' · Sarı: favori · Mavi: ara' + (duzenli ? ' · Yeşil: düzenle' : '') + (kind === 'guide' && bolge !== 'cats' ? ' · ▶ yayın akışı' : '');
+    hint.innerHTML = sira + h + (acilir && bolge === 'cats' ? '' : ' · ▲ en üstte: üst menü');
   };
+
+  // --- Filmler/Diziler: kategori çipleri (ilk kategoriler + "Tüm kategoriler"). Seçili kategori ilk çiplerde değilse başa gelir.
+  function cipleriCiz() {
+    if (!cipEl || !cats) return;
+    const l = cats.items;
+    const sec = secilenKat ? l.findIndex((x) => String(x.id) === String(secilenKat.id)) : -1;
+    cipler = sec >= CIP_AZAMI ? [l[sec]].concat(l.slice(0, CIP_AZAMI - 1)) : l.slice(0, CIP_AZAMI);
+    let h = '';
+    for (let i = 0; i < cipler.length; i++) h += '<div class="ch" data-ci="' + i + '">' + esc(cipler[i].name) + '</div>';
+    cipEl.innerHTML = h + '<div class="ch ch-t" data-ci="t">' + ikon.liste + 'Tüm kategoriler (' + l.length + ')</div>';
+    // Sığmayan çipler gizlenir ("Tüm kategoriler" hep görünür ve en sonda durur)
+    const els = cipEl.querySelectorAll('.ch');
+    const W = cipEl.clientWidth || 0;
+    const tum = els[els.length - 1];
+    if (W > 0 && tum) {
+      const yer = tum.offsetWidth + Math.round(px());
+      let n = 0;
+      for (let i = 0; i < els.length - 1; i++) {
+        if (n === i && els[i].offsetLeft + els[i].offsetWidth + yer <= W) n++;
+        else els[i].style.display = 'none';
+      }
+      cipler = cipler.slice(0, n);
+      // gizlenen çiplerin yerine "Tüm kategoriler" ilk boşluğa kayar; data-ci sırası bozulmaz
+    }
+    if (ci > cipler.length) ci = cipler.length;
+    cipBoya();
+  }
+  function cipBoya() {
+    if (!cipEl) return;
+    const els = cipEl.querySelectorAll('.ch');
+    for (let i = 0; i < els.length; i++) {
+      const k = els[i].getAttribute('data-ci');
+      const j = k === 't' ? cipler.length : Number(k);
+      const cur = k !== 't' && secilenKat && cipler[j] && String(cipler[j].id) === String(secilenKat.id);
+      els[i].className = 'ch' + (k === 't' ? ' ch-t' : '') + (cur ? ' cur' : '') + (!ustte && bolge === 'cips' && ci === j ? ' on' : '');
+    }
+  }
+  // "Tüm kategoriler": kategori paneli açılır, imleç açık kategoride
+  function tumKategoriler() {
+    if (!cats) return;
+    katImleciSenkronla();
+    odak('cats');
+  }
+  function cipSec(j) {
+    if (j >= cipler.length) return tumKategoriler();
+    const c = cipler[j];
+    if (c && (!secilenKat || String(secilenKat.id) !== String(c.id) || (list && list.retry))) katYukle(c);
+    odak('list');
+  }
+  if (cipEl) {
+    cipEl.addEventListener('click', (e) => {
+      const n = enYakin(e.target, '.ch', cipEl);
+      if (!n) return;
+      const k = n.getAttribute('data-ci');
+      ci = k === 't' ? cipler.length : Number(k);
+      cipSec(ci);
+    });
+  }
 
   // --- sol: kategoriler
   const katRender = (c) => '<span class="cn">' + (c.klasor ? '<i class="kf">' + ikon.klasor + '</i>' : '') + esc(c.name) + '</span>' + (c.count != null ? '<span class="cc">' + c.count + '</span>' : '');
@@ -124,6 +190,8 @@ export function browseScreen({ kind, katAc }) {
     });
     cats.setItems(liste);
     aktifYaz();
+    panelYaz();
+    cipleriCiz();
   };
 
   // Panelde seçili kategoriyi açar (▶, OK ya da tıklama): içerik sağda listelenir, odak içeriğe geçer, panel kapanır
@@ -173,7 +241,7 @@ export function browseScreen({ kind, katAc }) {
     );
   };
   const satirRender = (it) => {
-    if (kind === 'guide') return rehberRender(it);
+    if (canliTur) return rehberRender(it); // Canlı TV ve Rehber: kanal satırında şimdiki program, sonraki ve ilerleme
     if (it.kind === 'live') {
       return '<span class="num">' + (it.num || '') + '</span><span class="logo">' + logoHtml(it.logo) + '</span><span class="nm">' + esc(it.name) + '</span>' + yildiz(sid, it);
     }
@@ -192,7 +260,7 @@ export function browseScreen({ kind, katAc }) {
     contEl.parentNode.replaceChild(yeni, contEl);
     contEl = yeni;
     const sutun = vitrinli ? SUTUN_VITRIN : SUTUN;
-    const rowH = izgara ? Math.round((contEl.clientWidth / sutun) * 1.5 + px() * 3.2) : Math.round(px() * (kind === 'guide' ? 6.2 : 4.2));
+    const rowH = izgara ? Math.round((contEl.clientWidth / sutun) * 1.5 + px() * 3.2) : Math.round(px() * (kind === 'guide' ? 6.2 : kind === 'live' ? 5.6 : 4.2));
     list = new VList(contEl, {
       cols: izgara ? sutun : 1,
       rowH,
@@ -230,7 +298,10 @@ export function browseScreen({ kind, katAc }) {
   async function katYukle(c, koru) {
     if (!c) return;
     secilenKat = c;
-    baslikYaz(vitrinli ? c.name : '');
+    if (cipEl) {
+      if (!cipler.some((x) => String(x.id) === String(c.id))) cipleriCiz();
+      else cipBoya();
+    }
     if (vitrinli && ctx.store.setting(katAnahtar, '') !== String(c.id)) ctx.store.setSetting(katAnahtar, String(c.id));
     const n = ++yukSayac;
     const izgara = (kind === 'favs' ? c.id : gercekTur) !== 'live';
@@ -308,9 +379,9 @@ export function browseScreen({ kind, katAc }) {
   }
 
   // --- canlı TV: şimdi / sonra
-  // Rehber: görünen kanalların programlarını sırayla, en çok 3 istekle ister; gelen satır yeniden çizilir
+  // Canlı TV ve Rehber: görünen kanalların programlarını sırayla, en çok 3 istekle ister; gelen satır yeniden çizilir
   function rehberOnYukle() {
-    if (kind !== 'guide' || !list || !provider() || !provider().hasEpg) return;
+    if (!canliTur || !list || !provider() || !provider().hasEpg) return;
     const bas = Math.max(0, list.index - 2);
     const son = Math.min(list.items.length - 1, list.index + list.visRows + 2);
     epgKuyruk = [];
@@ -358,17 +429,21 @@ export function browseScreen({ kind, katAc }) {
     if (govde && simdi) govde.scrollTop = Math.max(0, simdi.offsetTop - Math.round(govde.clientHeight * 0.22));
   }
 
+  // Canlı TV bilgi panelinin altında görünen kısayollar: favori için basılı tutmayı bilmek gerekmez
+  const kisayolHtml = kind === 'live' ? '<div class="i-k"><span><b>OK</b> İzle</span><span><i class="kd d-yellow"></i>Favori</span></div>' : '';
   function epgIste(it) {
     if (!infoEl) return;
     clearTimeout(epgT);
     const n = ++epgNo;
-    infoEl.innerHTML = '<div class="i-t">' + esc(it.name) + '</div>';
+    infoEl.innerHTML = '<div class="i-t">' + esc(it.name) + '</div>' + (kind === 'live' ? kisayolHtml : '');
     if (!provider() || !provider().hasEpg) return;
     epgT = setTimeout(async () => {
       try {
         const rehber = kind === 'guide';
         const p = provider();
-        const l = await (rehber && p.gunEpg ? p.gunEpg(it) : p.shortEpg(it, rehber ? 8 : 3));
+        // Canlı TV: satır için gelen program listesi varsa panel onu kullanır (aynı kanal için ikinci istek yok)
+        const hazir = !rehber && epgMap[it.id] && epgMap[it.id].length ? epgMap[it.id] : null;
+        const l = hazir || (await (rehber && p.gunEpg ? p.gunEpg(it) : p.shortEpg(it, rehber ? 8 : 3)));
         if (n !== epgNo) return;
         const t = Date.now();
         if (rehber) {
@@ -389,7 +464,7 @@ export function browseScreen({ kind, katAc }) {
           h += '<div class="i-n"><b>' + saat(simdi.s) + '–' + saat(simdi.e) + '</b> ' + esc(simdi.t) + '</div><div class="bar"><i style="width:' + y + '%"></i></div>';
         } else h += '<div class="i-n dim">Program bilgisi yok</div>';
         if (sonra) h += '<div class="i-s"><b>' + saat(sonra.s) + '</b> ' + esc(sonra.t) + '</div>';
-        infoEl.innerHTML = h;
+        infoEl.innerHTML = h + kisayolHtml;
       } catch (e) {
         /* bilgi alınamadı: sessizce geç */
       }
@@ -406,27 +481,25 @@ export function browseScreen({ kind, katAc }) {
     else list.redraw(list.index);
   };
 
-  // Hangi bölgede satır vurgulu: odak soldaki menüdeyse hiçbiri
+  // Hangi bölgede satır vurgulu: odak üst menüdeyse hiçbiri
   function aktifYaz() {
-    if (cats) cats.setActive(!solda && bolge === 'cats');
-    if (list) list.setActive(!solda && (bolge === 'list' || bolge === 'info'));
+    if (cats) cats.setActive(!ustte && bolge === 'cats');
+    if (list) list.setActive(!ustte && (bolge === 'list' || bolge === 'info'));
+    cipBoya();
     if (infoEl && kind === 'guide') {
-      const panelde = !solda && bolge === 'info';
+      const panelde = !ustte && bolge === 'info';
       infoEl.className = 'info' + (panelde ? ' on' : ''); // rehber paneli odaktayken çerçeve ışığı yanar
       kok.classList.toggle('bi', panelde); // o sırada kanal satırında ışık dönmez
     }
-    if (hint && kind === 'guide') ipucu();
+    ipucu();
   }
-  // Kategori paneli yalnız odaktayken ya da soldaki menüde beklenerek açılmışken görünür (Canlı TV, Filmler, Diziler)
-  const panelSinif = () => 'cats' + (acilir && bolge !== 'cats' && !railAcik ? ' gizli' : '');
+  // Filmler/Diziler: kategori paneli ("Tüm kategoriler") yalnız odaktayken görünür
+  const panelSinif = () => 'cats' + (acilir && bolge !== 'cats' ? ' gizli' : '');
   const panelYaz = () => {
     if (acilir && catsEl) catsEl.className = panelSinif() + (cats ? ' vl' : ''); // VList'in kapsayıcıya eklediği 'vl' sınıfı korunur
-    if (kind === 'live' && list) list.resize(); // Canlı TV: panel açılınca kanal listesi sağa itilir, kapanınca genişler
   };
   function odak(b) {
     bolge = b;
-    solda = false;
-    railAcik = false;
     aktifYaz();
     panelYaz();
   }
@@ -487,7 +560,7 @@ export function browseScreen({ kind, katAc }) {
   };
   const siraUygula = (k) => {
     duzenYaz(D.siraDegistir(duzen, k));
-    baslikYaz(vitrinli && secilenKat ? secilenKat.name : '');
+    baslikYaz();
     if (secilenKat) katYukle(secilenKat);
     toast('Sıralama: ' + D.siraAdi(k));
   };
@@ -720,42 +793,14 @@ export function browseScreen({ kind, katAc }) {
     onLong() {
       if (!menu.acik) favDegis();
     },
-    // --- soldaki menü (solmenu.js) ile birlikte çalışma
-    // İçeriğin en solundayken ◀ menüye geçer; Rehber/Favoriler'de önce kategori sütununa gidilir
-    solKenar() {
-      if (menu.acik || bolge === 'info') return false;
-      if (bolge === 'cats') return true;
-      if (cats && !acilir) return false;
-      return !list || list.o.cols === 1 || list.index % list.o.cols === 0;
-    },
-    solGir() {
-      solda = true;
+    // Üst menü odaktayken içerikte satır vurgulanmaz (sekmeyle açılan bölümde liste sonradan yüklense de)
+    ustGir() {
+      ustte = true;
       aktifYaz();
     },
-    solCik() {
-      solda = false;
+    ustCik() {
+      ustte = false;
       aktifYaz();
-    },
-    katAcik: () => acilir && (railAcik || bolge === 'cats'),
-    // Menüde 1 sn beklenince / OK ile: kategori paneli açılır (odak menüde kalır)
-    katAc() {
-      if (!acilir) return;
-      katImleciSenkronla();
-      railAcik = true;
-      panelYaz();
-    },
-    // Başka menü öğesine geçildi: açık panel kapanır, odak içeriğe dönecekse afişlerde/listede kalır
-    katKapat() {
-      if (!acilir) return;
-      railAcik = false;
-      if (bolge === 'cats' && list && list.items.length) bolge = 'list';
-      aktifYaz();
-      panelYaz();
-    },
-    katOdak() {
-      if (!acilir || !cats) return;
-      if (bolge !== 'cats') katImleciSenkronla();
-      odak('cats');
     },
     // Ara düğmesi / Mavi tuş: bulunulan bölümde (Filmler, Diziler, Canlı TV) aranır; Favoriler'de tüm katalogda
     araAc() {
@@ -789,18 +834,38 @@ export function browseScreen({ kind, katAc }) {
         ilkYukle();
         return true;
       }
+      // Filmler/Diziler: kategori çipleri (◀▶ gezer, OK seçer, ▼ afişlere iner, ▲ üst menüye çıkar)
+      if (bolge === 'cips') {
+        if (a === 'left' || a === 'right') {
+          const n = ci + (a === 'right' ? 1 : -1);
+          if (n >= 0 && n <= cipler.length) {
+            ci = n;
+            cipBoya();
+          }
+          return true;
+        }
+        if (a === 'ok') {
+          cipSec(ci);
+          return true;
+        }
+        if (a === 'down') {
+          if (list && list.items.length) odak('list');
+          return true;
+        }
+        return false;
+      }
       if (bolge === 'cats') {
         if (a === 'back' && acilir) {
-          odak('list'); // açık kategori paneli Geri ile kapanır
+          odak(cipEl ? 'cips' : 'list'); // açık kategori paneli Geri ile kapanır, odak çiplere döner
           return true;
         }
         if (a === 'right' || a === 'ok') {
           if (acilir) kategoriAc();
-          else if (vitrinli) odak('list');
           else if (list && list.items.length) odak('list');
           else if (list && list.retry) list.retry();
           return true;
         }
+        if (acilir && (a === 'left' || (a === 'up' && cats && cats.index === 0))) return true; // panel açıkken üst menüye/sola çıkılmaz
         return cats ? cats.key(a) : false;
       }
       // rehber: sağdaki yayın akışı paneli (▲▼ kaydırır, ◀/Geri kanal listesine döner)
@@ -822,6 +887,13 @@ export function browseScreen({ kind, katAc }) {
         return true;
       }
       if (list && list.key(a)) return true;
+      // Afişlerin üst satırında ▲: kategori çipleri
+      if (a === 'up' && cipEl && cats) {
+        const j = secilenKat ? cipler.findIndex((x) => String(x.id) === String(secilenKat.id)) : -1;
+        ci = j >= 0 ? j : 0;
+        odak('cips');
+        return true;
+      }
       if (a === 'right' && kind === 'guide' && infoEl && infoEl.querySelector('.g-body .g-s')) {
         odak('info');
         return true;

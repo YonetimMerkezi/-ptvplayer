@@ -7,7 +7,7 @@ globalThis.document = globalThis.document || { createElement: () => ({ style: {}
 globalThis.getComputedStyle = globalThis.getComputedStyle || (() => ({ fontSize: '20px' }));
 
 const { beyazperdeOku, tarihOku, vizyonYukle, VIZYON_TTL } = await import('../webos/src/vizyon.js');
-const { yakinSutun, tarihYaz } = await import('../webos/src/screens/home.js');
+const { tarihYaz } = await import('../webos/src/screens/home.js');
 
 const KART = (ad, id, tarih, imgAttr = 'data-src="//img.example/' + id + '.jpg"') => `<div><img alt="${ad} posteri" ${imgAttr}><a href="/filmler/film-${id}/">${ad}</a><span>${tarih} | 1s 21dk | Animasyon</span><a href="/filmler/film-${id}/seanslar/">Seanslar!</a></div>`;
 const SAYFA = '<a href="/filmler/film-1/">Arama Önerisi</a>' + KART('Kayıp Şehir', 123, '13 Kasım 2026') + KART('Son Savaşçı', 456, '20 Kasım 2026', 'src="http://img.example/b.jpg"') + KART('Kızıl Vadi', 789, '5 Aralık 2026');
@@ -62,11 +62,3 @@ test('vizyon: Beyazperde alınamazsa Cinemeta yedeği, o da yoksa eski önbellek
   await assert.rejects(() => vizyonYukle({ net: bozuk, depo: null, simdi: 1, yedek: async () => { throw new Error('yok'); } }));
 });
 
-test('ana sayfa: kart ↔ buton geçişinde yatay konum korunur', () => {
-  assert.equal(yakinSutun(0, 3, 6), 1);
-  assert.equal(yakinSutun(1, 3, 6), 3);
-  assert.equal(yakinSutun(2, 3, 6), 5);
-  assert.equal(yakinSutun(5, 6, 3), 2);
-  assert.equal(yakinSutun(0, 6, 3), 0);
-  assert.equal(yakinSutun(9, 3, 6), 5, 'taşan sütun sona kırpılır');
-});

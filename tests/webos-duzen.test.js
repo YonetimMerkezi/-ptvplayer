@@ -262,14 +262,14 @@ test('gözat: Yeşil menüyü açar; kategori aşağı taşınır ve kalıcı ka
   assert.ok(t.istek.every((x) => String(x).indexOf('f:') !== 0));
 });
 
-test('gözat: liste sıralaması uygulanır, başlıkta görünür ve kalıcıdır', async () => {
+test('gözat: liste sıralaması uygulanır, ipucu satırının başında görünür ve kalıcıdır', async () => {
   const { scr, t, tus, ayar } = kur();
   await bekle(350);
   tus('green', 'ok'); // Liste sıralaması
   tus('down', 'ok'); // A → Z
   assert.equal(ayar().sira, 'az');
   await bekle(60);
-  assert.match(scr.el.querySelector('.top h1').textContent, /A→Z/);
+  assert.match(scr.el.querySelector('#hint').innerHTML, /^Sıralama: A→Z · /);
   tus('right', 'ok'); // listeye geç, ilk kanalı aç
   assert.deepEqual(
     t.oynat.list.map((x) => x.name),
@@ -304,9 +304,7 @@ test('gözat: yeni klasör → ad ekranı → klasör kaydedilir; öğe klasöre
   tus('back', 'back');
   // kategori sütununa dön: klasör en üstte, odak yeni konumda
   const istekOnce = t.istek.length;
-  assert.ok(scr.solKenar(), 'listenin sol kenarında ◀ soldaki menüye geçer');
-  scr.katAc(); // soldaki menüde beklenince kategori paneli açılır
-  scr.katOdak(); // menüden ▶ ile panele girilir
+  tus('left'); // listenin sol kenarında ◀ kategori sütununa geçer (Canlı TV'de kategoriler hep solda)
   tus('up'); // 'Ulusal' (k1) klasörün altına inmişti → klasöre
   await bekle(60);
   assert.equal(t.istek.length, istekOnce, 'klasör içeriği ağdan istenmez');

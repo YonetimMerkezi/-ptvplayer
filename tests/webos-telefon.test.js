@@ -386,7 +386,8 @@ test('kablolama: Kaynak ekle ekranı telefon panelini açar ve telefondan gelen 
   assert.match(ctxSrc, /export function ustCubuk\(baslik, alt, kok, ara\)/);
   assert.match(ctxSrc, /data-ara="1"/);
   const br = oku('src', 'screens', 'browse.js');
-  assert.match(br, /ustCubuk\(BASLIK\[kind\], src \? esc\(src\.name\) : '', false, kind !== 'recents'\)/);
+  assert.match(br, /ustMenu\(SEKME\[kind\] \|\| null\)/, 'gözatma ekranlarının üst menüsünde Ara düğmesi var');
+  assert.match(oku('src', 'ustmenu.js'), /\{ id: 'ara', ad: 'Ara', ic: ikon\.ara \}/);
   assert.match(br, /araAc\(\) \{\s*open\('search', gercekTur \? \{ tur: gercekTur \} : undefined\)/);
   assert.match(br, /this\.araAc\(\)/, 'Mavi tuş da aynı kapsamla arar');
   const ara = oku('src', 'screens', 'search.js');
@@ -596,14 +597,15 @@ test('ekranAc: açık ekranları kapatıp ana sayfaya döner, sonra istenen böl
   assert.equal(geri, 30);
 });
 
-test('kablolama: ana sayfada kumanda karosu (küçük butonlar satırında, tıklama/OK) ve fare/ekran komutları uygulamaya bağlı', () => {
+test('kablolama: telefon kumandası üst çubuğun Kumanda düğmesinde (her ekranda, tıklama/OK) ve fare/ekran komutları uygulamaya bağlı', () => {
   const kok = join(dirname(fileURLToPath(import.meta.url)), '..', 'webos');
   const oku = (...y) => readFileSync(join(kok, ...y), 'utf8');
   const ana = oku('src', 'screens', 'home.js');
-  assert.match(ana, /ustCubuk\('Zevora IPTV', src \? esc\(src\.name\) : '', true\)/, 'üst çubukta ayrı küçük kumanda simgesi yok');
-  assert.match(ana, /ekran: \['telefonkumanda'\]/, 'karo telefon kumandası ekranını açar');
-  assert.match(ana, /KUCUK = \[[^\]]*'kumanda'[^\]]*\]/, 'karo küçük butonlar satırında');
-  assert.ok(!/ustte/.test(ana), 'eski üst çubuk düğmesinin odak durumu kalmadı');
+  assert.match(ana, /ustMenu\(null, \{ sekmesiz: true \}\)/, 'ana sayfanın üst çubuğu üst menü (sağda Ara · Kumanda · Ayarlar)');
+  const um = oku('src', 'ustmenu.js');
+  assert.match(um, /\{ id: 'kumanda', ad: 'Kumanda', ic: ikon\.telefon \}/, 'Kumanda düğmesi üst çubukta');
+  assert.match(um, /open\(id === 'ayar' \? 'settings' : 'telefonkumanda'\)/, 'düğme telefon kumandası ekranını açar');
+  assert.match(oku('src', 'bolumler.js'), /KUMANDA_KARO = \{ id: 'kumanda'[^}]*ekran: \['telefonkumanda'\] \}/, 'renkli tuşlara atanabilir');
   const c = oku('src', 'ctx.js');
   assert.ok(!/data-kum/.test(c), 'üst çubukta kumanda düğmesi üretilmez');
   assert.match(c, /telefon: '<svg/);

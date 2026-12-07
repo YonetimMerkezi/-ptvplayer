@@ -136,8 +136,6 @@ export function settingsScreen() {
   return {
     el: kok,
     name: 'settings',
-    // Değeri ◀▶ ile değişen satırlarda ◀ ayarı değiştirir; diğer satırlarda soldaki menüye geçer
-    solKenar: () => !(list.cur && DEGER_SATIRI.test(list.cur.id)),
     onShow() {
       list.setItems(satirlar(), true);
     },

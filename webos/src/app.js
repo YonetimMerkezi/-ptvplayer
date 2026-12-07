@@ -1,5 +1,6 @@
 // Açılış, ekran kaydı, tuş dağıtıcı (uzaktan kumanda) ve saat.
-import { ctx, open, pop, top, cikis, geri, geriOdakla, araVar } from './ctx.js';
+import { ctx, open, pop, top, cikis, geriOdakla } from './ctx.js';
+import { ustKey, ustSec } from './ustmenu.js';
 import { createStore, bellekDepo } from './store.js';
 import { createNet } from './net.js';
 import { varlik } from './luna.js';
@@ -35,7 +36,6 @@ import { otomatikDenetle, guncellemeSonrasi } from './guncelle.js';
 import { MAGAZA } from './version.js';
 import { dilKur } from './dil.js';
 import { hoverBagla } from './vurgu.js';
-import { solMenuKur } from './solmenu.js';
 
 const UZUN_BASMA_MS = 650;
 
@@ -53,7 +53,6 @@ function depoSec() {
 
 const yaziOlcegi = () => Number(ctx.store.setting('fontScale', '1')) || 1;
 
-let sol = null; // soldaki menü (solmenu.js); start() kurar
 
 // Basılı tutulan yön tuşu: TV saniyede ~30 tekrar gönderir. Bir adım ekrana çizilmeden sonraki tekrarlar işlenirse kuyruk birikir: odak takılarak
 // ilerler, tuş bırakılınca da kaymaya devam eder (zayıf TV'lerde "dolaşımda takılma"). Önceki adım çizilene (bir sonraki kare) dek gelen tekrarlar
@@ -99,36 +98,11 @@ export function tuslariBagla(doc, { kare = sonrakiKare } = {}) {
     if (t && t.araAc) t.araAc();
     else open('search');
   };
+  const yollar = { geriGit: () => geriGit(), araAc: (t) => araAc(t) };
   const gonder = (t, a) => {
     if (!t) return;
-    if (sol && sol.durum.odak && sol.key(t, a)) return; // odak soldaki menüde
-    if (geri.odak) {
-      // Odak üst çubuktaki Geri düğmesinde: OK/Geri geri döner, ▼ içeriğe iner, yön tuşları yerinde kalır
-      if (a === 'ok' && geri.dugme === 'ara') {
-        geriOdakla(false);
-        araAc(t);
-        return;
-      }
-      if (a === 'ok' || a === 'back') {
-        geriOdakla(false);
-        geriGit();
-        return;
-      }
-      if (a === 'down') {
-        geriOdakla(false);
-        return;
-      }
-      // ◀▶ Geri ile Ara arasında gezer (Ara yoksa yerinde kalır)
-      if (a === 'right' && geri.dugme === 'geri' && araVar()) geriOdakla(true, 'ara');
-      else if (a === 'left' && geri.dugme === 'ara') geriOdakla(true, 'geri');
-      if (a === 'up' || a === 'left' || a === 'right') return;
-      geriOdakla(false);
-    }
-    // İçeriğin sol kenarında ◀: odak soldaki menüye geçer (ekran kenarı nerede olduğunu kendisi bilir)
-    if (a === 'left' && sol && sol.durum.gorunur && t.solKenar && t.solKenar()) {
-      sol.gir(t);
-      return;
-    }
+    // Odak üst çubukta (eski çubukta Geri/Ara, bölüm ekranlarında üst menü): ◀▶ gezer, OK seçer, ▼ içeriğe iner, Geri geri döner
+    if (ustKey(t, a, yollar)) return;
     let tuketildi = false;
     try {
       tuketildi = t.onKey ? !!t.onKey(a) : false;
@@ -136,7 +110,7 @@ export function tuslariBagla(doc, { kare = sonrakiKare } = {}) {
       K.hata(e);
     }
     if (tuketildi) return;
-    // Ekranın üst kenarında ▲: odak Geri düğmesine çıkar
+    // Ekranın üst kenarında ▲: odak üst çubuğa çıkar (bölüm ekranlarında bulunulan sekmeye)
     if (a === 'up' && t.name !== 'player' && geriOdakla(true)) return;
     if (a === 'back') geriGit();
   };
@@ -190,16 +164,11 @@ export function tuslariBagla(doc, { kare = sonrakiKare } = {}) {
     }
     isle(e, a);
   }, true);
-  // Magic Remote imleci / fare: Geri düğmesine tıklama
+  // Magic Remote imleci / fare: üst çubuktaki düğmeye (Geri, Ara, sekme, Kumanda, Ayarlar) tıklama
   doc.addEventListener('click', (e) => {
-    if (enYakin(e.target, '.top-ara', doc.documentElement || null)) {
-      geriOdakla(false);
-      araAc(top());
-      return;
-    }
-    if (!enYakin(e.target, '.top-back', doc.documentElement || null)) return;
-    geriOdakla(false);
-    gonder(top(), 'back');
+    const d = enYakin(e.target, '.top [data-ub]', doc.documentElement || null);
+    if (!d) return;
+    ustSec(top(), d.getAttribute('data-ub'), yollar);
   });
   doc.addEventListener('keyup', (e) => {
     const a = actionOfEvent(e);
@@ -255,7 +224,6 @@ export function start() {
   dilKur(ctx.store);
   ctx.net = createNet({ ayar: () => ctx.store.setting('netMode', 'auto') });
   ctx.root = document.getElementById('app');
-  sol = solMenuKur(ctx.root);
   kaydet();
   boyutla(yaziOlcegi());
   window.addEventListener('resize', () => boyutla(yaziOlcegi()));

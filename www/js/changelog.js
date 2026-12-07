@@ -2,6 +2,17 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 256,
+    title: 'webOS: yeni, sade arayüz',
+    items: [
+      'Sol menü kalktı; bölümler üstte, ekranın ortasında sekmeler olarak duruyor',
+      'Ara, Kumanda ve Ayarlar her ekranda sağ üst köşede',
+      'Ana sayfada tek sıra bölüm karosu, Kaldığın yerden ve Favori kanallar satırları',
+      'Canlı TV satırlarında şu an oynayan program ve ilerlemesi görünür',
+      'Filmler ve Diziler: kategori çipleri; seçili yapımın afişi tüm arka plana yayılır',
+    ],
+  },
+  {
     id: 255,
     title: 'Müzik ve radyo için yeni çalar',
     items: [
