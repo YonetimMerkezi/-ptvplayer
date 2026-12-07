@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  245: {
+    title: 'Player updated',
+    items: [
+      'Android: the player library (Media3) was updated from 1.3.1 to 1.9.0, with live streaming, decoder and stability fixes',
+      'The software audio decoder used for AC3/DTS sound was upgraded to the same version',
+    ],
+  },
   244: {
     title: 'Faster and smoother',
     items: [
