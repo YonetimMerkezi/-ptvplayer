@@ -111,3 +111,13 @@ test('ana sayfa vitrini: "Şu an sinemalarda" kutusuna gelince vitrin o filme ge
   assert.match(app, /if \(it\.ext\) return openTitleInfo\(it\.ext\);/);
   assert.match(app, /canLoad: \(it\) => !!S\.source && S\.source\.type === 'xtream' && it\.kind === 'movie' && !it\.ext/);
 });
+
+test('Bugün TV\'de: haber ve ekonomi kanallarının programları Film/Dizi/Spor sekmelerine girmez ("TR: … HD" ön/son ekleriyle de)', async () => {
+  const { channelKind, todayRows } = await import('../www/js/today.js');
+  for (const n of ['TR: HABER GLOBAL HD', 'TR: HABERTÜRK HD', 'TR: CNN TÜRK', 'TR: NTV HD', 'TR: A HABER', 'TR: A PARA HD', 'TR: TRT HABER', 'TR: HALK TV', 'TR: SÖZCÜ TV', 'TR: BLOOMBERG HT', 'TR: TV100']) assert.equal(channelKind(n), 'ignore', n);
+  for (const n of ['TR: SHOW TV HEVC', 'TR: TRT 2 HD', 'TR: DMAX HEVC', 'TR: Bi KANAL HD', 'TR: STAR TV HEVC', 'TR: KANAL 7', 'TR: TV8', 'TR: TGRT EU', 'TR: FLASH TV']) assert.equal(channelKind(n), '', n);
+  const now = new Date(2026, 11, 7, 18, 0).getTime();
+  const p = (t, c) => ({ s: now + 4 * 3600e3, e: now + 6 * 3600e3, t, c, d: '' });
+  const r = todayRows({ entries: [{ id: 'hg', channel: 'TR: HABER GLOBAL HD', p: p('Kontra', 'Film') }, { id: 'tv', channel: 'TR: TRT 2 HD', p: p('Aile Gibi', 'Film') }], kind: 'film', now });
+  assert.deepEqual(r.rows.map((x) => x.id), ['tv'], 'haber kanalındaki "Kontra" film sayılmaz');
+});

@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 249,
+    title: 'Bugün TV\'de: haber kanalları Film sekmesinde çıkmaz',
+    items: [
+      'Haber ve ekonomi kanallarının programları (ör. Haber Global\'de "Kontra") artık Film, Dizi ya da Spor sekmesine girmez',
+    ],
+  },
+  {
     id: 248,
     title: 'webOS: gezinme daha akıcı',
     items: [

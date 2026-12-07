@@ -37,11 +37,14 @@ export function channelKind(name) {
   }
   return k;
 }
+const NEWS_CHANNEL = /(^| )(a para|news|ntv|cnn|cnn turk|halk tv|sozcu|sozcu tv|tele1|tele 1|tv100|tv 100|ulke tv|bloomberg|bloomberg ht|ekoturk|euronews|al jazeera|aljazeera|france 24|trt world|dw|sky news|bbc world|tv net|tvnet|krt)( |$)/;
 function channelKindOf(name) {
   const n = fold(String(name || '')).replace(/[^a-z0-9]+/g, ' ').trim();
   if (!n) return '';
   // Kanal türü EPG başlığından/kategorisinden üstündür.
-  if (n === 'a para' || n.startsWith('a para ')) return 'ignore';
+  // Haber ve ekonomi kanalları: programları film, dizi ya da spor sayılmaz (ör. Haber Global'deki "Kontra" programı, adı bir filmle
+  // aynı olduğu için Film sekmesine giriyordu). Ad başındaki ülke/kalite etiketi ("TR: … HD") eşleşmeyi bozmaz.
+  if (NEWS_CHANNEL.test(n) || n.replace(/ /g, '').includes('haber')) return 'ignore';
   if (/(^| )fb tv( |$)/.test(n)) return 'spor';
   // Bazı IPTV listeleri kanal adının başına ülke/kalite etiketi ekliyor: "TR: SPORTS TV HD".
   if (/(^| )(a spor|trt spor|trt spor yildiz|s sport|s sports|bein sport|bein sports|sports tv|sport tv|tivibu spor|eurosport|b spor)( |$)/.test(n) || n.includes('b n sp rts') || n.includes('b n sports')) return 'spor';

@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  249: {
+    title: 'On TV today: news channels no longer appear under Movies',
+    items: [
+      'Programmes on news and business channels (e.g. "Kontra" on Haber Global) no longer show up under Movies, Series or Sports',
+    ],
+  },
   248: {
     title: 'webOS: smoother navigation',
     items: [
