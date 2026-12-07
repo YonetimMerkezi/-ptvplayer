@@ -98,7 +98,6 @@ export const EN_B = [
   ["Liste belleğe alınıyor…", "Loading the list into memory…"],
   ["Liste belleğe kaydediliyor…", "Saving the list to memory…"],
   ["Rehber belleğe alınıyor…", "Loading the guide into memory…"],
-  ["Veriler belleğe alınıyor…", "Loading data into memory…"],
   ["Bu sırada biraz kasma olabilir", "The app may stutter a little meanwhile"],
   ["Fragmanı oynat", "Play trailer"],
   ["Fragmanı durdur", "Stop trailer"],

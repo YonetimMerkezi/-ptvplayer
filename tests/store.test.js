@@ -163,6 +163,7 @@ test('preload: tüm kayıtlar parça parça belleğe alınır, ilerleme bildiril
   for (let i = 0; i < 10; i++) assert.equal(store.pref('k' + i, -1), i);
   assert.equal(okuma, 0, 'bellekten okunur');
   m.set('iptv.pref.k0', '99');
-  await store.preload({ reload: true, tick: async () => {} });
+  store.reload();
+  await store.preload({ tick: async () => {} });
   assert.equal(store.pref('k0', -1), 99, 'reload: depodaki yeniden alınır');
 });

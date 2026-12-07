@@ -298,13 +298,12 @@ export function createStore({ storage = pickStorage(), cache = createCache() } =
   api.pref = (k, d) => read('pref.' + k, d);
   api.setPref = (k, v) => write('pref.' + k, v);
 
-  // ---- bellek önbelleği denetimi ----
-  // reload: depo bu store dışından değiştiyse bellek bırakılır; sonraki okuma depodakini alır.
+  // ---- bellek önbelleği ----
+  // reload: bellek bırakılır; sonraki okuma depodakini alır (depo bu store dışından değiştiyse; testlerde soğuk başlangıç).
   api.reload = () => memo.clear();
-  // preload: tüm kayıtları belleğe alır (açılışta ve ara sıra). Kısa parçalar halinde çalışır, arada arayüze nefes aldırır;
-  // onProgress(biten, toplam). reload: önce belleği bırakır (ara sıra tazeleme). Dönen: kayıt sayısı.
-  api.preload = async ({ reload = false, onProgress = () => {}, chunk = 25, tick = () => new Promise((r) => setTimeout(r, 0)) } = {}) => {
-    if (reload) memo.clear();
+  // preload: tüm kayıtları belleğe alır (oturumun ilk açılışında bir kez). Kısa parçalar halinde çalışır, arada arayüze nefes aldırır;
+  // onProgress(biten, toplam). Dönen: kayıt sayısı. Depoya yalnız bu store yazdığından bellek sonradan yeniden doldurulmaz.
+  api.preload = async ({ onProgress = () => {}, chunk = 25, tick = () => new Promise((r) => setTimeout(r, 0)) } = {}) => {
     const keys = api.keys();
     for (let i = 0; i < keys.length; i += chunk) {
       for (const k of keys.slice(i, i + chunk)) parsed(P + k);

@@ -67,7 +67,7 @@ import { searchAll } from './multisearch.js';
 import { PLAYER_TOOLS, normalizeLabels } from './ptools.js';
 import { isPlay, loadDist } from './dist.js';
 import { finishIntro } from './intro.js';
-import { runWarm, duePeriodic, progressHtml, MEM_CHECK_MS } from './memwarm.js';
+import { runWarm, progressHtml } from './memwarm.js';
 import { redeem, syncManaged, fetchConfig, giftFor, deviceId, fmtDeviceId, CHECK_MS, LAUNCH_MS } from './managed.js';
 import { BIND_URL, subId, bestToken, callClaim, nextBind, bindAllowed, bindDue } from './devbind.js';
 import { buildReport, encodeReport, describeReport, pushError } from './report.js';
@@ -8429,21 +8429,6 @@ document.addEventListener('visibilitychange', () => {
   scheduleFollowSync(5000);
 });
 setInterval(() => document.visibilityState === 'visible' && castUi.autoSync(), 10 * 60 * 1000);
-// Ara sıra belleğe alma: uygulama açık ve boştayken (oynatıcı, liste yükleme, çoklu ekran yokken) kayıtlar depodan yeniden belleğe alınır;
-// ilerleme ve "biraz kasma olabilir" notu gösterilir. Ağır iş (katalog dizini) yalnız açılışta ve liste güncellenirken olur.
-let memBusy = false;
-setInterval(async () => {
-  const busy = memBusy || pui.isOpen() || S.loading || S.tab === 'multi' || !S.source || document.body.classList.contains('player-open');
-  if (!duePeriodic({ last: S.memWarm, visible: document.visibilityState === 'visible', busy })) return;
-  memBusy = true;
-  try {
-    await runWarm([{ label: 'Veriler belleğe alınıyor…', weight: 1, run: (rep) => store.preload({ reload: true, onProgress: (d, t) => rep(t ? d / t : 1) }) }], { onProgress: memProgress });
-  } finally {
-    S.memWarm = Date.now();
-    memBusy = false;
-    memHide();
-  }
-}, MEM_CHECK_MS);
 setInterval(() => {
   if (S.list && S.tab === 'live' && document.visibilityState === 'visible' && !pui.isOpen()) S.list.refreshRows();
 }, 60000);
