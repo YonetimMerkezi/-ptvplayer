@@ -13,7 +13,10 @@ const TAGS_KEY = 'lib-tags:v1';
 const INDEX_TTL = 6 * 3600 * 1000;
 const NO_NATIVE = 'Medya merkezi Android uygulamasında kullanılabilir';
 
-export function createLibrary({ plugin, store, openPage, openSheet, toast, icon, startPlay, askPin, lockEnabled, createPin, pickFiles, refreshPlayer, nui = () => false }) {
+const LB_TABS = [['listen', 'Dinle', 'audio'], ['watch', 'İzle', 'play'], ['photo', 'Fotoğraf', 'eye'], ['folders', 'Klasörler', 'folder']];
+
+// radio(): { favs(), play(istasyon, liste), open() } | null — Radyo & Müzik bu ekrana katıldı (Dinle sekmesi); çocuk modunda null.
+export function createLibrary({ plugin, store, openPage, openSheet, toast, icon, startPlay, askPin, lockEnabled, createPin, pickFiles, refreshPlayer, nui = () => false, radio = () => null }) {
   const indexes = new Map(); // kökId → dizin (yerel klasör ağaçları)
   const unlocked = new Set(); // oturumda şifreyle açılan kilit anahtarları
   const thumbs = new Map();
@@ -343,7 +346,9 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
   // ---- ana ekran ----
   function open() {
     if (!plugin) return toast(NO_NATIVE);
-    const st = { view: 'home', rootId: '', dir: '', q: '', remote: null, loading: false, mtab: 'songs', mgroup: null, mlimit: 200 };
+    // tab: ana ekranın sekmesi — Dinle (radyo + müzik), İzle (videolar), Fotoğraf, Klasörler (cihaz klasörleri ve ağ paylaşımları); son seçilen hatırlanır
+    const savedTab = store.pref('lb.tab', 'listen');
+    const st = { view: 'home', tab: LB_TABS.some((x) => x[0] === savedTab) ? savedTab : 'listen', rootId: '', dir: '', q: '', remote: null, loading: false, mtab: 'songs', mgroup: null, mlimit: 200 };
     const pg = openPage({ title: 'Medya merkezi', cls: 'lb-pg', html: '<div class="lb"></div>' });
     const host = pg.body.querySelector('.lb');
     let token = 0;
@@ -441,7 +446,7 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
       host.innerHTML = '<div class="empty">Yükleniyor…</div>';
       let html = '';
       try {
-        if (st.view === 'home') html = await homeHtml();
+        if (st.view === 'home') html = tabsBar() + (st.tab === 'listen' ? await listenHtml() : st.tab === 'watch' ? await kindHtml('video') : st.tab === 'photo' ? await kindHtml('image') : await homeHtml());
         else if (st.view === 'search') html = searchHtml();
         else if (st.view === 'dir') html = await dirHtml();
         else if (st.view === 'music') html = musicHtml();
@@ -460,6 +465,37 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
     }
 
     const searchBar = () => `<div class="lb-search"><input id="lb-q" type="search" placeholder="Ada göre ara (cihaz klasörleri)" autocomplete="off"></div>`;
+    const tabsBar = () => `<div class="lb-hub" role="tablist" aria-label="Medya merkezi">${LB_TABS.map(([id, label, ic]) => `<button role="tab" data-lbtab="${id}" aria-selected="${st.tab === id}" class="${st.tab === id ? 'on' : ''}"${st.tab === id ? ' data-autofocus' : ''}>${icon(ic)}<span>${label}</span></button>`).join('')}</div>`;
+    const loadIndexes = () => Promise.all(safRoots().map((r) => ensureIndex(r).catch(() => null)));
+    const initialsOf = (n) => String(n || '?').replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '♪';
+
+    // Dinle: favori radyo istasyonları, tüm radyolar, cihazdaki ve ağdaki müzik (şarkılar, albümler, sanatçılar, favoriler, son çalınan)
+    async function listenHtml() {
+      await loadIndexes();
+      const rd = radio();
+      const favs = rd ? rd.favs() : [];
+      const songs = L.songsOf(allIndex(), allowFile);
+      const station = (x, i) => `<button class="lb-st" data-rfav="${i}"><span class="lb-st-i">${x.logo ? `<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<em>${esc(initialsOf(x.name))}</em></span><small>${esc(x.name)}</small></button>`;
+      const radioPart = !rd
+        ? ''
+        : `<div class="lb-hrow"><h4 class="lb-h">Favori istasyonlar</h4><button class="btn sm ghost" data-act="radio">${icon('radio')} Tüm radyolar</button></div>` +
+          (favs.length ? `<div class="lb-stations">${favs.slice(0, 12).map(station).join('')}</div>` : `<p class="hint">Radyo sayfasında istasyonları ★ ile favorilere ekleyin; burada ve ana sayfada görünür.</p>`);
+      const mtile = (tab, label, ic, sub) => `<button class="lb-mt" data-mopen="${tab}"><span class="lb-mt-i">${icon(ic)}</span><span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+      const musicPart =
+        `<h4 class="lb-h">Müziğim</h4>` +
+        (songs.length
+          ? `<div class="lb-mtiles">${mtile('songs', 'Şarkılar', 'note', songs.length + ' şarkı')}${mtile('albums', 'Albümler', 'audio', '')}${mtile('artists', 'Sanatçılar', 'users', '')}${mtile('favs', 'Favoriler', 'star-on', '')}${mtile('recent', 'Son çalınan', 'history', '')}</div>`
+          : `<p class="hint">Cihazdaki ya da ağdaki müzik için Klasörler sekmesinden klasör veya paylaşım ekleyin; şarkılar burada toplanır.</p><button class="btn sm ghost" data-lbtab="folders">${icon('folder')} Klasörler</button>`);
+      return `<div class="lb-listen">${radioPart}${musicPart}</div>`;
+    }
+    // İzle / Fotoğraf: eklenen klasörlerdeki son videolar ya da fotoğraflar
+    async function kindHtml(kind) {
+      await loadIndexes();
+      const rows = L.recentAdded(allIndex(), { kinds: [kind], allow: allowFile, limit: 60 });
+      const what = kind === 'video' ? 'video' : 'fotoğraf';
+      if (!rows.length) return `<p class="hint">Eklediğiniz klasörlerde ${what} yok. Klasör ya da ağ paylaşımı eklemek için Klasörler sekmesini açın.</p><button class="btn sm ghost" data-lbtab="folders">${icon('folder')} Klasörler</button>`;
+      return `<h4 class="lb-h">Son eklenen ${kind === 'video' ? 'videolar' : 'fotoğraflar'}</h4><div class="lb-grid">${rows.map(tile).join('')}</div>`;
+    }
 
     async function homeHtml() {
       const sr = safRoots();
@@ -789,9 +825,26 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
 
     host.addEventListener('click', async (e) => {
       const t = e.target;
+      const tb = t.closest('[data-lbtab]');
+      if (tb) {
+        st.tab = tb.dataset.lbtab;
+        store.setPref('lb.tab', st.tab);
+        Object.assign(st, { view: 'home', q: '' });
+        return render();
+      }
+      const rfv = t.closest('[data-rfav]');
+      if (rfv && radio()) {
+        const favs = radio().favs();
+        const x = favs[Number(rfv.dataset.rfav)];
+        if (x) radio().play(x, favs);
+        return;
+      }
+      const mo = t.closest('[data-mopen]');
+      if (mo) return Object.assign(st, { view: 'music', mtab: mo.dataset.mopen, mgroup: null, mlimit: 200 }), render();
       const act = t.closest('[data-act]');
       if (act) {
         const a = act.dataset.act;
+        if (a === 'radio') return radio() && radio().open();
         if (a === 'home') Object.assign(st, { view: 'home', q: '' });
         else if (a === 'music') Object.assign(st, { view: 'music', mtab: 'songs', mgroup: null, mlimit: 200 });
         else if (a === 'mback') return Object.assign(st, { mgroup: null, mlimit: 200 }), softRender(false);

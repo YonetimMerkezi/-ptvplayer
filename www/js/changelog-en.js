@@ -2,6 +2,16 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  255: {
+    title: 'A new player for music and radio',
+    items: [
+      'Radio and music open in a music player instead of video controls: moving colors, large cover',
+      'Swipe for next/previous, up for the list; drag songs to reorder, swipe left to remove',
+      'Radio shows the song now playing; the mini player gains a progress bar and cover',
+      'Radio and music joined the Media center: Listen, Watch, Photos, Folders',
+      'webOS: radio channels from your list play on a radio screen',
+    ],
+  },
   254: {
     title: 'Player buttons no longer scroll sideways',
     items: [

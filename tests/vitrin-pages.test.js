@@ -36,7 +36,7 @@ test('Spor (yeni arayüz): kompakt gün/lig satırları, solda maç listesi, sa�
 test('Medya merkezi (yeni arayüz): ana ekran ve klasör içi vitrin; kutular klasik data-… özniteliklerini taşır, eski ekran korunur', () => {
   const ui = kaynak('www/js/library-ui.js');
   const app = kaynak('www/js/app.js');
-  assert.match(ui, /refreshPlayer, nui = \(\) => false \}\) \{/); // varsayılan: eski ekran
+  assert.match(ui, /refreshPlayer, nui = \(\) => false, radio = \(\) => null \}\) \{/); // varsayılan: eski ekran
   assert.match(ui, /import \{ mountShowcase, lcHtml, lcSizes \} from '\.\/showcase\.js'/);
   assert.match(ui, /dropSc\(\);\n\s+host\.innerHTML = '<div class="empty">Yükleniyor…<\/div>';/); // her çizimde önceki vitrin bırakılır
   assert.match(ui, /const box = scData && host\.querySelector\('\.lb-sc'\);/);

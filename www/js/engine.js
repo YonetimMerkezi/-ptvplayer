@@ -43,6 +43,7 @@ export function createNativeEngine(plugin, on, getBuffer = () => 'high', onRec =
   add('time', (e) => on({ type: 'time', pos: e.pos, dur: e.dur, buffered: e.buffered }));
   add('error', (e) => on({ type: 'error', message: describeError(e.message, e.http), frozen: /VIDEO_FROZEN/.test(String(e.message || '')), cause: e.cause, decoder: e.decoder, rendered: e.rendered }));
   add('tracks', () => on({ type: 'tracks' }));
+  add('streamTitle', (e) => on({ type: 'streamTitle', title: String((e && e.title) || '') })); // radyo: şimdi çalan şarkı (ICY)
   add('videoSize', (e) => on({ type: 'videoSize', width: Number(e.width) || 0, height: Number(e.height) || 0 }));
   add('recording', (e) => onRec(e));
   add('dlProgress', (e) => onDl(e));

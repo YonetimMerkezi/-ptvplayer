@@ -22,9 +22,10 @@ const ITEMS = [
   ['sources', 'gear', 'Ayarlar', 2],
 ];
 
-// kid: çocuk modu (radyo, medya merkezi yok; Ayarlar yerine çıkış); native: Android uygulaması (Medya merkezi yalnız orada var)
+// kid: çocuk modu (radyo, medya merkezi yok; Ayarlar yerine çıkış); native: Android uygulaması (Medya merkezi yalnız orada var).
+// Android uygulamasında Radyo ayrı öğe değildir: Medya merkezinin Dinle sekmesindedir (radyo ve müzik bir arada).
 export function railItems({ kid = false, native = false } = {}) {
-  return ITEMS.filter(([id]) => !(id === 'radio' && kid) && !(id === 'local' && (kid || !native))).map(([id, icon, label, group]) =>
+  return ITEMS.filter(([id]) => !(id === 'radio' && (kid || native)) && !(id === 'local' && (kid || !native))).map(([id, icon, label, group]) =>
     id === 'sources' && kid ? { id, icon: 'lock', label: 'Çıkış', group } : { id, icon, label, group }
   );
 }
@@ -43,7 +44,7 @@ const MORE = [
   ['search', 'search', 'Ara', false, false],
 ];
 export function moreItems({ kid = false, native = false } = {}) {
-  return MORE.filter(([, , , nativeOnly, noKid]) => !(nativeOnly && !native) && !(noKid && kid)).map(([id, icon, label]) => ({ id, icon, label }));
+  return MORE.filter(([id, , , nativeOnly, noKid]) => !(nativeOnly && !native) && !(noKid && kid) && !(id === 'radio' && native)).map(([id, icon, label]) => ({ id, icon, label }));
 }
 
 // Menüde hangi öğe “şu an” sayılır (sekme adı → öğe kimliği); eşleşmezse ''.

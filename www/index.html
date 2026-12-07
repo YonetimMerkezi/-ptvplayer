@@ -66,7 +66,8 @@ try { var nv = performance.getEntriesByType('navigation')[0]; if (nv && nv.type 
   <main id="view"></main>
   <!-- Mini müzik çalar: müzik arka planda çalarken sekmelerin üstünde durur; ada dokununca müzik çalar açılır -->
   <div id="mini-music" hidden>
-    <button id="mm-open" aria-label="Müzik çaları aç"><svg class="ic"><use href="#i-note"/></svg><span><b id="mm-name"></b><small id="mm-sub"></small></span></button>
+    <i id="mm-bar" aria-hidden="true"><i></i></i>
+    <button id="mm-open" aria-label="Müzik çaları aç"><span id="mm-art"><img alt="" hidden><svg class="ic"><use href="#i-note"/></svg></span><span><b id="mm-name"></b><small id="mm-sub"></small></span></button>
     <button id="mm-play" class="mm-btn" aria-label="Oynat/Duraklat"><svg class="ic"><use href="#i-pause"/></svg></button>
     <button id="mm-next" class="mm-btn" aria-label="Sonraki şarkı"><svg class="ic"><use href="#i-next"/></svg></button>
     <button id="mm-close" class="mm-btn" aria-label="Müziği kapat"><svg class="ic"><use href="#i-close"/></svg></button>

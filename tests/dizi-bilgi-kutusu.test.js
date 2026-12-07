@@ -52,7 +52,7 @@ test('dizi sayfası: konu kutusu taşıyorsa odaklanır, Tamam ile açılır/kap
 test('Yayın bilgisi kutusu: kumandayla içine geçilir, oklar kutuda kalır, Geri önce kutuyu kapatır', () => {
   const ui = oku('www/js/player-ui.js');
   assert.match(ui, /const statsFocused = \(\) => statsOn && q\('#pl-stats-box'\)\.contains\(document\.activeElement\);/);
-  assert.match(ui, /\|\| chp\.open \|\| moreOpen \|\| statsFocused\(\)\)\) return;/, 'odak kutudayken (ve Diğer penceresi açıkken) oynatıcı tuş işleyicisi oklara karışmaz');
+  assert.match(ui, /\|\| chp\.open \|\| moreOpen \|\| mpView\.shown \|\| statsFocused\(\)\)\) return;/, 'odak kutudayken (ve Diğer penceresi açıkken) oynatıcı tuş işleyicisi oklara karışmaz');
   assert.match(ui, /pushLayer\('pl-stats', statsHide\)/, 'Geri katmanı');
   assert.match(ui, /if \(statsLayer\) popLayer\('pl-stats'\);\s*else statsHide\(\);/, 'kapatma katmandan geçer');
   assert.match(ui, /if \(statsOn && kbdMode\(\)\) q\('#pl-stats-x'\)\.focus\(/, 'kumandayla açılınca odak kutuya geçer');

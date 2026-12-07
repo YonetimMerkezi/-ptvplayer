@@ -168,6 +168,9 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     if (playing) {
       const more = doc.querySelector('#pl-more-menu:not([hidden])'); // Diğer penceresi açıkken odak yalnız onun içinde gezer (Geri kapatır)
       if (more) return more;
+      // Müzik/radyo çaları: liste ya da seçenekler açıkken odak onların içinde, değilse çaların düğmelerinde gezer
+      const mp = doc.querySelector('#pl-mp:not([hidden])');
+      if (mp) return mp.querySelector('.mp-sheet:not([hidden])') || mp.querySelector('.mp-menu:not([hidden])') || mp;
       const chp = doc.querySelector('#pl-chpanel:not([hidden])'); // iki seviyeli kanal paneli açıkken odak yalnız onun içinde gezer
       if (chp) return chp;
       const stats = doc.getElementById('pl-stats-box'); // yayın bilgisi penceresi denetimlerin dışındadır: odak içindeyse oklar yalnız onun içinde gezer

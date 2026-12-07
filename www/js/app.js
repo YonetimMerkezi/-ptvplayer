@@ -2546,6 +2546,8 @@ function openLibrary() {
       pickFiles: () => playLocalMedia(),
       refreshPlayer: () => pui.refresh(),
       nui: () => nuiOn(),
+      // Dinle sekmesi: Radyo & Müzik bu ekrana katıldı (çocuk modunda radyo yok)
+      radio: () => (kidActive() ? null : { favs: () => radioFavs(store), play: (st, list) => playRadio(st, list), open: () => openRadio() }),
     });
   }
   library.open();
@@ -4406,11 +4408,12 @@ function renderHome(v) {
     <div class="shortcuts${nativePlugin ? ' has-rec has-dl' : ''}">
       <button class="tile mini t-guide" data-go="guide">${miniIc('guide')}<b>TV Rehberi</b></button>
       <button class="tile mini t-multi" data-go="multi">${miniIc('grid')}<b>Çoklu ekran</b></button>
-      ${kidActive() ? '' : `<button class="tile mini t-radio" data-go="radio">${miniIc('radio', radioFavs(store).length)}<b>Radyo &amp; Müzik</b></button>`}
+      ${kidActive() || nativePlugin ? '' : `<button class="tile mini t-radio" data-go="radio">${miniIc('radio', radioFavs(store).length)}<b>Radyo &amp; Müzik</b></button>`}
       <button class="tile mini t-fav" data-go="favs">${miniIc('star-on', favN)}<b>Favoriler</b></button>
       <button class="tile mini t-sport" data-go="sport">${miniIc('ball')}<b>Spor</b></button>
       ${nativePlugin ? `<button class="tile mini t-recs" data-go="rec">${miniIc('rec')}<b>Kayıtlar</b></button><button class="tile mini t-dl" data-go="dl">${miniIc('dl', summary([...DL.values()]).active)}<b>İndirilenler</b></button>` : ''}
-      ${nativePlugin ? `<button class="tile mini t-local" data-go="local">${miniIc('folder')}<b>Medya merkezi</b></button>` : `<button class="tile mini t-set" data-go="sources">${miniIc(kidActive() ? 'lock' : 'gear')}<b>${kidActive() ? 'Çıkış' : 'Ayarlar'}</b></button>`}
+      ${nativePlugin && !kidActive() ? `<button class="tile mini t-local" data-go="local">${miniIc('folder', radioFavs(store).length)}<b>Medya merkezi</b></button>` : ''}
+      <button class="tile mini t-set" data-go="sources">${miniIc(kidActive() ? 'lock' : 'gear')}<b>${kidActive() ? 'Çıkış' : 'Ayarlar'}</b></button>
     </div>`,
     continue: homeRow('▶️ Kaldığın yerden devam et', cont, 'continue'),
     recent: `<div id="home-recent">${homeRecentHtml()}</div>`,
@@ -8580,7 +8583,7 @@ setTimeout(syncPlans, 2500); // alarmları kayıtlı listeyle eşitle (yeniden b
 if (nativePlugin) setTimeout(() => dlLoad().then(() => engine.dl.resumeAll(false)).catch(() => {}), 2000);
 
 initNav();
-window.__iptv = { S, store, net, setVersion: (v) => (VERSION = v), checkForUpdate, restoreUpd, refreshManaged, watchExpiry }; // hata ayıklama ve uçtan uca testler için
+window.__iptv = { S, store, net, setVersion: (v) => (VERSION = v), checkForUpdate, restoreUpd, refreshManaged, watchExpiry, startPlay }; // hata ayıklama ve uçtan uca testler için
 
 // Önden indirme (yalnız Wi-Fi gibi ölçüsüz ağda, açılıştan sonra): favori, devam eden ve son eklenen filmlerin afişleri ile içerik uyarıları ve bugünün maçlarının
 // takım simgeleri cihaza iner. Görseller yerel görsel önbelleğine, uyarılar her zamanki önbelleğe girer; ayrıntı sayfaları ve spor ekranı bunları bekletmeden gösterir.

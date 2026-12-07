@@ -17,6 +17,7 @@ import { nextUp, introSkip, DEFAULT_INTRO } from './nextup.js';
 import { PLAYER_ACTIONS, DEFAULT_PLAYER, colorOf, actionFor } from './remote.js';
 import { nextIndex, nextRepeat, normalizeRepeat, REPEAT_LABEL, hueOf } from './music-order.js';
 import { SUB_SIZES, SUB_COLORS, SUB_BGS, SUB_POS, DEFAULT_SUB, normalizeSub, subParams, subPreviewStyle } from './subtitle.js';
+import { createMusicView, removeIndex, moveIndex } from './music-ui.js';
 
 // Denetimler son dokunuştan sonra bu kadar süre görünür kalır.
 const HIDE_MS = 2500;
@@ -243,6 +244,10 @@ export function createPlayerUI({ engine, player, env }) {
 
   function gestureStart(e) {
     gest.swallow = false;
+    if (mpView.shown) {
+      gest.id = null; // müzik/radyo ekranı kendi hareketlerini yönetir (music-ui.js)
+      return;
+    }
     const stacked = dockQuery.matches && (root.classList.contains('portrait-split') || root.classList.contains('vod-portrait'));
     // Dikey kipte yerel görüntü #pl-video-frame kutusundadır (#vid gizli); kaydırma hareketleri yalnız bu kutuda çalışır
     let videoRect = (stacked ? q('#pl-video-frame') : q('#vid')).getBoundingClientRect();
@@ -844,6 +849,7 @@ export function createPlayerUI({ engine, player, env }) {
     renderRec(st);
     renderSleepLabel();
     scheduleFit();
+    renderMusicView(st);
 
     const s = q('#pl-status');
     // Yükleniyor ya da hata kutusu ekranın ortasındadır: oynat/duraklat düğmesi o sırada gizlenir (üst üste binmesinler).
@@ -1216,6 +1222,84 @@ export function createPlayerUI({ engine, player, env }) {
     ctx.play(ctx.items[i], i);
     return true;
   }
+  // ---- Müzik ve radyo çaları (music-ui.js): ses öğesinde (şarkı, radyo; TV dahil) video denetimleri yerine kendine özgü ekran ----
+  const musicUi = (item) => !!(item && item.audio && !item.cast);
+  let mpListLayer = false;
+  const mpView = createMusicView(root, {
+    toggle: () => player.toggle(),
+    prev: () => go(-1),
+    next: () => go(1),
+    seek: (ms) => player.seek(ms),
+    shuffle: () => (q('#pl-shuffle').click(), render(player.state())),
+    repeat: () => (q('#pl-repeat').click(), render(player.state())),
+    sleep: () => sleepSheet(),
+    cast: () => q('#pl-tv').click(),
+    canCast: () => !q('#pl-tv').hidden,
+    fav: () => q('#pl-fav').click(),
+    isFav: (it) => !!env.isFav(it),
+    minimize: () => {
+      if (open && !keepsPlaying(player.state())) stopRequested = true; // TV'de (arka planda çalma yok) geri oku gibi kapatır
+      popLayer('player');
+    },
+    info: () => q('#pl-stats').click(),
+    external: () => q('#pl-external').click(),
+    canExternal: () => !q('#pl-external').hidden,
+    play: (i) => {
+      if (!ctx || !ctx.items || !ctx.items[i] || i === ctx.index) return;
+      ctx.index = i;
+      ctx.play(ctx.items[i], i);
+    },
+    remove: (i) => {
+      if (!ctx || !ctx.items) return;
+      const n = removeIndex(ctx.items, i, ctx.index);
+      if (n < 0) return;
+      ctx.index = n;
+      musicPlayed = new Set();
+      render(player.state());
+    },
+    move: (from, to) => {
+      if (!ctx || !ctx.items) return;
+      ctx.index = moveIndex(ctx.items, from, to, ctx.index);
+      musicPlayed = new Set();
+      render(player.state());
+    },
+    onListOpen: () => {
+      if (mpListLayer) return;
+      mpListLayer = true;
+      pushLayer('mp-list', () => {
+        mpListLayer = false;
+        mpView.closeList(true);
+      });
+    },
+    onListClose: () => {
+      if (mpListLayer) popLayer('mp-list');
+    },
+  });
+  let mpWasShown = false;
+  function renderMusicView(st) {
+    const on = open && !playerLocked && musicUi(st.item);
+    root.classList.toggle('mpv', on);
+    mpView.show(on);
+    if (!on) {
+      if (mpListLayer) popLayer('mp-list');
+      mpWasShown = false;
+      return;
+    }
+    const mode = musicRepeat();
+    mpView.render(st, ctx, {
+      tv: onTv(),
+      shuffle: musicShuffle(),
+      repeat: mode,
+      repeatLabel: REPEAT_LABEL[mode],
+      sleepOn: sleep.active(),
+      sleepLabel: sleep.active() ? fmtRemaining(sleep.remaining()) : 'Uyku',
+    });
+    if (!mpWasShown) {
+      mpWasShown = true;
+      if (kbdMode()) setTimeout(() => mpView.focusPlay(), 0); // kumanda: odak Oynat/Duraklat'ta başlar
+    }
+  }
+
   function renderMusicButtons() {
     const sh = q('#pl-shuffle');
     const rp = q('#pl-repeat');
@@ -1573,8 +1657,19 @@ export function createPlayerUI({ engine, player, env }) {
     mini.hidden = !show;
     if (!show) return;
     $('#mm-name', mini).textContent = st.item.name || '';
-    $('#mm-sub', mini).textContent = st.status === 'paused' ? 'Duraklatıldı' : st.status === 'playing' ? 'Çalıyor' : 'Yükleniyor…';
+    const who = st.item.radio ? st.streamTitle || st.item.artist || 'Canlı radyo' : st.item.artist || '';
+    $('#mm-sub', mini).textContent = st.status === 'paused' ? 'Duraklatıldı' : st.status === 'playing' ? who || 'Çalıyor' : 'Yükleniyor…';
     $('#mm-play', mini).innerHTML = icon(st.status === 'playing' ? 'pause' : 'play');
+    mini.style.setProperty('--mh', String(hueOf(st.item.name)));
+    const bar = $('#mm-bar', mini);
+    bar.hidden = !(st.dur > 0) || !!st.item.radio;
+    if (st.dur > 0) bar.style.setProperty('--mp', Math.min(100, (st.pos / st.dur) * 100).toFixed(1) + '%');
+    const im = $('#mm-art img', mini);
+    if (st.item.logo) {
+      if (im.getAttribute('src') !== st.item.logo) im.src = st.item.logo;
+      im.hidden = false;
+      im.onerror = () => (im.hidden = true);
+    } else im.hidden = true;
   }
   // Arka plandaki müziğin tam ekran çaları yeniden açılır; şarkı kesilmez.
   function reopenMusic() {
@@ -1591,6 +1686,34 @@ export function createPlayerUI({ engine, player, env }) {
     renderMiniMusic(st);
   }
   if (mini) {
+    // Mini çalarda kaydırma: yukarı çalar açılır, sola/sağa sonraki/önceki şarkı (istasyon)
+    let mx = null;
+    let my = 0;
+    let mSwiped = false;
+    mini.addEventListener('pointerdown', (e) => {
+      mx = e.clientX;
+      my = e.clientY;
+      mSwiped = false;
+    });
+    mini.addEventListener('pointerup', (e) => {
+      if (mx == null) return;
+      const dx = e.clientX - mx;
+      const dy = e.clientY - my;
+      mx = null;
+      if (dy < -30 && Math.abs(dy) > Math.abs(dx)) {
+        mSwiped = true;
+        reopenMusic();
+      } else if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+        mSwiped = true;
+        go(dx < 0 ? 1 : -1);
+      }
+    });
+    mini.addEventListener('click', (e) => {
+      if (!mSwiped) return;
+      mSwiped = false; // kaydırmanın ardından gelen tıklama düğmeye basmasın
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
     $('#mm-open', mini).addEventListener('click', reopenMusic);
     $('#mm-play', mini).addEventListener('click', () => player.toggle());
     $('#mm-next', mini).addEventListener('click', () => go(1));
@@ -2042,7 +2165,7 @@ export function createPlayerUI({ engine, player, env }) {
   root.addEventListener('click', (e) => {
     // Düğme tıklamaları (geri oku, kapat vb.) kök dinleyiciye de ulaşır; düğme oynatıcıyı bölmeli ekran önizlemesine
     // döndürmüşse, aynı tıklama önizlemeyi hemen yeniden tam ekran yapmasın.
-    if (playerLocked || e.target.closest('button, input, #pl-status .btn, #pl-below')) return;
+    if (playerLocked || e.target.closest('button, input, #pl-status .btn, #pl-below, #pl-mp')) return;
     if (previewing) return expand();
     if (gest.swallow) {
       gest.swallow = false; // kaydırmadan sonra gelen tıklama arayüzü açıp kapatmasın
@@ -2284,7 +2407,7 @@ export function createPlayerUI({ engine, player, env }) {
     const k = e.key;
     // Oynatıcının üstünde (over-player) alt sayfa/sayfa/şifre ekranı açıkken oklar, Tamam, boşluk ve rakamlar onlarındır (odak içinde gezer); oynatıcı yayına dokunmaz
     // Yayın bilgisi penceresine odak geçtiyse oklar ve Tamam onundur (dpad.js içinde gezer); denetimleri açıp odağı çalma düğmesine çekmez
-    if (open && (k.startsWith('Arrow') || k === 'Enter' || k === ' ' || /^[0-9]$/.test(k)) && (document.getElementById('lock') || document.querySelector('#sheets > .over-player') || chp.open || moreOpen || statsFocused())) return;
+    if (open && (k.startsWith('Arrow') || k === 'Enter' || k === ' ' || /^[0-9]$/.test(k)) && (document.getElementById('lock') || document.querySelector('#sheets > .over-player') || chp.open || moreOpen || mpView.shown || statsFocused())) return;
     if (!open) {
       // önizleme: kanal tuşları listedeki bir sonraki/önceki kanalı önizler (tam ekranı açmaz)
       const step = k === 'ChannelUp' || k === 'MediaTrackNext' ? 1 : k === 'ChannelDown' || k === 'MediaTrackPrevious' ? -1 : 0;

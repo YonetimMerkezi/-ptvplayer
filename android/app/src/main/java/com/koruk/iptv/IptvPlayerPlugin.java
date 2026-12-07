@@ -41,6 +41,8 @@ import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.Metadata;
+import androidx.media3.extractor.metadata.icy.IcyInfo;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
@@ -799,6 +801,20 @@ public class IptvPlayerPlugin extends Plugin {
             @Override
             public void onTracksChanged(Tracks tracks) {
                 notifyListeners("tracks", new JSObject());
+            }
+
+            // İnternet radyosu (ICY) şarkı değişince "Sanatçı - Şarkı" adını gönderir: müzik çaların "Şimdi çalan" satırı.
+            @Override
+            public void onMetadata(Metadata metadata) {
+                for (int i = 0; i < metadata.length(); i++) {
+                    Metadata.Entry e = metadata.get(i);
+                    if (!(e instanceof IcyInfo)) continue;
+                    String t = ((IcyInfo) e).title;
+                    if (t == null || t.trim().isEmpty()) continue;
+                    JSObject o = new JSObject();
+                    o.put("title", t.trim());
+                    notifyListeners("streamTitle", o);
+                }
             }
 
             @Override

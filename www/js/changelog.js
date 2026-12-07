@@ -2,6 +2,17 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 255,
+    title: 'Müzik ve radyo için yeni çalar',
+    items: [
+      'Radyo ve müzik video denetimleri yerine müzik çalarda açılır: renkli hareketli arka plan, büyük kapak',
+      'Kaydırınca sonraki/önceki, yukarı kaydırınca liste; şarkılar sürüklenip sıralanır, sola kaydırınca çıkar',
+      'Radyoda çalan şarkının adı görünür; mini çalar ilerleme çubuğu ve kapakla yenilendi',
+      'Radyo ve müzik Medya merkezinde birleşti: Dinle, İzle, Fotoğraf, Klasörler',
+      'webOS: listedeki radyo kanalları radyo ekranında çalar',
+    ],
+  },
+  {
     id: 254,
     title: 'Oynatıcı düğmeleri yana kaymıyor',
     items: [

@@ -12,7 +12,7 @@ const LIVE_NEED_MS = 4000; // canlıda tampon önde bu kadardan azsa oynatıcı 
 
 // onSteady(hedef, sıra): ilk adres dışındaki bir adres GOOD_MS boyunca kesintisiz oynadığında bir kez çağrılır (çalışan biçim hatırlansın diye).
 export function createPlayer({ engine, policy = () => retryPolicy(), timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) }, now = () => Date.now(), onSteady = null }) {
-  const st = { status: 'idle', item: null, ep: null, pos: 0, dur: -1, live: false, error: '', idx: 0, targets: [], tracksVer: 0, reconnect: 0, vw: 0, vh: 0, log: [] };
+  const st = { status: 'idle', item: null, ep: null, pos: 0, dur: -1, live: false, error: '', idx: 0, targets: [], tracksVer: 0, reconnect: 0, vw: 0, vh: 0, streamTitle: '', log: [] };
   const listeners = new Set();
   let progressCb = null;
   let stallTimer = null;
@@ -167,6 +167,15 @@ export function createPlayer({ engine, policy = () => retryPolicy(), timers = { 
       }
       return;
     }
+    if (ev.type === 'streamTitle') {
+      // İnternet radyosunun gönderdiği şarkı adı (ICY): yalnız değişince yayılır
+      const t = String(ev.title || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+      if (t !== st.streamTitle) {
+        st.streamTitle = t;
+        emit();
+      }
+      return;
+    }
     if (ev.type === 'tracks') {
       st.tracksVer++; // ses/altyazı parçaları değişti: arayüz düğmeleri yeniden okusun
       emit();
@@ -245,7 +254,7 @@ export function createPlayer({ engine, policy = () => retryPolicy(), timers = { 
     handle, // motor olaylarını içeri almak için (uygulama bağlar)
     async open(item, targets, { ep = null, startAt = 0 } = {}) {
       lastOpenMs = 0;
-      Object.assign(st, { item, ep, targets, idx: 0, pos: startAt, dur: -1, live: item.kind === 'live', error: '', vw: 0, vh: 0, log: [] });
+      Object.assign(st, { item, ep, targets, idx: 0, pos: startAt, dur: -1, live: item.kind === 'live', error: '', vw: 0, vh: 0, streamTitle: '', log: [] });
       everPlayed = false;
       reconnects = 0;
       frozen = 0;

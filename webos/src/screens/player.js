@@ -7,6 +7,8 @@ import { el, esc, saat, sure, toast } from '../ui.js';
 import { eylemi, atamalar, eylemAdi } from '../kumanda.js';
 import * as K from '../log.js';
 import { lang } from '../../../www/js/i18n.js';
+import { isListRadio } from '../../../www/js/radio.js';
+import { hueOf } from '../../../www/js/music-order.js';
 import * as kayitIs from '../kayit.js';
 import * as arsiv from '../arsiv.js';
 import { hlsMi, kaliteCoz, kaliteVazgec } from '../kalite.js';
@@ -50,6 +52,8 @@ export function playerScreen({ list, index, fresh }) {
     '<video id="vid"></video>' +
     '<div class="p-ov"><div class="p-top"><div class="p-l"><div class="top-back" data-geri="1">' + ikon.geriOk + '<span>Geri</span></div><div class="p-title"></div></div><div class="p-r"><span class="p-geri"></span><span class="p-rec"></span><span class="p-fmt"></span><span class="clock"></span></div></div>' +
     '<div class="p-bot"><div class="p-epg"></div><div class="p-bar"><i></i></div><div class="p-time"></div><div class="p-acts"></div><div class="p-more" role="menu"></div><div class="p-hint"></div></div></div>' +
+    // Radyo: listedeki radyo kanalı (görüntüsü yok) video yerine radyo ekranında çalar: renkli süzülen arka plan, nabız halkalı logo, ad
+    '<div class="p-radyo"><div class="pr-bg"><i></i><i></i></div><div class="pr-logo"><i class="pr-ring"></i><i class="pr-ring"></i><span class="pr-l"></span></div><div class="pr-t"><span class="pr-canli">RADYO · CANLI</span><b></b><small></small></div></div>' +
     '<div class="p-sub"></div><div class="p-list"><div class="p-list-in"></div></div><div class="p-pick"></div>' +
     '<div class="p-spin"></div><div class="p-msg"></div><div class="p-num"></div>';
   kok.addEventListener('mousemove', () => {
@@ -151,7 +155,27 @@ export function playerScreen({ list, index, fresh }) {
   }
   // Sağda panel (ayar paneli ya da kanal listesi) açıkken alt çubuk panelin altına girmez, uyarı iletisi yana çekilir
   function panelSinifi() {
-    kok.className = 'screen player' + (secim || odak === 'liste' ? ' pn' : '');
+    kok.className = 'screen player' + (secim || odak === 'liste' ? ' pn' : '') + (radyo() ? ' radyo' : '');
+  }
+  function radyo() {
+    return canli() && isListRadio(it);
+  }
+  const radyoEl = kok.querySelector('.p-radyo');
+  // Radyo ekranı: logo (yoksa baş harfler), ad, grup; renkler addan türetilir
+  function radyoCiz() {
+    panelSinifi();
+    if (!radyo()) return;
+    const h = hueOf(it.name);
+    radyoEl.style.background = 'hsl(' + h + ', 45%, 9%)';
+    const bg = radyoEl.querySelectorAll('.pr-bg i');
+    bg[0].style.background = 'radial-gradient(circle, hsla(' + ((h + 300) % 360) + ', 85%, 50%, .7) 0%, hsla(' + ((h + 300) % 360) + ', 85%, 50%, 0) 66%)';
+    bg[1].style.background = 'radial-gradient(circle, hsla(' + ((h + 40) % 360) + ', 85%, 50%, .55) 0%, hsla(' + ((h + 40) % 360) + ', 85%, 50%, 0) 66%)';
+    const lg = radyoEl.querySelector('.pr-l');
+    const bas = String(it.name || '?').replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü ]/g, '').trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase();
+    lg.innerHTML = it.logo ? '<img src="' + esc(it.logo) + '" alt="">' : esc(bas || 'R');
+    lg.style.background = 'hsl(' + h + ', 60%, 40%)';
+    radyoEl.querySelector('.pr-t b').textContent = it.name || '';
+    radyoEl.querySelector('.pr-t small').textContent = (it.num ? 'Kanal ' + it.num + (it.group ? ' · ' : '') : '') + (it.group || '');
   }
   // Odak bölgesini değiştirir
   function odakAyarla(o) {
@@ -406,6 +430,7 @@ export function playerScreen({ list, index, fresh }) {
     msg.className = 'p-msg';
     spin.className = 'p-spin on';
     durdurKaynak();
+    radyoCiz();
     titleEl.innerHTML = (canli() && it.num ? '<span class="p-no">' + esc(it.num) + '</span>' : '') + (canli() && it.logo ? '<img class="p-logo" src="' + esc(it.logo) + '" alt="">' : '') + '<span class="p-nm">' + esc(it.name) + '</span>';
     fmtEl.textContent = canli() && provider() && provider().type === 'xtream' ? (fmt() === 'ts' ? 'TS' : 'HLS') : '';
     ipucu();
