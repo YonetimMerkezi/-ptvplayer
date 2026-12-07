@@ -5,11 +5,10 @@ export const CHANGELOG = [
     id: 244,
     title: 'Daha hızlı ve akıcı',
     items: [
-      'Android: uygulama artık hızlandırılmış (release) derleme olarak yayınlanıyor; oynatıcı, kayıt ve indirme daha az işlemci kullanır. Mevcut uygulamanın üstüne kurulur.',
-      'Büyük listelerde açılış hızlandı: film önerileri ve tür düğmeleri için gereken hesaplar liste güncellenirken bir kez yapılıp saklanıyor, her açılışta baştan yapılmıyor.',
-      'Liste eklenirken ya da yenilenirken ekranın uzun süre donması giderildi; iş küçük parçalara bölündü.',
-      'Uygulama açıkken yarım saatte bir çıkan "Veriler belleğe alınıyor… biraz kasma olabilir" uyarısı ve onunla gelen kasma kaldırıldı.',
-      'Android: yalnız tarayıcıda gereken 400 KB\'lık oynatıcı kitaplığı açılışta artık yüklenmiyor.',
+      'Android: uygulama hızlandırılmış (release) derleme oldu; oynatıcı daha az işlemci kullanır',
+      'Büyük listelerde açılış hızlandı: film önerisi ve tür hesapları her açılışta baştan yapılmıyor',
+      'Liste eklenirken ve yenilenirken ekranın uzun donması giderildi',
+      'Yarım saatte bir çıkan "Veriler belleğe alınıyor" uyarısı ve kasması kaldırıldı',
     ],
   },
   {
