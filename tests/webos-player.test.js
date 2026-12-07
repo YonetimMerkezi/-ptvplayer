@@ -155,17 +155,26 @@ test('oynatıcı: Geri tuşu her odakta çıkar; numara tuşu odağı yayına d�
 });
 
 // Düğme çubuğunda n. düğmeye gidip OK basar (canlıda sıra: Kanallar, Önceki, Favori, Ses, Altyazı, Ekran, Senkron, Bilgi, Uyku, Biçim)
-function dugmeAc(o, sira) {
+// Düğmeyi adıyla açar: çubuktaysa ▶ ile gelinir; az kullanılanlar Diğer (⋯) penceresindedir: Diğer'e gelip Tamam, ▼ ile satır, Tamam
+function dugmeAc(o, id) {
   o.tus('down');
-  for (let i = 0; i < sira; i++) o.tus('right');
+  const cubukta = (x) => new RegExp('data-a="' + x + '"').test(o.cubuk());
+  const hedef = cubukta(id) ? id : 'more';
+  for (let i = 0; i < 20 && !new RegExp('p-b on[^"]*" data-a="' + hedef + '"').test(o.cubuk()); i++) o.tus('right');
   o.tus('ok');
+  if (hedef === 'more') {
+    const pen = () => o.q('.p-more').innerHTML;
+    for (let i = 0; i < 20 && !new RegExp('p-mi on" data-a="' + id + '"').test(pen()); i++) o.tus('down');
+    assert.match(pen(), new RegExp('p-mi on" data-a="' + id + '"'), id + ' Diğer penceresinde');
+    o.tus('ok');
+  }
 }
 
 test('oynatıcı: Ses düğmesi ses yollarını listeler, seçileni açar ve paneli kapatır', () => {
   const o = kur();
   const v = o.q('#vid');
   v.audioTracks = [{ label: '', language: 'tur', enabled: true }, { label: 'Dublaj', language: 'eng', enabled: false }];
-  dugmeAc(o, 3);
+  dugmeAc(o, 'audio');
   assert.equal(o.q('.p-pick').className, 'p-pick on');
   assert.match(o.q('.p-pick').innerHTML, /Türkçe/);
   assert.match(o.q('.p-pick').innerHTML, /Dublaj \(İngilizce\)/);
@@ -178,10 +187,47 @@ test('oynatıcı: Ses düğmesi ses yollarını listeler, seçileni açar ve pan
   o.bitir();
 });
 
+test('oynatıcı çubuğu: sık kullanılanlar küçük düğmeler, az kullanılanlar Diğer penceresinde; ▲▼ seçer, Tamam yapar, Geri kapatır', () => {
+  const o = kur();
+  const cubuk = () => [...o.cubuk().matchAll(/data-a="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(cubuk(), ['list', 'last', 'audio', 'sub', 'rec', 'more'], 'canlı: Kanallar, Önceki, Ses, Altyazı, Kayıt + Diğer');
+  o.tus('down');
+  for (let i = 0; i < 10; i++) o.tus('right');
+  assert.match(o.cubuk(), /p-b on" data-a="more"/, 'son düğme Diğer');
+  o.tus('ok');
+  assert.equal(o.q('.p-more').className, 'p-more on');
+  assert.deepEqual([...o.q('.p-more').innerHTML.matchAll(/data-a="(\w+)"/g)].map((m) => m[1]), ['fav', 'aspect', 'sync', 'info', 'sleep', 'fmt']);
+  assert.match(o.q('.p-more').innerHTML, /p-mi on" data-a="fav"/);
+  o.tus('down');
+  assert.match(o.q('.p-more').innerHTML, /p-mi on" data-a="aspect"/);
+  o.tus('back');
+  assert.equal(o.q('.p-more').className, 'p-more', 'Geri pencereyi kapatır');
+  assert.equal(top().name, 'player', 'oynatıcıdan çıkılmaz');
+  assert.match(o.cubuk(), /p-b on" data-a="more"/, 'odak Diğer düğmesine döner');
+  o.tus('ok');
+  o.tus('down');
+  o.tus('ok'); // Ekran
+  assert.equal(o.q('.p-more').className, 'p-more', 'seçince pencere kapanır');
+  assert.equal(o.q('.p-pick').className, 'p-pick on', 'seçilen iş yapıldı (Ekran paneli)');
+  o.bitir();
+});
+
+test('oynatıcı çubuğu: uyku kuruluysa düğme çubuğa gelir ve kalan süreyi adıyla yazar', () => {
+  const o = kur();
+  o.tus('down');
+  for (let i = 0; i < 10; i++) o.tus('right');
+  o.tus('ok');
+  for (let i = 0; i < 4; i++) o.tus('down'); // Uyku
+  assert.match(o.q('.p-more').innerHTML, /p-mi on" data-a="sleep"/);
+  o.tus('ok');
+  assert.match(o.cubuk(), /class="p-b st" data-a="sleep"[\s\S]*?<em>15 dk<\/em>/);
+  o.bitir();
+});
+
 test('oynatıcı: Geri ve ◀ paneli kapatır, ekrandan çıkarmaz', () => {
   const o = kur();
   o.q('#vid').audioTracks = [{ label: '', language: 'tur', enabled: true }, { label: 'Dublaj', language: 'eng', enabled: false }];
-  dugmeAc(o, 3);
+  dugmeAc(o, 'audio');
   assert.equal(o.q('.p-pick').className, 'p-pick on');
   o.tus('back');
   assert.equal(o.q('.p-pick').className, 'p-pick');
@@ -196,7 +242,7 @@ test('oynatıcı: Geri ve ◀ paneli kapatır, ekrandan çıkarmaz', () => {
 
 test('oynatıcı: ses/altyazı yolu yoksa panel bunu söyler, çıkmaz', () => {
   const o = kur();
-  dugmeAc(o, 3);
+  dugmeAc(o, 'audio');
   assert.match(o.q('.p-pick').innerHTML, /bildirilmedi/);
   o.tus('ok');
   assert.equal(o.q('.p-pick').className, 'p-pick');
@@ -210,7 +256,7 @@ test('oynatıcı: Altyazı düğmesi altyazıyı açar ve kapatır', () => {
   const o = kur();
   const v = o.q('#vid');
   v.textTracks = [{ kind: 'subtitles', label: 'Türkçe', language: 'tur', mode: 'disabled' }, { kind: 'metadata', label: 'x', mode: 'disabled' }];
-  dugmeAc(o, 4);
+  dugmeAc(o, 'sub');
   assert.match(o.q('.p-pick').innerHTML, /Kapalı/);
   o.tus('down');
   o.tus('ok');
@@ -229,7 +275,7 @@ test('oynatıcı: Ekran düğmesi boyutu seçer, ayara yazar ve videoya uygular'
   const o = kur();
   const v = o.q('#vid');
   assert.equal(v.style.objectFit, 'fill', 'kanallar varsayılan olarak ekranı tam doldurur (Uzat)');
-  dugmeAc(o, 5);
+  dugmeAc(o, 'aspect');
   assert.match(o.q('.p-pick').innerHTML, /Yakınlaştır %25/);
   assert.match(o.q('.p-pick').innerHTML, /Ekran boyutu · kanallar/);
   for (let i = 0; i < 2; i++) o.tus('down'); // açılışta seçili: Uzat → Yakınlaştır %10 → Yakınlaştır %25
@@ -239,6 +285,7 @@ test('oynatıcı: Ekran düğmesi boyutu seçer, ayara yazar ve videoya uygular'
   assert.equal(v.style.transform, 'scale(1.25)');
   assert.equal(v.style.objectFit, 'contain');
   assert.equal(o.q('.p-pick').className, 'p-pick', 'seçim yapılınca panel kapanır');
+  o.tus('ok'); // odak çubuktaki Diğer'de: pencere son seçilen satırla (Ekran) açılır
   o.tus('ok'); // Ekran paneli yeniden açılır; seçili satır = Yakınlaştır %25
   for (let i = 0; i < 7; i++) o.tus('up');
   o.tus('ok');
@@ -261,7 +308,7 @@ test('oynatıcı: film/dizi özgün oranda (Sığdır) açılır; kanal ve film 
 
 test('oynatıcı: Senkron ◀▶ ile 1 ms adımla (basılı tutunca hızlanarak) sesi geciktirir; Web Audio yoksa uyarır ve sıfırda kalır', () => {
   const o = kur();
-  dugmeAc(o, 6);
+  dugmeAc(o, 'sync');
   assert.match(o.q('.p-pick').innerHTML, /0 ms/);
   o.tus('right'); // Web Audio yok: desteklenmiyor
   assert.match(o.q('.p-pick').innerHTML, /0 ms/);
@@ -281,7 +328,7 @@ test('oynatıcı: Senkron ◀▶ ile 1 ms adımla (basılı tutunca hızlanarak)
   };
   try {
     const z = kur();
-    dugmeAc(z, 6);
+    dugmeAc(z, 'sync');
     z.tus('right');
     z.tus('right');
     assert.match(z.q('.p-pick').innerHTML, /2 ms/);
@@ -352,7 +399,7 @@ test('altyazı: film için ara → Türkçe listenin başında → seç → meti
   const o = kur({}, [FILM], ag);
   const v = o.q('#vid');
   v.textTracks = [];
-  dugmeAc(o, 4); // Altyazı
+  dugmeAc(o, 'sub'); // Altyazı
   assert.match(o.q('.p-pick').innerHTML, /Altyazı ara…/);
   assert.match(o.q('.p-pick').innerHTML, /gömülü altyazısını uygulamaya vermiyor/);
   o.tus('down'); // Kapalı → Altyazı ara…
@@ -415,7 +462,7 @@ test('altyazı: Türkçe ad katalogda başka adla çıkar → "Hangi yapım?" se
   };
   const o = kur({}, [{ id: 'f2', kind: 'movie', name: 'TR | Esaretin Bedeli (1994)', year: '1994', streamId: 8, ext: 'mp4' }], ag);
   o.q('#vid').textTracks = [];
-  dugmeAc(o, 4);
+  dugmeAc(o, 'sub');
   o.tus('down');
   o.tus('ok');
   await bekleKadar(() => /Hangi yapım\?/.test(o.q('.p-pick').innerHTML), 'aday listesi');
@@ -456,7 +503,7 @@ test('altyazı: sağlayıcının IMDb kimliği doğrudan kullanılır (arama yok
   };
   const o = kur({}, [{ id: 'f3', kind: 'movie', name: 'TR | Kara Şövalye (1994)', year: '1994', streamId: 9, ext: 'mp4' }], ag);
   o.q('#vid').textTracks = [];
-  dugmeAc(o, 4);
+  dugmeAc(o, 'sub');
   o.tus('down');
   o.tus('ok');
   await bekleKadar(() => /Altyazı seç/.test(o.q('.p-pick').innerHTML), 'altyazı listesi');
@@ -489,7 +536,7 @@ test('altyazı: dizi bölümünde sağlayıcının özgün adı ve IMDb kimliği
   const bolum = { id: 'ep1', kind: 'episode', name: 'Kurtlar Vadisi · 1', seriesName: 'Kurtlar Vadisi', seriesId: '55', season: 1, episodeNum: 1, episodeId: 1, ext: 'mp4' };
   const o = kur({}, [bolum], ag);
   o.q('#vid').textTracks = [];
-  dugmeAc(o, 4);
+  dugmeAc(o, 'sub');
   o.tus('down');
   o.tus('ok');
   await bekleKadar(() => /Altyazı seç/.test(o.q('.p-pick').innerHTML), 'altyazı listesi');
@@ -502,7 +549,7 @@ test('altyazı: dizi bölümünde sağlayıcının özgün adı ve IMDb kimliği
 test('altyazı: Altyazı görünümü boyut/renk/arka plan/konumu seçer, saklar ve örnek metin gösterir; Varsayılana dön', () => {
   const o = kur({}, [FILM], altyaziAgi());
   o.q('#vid').textTracks = [];
-  dugmeAc(o, 4);
+  dugmeAc(o, 'sub');
   assert.match(o.q('.p-pick').innerHTML, /Altyazı görünümü/);
   o.tus('down');
   o.tus('down'); // Kapalı → Altyazı ara… → Altyazı görünümü
@@ -542,7 +589,7 @@ test('altyazı: ayar kayıtlıysa harici altyazı onunla çizilir; panel kapanı
   const o = kur({ subBoyut: 3, subRenk: 1 }, [FILM], altyaziAgi());
   const v = o.q('#vid');
   v.textTracks = [];
-  dugmeAc(o, 4);
+  dugmeAc(o, 'sub');
   o.tus('down');
   o.tus('ok');
   await bekleKadar(() => /Altyazı seç/.test(o.q('.p-pick').innerHTML), 'altyazı listesi');
@@ -570,7 +617,7 @@ test('altyazı: senkron 0,1 sn adımla ayarlanır; art arda basılınca adım b�
   const o = kur({}, [FILM], altyaziAgi());
   const v = o.q('#vid');
   v.textTracks = [];
-  dugmeAc(o, 4);
+  dugmeAc(o, 'sub');
   o.tus('down');
   o.tus('ok');
   await bekleKadar(() => /Altyazı seç/.test(o.q('.p-pick').innerHTML), 'altyazı listesi');
@@ -789,7 +836,7 @@ test('kayıt: servis disk bilgisini reddederse neden panelde görünür (sessizc
   });
   try {
     const o = kur();
-    dugmeAc(o, 10);
+    dugmeAc(o, 'rec');
     await sonraki();
     assert.match(o.q('.p-pick').innerHTML, /Disk bilgisi alınamadı: Denied method call &quot;kayitAlan&quot;|Disk bilgisi alınamadı: Denied method call "kayitAlan"/);
   } finally {
@@ -814,8 +861,8 @@ test('kayıt: canlı düğme çubuğunda son sıradadır; kayıt başlar, durum 
   });
   try {
     const o = kur();
-    assert.match(o.cubuk(), /Kayıt<\/em><\/span>$/, 'Kayıt en sonda');
-    dugmeAc(o, 10);
+    assert.match(o.cubuk(), /Kayıt<\/em><\/span><span class="p-b" data-a="more">[\s\S]*?<\/span>$/, 'Kayıt çubukta en sonda, ardından yalnız Diğer');
+    dugmeAc(o, 'rec');
     let h = o.q('.p-pick').innerHTML;
     assert.match(h, /Kayıt \(deneme\)/);
     assert.match(h, /Kaydı başlat/);
@@ -878,7 +925,7 @@ test('kayıt: başlatılamazsa (disk yazılamıyor) neden panelde görünür; TV
   });
   try {
     const o = kur();
-    dugmeAc(o, 10);
+    dugmeAc(o, 'rec');
     o.tus('ok');
     await bekleKadar(() => /Başlatılamadı: Hiçbir diske yazılamadı \(USB 1 \(sda1\): EROFS/.test(o.q('.p-pick').innerHTML), 'hata nedeni');
     assert.match(o.q('.p-pick').innerHTML, /Yeniden dene/);
@@ -886,7 +933,7 @@ test('kayıt: başlatılamazsa (disk yazılamıyor) neden panelde görünür; TV
     o.bitir();
     kayitIs.api.hazir = () => false;
     const c = kur();
-    dugmeAc(c, 10);
+    dugmeAc(c, 'rec');
     assert.match(c.q('.p-pick').innerHTML, /Bu ortamda kayıt yok/);
     c.bitir();
     const f = kur({}, [FILM]);
@@ -900,14 +947,14 @@ test('kayıt: başlatılamazsa (disk yazılamıyor) neden panelde görünür; TV
 test('altyazı: kaynakta kayıt yoksa ve canlı yayında ne denenir', async () => {
   const o = kur({}, [FILM], altyaziAgi({ bos: true }));
   o.q('#vid').textTracks = [];
-  dugmeAc(o, 4);
+  dugmeAc(o, 'sub');
   o.tus('down');
   o.tus('ok');
   await bekleKadar(() => /altyazı bulunamadı/.test(o.q('.p-pick').innerHTML), 'boş sonuç iletisi');
   o.bitir();
   const c = kur();
   c.q('#vid').textTracks = [];
-  dugmeAc(c, 4);
+  dugmeAc(c, 'sub');
   assert.doesNotMatch(c.q('.p-pick').innerHTML, /Altyazı ara/, 'canlı yayında altyazı aranmaz');
   c.bitir();
 });
@@ -917,7 +964,7 @@ test('altyazı: Yeni yapım başlayınca eski harici altyazı kalkar', async () 
   const ag = altyaziAgi();
   const o = kur({}, bolumler, ag);
   o.q('#vid').textTracks = [];
-  dugmeAc(o, 4);
+  dugmeAc(o, 'sub');
   o.tus('down');
   o.tus('ok');
   await bekleKadar(() => /Altyazı seç/.test(o.q('.p-pick').innerHTML), 'altyazı listesi');

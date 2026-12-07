@@ -3,7 +3,7 @@ import { esc, fmtDuration, fmtClock, fold } from './util.js';
 import { VirtualList } from './vlist.js';
 import { $, icon, openSheet, toast } from './ui.js';
 import { pushLayer, popLayer } from './nav.js';
-import { normalizeLabels } from './ptools.js';
+import { normalizeLabels, planTools, BAR_LAND, RANK_LAND, BAR_PORT_LIVE, RANK_PORT_LIVE, BAR_PORT_VOD, RANK_PORT_VOD, PORT_SLOTS } from './ptools.js';
 import { classify, seekDelta, seekTarget, levelFrom, seekStep, fmtDelta, pinchMode, dist2 } from './gestures.js';
 import { barMs, barWall, barValue, wallOf, behindOf, behindLabel, endedWall, LIVE_EDGE_MS } from './shift.js';
 import { channelNumber, resolveChannel, createChannelNumber } from './chnum.js';
@@ -42,6 +42,12 @@ export function createPlayerUI({ engine, player, env }) {
   let bgAdvanced = null;
   const keepsPlaying = (cur) => !!(env.native && cur && cur.item && cur.item.audio && !onTv() && cur.status !== 'idle' && cur.status !== 'error' && cur.status !== 'ended');
   let playerLocked = false;
+  // Araç çubuğu düzeni (layoutTools) ve Diğer penceresi: tanımları aşağıda, durumları burada (syncDock/render ilk çağrıda hazır bulsun)
+  let toolPlan = { bar: [], more: [] };
+  let toolSig = '';
+  let toolPort = null;
+  let moreOpen = false;
+  let moreLayer = false;
   const dockQuery = window.matchMedia('(orientation: portrait)');
   // Dikey kip (YouTube düzeni): video üstte, altta başlık + araç düğmeleri + içerik. Araç düğmeleri ve yayın satırı bu kipte
   // videonun altındaki bilgi alanına taşınır (kontrol katmanı gizlense de görünür kalır); aksi halde kendi yerlerine döner.
@@ -80,6 +86,7 @@ export function createPlayerUI({ engine, player, env }) {
     lockHintTimer = setTimeout(() => root.classList.remove('lock-hint'), LOCK_HINT_MS);
   };
   const setPlayerLocked = (on) => {
+    if (on && moreOpen) setMore(false);
     playerLocked = !!on;
     root.classList.toggle('locked', playerLocked);
     clearTimeout(lockHintTimer);
@@ -451,7 +458,7 @@ export function createPlayerUI({ engine, player, env }) {
   function scheduleHide() {
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
-      if (seeking || musicNow) return; // müzik çalarda denetimler hep görünür
+      if (seeking || musicNow || moreOpen) return; // müzik çalarda denetimler hep görünür; Diğer penceresi açıkken de
       ui.classList.remove('show');
       if (ui.contains(document.activeElement)) document.activeElement.blur(); // gizli düğmede odak kalmasın: oklar yine kanal/sarma yapsın
     }, HIDE_MS);
@@ -549,15 +556,152 @@ export function createPlayerUI({ engine, player, env }) {
     const on = new Set(normalizeLabels(env.pref ? env.pref('pl.labels', []) : []));
     // Yalnızca seçim ya da düğme yazıları değişince uygulanır (her çizimde DOM'a dokunulmaz)
     const sig = [...on].join(',') + '|' + [...bar.children].map((b) => b.textContent.trim()).join('/');
-    if (sig === labelSig) return;
-    labelSig = sig;
-    for (const b of bar.querySelectorAll('.tool')) {
-      b.classList.toggle('lbl', on.has(b.id.replace(/^pl-/, '')));
-      const t = b.querySelector('span');
-      const name = t ? t.textContent.trim() : '';
-      if (name) b.setAttribute('aria-label', name); // ad etiketini #pl-tip gösterir (yerel title ikinci bir balon açardı)
+    if (sig !== labelSig) {
+      labelSig = sig;
+      for (const b of bar.querySelectorAll('.tool')) {
+        b.classList.toggle('lbl', on.has(b.id.replace(/^pl-/, '')));
+        const t = b.querySelector('span');
+        const name = t ? t.textContent.trim() : '';
+        if (name) b.setAttribute('aria-label', name); // ad etiketini #pl-tip gösterir (yerel title ikinci bir balon açardı)
+      }
+    }
+    layoutTools();
+  }
+
+  // ---- Araç çubuğu: yana kaydırma yok. Sık kullanılanlar çubukta küçük düğmeler; az kullanılanlar ve sığmayanlar Diğer (⋯) penceresinde ----
+  // Düğmeler DOM'da yerinde kalır (dinleyicileri korunur): çubuktaki sıra CSS order ile verilir, Diğer'e düşenler .ovf ile gizlenir;
+  // Diğer penceresindeki satır, gizli özgün düğmeye basar. Yatayda (ve TV'de) öncelik sırası + ölçüm, dikeyde (videonun altı) 6 eşit sütun.
+  // Durumu olan düğme (kayıt sürüyor, ses senkronu ayarlı, uyku kurulu, arşivden izlerken Canlıya dön, yatayda ses uyarısı) hep çubukta ve adıyla.
+  const dockedNow = () => {
+    const bar = q('.pl-tools');
+    const host = $('#pl-info-tools');
+    return !!(bar && host && bar.parentNode === host);
+  };
+  const toolId = (b) => b.id.replace(/^pl-/, '');
+  function layoutTools(force = false) {
+    const bar = q('.pl-tools');
+    const more = q('#pl-more');
+    if (!bar || !more) return;
+    const port = dockedNow();
+    if (toolPort !== null && toolPort !== port && moreOpen) setMore(false); // yerleşim değişti: pencere eski yerinde kalmasın
+    toolPort = port;
+    const st = player.state();
+    const live = !!st.item && (!!st.live || st.item.kind === 'live' || st.item.kind === 'recording');
+    const tools = [...bar.querySelectorAll('.tool')].filter((b) => b !== more);
+    const vis = tools.filter((b) => !b.hidden);
+    const audio = q('#pl-audio');
+    const strip = port && !audio.hidden && audio.classList.contains('warn'); // dikeyde ses uyarısı satırın üstünde tam genişlik şerittir
+    const pinned = vis.filter((b) => b.classList.contains('rec-on') || b.classList.contains('st') || b.id === 'pl-golive' || (!port && b.classList.contains('warn'))).map(toolId);
+    const avail = vis.map(toolId).filter((id) => !(strip && id === 'audio'));
+    const w = bar.clientWidth;
+    const sig = [port, live, w, avail.join(','), pinned.join(','), vis.map((b) => b.className + ':' + b.textContent.trim()).join('/')].join('|');
+    if (!force && sig === toolSig) return;
+    toolSig = sig;
+    const base = port
+      ? { prio: live ? BAR_PORT_LIVE : BAR_PORT_VOD, rank: live ? RANK_PORT_LIVE : RANK_PORT_VOD, max: PORT_SLOTS, fill: true }
+      : { prio: BAR_LAND, rank: RANK_LAND };
+    const apply = (plan) => {
+      toolPlan = plan;
+      const order = new Map(plan.bar.map((id, i) => [id, i + 1]));
+      for (const b of tools) {
+        const id = toolId(b);
+        const top = id === 'audio' && (strip || (!port && audio.classList.contains('warn'))); // ses uyarısı en başta (dikeyde şerit)
+        b.classList.toggle('ovf', !b.hidden && !top && !order.has(id));
+        b.style.order = top ? '-1' : order.has(id) ? String(order.get(id)) : '';
+      }
+      more.hidden = !plan.more.length;
+      more.style.order = '999';
+    };
+    let plan = planTools({ ...base, avail, pinned });
+    apply(plan);
+    // Yatay: sığmıyorsa en alttaki (öncelik sırasında) düğme Diğer'e geçer; adı yazan düğmeler daha geniş olduğundan ölçülür
+    if (!port && w > 0) {
+      let n = plan.bar.length;
+      while (bar.scrollWidth > bar.clientWidth + 1 && n > pinned.length) {
+        n--;
+        plan = planTools({ ...base, avail, pinned, max: n });
+        apply(plan);
+      }
+    }
+    if (moreOpen) {
+      if (plan.more.length) renderMoreMenu();
+      else setMore(false);
     }
   }
+
+  // ---- Diğer penceresi: seçince işlem yapılır ve pencere kapanır; dışarı dokununca da kapanır. Kumandada ▲▼◀▶ gezer, Geri kapatır. ----
+  const moreMenu = q('#pl-more-menu');
+  function renderMoreMenu() {
+    moreMenu.innerHTML = toolPlan.more
+      .map((id) => {
+        const b = q('#pl-' + id);
+        if (!b) return '';
+        const sp = b.querySelector('span');
+        const label = (sp && sp.textContent.trim()) || b.getAttribute('aria-label') || id;
+        const svg = b.querySelector('svg');
+        return `<button role="menuitem" class="pl-more-i${b.classList.contains('on') ? ' on' : ''}" data-tool="${esc(id)}">${svg ? svg.outerHTML : ''}<span>${esc(label)}</span></button>`;
+      })
+      .join('');
+  }
+  function placeMore() {
+    const btn = q('#pl-more');
+    const r = btn.getBoundingClientRect();
+    const rr = root.getBoundingClientRect();
+    const port = dockedNow();
+    moreMenu.classList.toggle('port', port);
+    if (port) {
+      moreMenu.style.top = Math.round(r.bottom - rr.top + 6) + 'px';
+      moreMenu.style.bottom = '';
+      moreMenu.style.right = '';
+    } else {
+      moreMenu.style.top = '';
+      moreMenu.style.bottom = Math.round(rr.bottom - r.top + 8) + 'px';
+      moreMenu.style.right = Math.round(Math.max(8, rr.right - r.right)) + 'px';
+    }
+  }
+  // Pencereyi kapatır (Geri tuşu katmanı da buraya gelir); odak penceredeyse Diğer düğmesine döner
+  function moreHide() {
+    const had = moreMenu.contains(document.activeElement);
+    moreOpen = false;
+    moreLayer = false;
+    moreMenu.hidden = true;
+    moreMenu.innerHTML = '';
+    q('#pl-more').setAttribute('aria-expanded', 'false');
+    q('#pl-more').classList.remove('on');
+    if (had && open) {
+      showUi(false);
+      if (kbdMode()) q('#pl-more').focus({ preventScroll: true });
+    }
+  }
+  function setMore(on) {
+    if (!on) {
+      if (moreLayer) popLayer('pl-more');
+      else if (moreOpen) moreHide();
+      return;
+    }
+    if (moreOpen || !toolPlan.more.length || playerLocked) return;
+    moreOpen = true;
+    renderMoreMenu();
+    moreMenu.hidden = false;
+    placeMore();
+    q('#pl-more').setAttribute('aria-expanded', 'true');
+    q('#pl-more').classList.add('on');
+    moreLayer = true;
+    pushLayer('pl-more', moreHide);
+    showUi(true); // pencere açıkken denetimler kendiliğinden gizlenmez
+    if (kbdMode()) {
+      const f = moreMenu.querySelector('button');
+      if (f) f.focus({ preventScroll: true });
+    }
+  }
+  q('#pl-more').addEventListener('click', () => setMore(!moreOpen));
+  moreMenu.addEventListener('click', (e) => {
+    const it = e.target.closest('[data-tool]');
+    if (!it) return;
+    const b = q('#pl-' + it.dataset.tool);
+    setMore(false);
+    if (b && !b.hidden && !b.disabled) b.click();
+  });
 
   let shelfSig = '';
   let shelfRev = 0; // müzik kuyruğunda sonradan gelen kapakların sürümü (ctx.cover.rev)
@@ -820,6 +964,7 @@ export function createPlayerUI({ engine, player, env }) {
       q('#pl-audio span').textContent = noAudio ? 'Ses çözülemiyor' : 'Ses';
       q('#pl-audio').setAttribute('aria-label', noAudio ? 'Ses: bu cihaz yayının ses biçimini çözemiyor' : 'Ses dili');
       q('#pl-text').hidden = !(t.text && t.text.length > 0);
+      scheduleFit();
     } catch {
       /* iz bilgisi yoksa düğmeler gizli kalır */
     }
@@ -1228,6 +1373,7 @@ export function createPlayerUI({ engine, player, env }) {
   });
   let sleepLabel = '';
   function renderSleepLabel() {
+    q('#pl-sleep').classList.toggle('st', sleep.active()); // kurulu uyku zamanlayıcısı çubukta kalan süresiyle durur
     const t = sleep.active() ? fmtRemaining(sleep.remaining()) : 'Uyku';
     if (t === sleepLabel) return;
     sleepLabel = t;
@@ -1240,6 +1386,7 @@ export function createPlayerUI({ engine, player, env }) {
     q('#pl-sync').hidden = !engine.setAudioDelay;
     const d = audioDelay();
     q('#pl-sync-l').textContent = d ? fmtDelay(d) : 'Ses senkronu';
+    q('#pl-sync').classList.toggle('st', !!d); // ayarlı gecikme çubukta değeriyle (+55 ms) görünür
   }
 
   function syncSheet() {
@@ -1603,6 +1750,7 @@ export function createPlayerUI({ engine, player, env }) {
     if (!open) return;
     open = false;
     if (chp.open) chpHide();
+    setMore(false);
     setPlayerLocked(false);
     layerOpen = false;
     hideTip();
@@ -1874,6 +2022,10 @@ export function createPlayerUI({ engine, player, env }) {
       chpDismiss();
       closed = true;
     }
+    if (moreOpen && !moreMenu.contains(t) && !t.closest('#pl-more')) {
+      setMore(false);
+      closed = true;
+    }
     if (!closed) return;
     outsideSwallowUntil = Date.now() + 700;
     e.stopPropagation();
@@ -1978,8 +2130,10 @@ export function createPlayerUI({ engine, player, env }) {
   });
   window.addEventListener('resize', () => {
     if (!open) return;
+    if (moreOpen) setMore(false); // ekran döndü/boyut değişti: pencere eski yerinde kalmasın
     const st = player.state();
     if (st.item) renderPortraitEpg(st);
+    layoutTools(true);
   });
   q('#pl-orient').addEventListener('click', toggleOrient);
   q('#pl-lock').addEventListener('click', () => setPlayerLocked(true));
@@ -2127,7 +2281,7 @@ export function createPlayerUI({ engine, player, env }) {
     const k = e.key;
     // Oynatıcının üstünde (over-player) alt sayfa/sayfa/şifre ekranı açıkken oklar, Tamam, boşluk ve rakamlar onlarındır (odak içinde gezer); oynatıcı yayına dokunmaz
     // Yayın bilgisi penceresine odak geçtiyse oklar ve Tamam onundur (dpad.js içinde gezer); denetimleri açıp odağı çalma düğmesine çekmez
-    if (open && (k.startsWith('Arrow') || k === 'Enter' || k === ' ' || /^[0-9]$/.test(k)) && (document.getElementById('lock') || document.querySelector('#sheets > .over-player') || chp.open || statsFocused())) return;
+    if (open && (k.startsWith('Arrow') || k === 'Enter' || k === ' ' || /^[0-9]$/.test(k)) && (document.getElementById('lock') || document.querySelector('#sheets > .over-player') || chp.open || moreOpen || statsFocused())) return;
     if (!open) {
       // önizleme: kanal tuşları listedeki bir sonraki/önceki kanalı önizler (tam ekranı açmaz)
       const step = k === 'ChannelUp' || k === 'MediaTrackNext' ? 1 : k === 'ChannelDown' || k === 'MediaTrackPrevious' ? -1 : 0;

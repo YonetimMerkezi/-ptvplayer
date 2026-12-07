@@ -49,7 +49,7 @@ export function playerScreen({ list, index, fresh }) {
   kok.innerHTML =
     '<video id="vid"></video>' +
     '<div class="p-ov"><div class="p-top"><div class="p-l"><div class="top-back" data-geri="1">' + ikon.geriOk + '<span>Geri</span></div><div class="p-title"></div></div><div class="p-r"><span class="p-geri"></span><span class="p-rec"></span><span class="p-fmt"></span><span class="clock"></span></div></div>' +
-    '<div class="p-bot"><div class="p-epg"></div><div class="p-bar"><i></i></div><div class="p-time"></div><div class="p-acts"></div><div class="p-hint"></div></div></div>' +
+    '<div class="p-bot"><div class="p-epg"></div><div class="p-bar"><i></i></div><div class="p-time"></div><div class="p-acts"></div><div class="p-more" role="menu"></div><div class="p-hint"></div></div></div>' +
     '<div class="p-sub"></div><div class="p-list"><div class="p-list-in"></div></div><div class="p-pick"></div>' +
     '<div class="p-spin"></div><div class="p-msg"></div><div class="p-num"></div>';
   kok.addEventListener('mousemove', () => {
@@ -67,6 +67,9 @@ export function playerScreen({ list, index, fresh }) {
   const timeEl = kok.querySelector('.p-time');
   const hintEl = kok.querySelector('.p-hint');
   const actsEl = kok.querySelector('.p-acts');
+  const moreEl = kok.querySelector('.p-more');
+  let digerIdx = -1; // Diğer penceresi açıkken seçili satır (-1: kapalı)
+  let digerSon = ''; // Diğer'den en son seçilen (pencere yeniden açılınca o satır seçili gelir)
   const listEl = kok.querySelector('.p-list');
   const pickEl = kok.querySelector('.p-pick');
   const spin = kok.querySelector('.p-spin');
@@ -88,7 +91,7 @@ export function playerScreen({ list, index, fresh }) {
   let sarmaAdim = 10;
   let hata = false;
   let onceki = -1; // önceki kanalın sırası ("önceki kanal" eylemi)
-  let odak = 'video'; // 'video' (yayın), 'ust' (Geri düğmesi), 'alt' (düğme çubuğu), 'liste' (kanal listesi)
+  let odak = 'video'; // 'video' (yayın), 'ust' (Geri düğmesi), 'alt' (düğme çubuğu), 'diger' (Diğer penceresi), 'liste' (kanal listesi)
   let altIdx = 0;
   let simdiProg = null; // canlı yayında şu an süren program (ilerleme çubuğu için)
   let kanalListe = null; // VList (ilk açılışta kurulur)
@@ -132,7 +135,7 @@ export function playerScreen({ list, index, fresh }) {
     if (ms !== 0) ovT = setTimeout(gizle, ms || 4500);
   }
   function gizle() {
-    if (hata || odak === 'sec' || odak === 'liste' || (v.paused && !v.ended)) return;
+    if (hata || odak === 'sec' || odak === 'liste' || odak === 'diger' || (v.paused && !v.ended)) return;
     if (odak !== 'video') {
       odak = 'video'; // odak yayına döner: sonraki tuş yayın tuşu gibi çalışır
       odakBoya();
@@ -157,17 +160,77 @@ export function playerScreen({ list, index, fresh }) {
     goster(o === 'video' ? undefined : o === 'sec' || o === 'liste' ? 0 : ODAK_MS);
   }
   // Düğme simgeleri (Oynat/Duraklat durumuna göre değişir)
-  const IKONLAR = { list: 'liste', last: 'onceki', fav: 'yildiz', audio: 'ses', sub: 'altyazi', aspect: 'ekran', sync: 'senkron', info: 'bilgi', sleep: 'uyku', fmt: 'bicim', rec: 'kayit', geri: 'geri10', rw: 'geri10', ff: 'ileri10', next: 'sonraki' };
+  const IKONLAR = { list: 'liste', last: 'onceki', fav: 'yildiz', audio: 'ses', sub: 'altyazi', aspect: 'ekran', sync: 'senkron', info: 'bilgi', sleep: 'uyku', fmt: 'bicim', rec: 'kayit', geri: 'geri10', rw: 'geri10', ff: 'ileri10', next: 'sonraki', more: 'diger' };
   const dugmeIkon = (id) => (id === 'pp' ? (v.paused ? ikon.oynat : ikon.duraklat) : ikon[IKONLAR[id]] || '');
   // Düğme çubuğu: canlıda kanal işlemleri, filmde sarma
   const dugmeler = () =>
     canli()
       ? [['list', 'Kanallar'], ['last', 'Önceki'], ['fav', 'Favori'], ['audio', 'Ses'], ['sub', 'Altyazı'], ['aspect', 'Ekran'], ['sync', 'Senkron'], ['info', 'Bilgi'], ['sleep', 'Uyku'], ['fmt', 'Biçim']].concat(arsivVar() ? [['geri', 'Geri sar']] : [], [['rec', 'Kayıt']])
       : [['rw', '−10 sn'], ['pp', v.paused ? 'Oynat' : 'Duraklat'], ['ff', '+10 sn'], ['audio', 'Ses'], ['sub', 'Altyazı'], ['aspect', 'Ekran'], ['sync', 'Senkron'], ['info', 'Bilgi'], ['sleep', 'Uyku']].concat(it.kind === 'episode' && list.length > 1 ? [['next', 'Sonraki bölüm']] : []);
-  function barCiz() {
+  // Çubuk: sık kullanılanlar küçük, yalnız simgeli düğmeler (adı odakta/imleç üstündeyken düğmenin üstünde görünür); az kullanılanlar en sondaki
+  // Diğer (⋯) düğmesinin açtığı küçük pencerede. Değer gösteren düğme (ayarlı ses gecikmesi, kurulu uyku) çubukta adıyla durur. Yana kaydırma yok.
+  const CUBUK = { canli: ['list', 'last', 'sub', 'audio', 'geri', 'rec'], vod: ['rw', 'pp', 'ff', 'sub', 'audio', 'next'] };
+  const durumlu = (id) => (id === 'sync' && gecikmeMs > 0) || (id === 'sleep' && uykuDk > 0);
+  const durumAdi = (x) => (x[0] === 'sync' && gecikmeMs > 0 ? '+' + gecikmeMs + ' ms' : x[0] === 'sleep' && uykuDk > 0 ? uykuDk + ' dk' : x[1]);
+  function bolum() {
     const d = dugmeler();
+    const ana = CUBUK[canli() ? 'canli' : 'vod'];
+    const cubuk = d.filter((x) => ana.indexOf(x[0]) >= 0 || durumlu(x[0]));
+    let diger = d.filter((x) => cubuk.indexOf(x) < 0);
+    if (diger.length === 1) {
+      cubuk.push(diger[0]);
+      diger = [];
+    }
+    return { cubuk: diger.length ? cubuk.concat([['more', 'Diğer']]) : cubuk, diger };
+  }
+  function barCiz() {
+    const b = bolum();
+    const d = b.cubuk;
     altIdx = Math.max(0, Math.min(d.length - 1, altIdx));
-    actsEl.innerHTML = d.map((x, i) => '<span class="p-b' + (odak === 'alt' && i === altIdx ? ' on' : '') + '" data-a="' + x[0] + '"><span class="p-i">' + dugmeIkon(x[0]) + '</span><em>' + x[1] + '</em></span>').join('');
+    actsEl.innerHTML = d
+      .map((x, i) => {
+        const on = (odak === 'alt' && i === altIdx) || (x[0] === 'more' && digerIdx >= 0);
+        return '<span class="p-b' + (on ? ' on' : '') + (x[0] === 'more' && digerIdx >= 0 ? ' acik' : '') + (durumlu(x[0]) ? ' st' : '') + '" data-a="' + x[0] + '"><span class="p-i">' + dugmeIkon(x[0]) + '</span><em>' + esc(durumAdi(x)) + '</em></span>';
+      })
+      .join('');
+    if (digerIdx >= 0) digerCiz(b.diger);
+  }
+  // Diğer penceresi: Diğer düğmesinin hemen üstünde, sağa yaslı tek sütun; ▲▼ seçer, Tamam yapar ve kapanır, Geri kapatır
+  function digerCiz(diger) {
+    if (!diger.length) return digerKapat();
+    digerIdx = Math.max(0, Math.min(diger.length - 1, digerIdx));
+    moreEl.innerHTML = diger
+      .map((x, i) => '<span class="p-mi' + (i === digerIdx ? ' on' : '') + '" data-a="' + x[0] + '" role="menuitem"><span class="p-i">' + dugmeIkon(x[0]) + '</span>' + esc(durumAdi(x)) + '</span>')
+      .join('');
+    moreEl.className = 'p-more on';
+    ov.style.zIndex = '3'; // yayın iletisi kutusu (p-msg) pencerenin üstünde kalmasın
+    // Konum: düğme (position: relative) ve pencere aynı kapsayıcıya (.p-bot) göre ölçülür
+    const btn = actsEl.querySelector('[data-a="more"]');
+    const bot = moreEl.parentNode;
+    if (btn && bot) {
+      const ust = btn.offsetParent === bot ? btn.offsetTop : actsEl.offsetTop + btn.offsetTop;
+      const sol = btn.offsetParent === bot ? btn.offsetLeft : actsEl.offsetLeft + btn.offsetLeft;
+      moreEl.style.bottom = bot.offsetHeight - ust + 10 + 'px';
+      moreEl.style.left = Math.max(0, sol + btn.offsetWidth - moreEl.offsetWidth) + 'px';
+    }
+  }
+  function digerAc() {
+    const b = bolum();
+    if (!b.diger.length) return;
+    digerIdx = 0;
+    for (let i = 0; i < b.diger.length; i++) if (b.diger[i][0] === digerSon) digerIdx = i;
+    odak = 'diger';
+    barCiz();
+    goster(0);
+  }
+  function digerKapat() {
+    if (digerIdx < 0) return;
+    digerIdx = -1;
+    moreEl.className = 'p-more';
+    moreEl.innerHTML = '';
+    ov.style.zIndex = '';
+    if (odak === 'diger') odakAyarla('alt');
+    else barCiz();
   }
   function listeAc() {
     if (list.length < 2) return toast('Başka kanal yok');
@@ -193,6 +256,21 @@ export function playerScreen({ list, index, fresh }) {
   }
   // Düğme çubuğu ve imleç tıklaması için ortak eylem yürütücüsü
   function dugmeCalistir(id) {
+    if (id === 'more') {
+      if (digerIdx >= 0) return digerKapat();
+      return digerAc();
+    }
+    if (digerIdx >= 0) {
+      // Diğer penceresinden seçildi: pencere kapanır, odak çubukta Diğer düğmesinde kalır
+      digerSon = id;
+      digerIdx = -1;
+      moreEl.className = 'p-more';
+      moreEl.innerHTML = '';
+      ov.style.zIndex = '';
+      odak = 'alt';
+      const d = bolum().cubuk;
+      for (let i = 0; i < d.length; i++) if (d[i][0] === 'more') altIdx = i;
+    }
     if (id === 'list') return listeAc();
     if (id === 'rw') return sar(-1);
     if (id === 'ff') return sar(1);
@@ -218,6 +296,7 @@ export function playerScreen({ list, index, fresh }) {
     let n = e.target;
     while (n && n !== kok && !(n.getAttribute && n.getAttribute('data-a'))) n = n.parentNode;
     if (n && n !== kok) dugmeCalistir(n.getAttribute('data-a'));
+    else if (digerIdx >= 0) digerKapat(); // imleçle pencere dışına tıklandı: Diğer kapanır
   });
   // Renkli tuşlar: renkli nokta + kısa eylem adı (uzun adlar yalnız Ayarlar'da)
   const KISA = { fav: 'Favori', aspect: 'Ekran', fmt: 'Biçim', list: 'Kanallar', sleep: 'Uyku', last: 'Önceki', info: 'Bilgi', audio: 'Ses', sub: 'Altyazı', sync: 'Senkron' };
@@ -1409,8 +1488,21 @@ export function playerScreen({ list, index, fresh }) {
         }
         if (a === 'up' || a === 'left' || a === 'right') return true;
         if (a !== 'back') odakAyarla('video');
+      } else if (odak === 'diger') {
+        const dg = bolum().diger;
+        if (a === 'up' || a === 'down') {
+          digerIdx = Math.max(0, Math.min(dg.length - 1, digerIdx + (a === 'down' ? 1 : -1)));
+          digerCiz(dg);
+          return true;
+        }
+        if (a === 'ok') {
+          if (dg[digerIdx]) dugmeCalistir(dg[digerIdx][0]);
+          return true;
+        }
+        digerKapat(); // Geri (ve diğer tuşlar) pencereyi kapatır; odak Diğer düğmesine döner
+        return true;
       } else if (odak === 'alt') {
-        const d = dugmeler();
+        const d = bolum().cubuk;
         if (a === 'left' || a === 'right') {
           altIdx = Math.max(0, Math.min(d.length - 1, altIdx + (a === 'right' ? 1 : -1)));
           barCiz();

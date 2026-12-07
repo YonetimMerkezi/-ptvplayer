@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 254,
+    title: 'Oynatıcı düğmeleri yana kaymıyor',
+    items: [
+      'Oynatıcıda sık kullanılan düğmeler küçük simgeler olarak tek satırda; az kullanılanlar ve sığmayanlar en sondaki Diğer (⋯) düğmesinin açtığı küçük pencerede',
+      'Dikey ekranda videonun altında 6 eşit düğme: canlıda Kanallar, Altyazı, Senkron, Kaydet, Ayarlar; filmde Altyazı, Ses, Senkron, İndir, Ayarlar',
+      'Ayarlı ses senkronu (+55 ms), süren kayıt ve kurulu uyku çubukta değeriyle görünür; ses çözülemiyorsa uyarı en başta',
+      'Android TV ve webOS: Diğer kumandayla açılır, ▲▼ ile seçilir, Geri kapatır',
+    ],
+  },
+  {
     id: 253,
     title: 'Ana sayfa vitrini: Bilgi ve Oynat doğru filmi açıyor',
     items: [

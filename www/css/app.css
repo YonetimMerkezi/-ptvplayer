@@ -789,17 +789,33 @@ html.native-playing #vid { display: none; }
 .pl-epgline { font-size: 0.8125rem; color: #dbe3f2; min-height: 18px; margin: 2px 0 4px; }
 .pl-epgline .bar { height: 3px; background: #fff3; border-radius: 2px; margin-top: 5px; overflow: hidden; max-width: 320px; }
 .pl-epgline .bar i { display: block; height: 100%; background: var(--accent); }
-.pl-tools { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 8px 8px; margin: -8px 0; } /* odak halkası ve büyümesi kırpılmasın */
-.pl-tools::-webkit-scrollbar { display: none; }
-/* Düğmeler ortada: boşluk varken iki yana eşit pay verilir, sığmayınca satır baştan yana kayar */
+.pl-tools { display: flex; flex-wrap: nowrap; gap: 8px; overflow: hidden; padding: 8px 8px; margin: -8px 0; } /* odak halkası ve büyümesi kırpılmasın */
+/* Düğmeler ortada. Yana kaydırma yok: sığmayanlar ve az kullanılanlar Diğer (⋯) penceresindedir (player-ui.js layoutTools); oradakiler .ovf ile gizlenir */
 .pl-tools::before, .pl-tools::after { content: ""; margin: auto; }
+.pl-tools::before { order: -9; }
+.pl-tools::after { order: 9999; }
+.pl-tools .tool.ovf { display: none !important; }
 .tool { display: flex; flex: none; align-items: center; gap: 7px; min-height: 40px; padding: 0 13px; border-radius: 12px; background: var(--pc-bg, #0007); border: 1px solid var(--pc-line, transparent); color: #fff; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
 /* Açık (etkin) düğme: vurgu rengi dolgu, koyu yazı ve simge. Her yerleşimde (video üstü, video altı) aynı kural geçerlidir. */
 #player .tool.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 /* Oynatıcı düğmeleri varsayılan yalnız simge (adı title/aria-label'de); Ayarlar'dan seçilenlerin adı da yazar, kayıt süresi hep görünür */
 .pl-tools .tool span { display: none; }
-.pl-tools .tool:not(.lbl):not(.rec-on) { padding: 0 11px; }
-.pl-tools .tool.lbl span, .pl-tools .tool.rec-on span, .pl-tools .tool.warn span { display: inline; }
+/* Yalnız simge: 40 px kare düğme, 18 px simge. Adı yazanlar: Ayarlar'da seçilenler, kayıt süresi, uyarı ve değer gösterenler (+55 ms, uyku süresi) */
+.pl-tools .tool:not(.lbl):not(.rec-on):not(.warn):not(.st) { width: 40px; padding: 0; justify-content: center; }
+.pl-tools .tool .ic { width: 18px; height: 18px; }
+.pl-tools .tool.lbl span, .pl-tools .tool.rec-on span, .pl-tools .tool.warn span, .pl-tools .tool.st span { display: inline; }
+.pl-tools .tool.lbl, .pl-tools .tool.rec-on, .pl-tools .tool.warn, .pl-tools .tool.st { padding: 0 12px; }
+#player .tool.more.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+/* Diğer penceresi: yatayda Diğer düğmesinin üstünde sağa yaslı, iki sütun; dikeyde satırın hemen altında tam genişlik */
+.pl-more { position: absolute; z-index: 12; width: min(372px, calc(100% - 16px)); box-sizing: border-box; padding: 6px; border-radius: 16px; background: var(--pc-solid, #141c2c); border: 1px solid #ffffff26; box-shadow: 0 12px 32px #00000080; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; color: #e8edf6; }
+.pl-more[hidden] { display: none; }
+.pl-more.port { left: 12px; right: 12px; width: auto; }
+.pl-more-i { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: inherit; font-size: 0.875rem; text-align: left; min-width: 0; }
+.pl-more-i span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-more-i .ic { width: 18px; height: 18px; flex: none; }
+.pl-more-i:hover, .pl-more-i:focus-visible { background: #ffffff1a; }
+.pl-more-i.on { color: var(--accent); }
+html.kbd .pl-more-i:focus { outline: none; background: var(--accent); color: var(--accent-ink); } /* kumanda odağı: dolgu, koyu yazı */
 #player .tool.warn { border-color: var(--danger); color: #ffd7d7; } /* Ses düğmesi: cihaz yayının ses biçimini çözemiyor */
 #player .tool.warn .ic { color: var(--danger); }
 .tool .ic { width: 20px; height: 20px; }
@@ -2225,16 +2241,32 @@ html.kbd .media-row:focus .media-row-go { color: var(--ring); }
   .pl-info-line .pl-epgline { margin: 6px 0 2px; }
   .pl-info-line .pl-epgline .bar { max-width: none; }
 
-  /* Araç düğmeleri: videonun altında, yatay kayan etiketli düğmeler (kontrol katmanı gizlenince de görünür kalır) */
+  /* Araç düğmeleri: videonun altında tek satır, 6 eşit sütun (5 düğme + Diğer); simge üstte, adı altta. Yana kaydırma yok.
+     Ses uyarısı (ses çözülemiyor) satırın üstünde tam genişlik şerittir. Kontrol katmanı gizlenince de görünür kalır. */
   .pl-info-tools .pl-tools {
-    gap: 8px; margin: 0 -12px; padding: 8px 24px 8px 12px; justify-content: flex-start;
-    -webkit-mask-image: linear-gradient(90deg, #000 92%, #0000); mask-image: linear-gradient(90deg, #000 92%, #0000);
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 2px; margin: 6px -8px 0; padding: 6px 8px;
+    border-top: 1px solid #ffffff14; overflow: visible;
   }
   .pl-info-tools .pl-tools::before, .pl-info-tools .pl-tools::after { display: none; }
-  .pl-info-tools .pl-tools .tool { min-height: 40px; }
-  .pl-info-tools .pl-tools .tool:not(.on):not(.rec-on) { background: var(--raised); border-color: var(--line); color: var(--text); }
-  .pl-info-tools .pl-tools .tool span { display: inline; }
-  .pl-info-tools .pl-tools .tool:not(.lbl):not(.rec-on) { padding: 0 13px; }
+  .pl-info-tools .pl-tools .tool, .pl-info-tools .pl-tools .tool:not(.lbl):not(.rec-on):not(.warn):not(.st) {
+    width: auto; min-width: 0; min-height: 56px; padding: 6px 2px; flex-direction: column; justify-content: center; gap: 5px;
+    border-radius: 12px; border-color: transparent; background: transparent; color: var(--text, #e8edf6);
+  }
+  .pl-info-tools .pl-tools .tool .ic { width: 20px; height: 20px; }
+  .pl-info-tools .pl-tools .tool span, .pl-info-tools .pl-tools .tool::after {
+    display: block; max-width: 100%; font-size: 0.6875rem; font-weight: 600; line-height: 1.2; color: #c4ccda; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  /* Uzun adın kısası (data-short): "Ses senkronu" → "Senkron"; değer gösterirken (+55 ms) değer yazar */
+  .pl-info-tools .pl-tools .tool[data-short]:not(.st) span { display: none; }
+  .pl-info-tools .pl-tools .tool[data-short]:not(.st)::after { content: attr(data-short); }
+  /* Açık ya da değer gösteren düğme: hafif vurgu zemini, vurgu renginde simge ve ad (#player .tool.on'un dolgusunu burada ezer) */
+  #player .pl-info-tools .pl-tools .tool.on, #player .pl-info-tools .pl-tools .tool.st, #player .pl-info-tools .pl-tools .tool.rec-on { background: #22d3ee1f; border-color: transparent; color: var(--accent); }
+  #player .pl-info-tools .pl-tools .tool.on span, #player .pl-info-tools .pl-tools .tool.st span, #player .pl-info-tools .pl-tools .tool.rec-on span, #player .pl-info-tools .pl-tools .tool.on::after { color: var(--accent); }
+  #player .pl-info-tools .pl-tools .tool.warn {
+    grid-column: 1 / -1; order: -1; flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 0 12px;
+    border: 1px solid #f8717166; background: #f8717124; color: #fee2e2;
+  }
+  #player .pl-info-tools .pl-tools .tool.warn span { font-size: 0.8125rem; color: #fee2e2; }
 
   /* Canlı: yayın akışı */
   #pl-below .pl-epg-panel {

@@ -408,14 +408,26 @@ input.on2, .on2 input { border-color: #2dd4bf; background: #0f1a2a; }
 .p-k .k-g { background: #22c55e; }
 .p-k .k-y { background: #facc15; }
 .p-k .k-b { background: #3b82f6; }
-.p-acts { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: flex-end; align-items: flex-end; margin-top: .8rem; min-height: 5.2rem; }
-.p-b { display: block; min-width: 5.2rem; margin: 0 .35rem .4rem 0; padding: .5rem .5rem .4rem; border-radius: 1.1rem; text-align: center; background: rgba(21, 27, 43, .72); color: #dbe2f2; }
-.p-i { display: block; height: 2.4rem; }
-.p-i svg { width: 2.4rem; height: 2.4rem; fill: currentColor; }
-.p-b em { display: block; margin-top: .1rem; font-style: normal; font-size: 1.1rem; line-height: 1.3rem; white-space: nowrap; }
-.p-b[data-a="pp"] { min-width: 7.4rem; background: rgba(45, 212, 191, .26); }
-.p-b[data-a="pp"] .p-i svg { width: 2.9rem; height: 2.9rem; }
-.p-b[data-a="pp"] .p-i { height: 2.9rem; }
+/* Düğme çubuğu: tek satır, küçük ve yalnız simgeli düğmeler; az kullanılanlar en sondaki Diğer (⋯) penceresinde. Yana kaydırma ve ikinci satır yok.
+   Düğmenin adı odakta ya da imleç üstündeyken düğmenin üstünde küçük bir etikette görünür; değer gösteren düğme (+120 ms, 30 dk) adını yanında yazar. */
+.p-acts { display: -webkit-flex; display: flex; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; -webkit-align-items: center; align-items: center; margin-top: 2.6rem; min-height: 4.4rem; }
+.p-b { position: relative; display: block; -webkit-flex: none; flex: none; min-width: 4.4rem; height: 4.4rem; margin: 0 .5rem 0 0; padding: 1.1rem; box-sizing: border-box; border-radius: 1.1rem; text-align: center; background: rgba(21, 27, 43, .72); color: #dbe2f2; }
+.p-i { display: block; height: 2.2rem; }
+.p-i svg { width: 2.2rem; height: 2.2rem; fill: currentColor; }
+.p-b em { display: none; font-style: normal; font-size: 1.25rem; line-height: 1.6rem; white-space: nowrap; }
+.p-b.on em, .p-b.hv em { display: block; position: absolute; left: 50%; bottom: 100%; margin-bottom: .6rem; padding: .3rem .8rem; border-radius: .6rem; background: rgba(0, 0, 0, .85); color: #fff; -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+.p-b.st { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0 1.2rem; }
+.p-b.st em, .p-b.st.on em, .p-b.st.hv em { display: inline; position: static; margin: 0 0 0 .6rem; padding: 0; background: none; -webkit-transform: none; transform: none; }
+.p-b[data-a="pp"] { min-width: 5.6rem; background: rgba(45, 212, 191, .26); }
+.p-b.acik em { display: none; } /* Diğer penceresi açıkken düğmenin ad etiketi pencerenin altında kalmasın */
+/* Diğer penceresi: Diğer düğmesinin hemen üstünde, sağa yaslı tek sütun */
+.p-more { display: none; position: absolute; min-width: 22rem; padding: .6rem; border-radius: 1.4rem; background: rgba(13, 20, 34, .96); border: .1rem solid rgba(255, 255, 255, .15); }
+.p-more.on { display: block; }
+.p-ov.on .p-more { pointer-events: auto; }
+.p-mi { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: .8rem 1.4rem; border-radius: .9rem; font-size: 1.5rem; color: #dbe2f2; white-space: nowrap; }
+.p-mi .p-i { height: 2rem; margin-right: 1.1rem; }
+.p-mi .p-i svg { width: 2rem; height: 2rem; }
+.p-mi.on, .p-mi.hv { background: #2b3855; color: #fff; box-shadow: inset 0 0 0 .2rem #2dd4bf; }
 /* Düğmeler anlamlı gruplara ayrılır: oynatma | ses-görüntü | bilgi-uyku | arşiv-kayıt */
 .p-b[data-a="audio"], .p-b[data-a="info"], .p-b[data-a="geri"], .p-b[data-a="rec"], .p-b[data-a="next"] { margin-left: 1rem; }
 .p-b[data-a="geri"] + .p-b[data-a="rec"] { margin-left: 0; }
@@ -441,9 +453,8 @@ input.on2, .on2 input { border-color: #2dd4bf; background: #0f1a2a; }
 .player.pn .p-bot { right: 48rem; padding-left: 2rem; padding-right: 2rem; }
 /* Panel açıkken düğmeler tek satırda kalır: yalnız simge (etiketler gizlenir), sığmayan satıra kaymaz */
 .player.pn .p-acts { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
-.player.pn .p-b, .player.pn .p-b[data-a="pp"] { min-width: 0; margin: 0 .25rem .4rem 0; padding: .5rem .45rem .4rem; }
+.player.pn .p-b, .player.pn .p-b[data-a="pp"] { min-width: 4.4rem; margin: 0 .25rem 0 0; }
 .player.pn .p-b[data-a] { margin-left: 0; }
-.player.pn .p-b em { display: none; }
 .player.pn .p-msg { left: 6rem; right: 50rem; top: 22%; font-size: 2rem; }
 .player.pn .p-sub { left: 4rem; right: 48rem; } /* panel açıkken (ör. Altyazı görünümü örneği) altyazı panelin altına girmez */
 .player.pn .p-ov.on ~ .p-sub { bottom: 18rem; } /* örnek altyazı metni ilerleme çubuğuna binmez */
@@ -477,10 +488,10 @@ input.on2, .on2 input { border-color: #2dd4bf; background: #0f1a2a; }
 [data-fs="xl"] .hint { font-size: 1.15rem; }
 [data-fs="xl"] .dt-plot { -webkit-line-clamp: 3; }
 [data-fs="xl"] .dt-lists { top: 17.4rem; }
-[data-fs="xl"] .p-b { min-width: 4.2rem; margin-right: .2rem; padding: .4rem .3rem .3rem; }
-[data-fs="xl"] .p-b em { font-size: .95rem; }
+[data-fs="xl"] .p-b { min-width: 3.8rem; height: 3.8rem; margin-right: .3rem; padding: .9rem; }
+[data-fs="xl"] .p-b em { font-size: 1.05rem; }
 [data-fs="xl"] .p-i, [data-fs="xl"] .p-i svg { height: 2rem; width: 2rem; }
-[data-fs="xl"] .p-b[data-a="pp"] { min-width: 5.6rem; }
+[data-fs="xl"] .p-b[data-a="pp"] { min-width: 4.8rem; }
 [data-fs="xl"] .p-b[data-a="audio"], [data-fs="xl"] .p-b[data-a="info"], [data-fs="xl"] .p-b[data-a="geri"], [data-fs="xl"] .p-b[data-a="rec"], [data-fs="xl"] .p-b[data-a="next"] { margin-left: .5rem; }
 [data-fs="xl"] .p-msg { top: 26%; font-size: 2.1rem; }
 [data-fs="xl"] .p-epg { font-size: 1.5rem; }

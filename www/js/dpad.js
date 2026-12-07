@@ -166,6 +166,8 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       if (!playing || top.classList.contains('over-player')) return top.classList.contains('sheet-back') ? top.querySelector('.sheet') || top : top;
     }
     if (playing) {
+      const more = doc.querySelector('#pl-more-menu:not([hidden])'); // Diğer penceresi açıkken odak yalnız onun içinde gezer (Geri kapatır)
+      if (more) return more;
       const chp = doc.querySelector('#pl-chpanel:not([hidden])'); // iki seviyeli kanal paneli açıkken odak yalnız onun içinde gezer
       if (chp) return chp;
       const stats = doc.getElementById('pl-stats-box'); // yayın bilgisi penceresi denetimlerin dışındadır: odak içindeyse oklar yalnız onun içinde gezer

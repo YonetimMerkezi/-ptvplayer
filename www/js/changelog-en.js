@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  254: {
+    title: 'Player buttons no longer scroll sideways',
+    items: [
+      'Frequently used player buttons are small icons on one row; rarely used ones and those that do not fit are in a small window under the More (⋯) button at the end',
+      'In portrait, 6 equal buttons under the video: Channels, Subtitles, Sync, Record, Settings for live TV; Subtitles, Audio, Sync, Download, Settings for movies',
+      'A set audio sync (+55 ms), a running recording and a sleep timer show their value on the bar; if audio cannot be decoded the warning comes first',
+      'Android TV and webOS: More opens with the remote, ▲▼ choose, Back closes',
+    ],
+  },
   253: {
     title: 'Home showcase: Info and Play open the right movie',
     items: [
