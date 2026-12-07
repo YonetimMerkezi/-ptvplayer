@@ -5,6 +5,7 @@ export const CHANGELOG_EN = {
   242: {
     title: 'Finer audio sync',
     items: [
+      'Android: the audio sync window is small and semi-transparent, so you can adjust while watching the picture',
       'Android: audio sync now adjusts in 1 ms steps; the quick buttons are ±1, ±5 and ±25 ms. Delaying (+) and advancing (−) the sound have the same precision',
       'webOS: ◀▶ moves 1 ms at a time; holding the key grows the step to 5, 25 and 50 ms. webOS can only delay the sound',
       'Android: the audio sync sheet shows the real state of the audio path; the delay now also applies when the decoder outputs something other than 16-bit audio (float, 24-bit)',

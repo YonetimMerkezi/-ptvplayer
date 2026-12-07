@@ -5,6 +5,7 @@ export const CHANGELOG = [
     id: 242,
     title: 'Ses senkronu daha hassas',
     items: [
+      'Android: ses senkronu penceresi küçük ve yarı saydam; görüntüye bakarak ayar yapılır',
       'Android: ses senkronu artık 1 ms adımla ayarlanıyor; hızlı düğmeler ±1, ±5 ve ±25 ms. Sesi geciktirme (+) ve öne alma (−) iki yönde de aynı hassasiyette',
       'webOS: ◀▶ ile 1 ms adım; tuşu basılı tutarsan adım 5, 25 ve 50 ms’ye büyür. webOS sesi yalnız geciktirebilir',
       'Android: ses senkronu penceresi ses hattının gerçek durumunu gösterir; ses çözücüsü 16 bit dışında (float, 24 bit) çıkış verse de gecikme artık uygulanır',
