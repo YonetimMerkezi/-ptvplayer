@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 243,
+    title: 'Puan durumu dikey telefona sığıyor',
+    items: [
+      'Android telefonda dikey tutunca puan durumu tablosu ekrana sığar; puan sütununu görmek için yana kaydırmak gerekmez. Uzun takım adları iki satıra iner, sayı sütunları sıkışık ekranda daha dar çizilir.',
+    ],
+  },
+  {
     id: 242,
     title: 'Ses senkronu daha hassas',
     items: [

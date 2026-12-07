@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  243: {
+    title: 'Standings fit a phone in portrait',
+    items: [
+      'On an Android phone held upright, the standings table now fits the screen; no more sideways scrolling to see the points column. Long team names wrap onto two lines and the number columns get narrower on tight screens.',
+    ],
+  },
   242: {
     title: 'Finer audio sync',
     items: [
