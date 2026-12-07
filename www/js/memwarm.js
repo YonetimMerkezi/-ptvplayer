@@ -1,10 +1,9 @@
-// Belleğe alma: açılışta ve ara sıra veriler (depo kayıtları, katalog arama dizini, rehber) bellekte hazırlanır.
+// Belleğe alma: açılışta ve liste güncellenirken veriler (depo kayıtları, katalog arama dizini, rehber) bellekte hazırlanır.
 // Bu sırada biraz kasma olabileceğinden ilerleme (aşama adı + yüzde + çubuk) ve bir bilgi notu gösterilir.
-// Burada yalnız saf mantık var (aşamaları sırayla çalıştırma, genel yüzde, ara sıra yenileme zamanı, gösterim HTML'i); DOM işi app.js'tedir.
+// Uygulama açıkken ara sıra yeniden belleğe alma yoktur: depoya yalnız bu uygulama yazar, bellekteki kopya hep günceldir.
+// Burada yalnız saf mantık var (aşamaları sırayla çalıştırma, genel yüzde, gösterim HTML'i); DOM işi app.js'tedir.
 
 export const NOTE = 'Bu sırada biraz kasma olabilir';
-export const PERIOD_MS = 30 * 60 * 1000; // bellek bu aralıkla (uygulama açık, boşta) yeniden tazelenir
-export const MEM_CHECK_MS = 5 * 60 * 1000; // zamanı gelip gelmediğine bu aralıkla bakılır
 
 // Genel yüzde (0-100): biten aşamaların ağırlığı + sürmekte olan aşamanın payı.
 export function overall(steps, index, frac = 0) {
@@ -40,11 +39,6 @@ export async function runWarm(steps, { onProgress = () => {} } = {}) {
   }
   onProgress({ label: '', pct: 100 });
   return { failed };
-}
-
-// Ara sıra yenileme: son tazelemeden PERIOD_MS geçtiyse, uygulama görünürse ve meşgul değilse (oynatıcı açık, liste yükleniyor) zamanı gelmiştir.
-export function duePeriodic({ now = Date.now(), last = 0, visible = true, busy = false, period = PERIOD_MS } = {}) {
-  return !!visible && !busy && now - (Number(last) || 0) >= period;
 }
 
 // Gösterim: aşama adı, yüzde, çubuk ve kasma notu (açılış ekranında ve uyarı çubuğunda aynı işaretleme).

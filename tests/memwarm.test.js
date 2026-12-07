@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { overall, runWarm, duePeriodic, progressHtml, NOTE, PERIOD_MS } from '../www/js/memwarm.js';
+import { overall, runWarm, progressHtml, NOTE } from '../www/js/memwarm.js';
 
 const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
@@ -36,15 +36,6 @@ test('aşamalar sırayla çalışır, ilerleme artar ve sonda 100 + boş ad (kap
   assert.ok(prog.some((p) => p.label === 'C'));
 });
 
-test('ara sıra tazeleme: süre dolmadıkça, uygulama görünmezken ya da meşgulken çalışmaz', () => {
-  const now = 10 * PERIOD_MS;
-  assert.equal(duePeriodic({ now, last: now - PERIOD_MS + 1 }), false);
-  assert.equal(duePeriodic({ now, last: now - PERIOD_MS }), true);
-  assert.equal(duePeriodic({ now, last: 0 }), true);
-  assert.equal(duePeriodic({ now, last: 0, visible: false }), false);
-  assert.equal(duePeriodic({ now, last: 0, busy: true }), false, 'oynatıcı açık / liste yükleniyor');
-});
-
 test('gösterim: aşama adı, yüzde, çubuk ve kasma notu; metin kaçırılır; yüzde sınırlanır', () => {
   const h = progressHtml('Liste <b>', 42.4, (s) => String(s).replace(/</g, '&lt;'));
   assert.match(h, /<b>Liste &lt;b><\/b><em>%42<\/em>/);
@@ -55,7 +46,7 @@ test('gösterim: aşama adı, yüzde, çubuk ve kasma notu; metin kaçırılır;
   assert.ok(!progressHtml('x', 10, (s) => s, '').includes('<small>'), 'not boşsa yazılmaz');
 });
 
-test('bağlantı: açılışta ve liste güncellenirken ilerleme gösterilir; ara sıra tazelenir; rehber ilk çizimi bekletmez; eski katalog bir kez geri yazılır', () => {
+test('bağlantı: açılışta ve liste güncellenirken ilerleme gösterilir; uygulama açıkken ara sıra yeniden belleğe alma yok; rehber ilk çizimi bekletmez; eski katalog bir kez geri yazılır', () => {
   const app = kaynak('www/js/app.js');
   assert.match(app, /await runWarm\(\[\n\s+!S\.memWarm && \{ label: 'Ayarlar ve kayıtlar belleğe alınıyor…'/, 'oturumda ilk açılışta tüm kayıtlar belleğe alınır');
   assert.match(app, /label: 'Liste belleğe alınıyor…'/);
@@ -64,13 +55,12 @@ test('bağlantı: açılışta ve liste güncellenirken ilerleme gösterilir; ar
   assert.match(app, /memProgress\(\{ label: 'Rehber belleğe alınıyor…', pct: 30 \}\);/);
   assert.match(app, /if \(computed > 0 && cached\) setTimeout\(\(\) => store\.cache\.set\('cat:' \+ id, catalogToStorable\(cached\)\)/, 'dizin bir kez geri yazılır');
   assert.match(app, /memProgress\(\{ label: 'Liste belleğe kaydediliyor…', pct: 25 \}\);/, 'liste güncellenirken de gösterilir');
-  assert.match(app, /store\.preload\(\{ reload: true,/, 'ara sıra tazeleme');
-  assert.match(app, /\}, MEM_CHECK_MS\);/);
+  assert.doesNotMatch(app, /MEM_CHECK_MS|duePeriodic|Veriler belleğe alınıyor/, 'ara sıra yeniden belleğe alma (30 dakikada bir kasma notu) yok');
   assert.match(app, /const intro = document\.getElementById\('intro'\);\n  if \(intro && !intro\.dataset\.ending\)/, 'açılış animasyonu sürerken ilerleme onun içinde');
   assert.match(app, /if \(b\.dataset\.mem \|\| !b\.hidden\) paint\(\);\n  else if \(!memShowT\) memShowT = setTimeout\(paint, 200\);/, 'çubuk kapalıyken 200 ms sonra, açıksa hemen');
   const css = kaynak('www/css/app.css');
   assert.match(css, /\.mw-bar i \{/);
   assert.match(css, /#intro \.in-prog \{/);
   const en = kaynak('www/js/i18n-en-b.js');
-  for (const t of ['Ayarlar ve kayıtlar belleğe alınıyor…', 'Liste belleğe alınıyor…', 'Liste belleğe kaydediliyor…', 'Rehber belleğe alınıyor…', 'Veriler belleğe alınıyor…', 'Bu sırada biraz kasma olabilir']) assert.ok(en.includes(`["${t}"`), t + ' çevrildi');
+  for (const t of ['Ayarlar ve kayıtlar belleğe alınıyor…', 'Liste belleğe alınıyor…', 'Liste belleğe kaydediliyor…', 'Rehber belleğe alınıyor…', 'Bu sırada biraz kasma olabilir']) assert.ok(en.includes(`["${t}"`), t + ' çevrildi');
 });
