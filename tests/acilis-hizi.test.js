@@ -108,8 +108,20 @@ test('ana sayfa vitrini: "Şu an sinemalarda" kutusuna gelince vitrin o filme ge
   const app = kaynak('www/js/app.js');
   assert.match(app, /const nw = e\.target\.closest && e\.target\.closest\('\.nui-home \.card\.nw\[data-nid\]'\);/);
   assert.match(app, /function nwHeroItem\(film\) \{\n  const lib = inLibrary\(film\);\n  if \(lib\) return lib;/);
-  assert.match(app, /if \(it\.ext\) return openTitleInfo\(it\.ext\);/);
-  assert.match(app, /canLoad: \(it\) => !!S\.source && S\.source\.type === 'xtream' && it\.kind === 'movie' && !it\.ext/);
+  assert.match(app, /if \(it\.cinema\) return openTitleInfo\(it\.cinema\);/);
+  assert.match(app, /canLoad: \(it\) => !!S\.source && S\.source\.type === 'xtream' && it\.kind === 'movie' && !it\.cinema/);
+});
+
+test('ana sayfa vitrini: sinema filmi işareti Xtream dosya uzantısıyla (it.ext) karışmaz; listedeki filmde Bilgi/Oynat kendi sayfasını açar, ayrıntısı yüklenir', async () => {
+  const app = kaynak('www/js/app.js');
+  const { mapVod } = await import('../www/js/xtream.js');
+  const [film] = mapVod([{ stream_id: 7, name: 'Oak Caddesi\'nin Sonu', container_extension: 'mkv' }], []);
+  assert.equal(film.ext, 'mkv', 'Xtream filmi dosya uzantısını ext alanında taşır');
+  const vitrin = app.slice(app.indexOf('const hero = createHero('), app.indexOf('function paintHero('));
+  assert.doesNotMatch(vitrin, /it\.ext\b/, 'vitrin ayrıntısı ext alanına bakmaz');
+  const tik = app.slice(app.indexOf('function nuiHeroClick('), app.indexOf('function nuiHomeScroll('));
+  assert.doesNotMatch(tik, /it\.ext\b/);
+  assert.doesNotMatch(app.slice(app.indexOf('function nwHeroItem('), app.indexOf('function nuiFocusIn(')), /\bext: film\b/);
 });
 
 test('Bugün TV\'de: haber ve ekonomi kanallarının programları Film/Dizi/Spor sekmelerine girmez ("TR: … HD" ön/son ekleriyle de)', async () => {

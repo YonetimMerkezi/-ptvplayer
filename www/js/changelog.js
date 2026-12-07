@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 253,
+    title: 'Ana sayfa vitrini: Bilgi ve Oynat doğru filmi açıyor',
+    items: [
+      'Ana sayfanın üstündeki vitrinde Bilgi ve Oynat, listedeki film yerine boş bir sinema filmi sayfası açıyordu; artık gösterilen filmi açar',
+      'Vitrindeki filmlerin özeti ve geniş görseli yeniden yükleniyor',
+    ],
+  },
+  {
     id: 252,
     title: 'Spor: 1. Lig puan durumu tam',
     items: [

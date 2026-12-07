@@ -1329,8 +1329,8 @@ const heroActive = (kind, mode) => {
   return v === 'hero' && isTvUi() && mode === 'items';
 };
 const hero = createHero({
-  peek: (it) => (S.source && !it.ext ? peekVodInfo(S.source, it) : null),
-  canLoad: (it) => !!S.source && S.source.type === 'xtream' && it.kind === 'movie' && !it.ext, // ext: listede olmayan sinema filmi
+  peek: (it) => (S.source && !it.cinema ? peekVodInfo(S.source, it) : null),
+  canLoad: (it) => !!S.source && S.source.type === 'xtream' && it.kind === 'movie' && !it.cinema, // cinema: listede olmayan sinema filmi (ext adı Xtream'de dosya uzantısıdır: kullanılmaz)
   load: (it) => loadVodInfo(S.source, net, it),
   paint: paintHero,
 });
@@ -4565,7 +4565,8 @@ player.on(syncRailNow);
 
 // Vitrin: odaktaki film/dizi kutusunu ya da canlı kanalı (şimdiki program + yayın penceresi) üstte gösterir. Radyo kutusu vitrini değiştirmez.
 // "Şu an sinemalarda" kutusu: listede olan film o yapımla, olmayan sinema filmi kendi adı/afişiyle vitrine gelir (canlı yayın penceresi kapanır).
-// Listede olmayan film için vitrin öğesi işaretlidir (ext): ayrıntı istenmez, Oynat/Bilgi film bilgisi sayfasını açar.
+// Listede olmayan film için vitrin öğesi işaretlidir (cinema): ayrıntı istenmez, Oynat/Bilgi film bilgisi sayfasını açar.
+// Dikkat: işaret "ext" olamaz; Xtream filmlerinde it.ext dosya uzantısıdır ("mkv"), öyle olunca listedeki her film sinema filmi sanılıyordu.
 const nwHeroCache = new Map();
 function nwHeroItem(film) {
   const lib = inLibrary(film);
@@ -4573,7 +4574,7 @@ function nwHeroItem(film) {
   const id = 'nw:' + (film.id || film.imdbId);
   let it = nwHeroCache.get(id);
   if (!it) {
-    it = { id, kind: 'movie', name: film.name, year: film.year || '', logo: film.poster || '', backdrop: film.background || '', plot: film.description || '', ext: film };
+    it = { id, kind: 'movie', name: film.name, year: film.year || '', logo: film.poster || '', backdrop: film.background || '', plot: film.description || '', cinema: film };
     nwHeroCache.set(id, it);
   }
   return it;
@@ -4604,7 +4605,7 @@ function nuiHeroClick(e) {
   if (b && b.dataset.hero === 'sound') return toggleHeroSound();
   if (b && b.dataset.hero === 'trailer') return toggleHeroTrailer();
   if (!it || document.documentElement.classList.contains('kbd')) return;
-  if (it.ext) return openTitleInfo(it.ext); // listede olmayan sinema filmi: oynatılamaz, bilgi ve fragman sayfası
+  if (it.cinema) return openTitleInfo(it.cinema); // listede olmayan sinema filmi: oynatılamaz, bilgi ve fragman sayfası
   if (b && b.dataset.hero === 'play' && it.kind === 'movie') return startPlay(it, { ctx: movieCtx(it) });
   return it.kind === 'movie' ? openMovie(it) : openSeries(it);
 }

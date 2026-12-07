@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  253: {
+    title: 'Home showcase: Info and Play open the right movie',
+    items: [
+      'Info and Play in the showcase at the top of Home opened an empty cinema page instead of the movie from your list; they now open the movie shown',
+      'Plots and wide images of showcase movies load again',
+    ],
+  },
   252: {
     title: 'Sports: full 1. Lig table',
     items: [
