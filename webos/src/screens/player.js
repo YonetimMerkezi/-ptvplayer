@@ -12,7 +12,7 @@ import { hueOf } from '../../../www/js/music-order.js';
 import * as kayitIs from '../kayit.js';
 import * as arsiv from '../arsiv.js';
 import { hlsMi, kaliteCoz, kaliteVazgec } from '../kalite.js';
-import { videoKimligi, imdbCoz, imdbAdaylari, imdbHatirla, imdbBilgi, imdbAdi, kaliciHafiza, altyaziListesi, altyaziAyristir, aktifMetin } from '../altyazi.js';
+import { videoKimligi, imdbCoz, imdbAdaylari, imdbHatirla, imdbBilgi, imdbAdi, kaliciHafiza, altyaziListesi, altyaziAyristir, aktifMetin, hizOrani } from '../altyazi.js';
 
 const HATA = {
   1: 'Oynatma iptal edildi',
@@ -420,6 +420,8 @@ export function playerScreen({ list, index, fresh }) {
 
   function baslat() {
     it = list[idx];
+    bilgiSoz = null; // sağlayıcının dosya bilgisi (kare hızı, altyazı alanları) yeni öğe için yeniden alınır
+    taniYazildi = false;
     geri = null; // yeni kanal ya da yeniden deneme her zaman canlıdan başlar
     geriHedef = null;
     clearTimeout(geriBeklT);
@@ -494,6 +496,7 @@ export function playerScreen({ list, index, fresh }) {
 
   // --- video olayları
   v.addEventListener('loadedmetadata', () => {
+    altyaziTanisi();
     if (bekleyenSeek > 0 && isFinite(v.duration)) {
       try {
         v.currentTime = bekleyenSeek / 1000;
@@ -791,7 +794,8 @@ export function playerScreen({ list, index, fresh }) {
     for (let i = 0; t && i < t.length; i++) if (t[i].mode === 'showing') t[i].mode = 'disabled';
   }
   const haricGecerli = (n) => !kapali && secim && secim.arama === n;
-  async function haricIndir(x, n) {
+  // vfps: filmin kare hızı (binde fps); altyazınınkiyle farklıysa hız düzeltmesi kendiliğinden uygulanır (film ilerledikçe açılan kaymayı önler)
+  async function haricIndir(x, n, vfps) {
     secimAc({ baslik: 'Altyazı', satirlar: [{ ad: x.ad + ' indiriliyor…' }], idx: 0, bilgi: true, arama: n, sure: 60000, calis: secimKapat });
     try {
       const metin = await ctx.net.get(x.url, { timeoutMs: 25000 });
@@ -799,13 +803,74 @@ export function playerScreen({ list, index, fresh }) {
       const cues = altyaziAyristir(metin);
       if (!cues.length) return bosPanel('Altyazı', 'Altyazı dosyası okunamadı', 'Dosya boş ya da desteklenmeyen biçimde. Başka bir seçenek deneyin.');
       haricAc(cues, x.ad);
-      toast('Altyazı: ' + x.ad);
+      const oran = hizOrani(vfps, x.fps);
+      if (oran !== 1) {
+        // Bilinen oranlardan birine çok yakınsa onu al (23,976 ↔ 25 gibi); değilse hesaplanan oran
+        let en = oran;
+        for (let i = 0; i < OLCEKLER.length; i++) if (Math.abs(OLCEKLER[i][0] - oran) < 0.0015) en = OLCEKLER[i][0];
+        harici.olcek = en;
+        toast('Altyazı: ' + x.ad + ' · hız uyarlandı (' + fpsYaz(x.fps) + ' → ' + fpsYaz(vfps) + ')', 5000);
+      } else toast('Altyazı: ' + x.ad);
       secimKapat();
     } catch (e) {
       if (!haricGecerli(n)) return;
       K.uyar('Altyazı indirilemedi: ' + (e && e.message));
       bosPanel('Altyazı indirilemedi', (e && e.message) || 'Ağ hatası', 'İnternet bağlantısını kontrol edip başka bir seçenek deneyin.');
     }
+  }
+  // Sağlayıcının oynayan dosyaya ait bilgisi: film için get_vod_info, bölüm için get_series_info'daki o bölüm (kare hızı, altyazı alanları).
+  // Öğe başına bir kez istenir; alınamazsa boş nesne.
+  let bilgiSoz = null;
+  function dosyaBilgisi() {
+    if (!bilgiSoz) {
+      const oge = it;
+      bilgiSoz = (async () => {
+        try {
+          const p = provider();
+          if (!p) return {};
+          if (oge.kind === 'movie') return (await p.vodInfo(oge)) || {};
+          if (oge.kind === 'episode' && oge.seriesId) {
+            const si = await p.seriesInfo(oge);
+            const sezonlar = (si && si.seasons) || [];
+            for (let i = 0; i < sezonlar.length; i++) {
+              const l = sezonlar[i].episodes || [];
+              for (let j = 0; j < l.length; j++) if (String(l[j].episodeId) === String(oge.episodeId)) return l[j];
+            }
+          }
+        } catch (e) {
+          /* sağlayıcı bilgisi alınamadı */
+        }
+        return {};
+      })();
+    }
+    return bilgiSoz;
+  }
+  const fpsYaz = (f) => String(Math.round(f / 10) / 100).replace('.', lang() === 'en' ? '.' : ',') + ' fps';
+  // Altyazı tanısı (Hata kaydı): film ya da bölüm açılınca sağlayıcının altyazıya dair ne verdiği yazılır: dosya biçimi, HLS mi (HLS ise
+  // listede altyazı parçası var mı), kare hızı, sağlayıcı yanıtındaki altyazı alanları, TV'nin uygulamaya verdiği gömülü altyazı ve ses yolu sayısı
+  let taniYazildi = false;
+  async function altyaziTanisi() {
+    if (taniYazildi || !it || (it.kind !== 'movie' && it.kind !== 'episode')) return;
+    taniYazildi = true;
+    const oge = it;
+    const url = cozulenUrl || kaynakUrl;
+    const bicim = ((/\.(m3u8|ts|mp4|mkv|avi|mov|webm)(?:[?#]|$)/i.exec(kaynakUrl) || [])[1] || '?').toLowerCase();
+    const p = ['dosya ' + bicim];
+    if (hlsMi(url)) {
+      try {
+        const m3u = String(await ctx.net.get(url, { timeoutMs: 15000 }));
+        const n = (m3u.match(/#EXT-X-MEDIA:[^\n]*TYPE=SUBTITLES/gi) || []).length;
+        p.push('HLS · listede ' + (n ? n + ' altyazı parçası var' : 'altyazı parçası yok'));
+      } catch (e) {
+        p.push('HLS · liste okunamadı');
+      }
+    } else p.push('HLS değil');
+    const b = await dosyaBilgisi();
+    if (kapali || oge !== it) return;
+    p.push(b.fps ? 'görüntü ' + fpsYaz(b.fps) : 'kare hızı bilinmiyor');
+    p.push(b.altyaziAlanlari && b.altyaziAlanlari.length ? 'sağlayıcı alanları: ' + b.altyaziAlanlari.join(' ; ') : 'sağlayıcıda altyazı alanı yok');
+    p.push("TV'nin verdiği gömülü altyazı: " + (v.textTracks ? v.textTracks.length : 0) + ', ses yolu: ' + (v.audioTracks ? v.audioTracks.length : 0));
+    K.bilgi('Altyazı tanısı · ' + oge.name + ': ' + p.join(' · '));
   }
   // Sağlayıcının verdiği özgün ad, yıl, TMDB/IMDb kimliği (altyazı eşleşmesinde en güvenilir ipuçları)
   async function saglayiciIpucu(kimlik) {
@@ -878,22 +943,26 @@ export function playerScreen({ list, index, fresh }) {
   async function haricListele(kimlik, imdb, n, ip) {
     secimAc({ baslik: 'Altyazı ara', satirlar: [{ ad: 'Altyazılar getiriliyor…' }], idx: 0, bilgi: true, arama: n, sure: 60000, calis: secimKapat });
     try {
-      const liste = await altyaziListesi(ctx.net, kimlik, imdb);
+      const vfps = (await dosyaBilgisi()).fps || 0;
+      if (!haricGecerli(n)) return;
+      const liste = await altyaziListesi(ctx.net, kimlik, imdb, vfps);
       if (!haricGecerli(n)) return;
       const bil = imdbBilgi(imdb) || (await imdbAdi(ctx.net, kimlik.tur, imdb));
       if (!haricGecerli(n)) return;
       const yapim = bil && bil.ad ? bil.ad + (bil.yil ? ' (' + bil.yil + ')' : '') : '';
       if (!liste.length) return bosPanel('Altyazı', 'Bu yapım için altyazı bulunamadı', (yapim ? 'Eşleşen yapım: ' + yapim + '. ' : '') + 'Altyazı kaynağında bu film ya da bölüm için kayıt yok. Başka yapım seçmek için Altyazı ara… menüsünü yeniden açın.');
-      const satirlar = liste.map((x) => ({ ad: x.ad }));
+      // Satırda altyazının hazırlandığı sürüm ve kare hızı: dosyayla tam eşleşen ya da filmle aynı hızdakiler başta ve işaretli
+      const satirlar = liste.map((x) => ({ ad: x.ad + (x.surum ? ' · ' + x.surum : ''), sag: x.esles ? 'Tam eşleşme' : x.fps ? (x.uyum ? '✓ ' : '') + fpsYaz(x.fps) : '' }));
       satirlar.push({ ad: 'Yanlış yapım mı? Başka yapım seç…' });
       secimAc({
         baslik: yapim ? 'Altyazı seç · ' + yapim : 'Altyazı seç',
         satirlar,
+        not: vfps ? 'Film ' + fpsYaz(vfps) + '. ✓ işaretliler aynı hızda hazırlanmış; farklı hızdakilerde hız kendiliğinden uyarlanır.' : '',
         idx: 0,
         arama: n,
         calis(i) {
           if (i >= liste.length) return haricBaskaYapim(kimlik, ip, n);
-          haricIndir(liste[i], n);
+          haricIndir(liste[i], n, vfps);
         },
       });
     } catch (e) {

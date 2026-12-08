@@ -296,8 +296,24 @@ export function imdbHatirla(v, ipucu, id, kalici) {
   if (kalici) kalici.koy(a.anahtar, id);
 }
 
-// Eklenti yanıtından seçim listesi: Türkçe önce, sonra İngilizce, sonra öteki diller (dil başına 1)
-export function listeHazirla(subs) {
+// Altyazı ile filmin kare hızı (binde fps) aynı mı: 23976 ile 23980 aynı sayılır (eklenti 23,976'yı 23980 yazar)
+export const hizUyumlu = (videoFps, altFps) => !!(videoFps && altFps && Math.abs(videoFps - altFps) <= 30);
+// Altyazının hız oranı (altyazı zamanı = video zamanı × oran): kare hızları bilinip farklıysa video ÷ altyazı, yoksa 1
+export const hizOrani = (videoFps, altFps) => (videoFps && altFps && !hizUyumlu(videoFps, altFps) ? videoFps / altFps : 1);
+// Sürüm adı: altyazının hazırlandığı yayın (grup ya da dosya adı), kısa
+const surumAdi = (s) => {
+  const g = String(s.releaseGroup || '').trim();
+  if (g) return g.slice(0, 24);
+  return String(s.subtitleFileName || '')
+    .replace(/\.(srt|vtt|sub|ass|ssa|txt)$/i, '')
+    .replace(/[._]+/g, ' ')
+    .trim()
+    .slice(0, 32);
+};
+
+// Eklenti yanıtından seçim listesi: Türkçe önce, sonra İngilizce, sonra öteki diller. Her dilde önce dosyanın kendisiyle eşleşen
+// (m: 'h', dosya özetiyle bulunan), sonra filmle aynı kare hızında hazırlanmış altyazılar gelir: bunlar sesle en çok uyuşanlardır.
+export function listeHazirla(subs, videoFps) {
   const gruplar = {};
   const sira = [];
   for (let i = 0; i < (Array.isArray(subs) ? subs.length : 0); i++) {
@@ -309,8 +325,11 @@ export function listeHazirla(subs) {
       gruplar[dil] = [];
       sira.push(dil);
     }
-    gruplar[dil].push(String(s.url));
+    const fps = Number(s.fpsMilli) || 0;
+    gruplar[dil].push({ url: String(s.url), fps, esles: s.m === 'h', uyum: hizUyumlu(videoFps, fps), surum: surumAdi(s), i });
   }
+  const puan = (x) => (x.esles ? 0 : x.uyum ? 1 : 2);
+  for (const d of sira) gruplar[d].sort((a, b) => puan(a) - puan(b) || a.i - b.i);
   const oncelik = (d) => (d === 'tur' ? 0 : d === 'eng' ? 1 : 2);
   sira.sort((a, b) => oncelik(a) - oncelik(b) || (DIL_ADI[a] || a).localeCompare(DIL_ADI[b] || b));
   const cikis = [];
@@ -318,15 +337,19 @@ export function listeHazirla(subs) {
     const dil = sira[i];
     const en = dil === 'tur' ? 6 : dil === 'eng' ? 3 : 1;
     const l = gruplar[dil].slice(0, en);
-    for (let j = 0; j < l.length; j++) cikis.push({ url: l[j], dil, ad: (DIL_ADI[dil] || dil.toUpperCase()) + (l.length > 1 ? ' ' + (j + 1) : '') });
+    for (let j = 0; j < l.length; j++) {
+      const x = l[j];
+      cikis.push({ url: x.url, dil, ad: (DIL_ADI[dil] || dil.toUpperCase()) + (l.length > 1 ? ' ' + (j + 1) : ''), fps: x.fps, esles: x.esles, uyum: x.uyum, surum: x.surum });
+    }
   }
   return cikis.slice(0, 12);
 }
 
-export async function altyaziListesi(net, v, imdbId) {
+// videoFps: filmin kare hızı (binde fps; bilinmiyorsa 0) — aynı hızdaki altyazılar öne alınır
+export async function altyaziListesi(net, v, imdbId, videoFps) {
   const id = v.tur === 'series' ? imdbId + ':' + v.sezon + ':' + v.bolum : imdbId;
   const r = await net.json(ALTYAZI_KAYNAK + '/subtitles/' + v.tur + '/' + id + '.json', { timeoutMs: 20000 });
-  return listeHazirla(r && r.subtitles);
+  return listeHazirla(r && r.subtitles, videoFps);
 }
 
 // SRT ve WebVTT metni → [{ b, s, m }] (başlangıç ms, bitiş ms, metin), başlangıca göre sıralı

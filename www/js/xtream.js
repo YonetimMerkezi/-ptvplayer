@@ -167,6 +167,36 @@ export function mapSeries(list, cats) {
   }));
 }
 
+// Görüntünün kare hızı, binde fps (23976, 25000): panelin dosyadan okuduğu bilgi (info.video.avg_frame_rate / r_frame_rate, "24000/1001").
+// Bilinmiyorsa 0. Altyazının hangi hızda hazırlandığıyla karşılaştırılır (fark varsa altyazı film ilerledikçe kayar).
+export function kareHizi(info) {
+  const v = info && info.video;
+  if (!v || typeof v !== 'object') return 0;
+  const oku = (x) => {
+    const m = /^(\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/.exec(String(x || '').trim());
+    if (!m) return 0;
+    const f = Number(m[1]) / (m[2] ? Number(m[2]) || 1 : 1);
+    return f > 5 && f < 121 ? Math.round(f * 1000) : 0;
+  };
+  return oku(v.avg_frame_rate) || oku(v.r_frame_rate);
+}
+
+// Sağlayıcı yanıtında altyazıyla ilgili dolu alanlar ("yol=değer", en çok 8). Standart bir alan yok: adı panelden panele değişir
+// (subtitles, sub_url, altyazi…); tanı kaydında hangisinin geldiği görülsün diye anahtar adına göre aranır.
+const ALTYAZI_ANAHTARI = /subtit|altyaz|caption|^subs?$|^srt|^vtt|_srt$|_vtt$/i;
+export function altyaziAlanlari(o, yol = '', l = [], derinlik = 0) {
+  if (!o || typeof o !== 'object' || derinlik > 4 || l.length >= 8) return l;
+  for (const k of Object.keys(o)) {
+    if (l.length >= 8) break;
+    const d = o[k];
+    const y = yol ? yol + '.' + k : k;
+    const bos = d == null || d === '' || d === 0 || (Array.isArray(d) && !d.length) || (typeof d === 'object' && !Object.keys(d).length);
+    if (ALTYAZI_ANAHTARI.test(k) && !bos) l.push(y + '=' + String(typeof d === 'object' ? JSON.stringify(d) : d).slice(0, 120));
+    else if (d && typeof d === 'object') altyaziAlanlari(d, y, l, derinlik + 1);
+  }
+  return l;
+}
+
 export function mapSeriesInfo(json) {
   const info = (json && json.info) || {};
   const raw = (json && json.episodes) || {};
@@ -183,6 +213,8 @@ export function mapSeriesInfo(json) {
         durationSec: num(e.info && e.info.duration_secs),
         plot: (e.info && e.info.plot) || '',
         logo: (e.info && e.info.movie_image) || '',
+        fps: kareHizi(e.info), // altyazı hız uyumu için
+        altyaziAlanlari: altyaziAlanlari(e), // sağlayıcının verdiği altyazı alanları (varsa; tanı kaydı)
       })),
     }))
     .filter((s) => s.episodes.length)
@@ -221,6 +253,8 @@ export function mapVodInfo(json) {
     originalName: String(i.o_name || i.original_name || '').trim(), // Türkçe adlı filmlerde IMDb eşleşmesi özgün adla da aranır
     tmdb: tmdbOf(i),
     imdb: imdbOf(i),
+    fps: kareHizi(i), // altyazı hız uyumu için
+    altyaziAlanlari: altyaziAlanlari(json), // sağlayıcının verdiği altyazı alanları (varsa; tanı kaydı)
   };
 }
 

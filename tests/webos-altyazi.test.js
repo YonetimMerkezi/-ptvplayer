@@ -1,6 +1,7 @@
 // webOS harici altyazı: ayrıştırma, zamanlama, IMDb eşleşmesi ve liste hazırlama.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 const A = await import('../webos/src/altyazi.js');
 
@@ -225,4 +226,39 @@ test('altyazı: altyaziListesi bölüm kimliğini tt…:sezon:bölüm biçiminde
   assert.equal(l[0].ad, 'Türkçe');
   await A.altyaziListesi(net, { tur: 'movie', sezon: 0, bolum: 0 }, 'tt0111161');
   assert.equal(istek[1], A.ALTYAZI_KAYNAK + '/subtitles/movie/tt0111161.json');
+});
+
+test('altyazı listesi: her dilde önce dosyayla tam eşleşen, sonra filmle aynı kare hızındaki altyazılar; sürüm adı ve hız bilgisi taşınır', () => {
+  const u = (n) => 'https://subs.example/' + n;
+  const subs = [
+    { url: u(1), lang: 'tur', fpsMilli: 23980, subtitleFileName: 'Film.2020.1080p.BluRay.x264-AAA.srt', m: 'i' },
+    { url: u(2), lang: 'tur', fpsMilli: 25000, releaseGroup: 'BBB', m: 'i' },
+    { url: u(3), lang: 'tur', fpsMilli: 23980, releaseGroup: 'CCC', m: 'h' },
+    { url: u(4), lang: 'eng', fpsMilli: 25000, m: 'i' },
+  ];
+  const l = A.listeHazirla(subs, 25000);
+  assert.deepEqual(l.map((x) => x.url), [u(3), u(2), u(1), u(4)], 'tam eşleşme, sonra aynı hız (25), sonra öteki; Türkçe önce');
+  assert.equal(l[0].esles, true);
+  assert.equal(l[1].uyum, true);
+  assert.equal(l[2].uyum, false);
+  assert.equal(l[1].surum, 'BBB');
+  assert.equal(l[2].surum, 'Film 2020 1080p BluRay x264-AAA');
+  assert.equal(l[2].fps, 23980);
+  // Kare hızı bilinmiyorsa sıra eklentinin sırasıdır (tam eşleşme yine önde)
+  assert.deepEqual(A.listeHazirla(subs, 0).map((x) => x.url), [u(3), u(1), u(2), u(4)]);
+});
+
+test('altyazı hız oranı: 23,976 ile 23,980 aynı sayılır; 23,976 altyazı 25 fps filmde 25 ÷ 23,98 hızla akar', () => {
+  assert.equal(A.hizUyumlu(23976, 23980), true);
+  assert.equal(A.hizUyumlu(25000, 23980), false);
+  assert.equal(A.hizOrani(23976, 23980), 1);
+  assert.equal(A.hizOrani(0, 23980), 1, 'filmin hızı bilinmiyorsa düzeltme yok');
+  assert.ok(Math.abs(A.hizOrani(25000, 23980) - 25 / 23.976) < 0.0015, 'oynatıcıdaki "23,976 → 25" seçeneğine yakın');
+  const p = readFileSync(new URL('../webos/src/screens/player.js', import.meta.url), 'utf8');
+  assert.match(p, /const oran = hizOrani\(vfps, x\.fps\);/);
+  assert.match(p, /if \(Math\.abs\(OLCEKLER\[i\]\[0\] - oran\) < 0\.0015\) en = OLCEKLER\[i\]\[0\];\s*harici\.olcek = en;/, 'bilinen orana yakınsa o oran');
+  // Tanı kaydı: film/bölüm açılınca bir kez
+  assert.match(p, /v\.addEventListener\('loadedmetadata', \(\) => \{\s*altyaziTanisi\(\);/);
+  assert.match(p, /K\.bilgi\('Altyazı tanısı · ' \+ oge\.name \+ ': ' \+ p\.join\(' · '\)\);/);
+  assert.ok(p.includes('/#EXT-X-MEDIA:[^\\n]*TYPE=SUBTITLES/gi'), 'HLS listesinde altyazı parçası aranır');
 });

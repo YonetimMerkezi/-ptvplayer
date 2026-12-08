@@ -158,3 +158,18 @@ test('sağlayıcı fragmanı ve özgün ad: youtube_trailer kimlik ya da adres o
   assert.equal(X.mapSeries([{ series_id: 4, name: 'D', youtube_trailer: 'https://youtu.be/dQw4w9WgXcQ' }], [])[0].trailer, 'dQw4w9WgXcQ');
   assert.equal(X.mapSeries([{ series_id: 5, name: 'D' }], [])[0].trailer, '');
 });
+
+test('dosya bilgisi: kare hızı (binde fps) ve sağlayıcının altyazı alanları (tanı ve altyazı hız uyumu için)', () => {
+  assert.equal(X.kareHizi({ video: { avg_frame_rate: '24000/1001' } }), 23976);
+  assert.equal(X.kareHizi({ video: { r_frame_rate: '25/1' } }), 25000);
+  assert.equal(X.kareHizi({ video: { avg_frame_rate: '0/0', r_frame_rate: '30000/1001' } }), 29970);
+  assert.equal(X.kareHizi({ video: [] }), 0);
+  assert.equal(X.kareHizi({}), 0);
+  const vi = X.mapVodInfo({ info: { name: 'Film', video: { avg_frame_rate: '25/1' }, subtitles: [{ lang: 'tr', url: 'http://s/x.srt' }], audio: { subtitle: '' } }, movie_data: { stream_id: 4, sub_list: [] } });
+  assert.equal(vi.fps, 25000);
+  assert.deepEqual(vi.altyaziAlanlari, ['info.subtitles=[{"lang":"tr","url":"http://s/x.srt"}]'], 'boş alanlar (sub_list: [], subtitle: "") yazılmaz');
+  const si = X.mapSeriesInfo({ episodes: { 1: [{ id: 7, episode_num: 1, info: { video: { r_frame_rate: '24000/1001' } }, subtitles: [] }] } });
+  assert.equal(si.seasons[0].episodes[0].fps, 23976);
+  assert.deepEqual(si.seasons[0].episodes[0].altyaziAlanlari, []);
+  assert.deepEqual(X.mapVodInfo({ info: {} }).altyaziAlanlari, []);
+});

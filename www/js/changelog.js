@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 265,
+    title: 'webOS: altyazı sesle daha uyumlu, altyazı tanısı',
+    items: [
+      'Altyazı listesinde filmle aynı kare hızında hazırlanmış altyazılar başta ve ✓ işaretli; satırda altyazının sürümü görünür',
+      'Farklı hızda hazırlanmış altyazı seçilince hız kendiliğinden uyarlanır: altyazı film ilerledikçe kaymaz',
+      'Film ya da bölüm açılınca Hata kaydına sağlayıcının altyazıya dair ne verdiği yazılır (alanlar, HLS altyazısı, gömülü altyazı, kare hızı)',
+    ],
+  },
+  {
     id: 264,
     title: 'webOS: logo, tarih ve saat, belirgin kartlar, klasörler',
     items: [

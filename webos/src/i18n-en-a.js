@@ -98,6 +98,8 @@ export const EN_WEBOS_A = [
   ['Listeler', 'Lists'],
   // Gözatma başlık çubukları: kategori sırası, Liste / Izgara görünümü, Sıralama; elle taşıma
   ['Önce listeden bir öğe seçin', 'First pick an item in the list'],
+  ['Tam eşleşme', 'Exact match'], ['hız uyarlandı ({0} → {1})', 'speed adjusted ({0} → {1})'],
+  ['Film {0}. ✓ işaretliler aynı hızda hazırlanmış; farklı hızdakilerde hız kendiliğinden uyarlanır.', 'The movie is {0}. Ones marked ✓ were made at the same speed; for the others the speed is adjusted automatically.'],
   ['Bu klasör boş — bir kategoride öğeyi seçip üstteki “Klasöre ekle / çıkar” düğmesine basın', 'This folder is empty — pick an item in a category and press the “Add to / remove from folder” button at the top'],
   ['Liste görünümü', 'List view'], ['Izgara görünümü', 'Grid view'], ['Liste görünümü açık', 'List view is on'], ['Izgara görünümü açık', 'Grid view is on'],
   ['Varsayılan', 'Default'], ['Elle taşı (oklarla)', 'Move by hand (arrow keys)'], ['Kategori sırası kaydedildi', 'Category order saved'],

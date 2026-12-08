@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  265: {
+    title: 'webOS: subtitles match the audio better, subtitle check',
+    items: [
+      'Subtitles made at the movie’s frame rate come first in the list, marked ✓; each row shows the release the subtitle was made for',
+      'Picking a subtitle made at a different frame rate adjusts its speed automatically, so it no longer drifts as the movie goes on',
+      'When a movie or episode starts, the error log notes what the provider offers for subtitles (fields, HLS subtitles, embedded tracks, frame rate)',
+    ],
+  },
   264: {
     title: 'webOS: logo, date and time, clearer cards, folders',
     items: [
