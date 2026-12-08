@@ -200,7 +200,10 @@ export function createXtream(src, net, kalici = varsayilanOnbellek) {
       const p = (async () => {
         let l = [];
         try {
-          l = X.mapArchiveEpg(await J('get_simple_data_table', { stream_id: item.streamId }));
+          // Yalnız bugünün programları çözülür (panel de yalnız bugünü gösterir)
+          const g = new Date();
+          g.setHours(0, 0, 0, 0);
+          l = X.mapArchiveEpg(await J('get_simple_data_table', { stream_id: item.streamId }), [g.getTime(), g.getTime() + 24 * 3600e3]);
         } catch (err) {
           l = [];
         }

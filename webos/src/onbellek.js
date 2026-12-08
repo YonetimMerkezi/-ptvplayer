@@ -75,16 +75,10 @@ export function createOnbellek(idbFabrika) {
         okuma.onsuccess = () => {
           const e = okuma.result;
           if (e && typeof e === 'object' && e.m && typeof e.m === 'object') return bitir(e.m);
-          // Künye yok (eski sürümden kalan kayıtlar): yalnız anahtarlar okunur, hepsi "en eski" sayılır
-          const kunye = {};
-          const imlec = st.openKeyCursor();
-          imlec.onsuccess = () => {
-            const c = imlec.result;
-            if (c) {
-              if (c.key !== KUNYE) kunye[c.key] = 0;
-              c.continue();
-            } else bitir(kunye);
-          };
+          // Künye yok (eski sürümden kalan kayıtlar): ne zaman yazıldıkları bilinmediği için depo boşaltılıp baştan başlanır.
+          // Anahtar taraması (openKeyCursor) Chromium 38'de yok; çağrılınca işlem hata verip hiçbir liste kaydedilmiyordu.
+          st.clear();
+          bitir({});
         };
         return null;
       }).then(() => true);

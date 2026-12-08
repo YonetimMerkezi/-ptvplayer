@@ -1,5 +1,5 @@
 // Üst menü: bölüm ekranlarının (Canlı TV, Filmler, Diziler, Rehber, Favoriler) ortak üst çubuğu. Soldaki menünün yerini aldı.
-// Solda Zevora ve açık liste · ortada eşit genişlikte bölüm sekmeleri (tam ortada) · sağda Ara, Kumanda, Ayarlar ve saat.
+// Solda Zevora ve açık liste · ortada eşit genişlikte bölüm sekmeleri (tam ortada) · sağda Listeler, Ara, Kumanda, Ayarlar ve saat.
 // Ana sayfada sekme yoktur (karolar zaten menü); sağ üst köşe orada da aynıdır.
 // Kumanda: bölüm ekranında Geri (ekranın kendi işi yoksa) ya da içeriğin üst kenarında ▲ ile çubuğa çıkılır (odak bulunulan sekmede) ·
 // ◀▶ sekmeler ve sağdaki düğmeler arasında gezer · OK seçer (sekme o bölümü açar ve odak içeriğe iner) · ▼ içeriğe iner · Geri ana sayfaya döner.
@@ -13,10 +13,14 @@ const BOLUM = ['live', 'movie', 'series', 'guide', 'favs'];
 export const SEKMELER = [{ id: 'home', kisa: 'Ana sayfa' }].concat(BOLUM.map((id) => KAROLAR.filter((k) => k.id === id)[0]));
 // Sağdaki düğmeler: kimlik, ad, simge
 export const DUGMELER = [
+  { id: 'liste', ad: 'Listeler', ic: ikon.liste },
   { id: 'ara', ad: 'Ara', ic: ikon.ara },
   { id: 'kumanda', ad: 'Kumanda', ic: ikon.telefon },
   { id: 'ayar', ad: 'Ayarlar', ic: ikon.ayar },
 ];
+
+// Sağdaki düğmelerin açtığı ekranlar (Ara ayrı: ekranın kapsamına göre arar)
+const ACILAN = { liste: 'sources', kumanda: 'telefonkumanda', ayar: 'settings' };
 
 const sekme = (id) => SEKMELER.filter((s) => s.id === id)[0] || null;
 const bolumMu = (id) => BOLUM.indexOf(id) >= 0;
@@ -75,9 +79,9 @@ export function ustSec(t, id, { geriGit, araAc }) {
     geriOdakla(false);
     return araAc(t);
   }
-  if (id === 'kumanda' || id === 'ayar') {
+  if (ACILAN[id]) {
     geriOdakla(false);
-    return open(id === 'ayar' ? 'settings' : 'telefonkumanda');
+    return open(ACILAN[id]);
   }
   if (id === 'home') return anaSayfa();
   if (bolumMu(id)) sekmeyeGec(id);

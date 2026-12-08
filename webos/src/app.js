@@ -65,9 +65,17 @@ export function tuslariBagla(doc, { kare = sonrakiKare } = {}) {
   let sonKokGeri = 0;
   let izSayac = 0;
 
+  // Odaktaki yazı alanı; yalnız üstteki ekranın içindeyse sayılır. Eski TV'de ekran gizlenince odak alttaki ekranın alanında kalıyor,
+  // tuşlar (Geri dahil) o görünmez alana gidip hiçbir şey olmuyordu: böyle bir alanın odağı bırakılır.
   const aktifGiris = () => {
     const a = doc.activeElement;
-    return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') ? a : null;
+    if (!a || (a.tagName !== 'INPUT' && a.tagName !== 'TEXTAREA')) return null;
+    const t = top();
+    if (t && t.el && t.el.contains && !t.el.contains(a)) {
+      if (a.blur) a.blur();
+      return null;
+    }
+    return a;
   };
   // Geri ve tanınmayan tuşların kodu Hata kaydına yazılır: TV'nin ne gönderdiği ekrandan okunabilsin
   const iz = (tur, e, a) => {

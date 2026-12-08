@@ -338,9 +338,12 @@ test('data/xtream: shortEpg adet parametresi, kısa süreli önbellek ve hata so
   assert.equal(istekler.length, n + 1, 'farklı adet ayrı istektir');
 });
 
-test('data/xtream: gunEpg tüm program tablosunu (get_simple_data_table) alır; tablo boşsa/hata verirse sıradaki programlara düşer; önbellekli', async () => {
+test('data/xtream: gunEpg program tablosundan (get_simple_data_table) bugünü alır; tablo boşsa/hata verirse sıradaki programlara düşer; önbellekli', async () => {
   const istekler = [];
   const b64 = (t) => Buffer.from(t, 'utf8').toString('base64');
+  const g = new Date();
+  g.setHours(0, 0, 0, 0);
+  const sn = (saat) => String(Math.round(g.getTime() / 1000 + saat * 3600)); // bugünün saatinden zaman damgası (sn)
   let tablo = 'dolu';
   const net = {
     json: async (url) => {
@@ -348,7 +351,14 @@ test('data/xtream: gunEpg tüm program tablosunu (get_simple_data_table) alır; 
       if (url.includes('action=get_simple_data_table')) {
         if (tablo === 'hata') throw new AgHatasi('Zaman aşımı', 0);
         if (tablo === 'bos') return { epg_listings: [] };
-        return { epg_listings: [{ start_timestamp: '1000', stop_timestamp: '2000', title: b64('Sabah'), description: '', has_archive: 1 }, { start_timestamp: '2000', stop_timestamp: '3000', title: b64('Öğle'), description: '' }] };
+        return {
+          epg_listings: [
+            { start_timestamp: sn(-20), stop_timestamp: sn(-19), title: b64('Dünkü'), description: '' },
+            { start_timestamp: sn(8), stop_timestamp: sn(9), title: b64('Sabah'), description: '', has_archive: 1 },
+            { start_timestamp: sn(12), stop_timestamp: sn(13), title: b64('Öğle'), description: '' },
+            { start_timestamp: sn(30), stop_timestamp: sn(31), title: b64('Yarınki'), description: '' },
+          ],
+        };
       }
       if (url.includes('action=get_short_epg')) return { epg_listings: [{ start_timestamp: '5000', stop_timestamp: '6000', title: b64('Sıradaki'), description: '' }] };
       return {};
@@ -356,7 +366,7 @@ test('data/xtream: gunEpg tüm program tablosunu (get_simple_data_table) alır; 
   };
   const p = createProvider(CFG, net);
   const l = await p.gunEpg({ streamId: 21 });
-  assert.deepEqual(l.map((e) => e.t), ['Sabah', 'Öğle']);
+  assert.deepEqual(l.map((e) => e.t), ['Sabah', 'Öğle'], 'yalnız bugünün programları (dün ve yarın çözülmez)');
   assert.ok(l[0].archive && !l[1].archive);
   assert.ok(istekler.some((u) => u.includes('get_simple_data_table') && u.includes('stream_id=21')));
   const n = istekler.length;

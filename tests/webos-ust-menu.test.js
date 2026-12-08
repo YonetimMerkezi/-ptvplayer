@@ -27,7 +27,7 @@ function dugme(ub, cur) {
   };
 }
 function menuluEkran(ad, aktif, onKey, ek) {
-  const sekmeli = ad !== 'home' && ad !== 'settings' && ad !== 'search' && ad !== 'telefonkumanda';
+  const sekmeli = ad !== 'home' && ad !== 'settings' && ad !== 'search' && ad !== 'telefonkumanda' && ad !== 'sources';
   const ids = (sekmeli ? SEKMELER.map((s) => s.id) : []).concat(DUGMELER.map((d) => d.id));
   const d = ids.map((id) => dugme(id, id === aktif));
   const el = {
@@ -55,6 +55,7 @@ function kur() {
     },
     settings: () => menuluEkran('settings', null),
     telefonkumanda: () => menuluEkran('telefonkumanda', null),
+    sources: () => menuluEkran('sources', null),
     search: () => menuluEkran('search', null),
   };
   const s = sahte();
@@ -63,17 +64,18 @@ function kur() {
   return s;
 }
 
-test('üst menü: solda Zevora ve liste, ortada 6 eşit sekme (bulunulan seçili), sağda Ara · Kumanda · Ayarlar ve saat; ana sayfada sekme yok', () => {
+test('üst menü: solda Zevora ve liste, ortada 6 eşit sekme (bulunulan seçili), sağda Listeler · Ara · Kumanda · Ayarlar ve saat; ana sayfada sekme yok', () => {
   ctx.store = { active: () => ({ id: 's1', name: 'Ev <listesi>' }) };
   const h = ustMenu('movie');
   assert.match(h, /^<div class="top um"><div class="um-l"><b class="um-logo">Zevora<\/b><span class="top-src">Ev &lt;listesi&gt;<\/span><\/div>/);
   assert.deepEqual([...h.matchAll(/class="um-t[^"]*" data-ub="(\w+)">([^<]+)</g)].map((m) => m[1] + ':' + m[2]), ['home:Ana sayfa', 'live:Canlı TV', 'movie:Filmler', 'series:Diziler', 'guide:Rehber', 'favs:Favoriler']);
   assert.match(h, /class="um-t cur" data-ub="movie"/);
-  assert.deepEqual([...h.matchAll(/class="um-b" data-ub="(\w+)">.*?<i>([^<]+)<\/i>/g)].map((m) => m[1] + ':' + m[2]), ['ara:Ara', 'kumanda:Kumanda', 'ayar:Ayarlar']);
+  assert.deepEqual([...h.matchAll(/class="um-b" data-ub="(\w+)">.*?<i>([^<]+)<\/i>/g)].map((m) => m[1] + ':' + m[2]), ['liste:Listeler', 'ara:Ara', 'kumanda:Kumanda', 'ayar:Ayarlar']);
   assert.match(h, /<span class="clock"><\/span><\/div><\/div>$/);
   const ana = ustMenu(null, { sekmesiz: true });
   assert.doesNotMatch(ana, /um-nav|um-t/);
   assert.match(ana, /data-ub="kumanda"/);
+  assert.match(ana, /data-ub="liste"/, 'ana sayfada da liste yönetimi düğmesi var');
   // Ortalama: sekmelerin iki yanındaki alanlar eşit esner; sekmeler eşit genişlikte
   const css = oku('webos/css/tv.css');
   assert.match(css, /\.um-l, \.um-r \{ -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0;/);
@@ -127,26 +129,33 @@ test('üst menü: Ana sayfa sekmesi OK ile ana sayfaya döner; çubuktayken Geri
   assert.equal(sekmeliMi({ el: { querySelector: (q) => (q === '.um-nav' ? {} : null) } }), true);
 });
 
-test('üst menü: Favoriler\'den sonra ▶ sağdaki düğmelere geçer; Ara ekranın aramasını, Kumanda telefon kumandasını, Ayarlar ayarları açar; Geri ana sayfaya döner', () => {
+test('üst menü: Favoriler\'den sonra ▶ sağdaki düğmelere geçer; Listeler liste yönetimini, Ara ekranın aramasını, Kumanda telefon kumandasını, Ayarlar ayarları açar; Geri ana sayfaya döner', () => {
   const s = kur();
   let aranan = 0;
   ctx.reg.browse = (arg) => menuluEkran('browse', arg.kind, null, { arg, araAc: () => aranan++ });
   push(ctx.reg.browse({ kind: 'favs' }));
   s.down(38);
   s.down(39);
+  assert.deepEqual(odakta(top()), ['liste']);
+  s.down(13);
+  assert.equal(top().name, 'sources', 'Listeler liste yönetimini açar');
+  assert.equal(geri.odak, false);
+  ctx.stack.pop();
+  s.down(38);
+  s.down(39);
+  s.down(39);
   assert.deepEqual(odakta(top()), ['ara']);
   s.down(13);
   assert.equal(aranan, 1);
   assert.equal(geri.odak, false);
   s.down(38);
-  s.down(39);
-  s.down(39);
+  for (let i = 0; i < 3; i++) s.down(39);
   assert.deepEqual(odakta(top()), ['kumanda']);
   s.down(13);
   assert.equal(top().name, 'telefonkumanda');
   ctx.stack.pop();
   s.down(38);
-  for (let i = 0; i < 3; i++) s.down(39);
+  for (let i = 0; i < 4; i++) s.down(39);
   assert.deepEqual(odakta(top()), ['ayar']);
   s.down(39); // sağ uç: yerinde
   assert.deepEqual(odakta(top()), ['ayar']);

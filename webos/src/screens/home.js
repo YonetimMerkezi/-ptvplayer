@@ -87,7 +87,7 @@ export function homeScreen() {
     '<div class="hm-c">' + karoHtml(BUYUK_KAROLAR, BUYUK, 'hc', 0) + '</div>' +
     '<div class="hm-b">' + karoHtml(KUCUK_KAROLAR, KUCUK, 'hs', 3) + '</div>' +
     '<div class="hm-s" id="hm-s1"><div class="hm-t"><b>Kaldığın yerden devam et</b></div><div class="hm-sr"><div class="hm-si" id="hm-dv"></div></div></div>' +
-    '</div></div><div class="hint">Gezin: ▲▼◀▶ · Seç: OK · En üstte ▲: Ara · Kumanda · Ayarlar · Çıkış: Geri ×2</div>';
+    '</div></div><div class="hint">Gezin: ▲▼◀▶ · Seç: OK · En üstte ▲: Listeler · Ara · Kumanda · Ayarlar · Çıkış: Geri ×2</div>';
 
   const buyukler = kok.querySelectorAll('.hc');
   const kucukler = kok.querySelectorAll('.hs');

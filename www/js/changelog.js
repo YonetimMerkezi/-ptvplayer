@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 260,
+    title: 'webOS: Listeler düğmesi, kumanda tuşları düzeltmesi',
+    items: [
+      'Üst çubukta Listeler düğmesi: listeleri değiştirme, ekleme ve silme tek tuş uzakta',
+      'Kumanda tuşları sayfasında satırlar tam genişlikte görünür; arkada kalan yazı alanı artık Geri tuşunu yutmaz',
+      'Eski TV’lerde liste önbelleği hiç kaydedilmiyordu; düzeltildi, listeler sonraki açılışta hemen gelir',
+      'Kanalın yayın akışında yalnız bugünün programları çözülür: Canlı TV’de donmalar azalır',
+    ],
+  },
+  {
     id: 259,
     title: 'webOS: odak daha belirgin, yayın akışı daha hızlı',
     items: [

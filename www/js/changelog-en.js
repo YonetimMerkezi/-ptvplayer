@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  260: {
+    title: 'webOS: Lists button, remote keys fix',
+    items: [
+      'A Lists button in the top bar: switching, adding and removing lists is one press away',
+      'Rows on the Remote keys page show at full width; a text field left behind no longer swallows the Back key',
+      'On older TVs the list cache was never saved; fixed, so lists appear right away on the next start',
+      'Only today’s programmes are decoded in a channel’s schedule, so Live TV freezes less',
+    ],
+  },
   259: {
     title: 'webOS: clearer focus, faster guide',
     items: [

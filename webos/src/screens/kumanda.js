@@ -38,6 +38,10 @@ export function kumandaScreen() {
   return {
     el: kok,
     name: 'kumanda',
+    // Liste ekran sayfaya eklenmeden kurulur (genişlik 0 ölçülür): görününce satırlar gerçek genişlikle yeniden çizilir
+    onShow() {
+      list.setItems(satirlar, true);
+    },
     onKey(a) {
       if (a === 'left' || a === 'right') {
         const r = list.cur;

@@ -7,7 +7,7 @@ import { createXtream } from '../webos/src/data.js';
 // Küçük sahte IndexedDB: tek depo, get/put/delete/openCursor; olaylar mikro görev sonrası tetiklenir
 function sahteIdb() {
   const veri = new Map();
-  const sayac = { degerImleci: 0, anahtarImleci: 0 };
+  const sayac = { degerImleci: 0 };
   const istek = (calis) => {
     const r = { result: undefined, onsuccess: null };
     Promise.resolve().then(() => {
@@ -20,19 +20,8 @@ function sahteIdb() {
     get: (k) => istek(() => veri.get(k)),
     put: (v, k) => istek(() => (veri.set(k, v), k)),
     delete: (k) => istek(() => (veri.delete(k), undefined)),
-    openKeyCursor: () => {
-      sayac.anahtarImleci++;
-      const anahtarlar = [...veri.keys()];
-      let i = -1;
-      const r = { result: null, onsuccess: null };
-      const ilerle = () => {
-        i++;
-        r.result = i < anahtarlar.length ? { key: anahtarlar[i], continue: () => Promise.resolve().then(ilerle) } : null;
-        if (r.onsuccess) r.onsuccess();
-      };
-      Promise.resolve().then(ilerle);
-      return r;
-    },
+    // Chromium 38'de depoda anahtar imleci (openKeyCursor) yok: sahte depoda da yok
+    clear: () => istek(() => (veri.clear(), undefined)),
     openCursor: () => {
       sayac.degerImleci++;
       const anahtarlar = [...veri.keys()];
@@ -115,18 +104,22 @@ test('önbellek: 60 kayıttan fazlası yazılınca en eskiler silinir; budama ka
   for (const silinen of ['k0', 'k1', 'k2']) assert.equal(veri.has(silinen), false, silinen + ' (en eski) silinmiş olmalı');
   assert.equal(veri.has('k62'), true, 'en yeni kayıt kalır');
   assert.equal(sayac.degerImleci, 0, 'değerleri okuyan imleç kullanılmaz');
-  assert.ok(sayac.anahtarImleci <= 1, 'anahtar taraması en çok bir kez (künye yokken)');
   assert.deepEqual(await o.oku('k62', 5000), [{ id: 62 }]);
 });
 
-test('önbellek: künyesiz eski kayıtlar ilk yazımda en eski sayılıp budanır', async () => {
-  const { veri, idb } = sahteIdb();
+test('önbellek: künyesiz eski kayıtlar ilk yazımda silinir; anahtar imleci gerekmez (eski TV)', async () => {
+  const { veri, sayac, idb } = sahteIdb();
   for (let i = 0; i < 60; i++) veri.set('eski' + i, { at: 5, v: [{ id: i }] });
   const o = createOnbellek(() => idb);
-  await o.yaz('yeni', [{ id: 1 }], 9000);
-  assert.equal([...veri.keys()].filter((k) => k !== '__kunye').length, 60);
-  assert.equal(veri.has('yeni'), true, 'yeni kayıt silinmez');
-  assert.equal(veri.has('eski0'), false, 'künyesiz eski kayıtlardan biri gider');
+  assert.equal(await o.yaz('yeni', [{ id: 1 }], 9000), true);
+  assert.deepEqual([...veri.keys()].filter((k) => k !== '__kunye'), ['yeni'], 'künyesiz kayıtlar gider, yeni kayıt kalır');
+  assert.deepEqual(veri.get('__kunye'), { m: { yeni: 9000 } }, 'künye yazılır');
+  assert.equal(sayac.degerImleci, 0, 'değerleri okuyan imleç kullanılmaz');
+  assert.deepEqual(await o.oku('yeni', 9500), [{ id: 1 }]);
+  // İkinci yazım künyeyi kullanır: hiçbir kayıt silinmez
+  await o.yaz('ikinci', [{ id: 2 }], 9600);
+  assert.equal(veri.has('yeni'), true);
+  assert.equal(veri.has('ikinci'), true);
 });
 
 test('onbellek: okuYasli değeri ve yazılma zamanını döndürür; kayıt yoksa null', async () => {

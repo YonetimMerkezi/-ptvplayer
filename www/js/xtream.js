@@ -236,15 +236,19 @@ export function mapShortEpg(json) {
 }
 
 // get_simple_data_table: kanalın geçmiş ve gelecek programları; has_archive=1 olanlar arşivden izlenebilir.
-export function mapArchiveEpg(json) {
-  return objs(json && json.epg_listings)
-    .map((e) => ({
-      s: num(e.start_timestamp) * 1000,
-      e: num(e.stop_timestamp || e.end_timestamp) * 1000,
-      t: decodeBase64Utf8(e.title),
-      d: decodeBase64Utf8(e.description),
-      archive: num(e.has_archive) === 1,
-    }))
-    .filter((e) => e.s && e.e)
-    .sort((a, b) => a.s - b.s);
+// aralik: [başlangıç, bitiş] (ms) verilirse yalnız bu aralığa değen programların başlık ve açıklaması çözülür:
+// tablo günlerce program taşır, TV'de hepsini çözmek arayüzü saniyelerce donduruyordu.
+export function mapArchiveEpg(json, aralik) {
+  const bas = aralik ? aralik[0] : -Infinity;
+  const son = aralik ? aralik[1] : Infinity;
+  const ham = objs(json && json.epg_listings);
+  const l = [];
+  for (let i = 0; i < ham.length; i++) {
+    const p = ham[i];
+    const s = num(p.start_timestamp) * 1000;
+    const e = num(p.stop_timestamp || p.end_timestamp) * 1000;
+    if (!s || !e || e <= bas || s >= son) continue;
+    l.push({ s, e, t: decodeBase64Utf8(p.title), d: decodeBase64Utf8(p.description), archive: num(p.has_archive) === 1 });
+  }
+  return l.sort((a, b) => a.s - b.s);
 }

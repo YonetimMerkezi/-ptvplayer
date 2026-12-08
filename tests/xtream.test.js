@@ -110,6 +110,24 @@ test('arşiv rehberi: has_archive işaretli programlar', () => {
   assert.equal(r[0].archive, false);
   assert.equal(r[1].archive, true);
   assert.equal(r[1].s, 2000000);
+  assert.equal(r[1].t, 'Akşam Haberleri', 'Türkçe harfler doğru çözülür');
+  assert.equal(r[1].d, 'özet');
+});
+
+test('arşiv rehberi: aralık verilince yalnız o aralığa değen programlar çözülür', () => {
+  const cozulen = [];
+  const b64 = (s) => {
+    const k = Buffer.from(s).toString('base64');
+    return { toString: () => (cozulen.push(s), k) };
+  };
+  const r = X.mapArchiveEpg({ epg_listings: [
+    { title: b64('Dün'), start_timestamp: '100', stop_timestamp: '900' },
+    { title: b64('Gece yarısını aşan'), start_timestamp: '900', stop_timestamp: '1100' },
+    { title: b64('Bugün'), start_timestamp: '1500', stop_timestamp: '1800' },
+    { title: b64('Yarın'), start_timestamp: '2000', stop_timestamp: '2500' },
+  ] }, [1000000, 2000000]);
+  assert.deepEqual(r.map((p) => p.t), ['Gece yarısını aşan', 'Bugün']);
+  assert.deepEqual(cozulen, ['Gece yarısını aşan', 'Bugün'], 'aralık dışındakiler çözülmez');
 });
 
 test('geniş arka plan: backdrop_path dizi ya da metin gelebilir, geçersiz adres alınmaz', () => {

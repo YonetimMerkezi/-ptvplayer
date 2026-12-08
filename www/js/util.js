@@ -85,7 +85,9 @@ export function decodeBase64Utf8(b64) {
   if (!b64) return '';
   try {
     const bin = atob(String(b64));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    // Düz döngü: eski TV'de Uint8Array.from yamalı (core-js) ve harf harf yineleyiciyle çok yavaştı
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder('utf-8').decode(bytes);
   } catch {
     return String(b64);

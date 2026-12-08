@@ -117,6 +117,25 @@ test('keys: yazı alanı odaktayken Geri ekranın onInputKey işlevine gider', (
   assert.equal(top().name, 'form', 'klavye kapanır, ekran kapanmaz');
 });
 
+test('keys: alttaki (gizli) ekranda odakta kalmış yazı alanı tuşları yutmaz; Geri yine çalışır', () => {
+  sifirla();
+  const t = sahte();
+  tuslariBagla(t.doc);
+  const girdi = [];
+  const alan = { tagName: 'INPUT', blur() { this.birakildi = true; } };
+  push(ekran('ara', () => false, { onInputKey: (a) => (girdi.push(a), true) }));
+  const ayar = ekran('kumanda', () => false);
+  ayar.el.contains = (x) => x !== alan;
+  push(ayar);
+  t.doc.activeElement = alan;
+  const e = t.down(461);
+  assert.deepEqual(girdi, [], 'tuş görünmeyen alana gitmez');
+  assert.equal(alan.birakildi, true, 'eski alanın odağı bırakılır');
+  assert.equal(e.defaultPrevented, true);
+  assert.equal(top().name, 'ara', 'Geri ekranı kapatır');
+  assert.ok(K.kayitlar().some((s) => /Tuş keydown 461 → back/.test(s)), 'Geri Hata kaydına yazılır');
+});
+
 test('keys: Geri ve tanınmayan tuşlar Hata kaydına yazılır', () => {
   sifirla();
   const t = sahte();

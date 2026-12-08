@@ -154,7 +154,7 @@ export function sourcesScreen() {
   let bekleyen = '';
   let bekT = 0;
   const satirlar = () => ctx.store.sources().map((s) => ({ id: s.id, ad: s.name, tip: s.type === 'm3u' ? 'M3U' : 'Xtream' })).concat([{ id: '+', ad: '＋ Kaynak ekle', tip: '' }]);
-  const { kok, list } = listeEkrani('sources', 'Kaynaklar', 'OK: etkin yap · Kırmızı: sil (iki kez bas) · Geri', {
+  const { kok, list } = listeEkrani('sources', 'Listeler', 'OK: etkin yap · Kırmızı: sil (iki kez bas) · Geri', {
     list: {
       render: (r) => '<span class="nm">' + esc(r.ad) + '</span><span class="rk">' + (r.id === ctx.store.activeId() ? '● etkin ' : '') + esc(r.tip) + '</span>',
       onActivate: (r) => {

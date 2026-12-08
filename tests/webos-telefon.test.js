@@ -602,10 +602,11 @@ test('kablolama: telefon kumandası üst çubuğun Kumanda düğmesinde (her ekr
   const kok = join(dirname(fileURLToPath(import.meta.url)), '..', 'webos');
   const oku = (...y) => readFileSync(join(kok, ...y), 'utf8');
   const ana = oku('src', 'screens', 'home.js');
-  assert.match(ana, /ustMenu\(null, \{ sekmesiz: true \}\)/, 'ana sayfanın üst çubuğu üst menü (sağda Ara · Kumanda · Ayarlar)');
+  assert.match(ana, /ustMenu\(null, \{ sekmesiz: true \}\)/, 'ana sayfanın üst çubuğu üst menü (sağda Listeler · Ara · Kumanda · Ayarlar)');
   const um = oku('src', 'ustmenu.js');
   assert.match(um, /\{ id: 'kumanda', ad: 'Kumanda', ic: ikon\.telefon \}/, 'Kumanda düğmesi üst çubukta');
-  assert.match(um, /open\(id === 'ayar' \? 'settings' : 'telefonkumanda'\)/, 'düğme telefon kumandası ekranını açar');
+  assert.match(um, /ACILAN = \{ liste: 'sources', kumanda: 'telefonkumanda', ayar: 'settings' \}/, 'düğme telefon kumandası ekranını açar');
+  assert.match(um, /return open\(ACILAN\[id\]\)/);
   assert.match(oku('src', 'bolumler.js'), /KUMANDA_KARO = \{ id: 'kumanda'[^}]*ekran: \['telefonkumanda'\] \}/, 'renkli tuşlara atanabilir');
   const c = oku('src', 'ctx.js');
   assert.ok(!/data-kum/.test(c), 'üst çubukta kumanda düğmesi üretilmez');
