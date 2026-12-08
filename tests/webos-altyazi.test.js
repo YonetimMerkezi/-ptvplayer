@@ -262,3 +262,13 @@ test('altyazı hız oranı: 23,976 ile 23,980 aynı sayılır; 23,976 altyazı 2
   assert.match(p, /K\.bilgi\('Altyazı tanısı · ' \+ oge\.name \+ ': ' \+ p\.join\(' · '\)\);/);
   assert.ok(p.includes('/#EXT-X-MEDIA:[^\\n]*TYPE=SUBTITLES/gi'), 'HLS listesinde altyazı parçası aranır');
 });
+
+test('oynatıcı seçim paneli: satırlar sığmazsa liste kayar, odaktaki satır görünür kalır (altyazı listesi aşağı iner)', () => {
+  const p = readFileSync(new URL('../webos/src/screens/player.js', import.meta.url), 'utf8');
+  assert.match(p, /'<div class="pk-t">' \+ esc\(s\.baslik\) \+ '<\/div><div class="pk-l">'/);
+  assert.match(p, /pickEl\.className = 'p-pick on';\s*secimKaydir\(s\);/);
+  assert.match(p, /else if \(alt > l\.scrollTop \+ l\.clientHeight\) l\.scrollTop = alt - l\.clientHeight;/);
+  const css = readFileSync(new URL('../webos/css/tv.css', import.meta.url), 'utf8');
+  assert.match(css, /\n\.p-pick\.on \{ display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; \}/);
+  assert.match(css, /\n\.pk-l \{ position: relative; -webkit-flex: 0 1 auto; flex: 0 1 auto; min-height: 0; overflow: hidden; \}/);
+});

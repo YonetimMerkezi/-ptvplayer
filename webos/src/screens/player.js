@@ -680,14 +680,34 @@ export function playerScreen({ list, index, fresh }) {
   function secimCiz() {
     const s = secim;
     if (!s) return;
-    let h = '<div class="pk-t">' + esc(s.baslik) + '</div>';
+    let h = '<div class="pk-t">' + esc(s.baslik) + '</div><div class="pk-l">';
     h += s.satirlar
       .map((x, i) => '<div class="pk-r' + (!s.bilgi && i === s.idx ? ' on' : '') + '" data-p="' + i + '">' + (x.sag ? '<b>' + esc(x.sag) + '</b>' : '') + '<span class="pk-m">' + (x.on ? '●' : '') + '</span>' + esc(x.ad) + '</div>')
       .join('');
+    h += '</div>';
     if (s.not) h += '<div class="pk-n">' + esc(s.not) + '</div>';
     pickEl.innerHTML = h;
     pickEl.className = 'p-pick on';
+    secimKaydir(s);
     panelSinifi();
+  }
+  // Satırlar panele sığmıyorsa liste kayar: odaktaki satır görünür kalır (kaydırma konumu panel yeniden çizilince korunur);
+  // üstte ya da altta gizli satır varsa o kenarda ince bir çizgi çıkar
+  function secimKaydir(s) {
+    const l = pickEl.querySelector('.pk-l');
+    if (!l) return;
+    l.scrollTop = s.kaydir || 0;
+    const r = l.querySelector('.pk-r.on');
+    if (r) {
+      const ust = r.offsetTop;
+      const alt = ust + r.offsetHeight;
+      if (ust < l.scrollTop) l.scrollTop = ust;
+      else if (alt > l.scrollTop + l.clientHeight) l.scrollTop = alt - l.clientHeight;
+    }
+    s.kaydir = l.scrollTop;
+    const ustte = l.scrollTop > 0;
+    const altta = l.scrollTop + l.clientHeight < l.scrollHeight - 1;
+    l.className = 'pk-l' + (ustte ? ' ust' : '') + (altta ? ' alt' : '');
   }
   // Panel kendiliğinden kapanır: Geri tuşu bir TV'de ulaşmasa bile ekranda takılı kalmasın
   let secimT = 0;

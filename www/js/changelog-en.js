@@ -2,6 +2,10 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  266: {
+    title: 'webOS: subtitle list scrolls',
+    items: ['Selection panels in the player (the subtitle list too) scroll down when their rows don’t fit; a thin line at the edge shows there are more rows'],
+  },
   265: {
     title: 'webOS: subtitles match the audio better, subtitle check',
     items: [

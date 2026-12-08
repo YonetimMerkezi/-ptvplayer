@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 266,
+    title: 'webOS: altyazı listesi kayıyor',
+    items: ['Oynatıcıdaki seçim panellerinde (altyazı listesi dahil) satırlar ekrana sığmazsa liste aşağı kayar; gizli satır varsa kenarda ince çizgi çıkar'],
+  },
+  {
     id: 265,
     title: 'webOS: altyazı sesle daha uyumlu, altyazı tanısı',
     items: [
