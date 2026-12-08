@@ -184,3 +184,11 @@ test('Ayarlar: solda 6 bölüm, sağda kısa satırlar; tüm eski ayarlar bir b�
   assert.match(css, /\[data-fs="xl"\] \.ay-g i, \[data-fs="xl"\] \.ay-y \{ display: none; \}/, 'en büyük yazıda tek ekrana sığar');
   assert.doesNotMatch(css, /\.ay-[^{]*\{[^}]*(transition|scale\(|blur)/, 'eski TV kuralları');
 });
+
+test('ana sayfa karoları: simge (.ic) esnemez, simge ve ad karonun ortasında birlikte durur (gözatmanın içerik sütunu ayrı adlı)', () => {
+  const css = oku('webos/css/tv.css');
+  assert.doesNotMatch(css, /\n\.ic \{/, '.ic tek başına kural almaz: karo simgesini büyütüp adı kenara itiyordu');
+  assert.match(css, /\n\.isut \{ -webkit-flex: 1; flex: 1;/);
+  assert.match(oku('webos/src/screens/browse.js'), /'<div class="isut">' \+ ibHtml/);
+  assert.match(css, /\n\.tile \{[^}]*justify-content: center;/);
+});

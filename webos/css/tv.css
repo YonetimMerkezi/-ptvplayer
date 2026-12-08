@@ -140,10 +140,11 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 
 /* Gözatma */
 .br { position: absolute; top: 6.4rem; bottom: 4rem; left: 4rem; right: 4rem; display: -webkit-flex; display: flex; }
-/* Kategori sütunu (.kc: başlık çubuğu + kategoriler) ve içerik sütunu (.ic: başlık çubuğu + liste) */
+/* Kategori sütunu (.kc: başlık çubuğu + kategoriler) ve içerik sütunu (.isut: başlık çubuğu + liste).
+   (.ic adı ana sayfa karolarındaki simgenin: içerik sütunu ona karışmasın diye ayrı ad) */
 .kc { width: 26rem; max-width: 28%; margin-right: 2rem; -webkit-flex-shrink: 0; flex-shrink: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
 .cats { position: relative; -webkit-flex: 1; flex: 1; min-height: 0; }
-.ic { -webkit-flex: 1; flex: 1; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.isut { -webkit-flex: 1; flex: 1; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
 .content { -webkit-flex: 1; flex: 1; min-width: 0; min-height: 0; }
 /* Başlık çubukları: kategorilerin üstünde "Kategoriler" · sıra · Liste / Izgara; içeriğin üstünde açık kategorinin adı · Sıralama.
    Düğmeler yumuşak yarı saydam; seçili görünüm vurgu renginde; odaktaki düğmenin adı altında çıkar */
@@ -195,7 +196,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
    kategori seçilince kartlar kalkar */
 .browse.gz .br .kc { position: absolute; top: .6rem; bottom: 0; left: 0; right: 0; width: auto; max-width: none; margin-right: 0; z-index: 6; }
 .gz .kc.gizli { visibility: hidden; }
-.kg .rt, .kg .v-zm, .kg .ic, .kg .info { visibility: hidden; }
+.kg .rt, .kg .v-zm, .kg .isut, .kg .info { visibility: hidden; }
 .cats .vl-it .kk { position: absolute; top: .6rem; left: .6rem; right: .8rem; bottom: .8rem; border-radius: 1.6rem; background: rgba(255, 255, 255, .09); display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; padding: 0 2rem; }
 .cats .vl-it .kk .cn { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 2rem; line-height: 2.5rem; max-height: 5rem; white-space: normal; text-align: center; }
 .cats .vl-it .kk .cc { position: static; margin-top: .4rem; text-align: center; font-size: 1.4rem; color: #9aa6bf; }

@@ -60,7 +60,7 @@ export function browseScreen({ kind, ilkOdak }) {
     ustMenu(SEKME[kind] || null) +
     '<div class="br">' +
     (solVar ? '<div class="kc">' + kbHtml + '<div class="cats"></div></div>' : '') +
-    (vitrinli ? '<div class="rt">' + ibHtml + '<div class="vit"></div><div class="content"></div></div>' : '<div class="ic">' + ibHtml + '<div class="content' + (solVar ? '' : ' wide') + '"></div></div>') +
+    (vitrinli ? '<div class="rt">' + ibHtml + '<div class="vit"></div><div class="content"></div></div>' : '<div class="isut">' + ibHtml + '<div class="content' + (solVar ? '' : ' wide') + '"></div></div>') +
     (canliTur ? '<div class="info"></div>' : '') +
     '</div>' +
     '<div class="hint" id="hint"></div>';

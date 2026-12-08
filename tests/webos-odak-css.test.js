@@ -53,7 +53,7 @@ test('satırlarda odak ile seçili ayrı görünür: odaktaki satır parlak yar�
   assert.ok(vitrinKat && !/box-shadow|background|transition|rgba\(4, 7, 18/.test(vitrinKat));
   assert.doesNotMatch(css, /rgba\(4, 7, 18/);
   assert.match(css, /\n\.gz \.kc\.gizli \{ visibility: hidden; \}/);
-  assert.match(css, /\n\.kg \.rt, \.kg \.v-zm, \.kg \.ic, \.kg \.info \{ visibility: hidden; \}/, 'ızgara görünümünde kartlar açıkken içerik gizli (Canlı TV dahil)');
+  assert.match(css, /\n\.kg \.rt, \.kg \.v-zm, \.kg \.isut, \.kg \.info \{ visibility: hidden; \}/, 'ızgara görünümünde kartlar açıkken içerik gizli (Canlı TV dahil)');
   assert.match(css, /\n\.cats \.vl-it \.kk \{[^}]*background: rgba\(255, 255, 255, \.09\)/);
   assert.match(css, /\n\.cats \.vl-it\.on \.kk, \.cats \.vl-it\.hv \.kk \{ background: rgba\(255, 255, 255, \.3\); color: #fff; \}/);
   // Canlı TV: kategoriler hep solda, akışta (üst üste binmez); sağda Rehber gibi geniş günlük akış paneli

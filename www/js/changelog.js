@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 263,
+    title: 'webOS: ana sayfa karoları düzeltildi',
+    items: ['Ana sayfa karolarında simge ve ad yeniden ortada duruyor; bir önceki sürümde kenarlara kaymış, “Ayarlar” yazısı taşıyordu'],
+  },
+  {
     id: 262,
     title: 'webOS: sıralama ve görünüm düğmeleri, büyük üst menü',
     items: [
