@@ -164,7 +164,10 @@ export function playerScreen({ list, index, fresh }) {
   }
   // Sağda panel (ayar paneli ya da kanal listesi) açıkken alt çubuk panelin altına girmez, uyarı iletisi yana çekilir
   function panelSinifi() {
-    kok.className = 'screen player' + (secim || odak === 'liste' ? ' pn' : '') + (radyo() ? ' radyo' : '');
+    const c = 'screen player' + (secim || odak === 'liste' ? ' pn' : '') + (radyo() ? ' radyo' : '');
+    if (kok.className === c) return;
+    kok.className = c;
+    barCiz(); // yan panel açılınca çubuk daralır: sığmayan düğmeler Diğer'e geçer
   }
   function radyo() {
     return canli() && isListRadio(it);
@@ -200,32 +203,65 @@ export function playerScreen({ list, index, fresh }) {
     canli()
       ? [['list', 'Kanallar'], ['last', 'Önceki'], ['fav', 'Favori'], ['audio', 'Ses'], ['sub', 'Altyazı'], ['aspect', 'Ekran'], ['sync', 'Senkron'], ['info', 'Bilgi'], ['sleep', 'Uyku'], ['fmt', 'Biçim']].concat(arsivVar() ? [['geri', 'Geri sar']] : [], [['rec', 'Kayıt']])
       : [['rw', '−10 sn'], ['pp', v.paused ? 'Oynat' : 'Duraklat'], ['ff', '+10 sn'], ['audio', 'Ses'], ['sub', 'Altyazı'], ['aspect', 'Ekran'], ['sync', 'Senkron'], ['info', 'Bilgi'], ['sleep', 'Uyku']].concat(it.kind === 'episode' && list.length > 1 ? [['next', 'Sonraki bölüm']] : []);
-  // Çubuk: sık kullanılanlar küçük, yalnız simgeli düğmeler (adı odakta/imleç üstündeyken düğmenin üstünde görünür); az kullanılanlar en sondaki
-  // Diğer (⋯) düğmesinin açtığı küçük pencerede. Değer gösteren düğme (ayarlı ses gecikmesi, kurulu uyku) çubukta adıyla durur. Yana kaydırma yok.
-  const CUBUK = { canli: ['list', 'last', 'sub', 'audio', 'geri', 'rec'], vod: ['rw', 'pp', 'ff', 'sub', 'audio', 'next'] };
+  // Çubuk: tüm düğmeler görünür, küçük ve yalnız simgeli (adı odakta/imleç üstündeyken düğmenin üstünde görünür). Yalnız ekrana sığmayanlar
+  // en sondaki Diğer (⋯) düğmesinin açtığı küçük pencereye geçer: önce az kullanılanlar (sondan başa), gerekirse sık kullanılanlar.
+  // Değer gösteren düğme (ayarlı ses gecikmesi, kurulu uyku) çubukta adıyla durur. Yana kaydırma yok.
+  const CUBUK = { canli: ['list', 'last', 'sub', 'audio', 'geri', 'rec'], vod: ['rw', 'pp', 'ff', 'sub', 'audio', 'next'] }; // sığmazsa en son taşınacaklar
+  let tasan = []; // sığmadığı için Diğer'e geçen düğmeler
+  let tasanAnahtar = ''; // düğmeler ve çubuk genişliği aynıysa yeniden ölçülmez
   const durumlu = (id) => (id === 'sync' && gecikmeMs > 0) || (id === 'sleep' && uykuDk > 0);
   const durumAdi = (x) => (x[0] === 'sync' && gecikmeMs > 0 ? '+' + gecikmeMs + ' ms' : x[0] === 'sleep' && uykuDk > 0 ? uykuDk + ' dk' : x[1]);
   function bolum() {
     const d = dugmeler();
-    const ana = CUBUK[canli() ? 'canli' : 'vod'];
-    const cubuk = d.filter((x) => ana.indexOf(x[0]) >= 0 || durumlu(x[0]));
-    let diger = d.filter((x) => cubuk.indexOf(x) < 0);
-    if (diger.length === 1) {
-      cubuk.push(diger[0]);
-      diger = [];
-    }
+    const cubuk = d.filter((x) => tasan.indexOf(x[0]) < 0);
+    const diger = d.filter((x) => tasan.indexOf(x[0]) >= 0);
     return { cubuk: diger.length ? cubuk.concat([['more', 'Diğer']]) : cubuk, diger };
   }
-  function barCiz() {
-    const b = bolum();
-    const d = b.cubuk;
-    altIdx = Math.max(0, Math.min(d.length - 1, altIdx));
-    actsEl.innerHTML = d
+  function dugmeHtml(d) {
+    return d
       .map((x, i) => {
         const on = (odak === 'alt' && i === altIdx) || (x[0] === 'more' && digerIdx >= 0);
         return '<span class="p-b' + (on ? ' on' : '') + (x[0] === 'more' && digerIdx >= 0 ? ' acik' : '') + (durumlu(x[0]) ? ' st' : '') + '" data-a="' + x[0] + '"><span class="p-i">' + dugmeIkon(x[0]) + '</span><em>' + esc(durumAdi(x)) + '</em></span>';
       })
       .join('');
+  }
+  // Hangi düğmelerin sığmadığı: hepsi çizilip ölçülür; taşıyorsa Diğer düğmesine yer açılana dek sondan başa düğme çıkarılır
+  function tasanBul() {
+    const d = dugmeler();
+    const genislik = actsEl.clientWidth;
+    const anahtar = d.map((x) => x[0] + (durumlu(x[0]) ? durumAdi(x) : '')).join() + '|' + genislik;
+    if (!genislik || anahtar === tasanAnahtar) return; // görünmüyorken ölçülemez: sonraki çizimde yeniden denenir
+    tasanAnahtar = anahtar;
+    tasan = [];
+    actsEl.innerHTML = dugmeHtml(d);
+    if (actsEl.scrollWidth <= genislik + 1) return;
+    const kap = (el) => {
+      const cs = getComputedStyle(el);
+      return el.offsetWidth + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0);
+    };
+    const gen = {};
+    let duz = 0; // yalnız simgeli bir düğmenin kapladığı yer (Diğer düğmesi de bu kadar)
+    for (let i = 0; i < actsEl.children.length; i++) {
+      const el = actsEl.children[i];
+      const id = el.getAttribute('data-a');
+      gen[id] = kap(el);
+      if (!duz && id !== 'pp' && !durumlu(id)) duz = gen[id];
+    }
+    const ana = CUBUK[canli() ? 'canli' : 'vod'];
+    const aday = (onemli) => d.filter((x) => x[0] !== 'pp' && !durumlu(x[0]) && (ana.indexOf(x[0]) >= 0) === onemli).reverse();
+    const sira = aday(false).concat(aday(true));
+    let toplam = actsEl.scrollWidth + duz;
+    for (let i = 0; i < sira.length && toplam > genislik + 1; i++) {
+      tasan.push(sira[i][0]);
+      toplam -= gen[sira[i][0]] || 0;
+    }
+  }
+  function barCiz() {
+    tasanBul();
+    const b = bolum();
+    const d = b.cubuk;
+    altIdx = Math.max(0, Math.min(d.length - 1, altIdx));
+    actsEl.innerHTML = dugmeHtml(d);
     if (digerIdx >= 0) digerCiz(b.diger);
   }
   // Diğer penceresi: Diğer düğmesinin hemen üstünde, sağa yaslı tek sütun; ▲▼ seçer, Tamam yapar ve kapanır, Geri kapatır

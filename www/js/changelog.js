@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 268,
+    title: 'webOS: oynatıcıda tüm düğmeler görünür',
+    items: ['Oynatıcı çubuğundaki tüm düğmeler görünür; yalnız ekrana sığmayanlar (örneğin yan panel açıkken) Diğer düğmesine geçer'],
+  },
+  {
     id: 267,
     title: 'webOS: dosya içi altyazılar, otomatik altyazı',
     items: [

@@ -40,6 +40,7 @@ class F {
     delete this.attrs[k];
   }
   querySelector(sel) {
+    if (!this.qs[sel] && sel === '.p-acts') this.qs[sel] = cubukSahte(new F('q'));
     return this.qs[sel] || (this.qs[sel] = new F('q'));
   }
   play() {
@@ -49,6 +50,15 @@ class F {
     this.paused = true;
   }
   load() {}
+}
+// Düğme çubuğu ölçümü: her düğme 50 px; çubuk genişliği CUBUK_GENISLIK (varsayılan 300: 6 düğme sığar, gerisi Diğer'e geçer)
+let CUBUK_GENISLIK = 300;
+function cubukSahte(el) {
+  const idler = () => [...el._html.matchAll(/data-a="(\w+)"/g)].map((m) => m[1]);
+  Object.defineProperty(el, 'clientWidth', { get: () => CUBUK_GENISLIK });
+  Object.defineProperty(el, 'scrollWidth', { get: () => idler().length * 50 });
+  Object.defineProperty(el, 'children', { get: () => idler().map((id) => ({ offsetWidth: 50, getAttribute: () => id })) });
+  return el;
 }
 globalThis.window = globalThis.window || {};
 globalThis.document = { createElement: (t) => new F(t), getElementById: () => null, querySelectorAll: () => [], documentElement: { style: {} }, body: new F('body') };
@@ -190,7 +200,22 @@ test('oynatıcı: Ses düğmesi ses yollarını listeler, seçileni açar ve pan
   o.bitir();
 });
 
-test('oynatıcı çubuğu: sık kullanılanlar küçük düğmeler, az kullanılanlar Diğer penceresinde; ▲▼ seçer, Tamam yapar, Geri kapatır', () => {
+test('oynatıcı çubuğu: sığıyorsa tüm düğmeler görünür, Diğer düğmesi yok', () => {
+  CUBUK_GENISLIK = 2000;
+  try {
+    const o = kur();
+    const cubuk = () => [...o.cubuk().matchAll(/data-a="(\w+)"/g)].map((m) => m[1]);
+    assert.deepEqual(cubuk(), ['list', 'last', 'fav', 'audio', 'sub', 'aspect', 'sync', 'info', 'sleep', 'fmt', 'rec'], 'canlı: hepsi çubukta');
+    o.bitir();
+    const f = kur({}, [{ id: 'm1', kind: 'movie', name: 'Film', streamId: 5, ext: 'mp4' }]);
+    assert.deepEqual([...f.cubuk().matchAll(/data-a="(\w+)"/g)].map((m) => m[1]), ['rw', 'pp', 'ff', 'audio', 'sub', 'aspect', 'sync', 'info', 'sleep'], 'film: hepsi çubukta');
+    f.bitir();
+  } finally {
+    CUBUK_GENISLIK = 300;
+  }
+});
+
+test('oynatıcı çubuğu: sığmayanlar (önce az kullanılanlar, sondan başa) Diğer penceresinde; ▲▼ seçer, Tamam yapar, Geri kapatır', () => {
   const o = kur();
   const cubuk = () => [...o.cubuk().matchAll(/data-a="(\w+)"/g)].map((m) => m[1]);
   assert.deepEqual(cubuk(), ['list', 'last', 'audio', 'sub', 'rec', 'more'], 'canlı: Kanallar, Önceki, Ses, Altyazı, Kayıt + Diğer');
@@ -724,7 +749,9 @@ const ARSIVLI = [1, 2].map((n) => ({ id: 'a' + n, kind: 'live', name: 'Arşivli 
 const sunucuAgi = (ts) => ({ json: async (u) => (/get_short_epg/.test(u) ? { epg_listings: [] } : { server_info: { time_now: '2026-11-21 13:00:00', timestamp_now: ts } }), get: async () => '' });
 
 test('geri sarma: arşivli kanalda "Geri sar" düğmesi Kayıt\'tan önce gelir; arşivsiz kanalda ve filmde yoktur', () => {
+  CUBUK_GENISLIK = 400; // 8 düğme sığar: az kullanılanlar Diğer'e geçer, Geri sar ve Kayıt çubukta kalır
   const a = kur({}, ARSIVLI);
+  CUBUK_GENISLIK = 300;
   assert.match(a.cubuk(), /data-a="geri"[^>]*><span class="p-i">[\s\S]*?<em>Geri sar<\/em><\/span><span class="p-b" data-a="rec">/);
   assert.match(a.q('.p-hint').innerHTML, /◀▶ Geri sar/);
   a.bitir();
