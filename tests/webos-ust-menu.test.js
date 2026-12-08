@@ -7,7 +7,7 @@ globalThis.window = globalThis.window || { setTimeout, clearTimeout };
 globalThis.document = globalThis.document || { getElementById: () => null, querySelectorAll: () => [], createElement: () => ({ style: {}, appendChild() {}, setAttribute() {} }), body: { appendChild() {} } };
 const { tuslariBagla } = await import('../webos/src/app.js');
 const { ctx, push, top, geri } = await import('../webos/src/ctx.js');
-const { ustMenu, SEKMELER, DUGMELER, SEKME_BEKLE_MS } = await import('../webos/src/ustmenu.js');
+const { ustMenu, SEKMELER, DUGMELER, sekmeliMi } = await import('../webos/src/ustmenu.js');
 
 const oku = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -27,12 +27,13 @@ function dugme(ub, cur) {
   };
 }
 function menuluEkran(ad, aktif, onKey, ek) {
-  const ids = SEKMELER.map((s) => s.id).concat(DUGMELER.map((d) => d.id));
+  const sekmeli = ad !== 'home' && ad !== 'settings' && ad !== 'search' && ad !== 'telefonkumanda';
+  const ids = (sekmeli ? SEKMELER.map((s) => s.id) : []).concat(DUGMELER.map((d) => d.id));
   const d = ids.map((id) => dugme(id, id === aktif));
   const el = {
     style: {},
     querySelectorAll: (s) => (s === '.top [data-ub]' ? d : []),
-    querySelector: (s) => (s === '.top .cur[data-ub]' || s === '.um-t.cur' ? d.filter((x) => x.classList.contains('cur'))[0] || null : null),
+    querySelector: (s) => (s === '.top .cur[data-ub]' || s === '.um-t.cur' ? d.filter((x) => x.classList.contains('cur'))[0] || null : s === '.um-nav' && sekmeli ? {} : null),
   };
   return { el, name: ad, onKey: onKey || (() => false), dugmeler: d, olay: [], ustGir() { this.olay.push('ustGir'); }, ustCik() { this.olay.push('ustCik'); }, ...ek };
 }
@@ -52,11 +53,6 @@ function kur() {
       kurulan.push(e);
       return e;
     },
-    spor: () => {
-      const e = menuluEkran('spor', 'spor');
-      kurulan.push(e);
-      return e;
-    },
     settings: () => menuluEkran('settings', null),
     telefonkumanda: () => menuluEkran('telefonkumanda', null),
     search: () => menuluEkran('search', null),
@@ -67,11 +63,11 @@ function kur() {
   return s;
 }
 
-test('üst menü: solda Zevora ve liste, ortada 7 eşit sekme (bulunulan seçili), sağda Ara · Kumanda · Ayarlar ve saat; ana sayfada sekme yok', () => {
+test('üst menü: solda Zevora ve liste, ortada 6 eşit sekme (bulunulan seçili), sağda Ara · Kumanda · Ayarlar ve saat; ana sayfada sekme yok', () => {
   ctx.store = { active: () => ({ id: 's1', name: 'Ev <listesi>' }) };
   const h = ustMenu('movie');
   assert.match(h, /^<div class="top um"><div class="um-l"><b class="um-logo">Zevora<\/b><span class="top-src">Ev &lt;listesi&gt;<\/span><\/div>/);
-  assert.deepEqual([...h.matchAll(/class="um-t[^"]*" data-ub="(\w+)">([^<]+)</g)].map((m) => m[1] + ':' + m[2]), ['home:Ana sayfa', 'live:Canlı TV', 'movie:Filmler', 'series:Diziler', 'guide:Rehber', 'spor:Spor', 'favs:Favoriler']);
+  assert.deepEqual([...h.matchAll(/class="um-t[^"]*" data-ub="(\w+)">([^<]+)</g)].map((m) => m[1] + ':' + m[2]), ['home:Ana sayfa', 'live:Canlı TV', 'movie:Filmler', 'series:Diziler', 'guide:Rehber', 'favs:Favoriler']);
   assert.match(h, /class="um-t cur" data-ub="movie"/);
   assert.deepEqual([...h.matchAll(/class="um-b" data-ub="(\w+)">.*?<i>([^<]+)<\/i>/g)].map((m) => m[1] + ':' + m[2]), ['ara:Ara', 'kumanda:Kumanda', 'ayar:Ayarlar']);
   assert.match(h, /<span class="clock"><\/span><\/div><\/div>$/);
@@ -85,57 +81,50 @@ test('üst menü: solda Zevora ve liste, ortada 7 eşit sekme (bulunulan seçili
   assert.match(css, /\.um-b\.on \.um-e, \.um-b\.hv \.um-e \{ display: block; \}/, 'odaktaki düğmenin adı altında çıkar');
 });
 
-test('üst menü: ▲ bulunulan sekmeye çıkar; ◀▶ gezer, sekmede durulunca bölüm açılır ve odak çubukta kalır; ▼ içeriğe iner', async () => {
+test('üst menü: ▲ ya da Geri bulunulan sekmeye çıkar; ◀▶ yalnız vurguyu gezdirir; OK sekmeyi açar ve odak içeriğe iner; ▼ içeriğe iner', async () => {
   const s = kur();
-  ctx.open = null;
-  // Ana sayfadan Canlı TV açılmış gibi
   push(ctx.reg.browse({ kind: 'live' }));
   const canli = top();
-  s.down(38);
+  s.down(461); // Geri: ekranın işi yok → üst menü
   assert.equal(geri.odak, true);
   assert.deepEqual(odakta(canli), ['live']);
   assert.deepEqual(canli.olay, ['ustGir'], 'içerikte satır vurgusu kalkar');
-  s.down(39); // ▶ Filmler: hemen açılmaz
-  assert.deepEqual(odakta(canli), ['movie']);
-  assert.equal(top(), canli);
-  s.down(39); // hızlı geçiş: Diziler
-  await bekle(SEKME_BEKLE_MS + 60);
-  assert.equal(top().arg.kind, 'series', 'durulan sekme açılır (aradaki Filmler kurulmaz)');
-  assert.deepEqual(kurulan.map((e) => e.arg && e.arg.kind), ['live', 'series']);
-  assert.equal(ctx.stack.length, 2, 'bölüm değişince yığın büyümez');
-  assert.equal(geri.odak, true);
-  assert.deepEqual(odakta(top()), ['series']);
-  assert.ok(top().olay.includes('ustGir'), 'yeni bölümde de odak çubukta');
   s.down(40);
   assert.equal(geri.odak, false);
-  assert.deepEqual(top().olay.slice(-1), ['ustCik']);
-});
-
-test('üst menü: henüz açılmamış sekmede OK ya da ▼ o bölümü hemen açar ve odak içeriğe iner; Ana sayfa yalnız OK ile', async () => {
-  const s = kur();
-  push(ctx.reg.browse({ kind: 'live' }));
-  s.down(38);
+  s.down(38); // ▲: ekranın üst kenarı
+  assert.deepEqual(odakta(canli), ['live']);
   s.down(39);
-  s.down(13); // OK Filmler
-  assert.equal(top().arg.kind, 'movie');
-  assert.equal(geri.odak, false);
-  s.down(38);
-  s.down(39); // Diziler
-  s.down(40); // ▼
+  s.down(39); // Filmler, Diziler: açılmaz
+  await bekle(600);
+  assert.equal(top(), canli, 'sekmede durmak bölümü açmaz');
+  assert.deepEqual(odakta(canli), ['series']);
+  s.down(13); // OK: Diziler açılır, odak içeriğe iner
   assert.equal(top().arg.kind, 'series');
   assert.equal(geri.odak, false);
-  await bekle(SEKME_BEKLE_MS + 60);
-  assert.equal(top().arg.kind, 'series', 'bekleyen geçiş kalmaz');
-  // Ana sayfa sekmesi: durmak açmaz, OK ana sayfaya döner
-  s.down(38);
-  s.down(37, 1);
+  assert.equal(ctx.stack.length, 2, 'bölüm değişince yığın büyümez');
+  assert.deepEqual(kurulan.map((e) => e.arg && e.arg.kind), ['live', 'series']);
+  s.down(461);
+  s.down(37);
+  s.down(40); // ▼: açmadan içeriğe döner
+  assert.equal(top().arg.kind, 'series');
+  assert.equal(geri.odak, false);
+});
+
+test('üst menü: Ana sayfa sekmesi OK ile ana sayfaya döner; çubuktayken Geri de ana sayfaya döner; sekmesiz ekranda Geri geri gider', () => {
+  const s = kur();
+  push(ctx.reg.browse({ kind: 'movie' }));
+  s.down(461);
   for (let i = 0; i < 5; i++) s.down(37);
   assert.deepEqual(odakta(top()), ['home']);
-  await bekle(SEKME_BEKLE_MS + 60);
-  assert.equal(top().name, 'browse');
   s.down(13);
   assert.equal(top().name, 'home');
+  push(ctx.reg.browse({ kind: 'guide' }));
+  s.down(461);
+  s.down(461);
+  assert.equal(top().name, 'home');
   assert.equal(geri.odak, false);
+  assert.equal(sekmeliMi(top()), false);
+  assert.equal(sekmeliMi({ el: { querySelector: (q) => (q === '.um-nav' ? {} : null) } }), true);
 });
 
 test('üst menü: Favoriler\'den sonra ▶ sağdaki düğmelere geçer; Ara ekranın aramasını, Kumanda telefon kumandasını, Ayarlar ayarları açar; Geri ana sayfaya döner', () => {
@@ -172,23 +161,22 @@ test('üst menü: Favoriler\'den sonra ▶ sağdaki düğmelere geçer; Ara ekra
 test('üst menü: fareyle sekmeye tıklamak o bölümü açar', () => {
   const s = kur();
   push(ctx.reg.browse({ kind: 'live' }));
-  const d = top().dugmeler.filter((x) => x.getAttribute('data-ub') === 'spor')[0];
+  const d = top().dugmeler.filter((x) => x.getAttribute('data-ub') === 'favs')[0];
   // enYakin: tıklanan öğe çubuk düğmesi ('.top [data-ub]')
   d.matches = (sel) => sel === '.top [data-ub]';
   d.nodeType = 1;
   d.parentNode = null;
   s.click(d);
-  assert.equal(top().name, 'spor');
+  assert.equal(top().arg.kind, 'favs');
 });
 
 test('sol menü kaldırıldı: kod, stil ve ekranlardaki bağları yok; bölüm ekranları üst menüyü kullanır', () => {
   assert.equal(existsSync(new URL('../webos/src/solmenu.js', import.meta.url)), false);
   const css = oku('webos/css/tv.css');
   assert.doesNotMatch(css, /\.rl-it|\.rl \{|rl-ekran/);
-  for (const f of ['app.js', 'ctx.js', 'tema.js', 'vurgu.js', 'screens/browse.js', 'screens/spor.js', 'screens/search.js', 'screens/settings.js']) {
+  for (const f of ['app.js', 'ctx.js', 'tema.js', 'vurgu.js', 'screens/browse.js', 'screens/search.js', 'screens/settings.js']) {
     assert.doesNotMatch(oku('webos/src/' + f), /solmenu|solKenar|solGir|solCik|katAcik|rl-it/, f);
   }
   assert.match(oku('webos/src/screens/browse.js'), /ustMenu\(SEKME\[kind\] \|\| null\)/);
-  assert.match(oku('webos/src/screens/spor.js'), /ustMenu\('spor'\)/);
   assert.match(oku('webos/src/screens/home.js'), /ustMenu\(null, \{ sekmesiz: true \}\)/);
 });

@@ -1,15 +1,15 @@
-// Üst menü: bölüm ekranlarının (Canlı TV, Filmler, Diziler, Rehber, Spor, Favoriler) ortak üst çubuğu. Soldaki menünün yerini aldı.
+// Üst menü: bölüm ekranlarının (Canlı TV, Filmler, Diziler, Rehber, Favoriler) ortak üst çubuğu. Soldaki menünün yerini aldı.
 // Solda Zevora ve açık liste · ortada eşit genişlikte bölüm sekmeleri (tam ortada) · sağda Ara, Kumanda, Ayarlar ve saat.
 // Ana sayfada sekme yoktur (karolar zaten menü); sağ üst köşe orada da aynıdır.
-// Kumanda: içeriğin üst kenarında ▲ ile çubuğa çıkılır (odak bulunulan sekmede) · ◀▶ sekmeler ve sağdaki düğmeler arasında gezer;
-// bir bölüm sekmesinde kısa süre durulunca o bölüm açılır (odak çubukta kalır) · OK seçer (bölümde: içeriğe iner) · ▼ içeriğe iner · Geri ana sayfaya döner.
+// Kumanda: bölüm ekranında Geri (ekranın kendi işi yoksa) ya da içeriğin üst kenarında ▲ ile çubuğa çıkılır (odak bulunulan sekmede) ·
+// ◀▶ sekmeler ve sağdaki düğmeler arasında gezer · OK seçer (sekme o bölümü açar ve odak içeriğe iner) · ▼ içeriğe iner · Geri ana sayfaya döner.
 // Odak durumu ve çizim ctx.js'teki ortak üst çubuk odağıyla (geri / geriOdakla) yönetilir: düğmeler data-ub kimliği taşır.
 import { ctx, ikon, open, pop, top, degistir, geri, geriOdakla, ustDugmeler } from './ctx.js';
 import { KAROLAR } from './bolumler.js';
 import { esc } from './ui.js';
 
 // Sekmeler: Ana sayfa + bölümler (KAROLAR'daki ekran ve açılış bilgisiyle)
-const BOLUM = ['live', 'movie', 'series', 'guide', 'spor', 'favs'];
+const BOLUM = ['live', 'movie', 'series', 'guide', 'favs'];
 export const SEKMELER = [{ id: 'home', kisa: 'Ana sayfa' }].concat(BOLUM.map((id) => KAROLAR.filter((k) => k.id === id)[0]));
 // Sağdaki düğmeler: kimlik, ad, simge
 export const DUGMELER = [
@@ -17,11 +17,11 @@ export const DUGMELER = [
   { id: 'kumanda', ad: 'Kumanda', ic: ikon.telefon },
   { id: 'ayar', ad: 'Ayarlar', ic: ikon.ayar },
 ];
-// Sekmede bu kadar durulunca bölüm açılır: hızlı geçerken her sekmede ekran kurulmaz (eski TV'de her kurulum tuşları geciktirir)
-export const SEKME_BEKLE_MS = 450;
 
 const sekme = (id) => SEKMELER.filter((s) => s.id === id)[0] || null;
 const bolumMu = (id) => BOLUM.indexOf(id) >= 0;
+// Ekranda bölüm sekmeleri var mı (ana sayfa, arama, ayarlar gibi ekranlarda yok): Geri önce üst menüye çıkar
+export const sekmeliMi = (t) => !!(t && t.el && t.el.querySelector && t.el.querySelector('.um-nav'));
 
 // Üst çubuğun HTML'i. aktif: bulunulan bölümün kimliği (yoksa hiçbir sekme seçili değil). sekmesiz: ana sayfa (ortada sekme yok)
 export function ustMenu(aktif, { sekmesiz = false } = {}) {
@@ -43,31 +43,22 @@ export function ustMenu(aktif, { sekmesiz = false } = {}) {
   return h + '<span class="clock"></span></div></div>';
 }
 
-let sekmeT = 0;
-const bekleyeniBirak = () => {
-  clearTimeout(sekmeT);
-  sekmeT = 0;
-};
-
 // Bulunulan ekranın sekmesi (çubukta "cur" olan)
 function aktifSekme(t) {
   const e = t && t.el && t.el.querySelector ? t.el.querySelector('.um-t.cur') : null;
   return e ? e.getAttribute('data-ub') : '';
 }
 
-// Bölüme geç: üstteki ekranın yerine o bölüm konur. icerige: odak içeriğe iner; değilse çubukta, o sekmede kalır
-export function sekmeyeGec(id, icerige) {
-  bekleyeniBirak();
+// Bölüme geç: üstteki ekranın yerine o bölüm konur, odak içeriğe iner (Filmler/Diziler kategori kartlarıyla açılır)
+export function sekmeyeGec(id) {
   const s = sekme(id);
   if (!s || !bolumMu(id)) return;
   if (aktifSekme(top()) !== id) degistir(s.ekran[0], s.ekran[1]);
-  if (!icerige) geriOdakla(true, id);
-  else geriOdakla(false);
+  geriOdakla(false);
 }
 
 // Ana sayfaya dön (bölümler ana sayfanın üstünde açılır)
 function anaSayfa() {
-  bekleyeniBirak();
   geriOdakla(false);
   while (top() && top().name !== 'home' && pop()) {
     /* yığın ana sayfaya iner */
@@ -76,7 +67,6 @@ function anaSayfa() {
 
 // Çubuktaki bir düğme seçildi (OK ya da tıklama)
 export function ustSec(t, id, { geriGit, araAc }) {
-  bekleyeniBirak();
   if (id === 'geri') {
     geriOdakla(false);
     return geriGit();
@@ -90,7 +80,7 @@ export function ustSec(t, id, { geriGit, araAc }) {
     return open(id === 'ayar' ? 'settings' : 'telefonkumanda');
   }
   if (id === 'home') return anaSayfa();
-  if (bolumMu(id)) sekmeyeGec(id, true);
+  if (bolumMu(id)) sekmeyeGec(id);
 }
 
 // Odak çubuktayken tuşlar (app.js çağırır). true: tüketildi
@@ -101,21 +91,12 @@ export function ustKey(t, a, yollar) {
   if (a === 'left' || a === 'right') {
     const n = i + (a === 'right' ? 1 : -1);
     if (n < 0 || n >= ids.length) return true;
-    const id = ids[n];
-    geriOdakla(true, id);
-    bekleyeniBirak();
-    // Bölüm sekmesinde durulunca o bölüm açılır; Ana sayfa ve sağdaki düğmeler yalnız OK ile
-    if (bolumMu(id) && id !== aktifSekme(t)) sekmeT = setTimeout(() => sekmeyeGec(id, false), SEKME_BEKLE_MS);
+    geriOdakla(true, ids[n]); // yalnız vurgu gezer; sekme OK ile açılır
     return true;
   }
   if (a === 'up') return true;
   if (a === 'down') {
-    // Henüz açılmamış bir sekmedeyken ▼: önce o bölüm açılır, odak içeriğine iner
-    if (sekmeT && bolumMu(geri.dugme)) sekmeyeGec(geri.dugme, true);
-    else {
-      bekleyeniBirak();
-      geriOdakla(false);
-    }
+    geriOdakla(false);
     return true;
   }
   if (a === 'ok') {
@@ -123,13 +104,11 @@ export function ustKey(t, a, yollar) {
     return true;
   }
   if (a === 'back') {
-    bekleyeniBirak();
     geriOdakla(false);
     yollar.geriGit();
     return true;
   }
   // Diğer tuşlar (renkli tuşlar vb.): odak içeriğe döner, tuş ekrana gider
-  bekleyeniBirak();
   geriOdakla(false);
   return false;
 }

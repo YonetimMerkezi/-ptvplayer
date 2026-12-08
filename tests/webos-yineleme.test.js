@@ -31,7 +31,7 @@ const DOSYALAR = paketDosyalari(['webos/src/main.js', 'webos/src/isci.js']);
 
 test('webOS paketine giren kaynaklar bulunur (tarama boş kalmasın)', () => {
   const adlar = DOSYALAR.map((f) => f.slice(kok.length + 1));
-  for (const gerek of ['webos/src/fragman.js', 'www/js/yt-search.js', 'www/js/cinemeta.js', 'www/js/sports-se.js', 'www/js/cats.js', 'www/js/util.js']) {
+  for (const gerek of ['webos/src/fragman.js', 'www/js/yt-search.js', 'www/js/cinemeta.js', 'webos/src/altyazi.js', 'www/js/cats.js', 'www/js/util.js']) {
     assert.ok(adlar.includes(gerek), gerek + ' pakette olmalı');
   }
 });

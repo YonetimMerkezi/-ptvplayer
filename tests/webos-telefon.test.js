@@ -423,14 +423,14 @@ test('kumanda: /fare hareketleri toplar ve sınırlar; tık ve kaydırma ayrı k
   assert.equal(r.komutlar.length, 1);
   assert.equal(r.komutlar[0].dx, 2400);
   // /ekran
-  for (const ad of ['home', 'live', 'movie', 'series', 'guide', 'spor', 'favs', 'recents', 'search', 'settings']) {
+  for (const ad of ['home', 'live', 'movie', 'series', 'guide', 'favs', 'recents', 'search', 'settings']) {
     assert.equal((await gonder('/ekran', { ad })).kod, 200, ad);
   }
-  for (const kotu of ['', 'constructor', '__proto__', 'player', 'addsource', undefined]) {
+  for (const kotu of ['', 'constructor', '__proto__', 'player', 'addsource', 'spor', undefined]) {
     assert.equal((await gonder('/ekran', { ad: kotu })).kod, 400, String(kotu));
   }
   r = await sor({ bekleMs: 0 });
-  assert.equal(r.komutlar.length, 10);
+  assert.equal(r.komutlar.length, 9);
   assert.deepEqual(r.komutlar[0], { t: 'ekran', ad: 'home' });
   // Kodsuz istek kuyruğa girmez
   assert.equal((await istek(a.port, '/fare', { method: 'POST', govde: { dx: 1, dy: 1 } })).kod === 200, false);
@@ -476,7 +476,8 @@ test('kumanda sayfası: tek ekrana sığan sekmeler, fare alanı, hızlı geçi�
     assert.ok(s.includes('id="' + sekme + '"') && s.includes('data-s="' + sekme + '"'), sekme);
   }
   for (const tus of Object.keys(TUS_KODLARI)) assert.ok(s.includes('data-t="' + tus + '"'), tus);
-  for (const ad of ['home', 'live', 'movie', 'series', 'guide', 'spor', 'favs', 'recents', 'search', 'settings']) assert.ok(s.includes('data-e="' + ad + '"'), ad);
+  for (const ad of ['home', 'live', 'movie', 'series', 'guide', 'favs', 'recents', 'search', 'settings']) assert.ok(s.includes('data-e="' + ad + '"'), ad);
+  assert.ok(!s.includes('data-e="spor"'), 'spor bölümü kalktı');
   for (const v of ['azalt', 'sessiz', 'artir']) assert.ok(s.includes('data-v="' + v + '"'), v);
   assert.match(s, /id="tp"/, 'fare alanı');
   assert.match(s, /'\/fare'/);

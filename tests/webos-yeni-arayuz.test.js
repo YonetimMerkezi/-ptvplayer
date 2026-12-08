@@ -1,8 +1,10 @@
-// LG webOS yeni arayüz: ana sayfa satırları (Kaldığın yerden, Favori kanallar), Canlı TV satırlarında şimdi/sonra,
-// Filmler/Diziler'de afişin tüm arka plana yayılması.
+// LG webOS sade arayüz: ana sayfa satırları (Kaldığın yerden, Favori kanallar), Canlı TV satırlarında şimdi/sonra ve sağda günlük akış,
+// Filmler/Diziler'de afişin tüm arka plana yayılması; dışarıdan veri yalnız altyazı (ve istenince fragman, güncelleme) için.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 globalThis.window = globalThis.window || {};
 globalThis.document = globalThis.document || { createElement: () => ({ style: {} }), documentElement: { style: {} }, body: {} };
@@ -11,14 +13,14 @@ const { devamKarti, favKarti, ANA_KAROLAR, DEVAM_AZAMI } = await import('../webo
 
 const oku = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
-test('ana sayfa: tek sıra 6 bölüm karosu; Son izlenenler, Ara, Kumanda ve Ayarlar karolarda değil', () => {
-  assert.deepEqual(ANA_KAROLAR, ['live', 'movie', 'series', 'guide', 'spor', 'favs']);
+test('ana sayfa: tek sıra 5 bölüm karosu; Son izlenenler, Ara, Kumanda ve Ayarlar karolarda değil; Spor ve Vizyondakiler yok', () => {
+  assert.deepEqual(ANA_KAROLAR, ['live', 'movie', 'series', 'guide', 'favs']);
   const h = oku('webos/src/screens/home.js');
   assert.match(h, /<b>Kaldığın yerden<\/b>/);
   assert.match(h, /<b>Favori kanallar<\/b>/);
-  assert.match(h, /<b>Vizyondakiler<\/b>/);
+  assert.doesNotMatch(h, /Vizyon|vizyon|spor/);
   assert.match(h, /if \(hedef < KARO\) return false; \/\/ en üst satırda ▲: üst çubuk/);
-  assert.match(h, /while \(hedef >= KARO && hedef <= VIZ && !adet\(hedef\)\) hedef \+= d;/, 'boş satır atlanır');
+  assert.match(h, /while \(hedef >= KARO && hedef <= SON && !adet\(hedef\)\) hedef \+= d;/, 'boş satır atlanır');
   assert.equal(DEVAM_AZAMI, 10);
 });
 
@@ -34,12 +36,58 @@ test('ana sayfa: "Kaldığın yerden" kartı ad, tür ve (filmde) ilerleme taş�
   assert.equal(fav, '<div class="hm-k fk" data-r="2" data-i="3"><span class="hk-lg"><b>S1</b></span><b class="hk-n">Spor 1</b></div>');
 });
 
-test('Canlı TV: kanal satırında şimdiki program, sonraki ve ilerleme (Rehber gibi); görünen satırların programları sırayla istenir', () => {
+test('Canlı TV: kanal satırında şimdiki program, sonraki ve ilerleme; sağ panelde kanalın bugünkü yayın akışının tamamı (▶ ile panele geçilip kaydırılır)', () => {
   const b = oku('webos/src/screens/browse.js');
   assert.match(b, /if \(canliTur\) return rehberRender\(it\);/);
   assert.match(b, /if \(!canliTur \|\| !list \|\| !provider\(\) \|\| !provider\(\)\.hasEpg\) return;/);
-  assert.match(b, /const hazir = !rehber && epgMap\[it\.id\] && epgMap\[it\.id\]\.length \? epgMap\[it\.id\] : null;/, 'panel satırın programını yeniden istemez');
-  assert.match(b, /<div class="i-k"><span><b>OK<\/b> İzle<\/span><span><i class="kd d-yellow"><\/i>Favori<\/span><\/div>/);
+  assert.match(b, /const rehber = canliTur; \/\/ Canlı TV ve Rehber: kanalın bugünkü yayın akışının tamamı/);
+  assert.match(b, /const l = await \(rehber && p\.gunEpg \? p\.gunEpg\(it\) : p\.shortEpg\(it, rehber \? 8 : 3\)\);/);
+  assert.match(b, /if \(a === 'right' && canliTur/, '▶ yayın akışı paneline geçer');
+  assert.match(b, /if \(infoEl && canliTur\) \{/);
+});
+
+test('Filmler/Diziler önce kategori kartlarıyla açılır, kategori seçilince vitrin; vitrinde Geri kartlara, kartlarda Geri üst menüye', () => {
+  const b = oku('webos/src/screens/browse.js');
+  assert.match(b, /let bolge = solVar \? 'cats' : 'list';/);
+  assert.match(b, /cols: vitrinli \? KAT_SUTUN : 1,/);
+  assert.match(b, /if \(acilir\) kok\.classList\.toggle\('kg', bolge === 'cats'\);/);
+  assert.doesNotMatch(b, /cipleriCiz|cipSec|'cips'/, 'kategori çipleri kalktı');
+  const a = oku('webos/src/app.js');
+  assert.match(a, /if \(a === 'back' && sekmeliMi\(t\) && geriOdakla\(true\)\) return;/, 'bölüm ekranında Geri önce üst menüye');
+});
+
+// webOS paketine giren dosyalar (main.js ve işçiden içe aktarma zinciri)
+const kok = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+function paket() {
+  const gorulen = new Set();
+  const sira = ['webos/src/main.js', 'webos/src/isci.js'].map((g) => resolve(kok, g));
+  while (sira.length) {
+    const f = sira.pop();
+    if (gorulen.has(f)) continue;
+    gorulen.add(f);
+    for (const m of readFileSync(f, 'utf8').matchAll(/(?:from\s*|import\s*\(\s*|import\s+)['"](\.{1,2}\/[^'"]+)['"]/g)) sira.push(resolve(dirname(f), m[1]));
+  }
+  return [...gorulen].map((f) => f.slice(kok.length + 1));
+}
+
+test('webOS dışarıdan veri almaz: Spor ve Vizyondakiler kaldırıldı; pakette yalnız altyazı, fragman ve güncelleme için dış adres var', () => {
+  for (const f of ['webos/src/screens/spor.js', 'webos/src/screens/mac.js', 'webos/src/spor-veri.js', 'webos/src/vizyon.js', 'webos/src/screens/vizyon-detay.js']) assert.equal(existsSync(new URL('../' + f, import.meta.url)), false, f);
+  const dosyalar = paket();
+  assert.ok(dosyalar.includes('webos/src/altyazi.js') && dosyalar.includes('webos/src/fragman.js') && dosyalar.includes('webos/src/guncelle.js'));
+  assert.ok(!dosyalar.some((f) => /sports|vizyon|spor/.test(f)), 'spor ve vizyon modülleri pakette yok: ' + dosyalar.filter((f) => /sports|vizyon|spor/.test(f)));
+  const IZINLI = {
+    'opensubtitles-v3.strem.io': 'altyazı', 'v3-cinemeta.strem.io': 'altyazı için özgün ad (ve fragman adı)', 'v3.sg.media-imdb.com': 'altyazı için özgün ad',
+    'www.youtube.com': 'fragman', 'youtu.be': 'fragman', 'i.ytimg.com': 'fragman görseli', 'image.tmdb.org': 'Cinemeta sonuç görseli (kullanılmaz)',
+    'api.github.com': 'güncelleme', 'www.w3.org': 'SVG ad alanı (ağ değil)',
+    'de1.api.radio-browser.info': 'radio.js (webOS yalnız isListRadio kullanır, ağa gitmez)', 'nl1.api.radio-browser.info': '', 'at1.api.radio-browser.info': '',
+  };
+  const yorumsuz = (k) => k.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
+  const yabanci = [];
+  for (const f of dosyalar) for (const m of yorumsuz(readFileSync(resolve(kok, f), 'utf8')).matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)) if (!(m[1] in IZINLI)) yabanci.push(m[1] + ' (' + f + ')');
+  assert.deepEqual(yabanci, []);
+  // servisteki spor yanıt budaması da kalktı
+  const svc = oku('webos/service/service.js');
+  assert.doesNotMatch(svc, /espn|ESPN|LiveScore|lsSuz|PROJE/);
 });
 
 test('Filmler/Diziler: geniş görsel yoksa afiş ekranın tamamına yayılır; karartma yazıyı okunur tutar; ayrıntı sayfasında da', () => {

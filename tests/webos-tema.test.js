@@ -62,6 +62,14 @@ test('tema: canlı paket (gradyan zemin, dolu karolar, sekiz ayrı karo rengi); 
   assert.equal(temaBul('solid').id, VARSAYILAN_TEMA);
 });
 
+const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ');
+// Karolar paletin renginin yarı saydam tonunda (dolu değil), simge o renkte, yazı beyaz; odakta ton koyulaşır
+const karoKurallari = (c, p, i) =>
+  c.includes('.tile.c' + i + ' { background: rgba(' + rgbOf(p) + ', .2); color: #fff; }') &&
+  c.includes('.tile.c' + i + ' .ic { color: ' + p + '; }') &&
+  c.includes('.tile.c' + i + '.on, .tile.c' + i + '.hv { background: rgba(' + rgbOf(p) + ', .4); color: #fff; }');
+const HALE = 'box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .4), 0 0 0 .55rem rgba(255, 255, 255, .12);';
+
 test('tema: koyu tema paketi (en az sekiz tema; koyu zemin, sekiz ayrı karo rengi, her yazı okunur); hepsi seçilebilir, canlı paketten sonra gelir', () => {
   assert.ok(KOYULAR.length >= 8, 'koyu paket en az sekiz tema içerir');
   assert.ok(TEMALAR.indexOf(KOYULAR[0]) > TEMALAR.indexOf(CANLILAR[CANLILAR.length - 1]), 'koyu paket canlı temaların ardından listelenir');
@@ -82,11 +90,7 @@ test('tema: koyu tema paketi (en az sekiz tema; koyu zemin, sekiz ayrı karo ren
     const c = cssUret(css, t);
     assert.ok(!/#2dd4bf/i.test(c) || t.accent === '#2dd4bf' || t.p.indexOf('#2dd4bf') > 0, t.id + ': özgün vurgu başka renge döndü');
     assert.ok(!/#0a0e17/i.test(c) || t.bg === '#0a0e17', t.id + ': özgün zemin kalmadı');
-    // Karolar zeminden ayrı, yazılar kendi renginde; odakta p dolgusu + parıltı
-    for (let i = 1; i <= 8; i++) {
-      assert.ok(c.includes('.tile.c' + i + ' { background: ' + karistir(t.surface, t.p[i], 0.22) + '; color: ' + t.p[i] + '; }'), t.id + ' karo ' + i);
-      assert.ok(c.includes('.tile.c' + i + '.on { background: ' + t.p[i] + '; color: ' + t.ink), t.id + ' odak ' + i);
-    }
+    for (let i = 1; i <= 8; i++) assert.ok(karoKurallari(c, t.p[i], i), t.id + ' karo ' + i + ' yarı saydam');
     // Soluk gri yazılar koyu temada özgün haliyle kalır (canlı temalardaki gibi beyaza çekilmez)
     assert.ok(c.includes('#e8ecf4') && c.includes('#9aa6bf'), t.id + ': özgün yazı renkleri korunur');
   }
@@ -103,9 +107,10 @@ test('tema: özgün kimlikte CSS değişmez; paletli temalarda renkler tek geçi
   assert.ok(!/#2dd4bf/i.test(c), 'eski vurgu kalmadı');
   assert.ok(c.includes(MOR.accent) && c.includes(MOR.bg) && c.includes(MOR.ink));
   assert.ok(!/#0a0e17/i.test(c), 'eski zemin kalmadı');
-  // Odak çerçevesi paletin vurgu renginde (şeffaf vurgu da paletin rgb'sine döner)
+  // Şeffaf vurgu (ana düğme) paletin rgb'sine döner; odak halesi her temada yumuşak beyaz (tema renkli keskin çerçeve yok)
   assert.ok(!/rgba\(45, ?212, ?191/.test(c), 'eski vurgunun şeffaf hali kalmadı');
-  assert.ok(c.includes('0 0 0 .5rem ' + MOR.accent), 'odak çerçevesi palet vurgusunda');
+  assert.ok(c.includes('.f-btn.pri { background: rgba(' + rgbOf(MOR.accent) + ', .34);'), 'ana düğme palet vurgusunun yarı saydam tonunda');
+  assert.ok(c.includes(HALE), 'odak halesi yumuşak beyaz');
   // Boyut ve düzen kuralları aynen korunur
   const yalin = (x) => x.replace(/#[0-9a-f]{6}\b/gi, '#').replace(/rgba\(45, ?212, ?191,/g, 'rgba(V,').replace(/rgba\(167, 139, 250,/g, 'rgba(V,').replace(/rgba\(10, ?14, ?23,/g, 'rgba(Z,').replace(/rgba\(11, ?8, ?24,/g, 'rgba(Z,').replace(/rgba\(27, ?36, ?55,/g, 'rgba(K,').replace(/rgba\(24, ?18, ?51,/g, 'rgba(K,');
   assert.equal(yalin(c), yalin(css));
@@ -125,18 +130,18 @@ test('tema: tek renkli tema kalmadı; hepsi çok renkli, varsayılan canlı tema
   assert.ok(canli.zemin && /gradient/.test(canli.zemin));
   const c = cssUret(css, canli);
   assert.ok(!/#2dd4bf/i.test(c) && !/#0a0e17/i.test(c), 'varsayılan turkuaz renkler kalmadı');
-  for (let i = 1; i <= 8; i++) assert.ok(c.includes('.tile.c' + i + ' { background: ' + canli.p[i]), 'karo ' + i + ' dolu renkte');
+  for (let i = 1; i <= 8; i++) assert.ok(karoKurallari(c, canli.p[i], i), 'karo ' + i + ' paletin yarı saydam tonunda (dolu değil)');
 });
 
-test('tema: odak çerçevesi her temada paletin vurgu rengindedir (outline kullanılmaz, köşeleri izlemez); seçili kategori ve sekme de vurgu renginde', () => {
+test('tema: odak her temada yumuşak, yarı saydam beyaz hale (outline ve tema renkli keskin çerçeve yok); seçili kategori vurgu renginde', () => {
   assert.ok(!/outline: *\.?\d/.test(css), 'tv.css odak için outline kullanmaz');
   for (const id of [VARSAYILAN_TEMA, 'cards', 'solid', 'neon', 'sunset']) {
     const t = temaBul(id);
     const c = cssUret(css, t);
     assert.ok(!/outline: *\.?\d/.test(c), id + ': outline yok');
-    assert.ok(c.includes('0 0 0 .5rem ' + t.accent), id + ' odak çerçevesi vurgu renginde');
+    assert.ok(c.includes(HALE), id + ' odak halesi yumuşak beyaz');
+    assert.ok(!c.includes('0 0 0 .5rem ' + t.accent), id + ': tema renkli keskin çerçeve yok');
     assert.ok(c.includes('.cats .vl-it.cur, .cats .vl-it.on, .cats .vl-it.hv { color: ' + t.accent), id + ' seçili kategori vurgu renginde');
-    assert.ok(c.includes('.sp-d.sel { color: ' + t.accent), id + ' seçili sekme vurgu renginde');
     for (let i = 1; i <= 8; i++) assert.ok(!new RegExp('\\.tile\\.c' + i + '\\.on \\{[^}]*box-shadow').test(c), id + ' c' + i + ': karoya özel gölge yok (ortak odak çerçevesi çizer)');
   }
 });
@@ -151,13 +156,13 @@ test('tema: çok renkli temalar karo renk kuralları, gradyan temalar zemin kura
   assert.ok(/body:before \{[^}]*translateZ\(0\)/.test(neon), 'gradyan katmanı kendi GPU katmanında: odak değişimi onu yeniden boyamaz');
   assert.ok(neon.includes('html { background: ' + t.bg + '; }\nbody { background: transparent; }'), 'html düz renk, body saydam (gradyan katmanını örtmez)');
   assert.ok(neon.includes('.player { background: #000; }'), 'oynatıcı zemini siyah kalır');
-  assert.ok(neon.includes('.k-movie .cats, .k-series .cats { background: ' + t.bg + '; }'), 'Filmler/Diziler kategori paneli düz zemin renginde, altındaki afişi örter');
+  assert.ok(!neon.includes('.k-movie .cats, .k-series .cats { background:'), 'Filmler/Diziler kategori kartları zeminin gradyanı üstünde (dolu perde yok)');
   assert.ok(!neon.includes('background-attachment: fixed'), 'sabit arka plan eki yok (her adımda tam ekran yeniden boyama yapıyordu)');
   const duz = cssUret(css, MOR);
   assert.ok(!duz.includes('.tile.c1 {'));
 });
 
-test('tema: üst menü (sol menünün yerini aldı) her temada paletin renklerini taşır; bulunulan sekme ve düğme adı her temada beyaz üstüne koyu yazı', () => {
+test('tema: üst menü (sol menünün yerini aldı) her temada paletin renklerini taşır; bulunulan sekme ve düğme adı yarı saydam zeminde beyaz yazı', () => {
   const MENU = /^(\.um[ .{,-]|\[data-fs="(l|xl)"\] \.um)/;
   const varsayilanRenk = /#(0a0e17|151b2b|1b2437|26324b|2b3855|2dd4bf|04141a|e8ecf4|9aa6bf)\b/i;
   const koyuTemaRengi = /#(0a0e17|151b2b|1b2437|26324b|2b3855|2dd4bf|04141a)\b/i;
@@ -166,8 +171,8 @@ test('tema: üst menü (sol menünün yerini aldı) her temada paletin renklerin
     const satirlar = c.split('\n').filter((l) => MENU.test(l));
     assert.ok(satirlar.length >= 15, t.id + ': üst menü kuralları var');
     assert.ok(!(t.koyu ? koyuTemaRengi : varsayilanRenk).test(satirlar.join('\n')), t.id + ': üst menüde boyanmamış varsayılan renk kalmadı');
-    assert.ok(c.includes('.um-t.cur { background: #fff; color: #120a2a;'), t.id + ': seçili sekme okunur');
-    assert.ok(c.includes('.um-e i { display: inline-block; padding: .3rem .9rem; border-radius: .7rem; background: #fff; color: #120a2a;'), t.id + ': düğme adı okunur');
+    assert.ok(c.includes('.um-t.cur { background: rgba(255, 255, 255, .2); color: #fff;'), t.id + ': seçili sekme yarı saydam');
+    assert.ok(c.includes('.um-e i { display: inline-block; padding: .3rem .9rem; border-radius: .7rem; background: rgba(' + rgbOf(t.bg) + ', .6); color: #fff;'), t.id + ': düğme adı temanın zemininde, yarı saydam');
   }
   assert.doesNotMatch(css, /\.rl-it|rl-ekran/, 'sol menü kuralları kalmadı');
 });

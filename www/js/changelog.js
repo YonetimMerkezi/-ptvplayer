@@ -2,6 +2,17 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 257,
+    title: 'webOS: daha sade ve yumuşak görünüm',
+    items: [
+      'Spor ve Vizyondakiler kalktı; dışarıdan yalnız altyazı (ve istenince fragman) alınır',
+      'Keskin çerçeveler yerine yumuşak, yarı saydam, zeminle uyumlu görünüm',
+      'Geri tuşu bölüm ekranında önce üst menüye çıkar; sekmeler OK ile açılır',
+      'Filmler ve Diziler önce kategorilerle açılır, seçilen kategori vitrinde gösterilir',
+      'Canlı TV: sağda kanalın günlük yayın akışının tamamı',
+    ],
+  },
+  {
     id: 256,
     title: 'webOS: yeni, sade arayüz',
     items: [

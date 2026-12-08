@@ -180,12 +180,12 @@ export function cssUret(css, t) {
   // Gradyan zemin tek, sabit bir katmanda bir kez boyanır (kendi GPU katmanı): odak değiştikçe ekranın tamamındaki gradyan yeniden boyanmaz.
   // Eskiden html/body'ye konuyordu ve kategori paneli "background-attachment: fixed" ile aynı gradyanı taşıyordu: eski TV'lerde her adımda
   // tam ekran yeniden boyama yapıp gezinmeyi takıltıyordu. Açılan kategori paneli artık temanın düz zemin renginde (altındaki afişi örter).
-  if (t.zemin) c += '\nhtml { background: ' + t.bg + '; }\nbody { background: transparent; }\nbody:before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; background: ' + t.zemin + '; -webkit-transform: translateZ(0); transform: translateZ(0); }\n.screen { background: transparent; }\n.player { background: #000; }\n.k-movie .cats, .k-series .cats { background: ' + t.bg + '; }';
+  if (t.zemin) c += '\nhtml { background: ' + t.bg + '; }\nbody { background: transparent; }\nbody:before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; background: ' + t.zemin + '; -webkit-transform: translateZ(0); transform: translateZ(0); }\n.screen { background: transparent; }\n.player { background: #000; }';
   if (t.multi && t.p) {
+    // Çok renkli temalarda karolar paletin renginin yarı saydam tonunda (zeminle uyumlu, dolu değil); simge o renkte, yazı beyaz
     for (let i = 1; i <= 8; i++) {
-      const p = t.p[i];
-      if (t.dolu) c += '\n.tile.c' + i + ' { background: ' + p + '; color: ' + t.ink + '; }\n.tile.c' + i + '.on { background: ' + p + '; color: ' + t.ink + '; }';
-      else c += '\n.tile.c' + i + ' { background: ' + karistir(t.surface, p, 0.22) + '; color: ' + p + '; }\n.tile.c' + i + '.on { background: ' + p + '; color: ' + t.ink + '; }';
+      const p = rgbMetni(t.p[i]);
+      c += '\n.tile.c' + i + ' { background: rgba(' + p + ', .2); color: #fff; }\n.tile.c' + i + ' .ic { color: ' + t.p[i] + '; }\n.tile.c' + i + '.on, .tile.c' + i + '.hv { background: rgba(' + p + ', .4); color: #fff; }';
     }
   }
   return c;

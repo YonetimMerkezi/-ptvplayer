@@ -7,7 +7,6 @@ export const KAROLAR = [
   { id: 'movie', ad: 'Filmler', kisa: 'Filmler', ic: ikon.film, ekran: ['browse', { kind: 'movie' }] },
   { id: 'series', ad: 'Diziler', kisa: 'Diziler', ic: ikon.dizi, ekran: ['browse', { kind: 'series' }] },
   { id: 'guide', ad: 'TV Rehberi', kisa: 'Rehber', ic: ikon.rehber, ekran: ['browse', { kind: 'guide' }] },
-  { id: 'spor', ad: 'Spor', kisa: 'Spor', ic: ikon.spor, ekran: ['spor'] },
   { id: 'favs', ad: 'Favoriler', kisa: 'Favoriler', ic: ikon.yildiz, ekran: ['browse', { kind: 'favs' }] },
   { id: 'recents', ad: 'Son izlenenler', kisa: 'Geçmiş', ic: ikon.gecmis, ekran: ['browse', { kind: 'recents' }] },
   { id: 'search', ad: 'Ara', kisa: 'Ara', ic: ikon.ara, ekran: ['search'] },

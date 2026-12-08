@@ -15,7 +15,7 @@
     'TV’deki arama kutusuna yazılır (yazdıkça)': 'Types into the TV search box (as you type)',
     'Temizle': 'Clear', 'Yaz': 'Type', 'Yaz ve ara': 'Type and search',
     'Hızlı geçiş': 'Quick jump', 'Ana sayfa': 'Home', 'Canlı TV': 'Live TV', 'Filmler': 'Movies', 'Diziler': 'Series', 'Rehber': 'Guide',
-    'Spor': 'Sports', 'Favoriler': 'Favorites', 'Geçmiş': 'History', 'Ara': 'Search', 'Ayarlar': 'Settings',
+    'Favoriler': 'Favorites', 'Geçmiş': 'History', 'Ara': 'Search', 'Ayarlar': 'Settings',
     'TV’de oynat': 'Play on TV', 'Yayın bağlantısı (m3u8, mp4) ya da YouTube': 'Stream link (m3u8, mp4) or YouTube',
     'Ad (isteğe bağlı)': 'Name (optional)', 'Liste bilgilerini yaz (Kaynak ekle)': 'Enter list details (Add source)',
     'M3U bağlantısı': 'M3U link', 'Sunucu adresi': 'Server address', 'Kullanıcı adı': 'Username', 'Şifre': 'Password',

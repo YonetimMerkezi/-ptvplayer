@@ -1,4 +1,4 @@
-// webOS İngilizce sözlüğü, bölüm A: genel, gezinme, ayrıntı, ana sayfa, arama, spor, medya, kaynak ekleme, telefon kumandası, Ayarlar.
+// webOS İngilizce sözlüğü, bölüm A: genel, gezinme, ayrıntı, ana sayfa, arama, medya, kaynak ekleme, telefon kumandası, Ayarlar.
 // Çift: [Türkçe metin, İngilizce karşılık]; değişen kısımlar {0}, {1}. Ortak (Android) sözlükte olanlar burada yinelenmez.
 export const EN_WEBOS_A = [
   // kısayol ipuçları (' · ' ile birleştirilen parçalar tek tek çevrilir)
@@ -94,10 +94,9 @@ export const EN_WEBOS_A = [
   ['▲▼◀▶ gezin · ', '▲▼◀▶ move · '],
   // üst menü, ana sayfa satırları ve bölüm ekranlarının ipuçları
   ['Kaldığın yerden', 'Continue watching'], ['Favori kanallar', 'Favorite channels'], ['Tüm geçmiş', 'All history'],
-  ['Tüm kategoriler ({0})', 'All categories ({0})'],
   ['Gezin: ▲▼◀▶ · Seç: OK · En üstte ▲: Ara · Kumanda · Ayarlar · Çıkış: Geri ×2', 'Move: ▲▼◀▶ · Select: OK · At the top ▲: Search · Remote · Settings · Exit: Back ×2'],
-  ['▲ en üstte: üst menü', '▲ at the top: top menu'], ['◀ kategoriler', '◀ categories'], ['▲ kategoriler', '▲ categories'],
-  ['▲▼ kategori seç', '▲▼ choose category'], ['▲▼ kategori', '▲▼ category'], ['▶ kanallar', '▶ channels'], ['OK aç', 'OK: open'], ['Geri kapat', 'Back: close'],
+  ['◀ kategoriler', '◀ categories'], ['▲▼ kategori', '▲▼ category'], ['▶ kanallar', '▶ channels'],
+  ['OK: kategoriyi aç', 'OK: open category'], ['Geri: kategoriler', 'Back: categories'], ['Geri: üst menü', 'Back: top menu'],
   ['◀ türler', '◀ types'], ['Sarı: favoriden çıkar', 'Yellow: remove from favorites'], ['▶ yayın akışı', '▶ schedule'],
   ['RADYO · CANLI', 'RADIO · LIVE'],
   [' · Kırmızı: fragman', ' · Red: trailer'], [' · Mavi: ara', ' · Blue: search'], [' · Yeşil: düzenle', ' · Green: edit'],
@@ -144,11 +143,6 @@ export const EN_WEBOS_A = [
   ['Listemde ara', 'Search my list'],
   ['Fragman Ayarlar › Fragman testinde seçtiğiniz yolla açılır; “telefonda izle” QR kod gösterir. “Listemde ara” kaynağınızdaki filmlerde bu adı arar.', 'The trailer opens the way you chose in Settings › Trailer test; “watch on your phone” shows a QR code. “Search my list” looks for this title among the movies in your source.'],
   ['Kırmızı: ▶ Fragman', 'Red: ▶ Trailer'],
-  // ana sayfa
-  ['Vizyondakiler', 'In cinemas'],
-  ['Vizyondakiler yükleniyor…', 'Loading what’s in cinemas…'],
-  ['Vizyondakiler alınamadı (ana sayfaya dönünce yeniden denenir)', 'Could not load what’s in cinemas (it is retried when you return to the home screen)'],
-  ['Beyazperde sayfası okunamadı', 'The cinema listings page could not be read'],
   // arama
   ['Kanal adı', 'Channel name'], ['Film adı', 'Movie title'], ['Dizi adı', 'Series title'],
   ['Yazmak için OK’a basın; yazdıkça sonuçlar altta listelenir.', 'Press OK to type; results are listed below as you type.'],
@@ -157,19 +151,6 @@ export const EN_WEBOS_A = [
   ['Yazmak için OK’a basın; bitince Enter.', 'Press OK to type; press Enter when done.'],
   ['{0} sonuç', '{0} results'],
   ['“{0}” için sonuç yok', 'No results for “{0}”'],
-  // spor ve maç
-  ['Bu gün için maç bulunamadı', 'No matches found for this day'],
-  ['Takip ettiklerim', 'Followed'],
-  ['Takip için listeden bir maç seçin', 'Pick a match from the list to follow it'],
-  ['Bu maç için yayın kanalı bulunamadı', 'No broadcast channel was found for this match'],
-  ['Yayın bilgisi alınamadı', 'Broadcast info could not be loaded'],
-  ['Maç', 'Match'],
-  ['Yayın kanalı aranıyor…', 'Looking for a broadcast channel…'],
-  ['takipte (çıkar)', 'following (unfollow)'],
-  ['Yayın kanalı bulunamadı', 'No broadcast channel found'],
-  ['En çok 30 takım takip edilebilir', 'You can follow up to 30 teams'],
-  ['takipten çıkarıldı', 'unfollowed'],
-  ['Kanal listesi alınamadı', 'The channel list could not be loaded'],
   // USB / medya
   ['Takılı bellekler', 'Connected drives'],
   ['▲▼ gezin · OK: aç / oynat · Kırmızı: klasörü baştan oynat · Sarı: yenile · Geri: üst klasör', '▲▼ move · OK: open / play · Red: play folder from the start · Yellow: refresh · Back: parent folder'],

@@ -25,7 +25,7 @@ const al = (url) =>
 
 const LS = { Stages: [{ Cnm: 'Turkey', Snm: 'Süper Lig', CompN: 'Süper Lig', Sid: 's1', gereksiz: 'x'.repeat(500), Events: [{ Eid: '1', Esd: '20261127200000', Eps: 'NS', T1: [{ Nm: 'A', Img: 'a.png' }], T2: [{ Nm: 'B', Img: 'b.png' }], Ekstra: 'y'.repeat(500) }] }] };
 
-test('aktarım: servis yukarı akış yanıtını CORS başlığıyla verir, durumu başlıkta bildirir, projeyi uygular', async () => {
+test('aktarım: servis yukarı akış yanıtını CORS başlığıyla aynen verir, durumu başlıkta bildirir (yanıt budama kalktı)', async () => {
   const yukari = await dinle((q, r) => {
     if (q.url.indexOf('/yok') === 0) {
       r.writeHead(404, { 'Content-Type': 'text/plain' });
@@ -45,10 +45,10 @@ test('aktarım: servis yukarı akış yanıtını CORS başlığıyla verir, dur
     assert.equal(tam.baslik['x-upstream-status'], '200');
     assert.equal(tam.baslik['access-control-allow-origin'], '*');
     assert.deepEqual(JSON.parse(tam.metin), LS);
-    // proje: yalnız uygulamanın okuduğu alanlar kalır; budama köprü yoluyla aynı işlevi kullanır
-    const budali = await al(taban + encodeURIComponent(adres + '/gun') + '&p=ls-gun');
-    assert.equal(budali.metin, svc.buda(JSON.stringify(LS), 'ls-gun'));
-    assert.ok(budali.metin.length < tam.metin.length / 2, 'budanmış yanıt daha küçük');
+    // spor verisi gidince yanıt budama da kalktı: eski "p" değiştirgeni yok sayılır, yanıt aynen gelir
+    const eski = await al(taban + encodeURIComponent(adres + '/gun') + '&p=ls-gun');
+    assert.equal(eski.metin, tam.metin);
+    assert.equal(svc.buda, undefined);
     // yukarı akış 404: kapı 200 verir, durum başlıkta
     const yok = await al(taban + encodeURIComponent(adres + '/yok'));
     assert.equal(yok.kod, 200);
@@ -127,8 +127,8 @@ test('ağ: servis yolu önce yerel aktarımı dener; köprüden ileti almaz, hat
   globalThis.XMLHttpRequest = SahteXhr;
   try {
     const ilerleme = [];
-    const m = await servisGet(adres + '/gun', { proje: 'ls-gun', onProgress: (n) => ilerleme.push(n) });
-    assert.equal(m, svc.buda(JSON.stringify(LS), 'ls-gun'));
+    const m = await servisGet(adres + '/gun', { onProgress: (n) => ilerleme.push(n) });
+    assert.equal(m, JSON.stringify(LS));
     assert.deepEqual(komutlar, ['roleBilgi'], 'veri köprüden değil yerel aktarımdan geldi (fetch/read çağrılmadı)');
     assert.ok(ilerleme.length > 0);
     await assert.rejects(

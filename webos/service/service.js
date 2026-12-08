@@ -2,7 +2,7 @@
 // Uygulama (paketlenmiş web uygulaması) başka sunuculara XHR atınca tarayıcı CORS kuralı engelleyebilir;
 // bu servis isteği Node tarafında yapar, yanıtı parça parça luna köprüsünden uygulamaya verir.
 //
-//   fetch {url, headers, timeoutMs, chunk, proje} → {returnValue, status, data, id, done}   (proje: 'espn-skor' | 'espn-tablo' | 'ls-gun[:u=ülkeler&x=1]' → yanıt JSON'u yalnız okunan alanlara budanır)
+//   fetch {url, headers, timeoutMs, chunk} → {returnValue, status, data, id, done}
 //   read  {id, offset, length}              → {returnValue, data, done}
 //
 // Telefondan kaynak aktarma (yerel ağda küçük HTTP alıcı; ekran açıkken çalışır, kapanınca durur):
@@ -153,137 +153,6 @@ function istek(adres, basliklar, bitis, kalan, cb, sinir) {
   req.end();
 }
 
-// Yanıt budama (proje): bilinen JSON uç noktalarında uygulamanın okumadığı alanlar TV içinde atılır. ESPN maç listesi, LiveScore günü ve ESPN puan durumu
-// yüzlerce KB'dir; arayüze (luna köprüsü) yalnız okunan alanlar geçer, 2016 model TV'de büyük köprü iletisi arayüzü saniyelerce donduruyordu.
-// Maske: 1 = değeri aynen koru; nesne = yalnız o anahtarları koru (dizilerde her öğeye uygulanır; $f: öğe süzgeci, $n: en çok bu kadar öğe). Yapı aynı kalır: uygulamadaki ayrıştırıcılar değişmez.
-// Alan listesi www/js/sports.js (parseScoreboard), sports-table.js (parseStandings) ve sports-ls.js (parseLiveScore) okumalarıyla birebir tutulmalıdır (tests/webos-proje.test.js).
-var ESPN_DURUM = { type: { name: 1, state: 1 }, displayClock: 1 };
-var ESPN_TAKIM = { displayName: 1, shortDisplayName: 1, name: 1, location: 1, abbreviation: 1, logo: 1, logos: { $n: 1, href: 1 } };
-// Puan durumunda yalnız sütunlarda gösterilen istatistikler kalır (sports-table.js STAT_KEYS ile aynı adlar)
-var ISTATISTIK_ADLARI = { rank: 1, gamesplayed: 1, gp: 1, played: 1, wins: 1, w: 1, ties: 1, draws: 1, d: 1, t: 1, losses: 1, l: 1, pointdifferential: 1, goaldifferential: 1, gd: 1, points: 1, pts: 1 };
-function istatistikGerekli(s) {
-  var alanlar = ['name', 'type', 'abbreviation', 'shortDisplayName'];
-  for (var i = 0; i < alanlar.length; i++) {
-    var v = s && s[alanlar[i]] != null ? String(s[alanlar[i]]).toLowerCase() : '';
-    if (v && Object.prototype.hasOwnProperty.call(ISTATISTIK_ADLARI, v)) return true;
-  }
-  return false;
-}
-var ESPN_SATIR = { team: ESPN_TAKIM, stats: { $f: istatistikGerekli, name: 1, type: 1, abbreviation: 1, shortDisplayName: 1, value: 1, displayValue: 1 } };
-function tabloDugumu(derinlik) {
-  var d = { name: 1, standings: { entries: ESPN_SATIR }, entries: ESPN_SATIR };
-  if (derinlik > 0) d.children = tabloDugumu(derinlik - 1);
-  return d;
-}
-var PROJE = {
-  'espn-skor': {
-    events: {
-      id: 1,
-      date: 1,
-      status: ESPN_DURUM,
-      notes: 1,
-      competitions: {
-        date: 1,
-        startDate: 1,
-        status: ESPN_DURUM,
-        venue: { fullName: 1 },
-        notes: 1,
-        broadcasts: 1,
-        geoBroadcasts: 1,
-        competitors: { homeAway: 1, score: 1, shootoutScore: 1, team: ESPN_TAKIM }
-      }
-    }
-  },
-  // ESPN maç özeti: yorum akışı, haber, video, oran gibi büyük bölümler atılır; olaylar (keyEvents), başlık, bilgi ve takım kimlikleri kalır (sports-detail.js parseSummary)
-  'espn-ozet': { header: 1, gameInfo: 1, broadcasts: 1, keyEvents: 1, boxscore: { teams: { homeAway: 1, team: { id: 1 } } }, rosters: { homeAway: 1, team: { id: 1 } } },
-  'espn-tablo': tabloDugumu(4),
-  'ls-gun': { Stages: { Sid: 1, Cnm: 1, Snm: 1, CompN: 1, Events: { Eid: 1, Esd: 1, T1: { Nm: 1, Img: 1 }, T2: { Nm: 1, Img: 1 }, Tr1: 1, Tr2: 1, Trp1: 1, Trp2: 1, Eps: 1, ErnInf: 1 } } }
-};
-
-function kirp(deger, maske) {
-  if (maske === 1) return deger;
-  var i;
-  if (Array.isArray(deger)) {
-    var dizi = [];
-    for (i = 0; i < deger.length; i++) {
-      if (maske.$f && !maske.$f(deger[i])) continue;
-      if (maske.$n > 0 && dizi.length >= maske.$n) break;
-      dizi.push(kirp(deger[i], maske));
-    }
-    return dizi;
-  }
-  if (deger && typeof deger === 'object') {
-    var o = {};
-    for (var k in maske) {
-      if (k.charAt(0) === '$') continue;
-      if (Object.prototype.hasOwnProperty.call(maske, k) && Object.prototype.hasOwnProperty.call(deger, k)) o[k] = kirp(deger[k], maske[k]);
-    }
-    return o;
-  }
-  return deger;
-}
-
-// LiveScore günü süzgeci (proje adına ':' ile eklenir: 'ls-gun:u=turkey,turkiye&x=1'):
-//   u=a,b  → yalnız ülkesi (Cnm) bunlardan biri olan yarışmalar kalır (günde yüzlerce maç: arayüz hepsini işlemek için saniyeler donuyordu)
-//   x=1    → başlamamış, bitmiş, ertelenmiş ve iptal edilmiş maçlar atılır (yalnız süren ya da durumu bilinmeyen maçlar kalır: canlı liste)
-function katla(s) {
-  return String(s == null ? '' : s).replace(/[çÇ]/g, 'c').replace(/[ğĞ]/g, 'g').replace(/[ıİ]/g, 'i').replace(/[öÖ]/g, 'o').replace(/[şŞ]/g, 's').replace(/[üÜ]/g, 'u').toLowerCase().replace(/\s+/g, ' ').trim();
-}
-var LS_BITTI = /^(NS|TBA|TBD|FT|AET|AP|PEN|FT ?PEN|AFTER PEN|POSTP.*|PPD|CANC.*|CNL|ABD.*|ABAN.*|)$/;
-function lsSuz(v, spec) {
-  if (!v || !Array.isArray(v.Stages)) return v;
-  var ulkeler = null;
-  var surenler = false;
-  var parcalar = String(spec || '').split('&');
-  for (var i = 0; i < parcalar.length; i++) {
-    var kv = parcalar[i].split('=');
-    if (kv[0] === 'u' && kv[1]) ulkeler = kv[1].split(',').map(katla);
-    else if (kv[0] === 'x' && kv[1] === '1') surenler = true;
-  }
-  var out = [];
-  for (var j = 0; j < v.Stages.length; j++) {
-    var st = v.Stages[j];
-    if (!st || typeof st !== 'object') continue;
-    if (ulkeler && ulkeler.indexOf(katla(st.Cnm)) < 0) continue;
-    if (surenler) {
-      var ev = Array.isArray(st.Events) ? st.Events : [];
-      var kal = [];
-      for (var k = 0; k < ev.length; k++) {
-        var u = String((ev[k] && ev[k].Eps) == null ? '' : ev[k].Eps).toUpperCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
-        if (!LS_BITTI.test(u)) kal.push(ev[k]);
-      }
-      if (!kal.length) continue;
-      var kopya = {};
-      for (var key in st) if (Object.prototype.hasOwnProperty.call(st, key)) kopya[key] = st[key];
-      kopya.Events = kal;
-      st = kopya;
-    }
-    out.push(st);
-  }
-  var r = {};
-  for (var anahtar in v) if (Object.prototype.hasOwnProperty.call(v, anahtar)) r[anahtar] = v[anahtar];
-  r.Stages = out;
-  return r;
-}
-
-// JSON metnini maskeye göre budar; JSON değilse ya da bir sorun olursa metin aynen döner (uygulama eskisi gibi çalışır).
-function buda(metin, ad) {
-  var tam = String(ad == null ? '' : ad);
-  var ayrac = tam.indexOf(':');
-  var ham = ayrac < 0 ? tam : tam.slice(0, ayrac);
-  var spec = ayrac < 0 ? '' : tam.slice(ayrac + 1);
-  var maske = Object.prototype.hasOwnProperty.call(PROJE, ham) ? PROJE[ham] : null;
-  if (!maske) return metin;
-  try {
-    var v = JSON.parse(metin);
-    if (!v || typeof v !== 'object') return metin;
-    if (spec && ham === 'ls-gun') v = lsSuz(v, spec);
-    return JSON.stringify(kirp(v, maske));
-  } catch (e) {
-    return metin;
-  }
-}
-
 function metne(tampon) {
   var m = tampon.toString('utf8');
   return m.charCodeAt(0) === 0xfeff ? m.slice(1) : m;
@@ -299,7 +168,6 @@ function getir(p, cb) {
   istek(adres, basliklariBirlestir(p.headers), Date.now() + sure, MAX_YONLENDIRME, function (e, r) {
     if (e) return cb(e);
     var metin = metne(r.body);
-    if (p.proje && r.status >= 200 && r.status < 300) metin = buda(metin, String(p.proje));
     var yanit = { returnValue: true, status: r.status, total: metin.length };
     if (metin.length <= parca) {
       yanit.data = metin;
@@ -374,7 +242,7 @@ function oku(p) {
 // Yerel aktarım (yalnız 127.0.0.1, jetonlu): büyük yanıtlar luna köprüsünden parça parça taşınınca TV'nin arayüz iş parçacığında
 // her ileti ~8 ms/KB ile çözülüp arayüz donuyordu (günlük: 296 KB → 2,4 sn). Aynı yanıt yerel HTTP ile uygulamaya doğal ağ
 // yığınından akar: köprü iletisi ve JSON çözme yok. Uygulama bu yolu dener, olmazsa köprüye döner.
-// GET /<jeton>/g?u=<adres>&h=<başlıklar JSON>&p=<proje>&s=<zaman aşımı ms> → 200 + metin; yukarı akış durumu X-Upstream-Status başlığında
+// GET /<jeton>/g?u=<adres>&h=<başlıklar JSON>&s=<zaman aşımı ms> → 200 + metin; yukarı akış durumu X-Upstream-Status başlığında
 // (yukarı akışa ulaşılamazsa 502 + hata metni). Yanıtı uygulama okur, CORS * (uygulama file:// kaynaklıdır).
 // ---------------------------------------------------------------------------------------------------------------
 var role = null; // { sunucu, port, jeton, aktif }
@@ -434,7 +302,6 @@ function roleIstek(req, res) {
     son();
     if (e) return yanit(502, String((e && e.message) || e));
     var metin = metne(r.body);
-    if (q.query.p && r.status >= 200 && r.status < 300) metin = buda(metin, String(q.query.p));
     yanit(200, metin, { 'X-Upstream-Status': String(r.status) });
   });
 }
@@ -1507,7 +1374,7 @@ var KUMANDA_TUSLARI = {
   num0: 1, num1: 1, num2: 1, num3: 1, num4: 1, num5: 1, num6: 1, num7: 1, num8: 1, num9: 1
 };
 // Telefondaki hızlı geçiş düğmeleri: uygulama ana sayfaya dönüp ilgili bölümü açar (home = yalnız ana sayfa)
-var KUMANDA_EKRANLARI = { home: 1, live: 1, movie: 1, series: 1, guide: 1, spor: 1, favs: 1, recents: 1, search: 1, settings: 1 };
+var KUMANDA_EKRANLARI = { home: 1, live: 1, movie: 1, series: 1, guide: 1, favs: 1, recents: 1, search: 1, settings: 1 };
 var KUMANDA_FARE_EN_COK = 600; // tek istekte imleç/kaydırma sınırı (px)
 var KUMANDA_FARE_TOPLAM = 2400; // sırada birikmiş imleç hareketi sınırı
 var kumanda = null;
@@ -2340,7 +2207,6 @@ function kayitDurdur(p) {
 
 module.exports = {
   getir: getir,
-  buda: buda,
   oku: oku,
   aliciBaslat: aliciBaslat,
   aliciSor: aliciSor,

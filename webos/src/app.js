@@ -1,6 +1,6 @@
 // Açılış, ekran kaydı, tuş dağıtıcı (uzaktan kumanda) ve saat.
 import { ctx, open, pop, top, cikis, geriOdakla } from './ctx.js';
-import { ustKey, ustSec } from './ustmenu.js';
+import { ustKey, ustSec, sekmeliMi } from './ustmenu.js';
 import { createStore, bellekDepo } from './store.js';
 import { createNet } from './net.js';
 import { varlik } from './luna.js';
@@ -14,15 +14,12 @@ import { homeScreen } from './screens/home.js';
 import { addSourceScreen } from './screens/addsource.js';
 import { browseScreen } from './screens/browse.js';
 import { detailScreen } from './screens/detail.js';
-import { vizyonDetayScreen } from './screens/vizyon-detay.js';
 import { searchScreen } from './screens/search.js';
 import { settingsScreen, sourcesScreen, logScreen, aboutScreen } from './screens/settings.js';
 import { playerScreen } from './screens/player.js';
 import { transferScreen } from './screens/transfer.js';
 import { temaScreen } from './screens/tema.js';
 import { kumandaScreen } from './screens/kumanda.js';
-import { sporScreen } from './screens/spor.js';
-import { macScreen } from './screens/mac.js';
 import { tusTestiScreen } from './screens/tustesti.js';
 import { fragmanTestiScreen } from './screens/fragmantesti.js';
 import { adScreen } from './screens/ad.js';
@@ -112,6 +109,8 @@ export function tuslariBagla(doc, { kare = sonrakiKare } = {}) {
     if (tuketildi) return;
     // Ekranın üst kenarında ▲: odak üst çubuğa çıkar (bölüm ekranlarında bulunulan sekmeye)
     if (a === 'up' && t.name !== 'player' && geriOdakla(true)) return;
+    // Bölüm ekranında Geri önce üst menüye çıkar (bölümler arası geçiş tek tuş uzakta); orada Geri ana sayfaya döner
+    if (a === 'back' && sekmeliMi(t) && geriOdakla(true)) return;
     if (a === 'back') geriGit();
   };
   // keydown gövdesi; Geri keyup ile gelirse aynı yoldan geçirilir
@@ -197,8 +196,6 @@ export function kaydet() {
     transfer: transferScreen,
     tema: temaScreen,
     kumanda: kumandaScreen,
-    spor: sporScreen,
-    mac: macScreen,
     tustesti: tusTestiScreen,
     fragmantesti: fragmanTestiScreen,
     fragmanqr: fragmanQrScreen,
@@ -207,7 +204,6 @@ export function kaydet() {
     ad: adScreen,
     browse: browseScreen,
     detail: detailScreen,
-    vizyon: vizyonDetayScreen,
     search: searchScreen,
     settings: settingsScreen,
     sources: sourcesScreen,

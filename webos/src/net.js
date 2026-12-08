@@ -91,12 +91,11 @@ async function roleBilgisi(zorla) {
   role = { port: r.port, jeton: r.jeton, t: Date.now() };
   return role;
 }
-function roleXhr(b, url, { timeoutMs, headers, onProgress, iptalMi, proje }) {
+function roleXhr(b, url, { timeoutMs, headers, onProgress, iptalMi }) {
   return new Promise((coz, red) => {
     const x = new XMLHttpRequest();
     let q = 'u=' + encodeURIComponent(url) + '&s=' + timeoutMs;
     if (headers) q += '&h=' + encodeURIComponent(JSON.stringify(headers));
-    if (proje) q += '&p=' + encodeURIComponent(proje);
     x.open('GET', 'http://127.0.0.1:' + b.port + '/' + b.jeton + '/g?' + q, true);
     x.timeout = timeoutMs + 15000;
     const kes = iptalMi ? setInterval(() => iptalMi() && x.abort(), 300) : 0;
@@ -149,13 +148,11 @@ async function roleGet(url, o) {
 }
 
 // TV içindeki JS servisi (service/service.js): istekleri Node tarafında atar, CORS yoktur.
-// proje: servis yanıt JSON'unu yalnız uygulamanın okuduğu alanlara budar (küçük köprü iletisi: büyük ileti TV'de arayüzü donduruyordu).
-// chunk: parça boyutu (varsayılan CHUNK); nazik: parçalar tek tek ve aralarda kısa bekleyerek okunur (tuşlar işlenebilsin; yalnız ağır, isteğe bağlı sayfalarda).
-const bekle = (ms) => new Promise((c) => setTimeout(c, ms));
-export async function servisGet(url, { timeoutMs = 30000, headers, onProgress, iptalMi, proje, chunk, nazik } = {}) {
+// chunk: parça boyutu (varsayılan CHUNK).
+export async function servisGet(url, { timeoutMs = 30000, headers, onProgress, iptalMi, chunk } = {}) {
   if (roleHata < 2) {
     try {
-      return await roleGet(url, { timeoutMs, headers, onProgress, iptalMi, proje });
+      return await roleGet(url, { timeoutMs, headers, onProgress, iptalMi });
     } catch (e) {
       if (!e || !e.role) throw e; // gerçek ağ/HTTP hatası: köprü de aynı sonucu verirdi
       roleHata++;
@@ -164,8 +161,8 @@ export async function servisGet(url, { timeoutMs = 30000, headers, onProgress, i
     }
   }
   const CHUNK = chunk > 0 ? chunk : CHUNK_VARSAYILAN;
-  const par = nazik ? 1 : PARALEL;
-  let r = await luna(SERVIS + 'fetch', { url, headers: headers || null, timeoutMs, chunk: CHUNK, proje: proje || null }, timeoutMs + 15000);
+  const par = PARALEL;
+  let r = await luna(SERVIS + 'fetch', { url, headers: headers || null, timeoutMs, chunk: CHUNK }, timeoutMs + 15000);
   if (iptalMi && iptalMi()) throw iptalHatasi();
   if (!r.returnValue) throw new AgHatasi(r.errorText || 'Servis hatası', 0);
   if (r.status >= 400) throw new AgHatasi('Sunucu ' + r.status + ' döndürdü', r.status);
@@ -189,7 +186,6 @@ export async function servisGet(url, { timeoutMs = 30000, headers, onProgress, i
         parcalar[i] = y.data || '';
         yuklenen += parcalar[i].length;
         if (onProgress) onProgress(yuklenen);
-        if (nazik) await bekle(40);
       }
     };
     const isciler = [];
@@ -205,7 +201,6 @@ export async function servisGet(url, { timeoutMs = 30000, headers, onProgress, i
     if (!r.returnValue) throw new AgHatasi(r.errorText || 'Servis okuma hatası', 0);
     metin += r.data || '';
     if (onProgress) onProgress(metin.length);
-    if (nazik) await bekle(40);
   }
   return metin;
 }

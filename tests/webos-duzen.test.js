@@ -22,6 +22,17 @@ class F {
     return c;
   }
   addEventListener() {}
+  // sınıf listesi className metni üzerinden (ekranlar kök sınıflarını açıp kapatır)
+  get classList() {
+    const l = () => this.className.split(' ').filter(Boolean);
+    const yaz = (x) => (this.className = x.join(' '));
+    return {
+      add: (c) => !l().includes(c) && yaz(l().concat(c)),
+      remove: (c) => yaz(l().filter((x) => x !== c)),
+      toggle: (c, on) => ((on === undefined ? !l().includes(c) : on) ? !l().includes(c) && yaz(l().concat(c)) : yaz(l().filter((x) => x !== c))),
+      contains: (c) => l().includes(c),
+    };
+  }
   setAttribute(k, v) {
     this.attrs[k] = v;
   }

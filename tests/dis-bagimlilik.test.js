@@ -98,26 +98,6 @@ test('medya kataloğu: kayıt 24 saatten yeniyse GitHub’a gidilmez; uzak dosya
   assert.match(s, /setTimeout\(\(\) => ac\.abort\(\), FETCH_MS\)/);
 });
 
-test('webOS vizyon: eski liste beklemeden döner, yenisi arka planda bir kez indirilip kaydedilir', async () => {
-  globalThis.window = globalThis.window || {};
-  const { vizyonYukle, VIZYON_TTL } = await import('../webos/src/vizyon.js');
-  let depo = { at: 1, films: [{ id: 'v1', title: 'Eski' }] };
-  const d = { al: () => depo, yaz: (v) => (depo = v) };
-  let istek = 0;
-  const net = { text: async () => (istek++, '<html></html>') };
-  const isler = [];
-  const yedek = async () => ({ films: [{ imdbId: 'tt9', name: 'Yeni', year: 2026, poster: '' }] });
-  const r = await vizyonYukle({ net, depo: d, simdi: 1 + VIZYON_TTL + 1, yedek, arkaPlan: (is) => isler.push(is) });
-  assert.equal(r.eski, true);
-  assert.equal(r.films[0].title, 'Eski');
-  assert.equal(istek, 0, 'ekran ağı beklemedi');
-  await vizyonYukle({ net, depo: d, simdi: 1 + VIZYON_TTL + 2, yedek, arkaPlan: (is) => isler.push(is) });
-  assert.equal(isler.length, 1, 'arka plan işi oturumda bir kez');
-  await isler[0]();
-  assert.equal(depo.films[0].title, 'Yeni', 'yenisi kaydedildi');
-  assert.match(oku('webos/src/screens/home.js'), /arkaPlan: \(is\) => setTimeout\(is, VIZYON_ARKA_MS\)/);
-});
-
 test('webOS logolar: servisin art arda alamadığı sunucu ölü sayılır; o sunucuya yeniden gidilmez, satırlar <img> koymaz', async () => {
   globalThis.window = globalThis.window || {};
   const resim = await import('../webos/src/resim.js');

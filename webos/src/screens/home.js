@@ -1,38 +1,28 @@
-// Ana sayfa: üstte Zevora, açık liste ve sağda Ara · Kumanda · Ayarlar (üst menü, sekmesiz); altında tek sıra 6 bölüm karosu,
-// "Kaldığın yerden" (son izlenenler), "Favori kanallar" ve yatay kayan "Vizyondakiler" afişleri.
+// Ana sayfa: üstte Zevora, açık liste ve sağda Ara · Kumanda · Ayarlar (üst menü, sekmesiz); altında tek sıra 5 bölüm karosu,
+// "Kaldığın yerden" (son izlenenler) ve "Favori kanallar". Dışarıdan veri alınmaz: her şey listeden ve TV'deki kayıtlardan gelir.
 // Odak satırlarda gezer: ▲▼ satır değiştirir (boş satır atlanır), ◀▶ satırın içinde gider; en üst satırda ▲ üst çubuğa çıkar.
 // Satırlar ekrana sığmayınca içerik dikeyde kayar, uzun satırlar yatayda kayar (yalnız transform: eski TV'de yeniden boyama az).
 import { ctx, open } from '../ctx.js';
 import { el, esc, enYakin } from '../ui.js';
 import { eylemi } from '../kumanda.js';
-import { vizyonYukle } from '../vizyon.js';
-import * as K from '../log.js';
-import { t } from '../../../www/js/i18n.js';
 import { KAROLAR, KUMANDA_KARO, bul } from '../bolumler.js';
 import { ustMenu } from '../ustmenu.js';
 import { resimOlu } from '../resim.js';
 
 export { KAROLAR, KUMANDA_KARO };
-const VIZYON_ARKA_MS = 30000; // eski vizyon listesi açılıştan bu kadar sonra arka planda yenilenir
 
 // Ana sayfadaki bölüm karoları (tek sıra). Son izlenenler "Kaldığın yerden" satırında; Ara, Kumanda ve Ayarlar üst çubukta.
-export const ANA_KAROLAR = ['live', 'movie', 'series', 'guide', 'spor', 'favs'];
+export const ANA_KAROLAR = ['live', 'movie', 'series', 'guide', 'favs'];
 export const DEVAM_AZAMI = 10; // "Kaldığın yerden" satırında en çok bu kadar kayıt (sonunda "Tüm geçmiş")
 export const FAV_AZAMI = 12;
 // Satırlar
 const KARO = 0;
 const DEVAM = 1;
 const FAV = 2;
-const VIZ = 3;
+const SON = FAV; // en alt satır
 const renkSinifi = (i) => 'c' + ((i % 8) + 1); // çok renkli temalarda karonun rengi
-const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const TUR = { live: 'Canlı', movie: 'Film', series: 'Dizi', episode: 'Dizi' };
 
-export const tarihYaz = (f) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((f && f.date) || '');
-  if (m) return Number(m[3]) + ' ' + t(AYLAR[Number(m[2]) - 1]) + ' ' + m[1];
-  return f && f.year ? String(f.year) : '';
-};
 const bas = (ad) => String(ad || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
 const resimHtml = (u, cls) => (u && !resimOlu(u) ? '<img class="' + cls + '" src="' + esc(u) + '" alt="">' : '');
 
@@ -64,8 +54,6 @@ export function homeScreen() {
     '</div>' +
     '<div class="hm-s" id="hm-s1"><div class="hm-t"><b>Kaldığın yerden</b></div><div class="hm-sr"><div class="hm-si" id="hm-dv"></div></div></div>' +
     '<div class="hm-s" id="hm-s2"><div class="hm-t"><b>Favori kanallar</b></div><div class="hm-sr hm-sf"><div class="hm-si" id="hm-fk"></div></div></div>' +
-    '<div class="hm-s hm-sv"><div class="hm-t"><b>Vizyondakiler</b><em id="hm-d"></em></div>' +
-    '<div class="hm-p"><div class="hm-pi" id="hm-pi"></div><div class="hm-m" id="hm-m">Vizyondakiler yükleniyor…</div></div></div>' +
     '</div></div><div class="hint">Gezin: ▲▼◀▶ · Seç: OK · En üstte ▲: Ara · Kumanda · Ayarlar · Çıkış: Geri ×2</div>';
 
   const hm = kok.querySelector('.hm');
@@ -75,23 +63,16 @@ export function homeScreen() {
   const favS = kok.querySelector('#hm-s2');
   const devamIc = kok.querySelector('#hm-dv');
   const favIc = kok.querySelector('#hm-fk');
-  const serit = kok.querySelector('#hm-pi');
-  const ileti = kok.querySelector('#hm-m');
-  const tarihEl = kok.querySelector('#hm-d');
-  const satirEl = [kok.querySelector('.hm-c'), devamS, favS, kok.querySelector('.hm-sv')];
+  const satirEl = [kok.querySelector('.hm-c'), devamS, favS];
   let devam = []; // son izlenen kayıtları (+ sonda "Tüm geçmiş" kartı)
   let devamKartlari = [];
   let favlar = []; // favori canlı kanallar
   let favKartlari = [];
-  let filmler = [];
-  let afisler = [];
-  let yukleniyor = false;
-  let olu = false;
   let r = KARO; // odaktaki satır
-  const c = [0, 0, 0, 0]; // her satırda son odak sütunu
+  const c = [0, 0, 0]; // her satırda son odak sütunu
   let dikey = 0; // içeriğin dikey kayması (px)
 
-  const adet = (satir) => (satir === KARO ? ANA_KAROLAR.length : satir === DEVAM ? devamKartlari.length : satir === FAV ? favKartlari.length : filmler.length);
+  const adet = (satir) => (satir === KARO ? ANA_KAROLAR.length : satir === DEVAM ? devamKartlari.length : favKartlari.length);
 
   const tasi = (e, x, y) => {
     const tr = 'translate(' + -Math.round(x) + 'px,' + -Math.round(y) + 'px)';
@@ -121,40 +102,12 @@ export function homeScreen() {
     tasi(hmIc, 0, dikey);
   };
 
-  // Görünür afişlerin (ve yakınındakilerin) resmi yüklenir: 40 resmi birden istemek eski TV'yi yorar
-  const resimleriYukle = () => {
-    for (let i = Math.max(0, c[VIZ] - 3); i < Math.min(afisler.length, c[VIZ] + 10); i++) {
-      const a = afisler[i];
-      if (a.istendi || !a.url) continue;
-      a.istendi = true;
-      const im = a.dugum.querySelector('.pr-im');
-      im.onload = () => {
-        a.dugum.className = a.dugum.className.replace(/\bok\b/, '') + ' ok';
-      };
-      im.onerror = () => {
-        a.istendi = false;
-        a.url = ''; // bu afiş yüklenemedi: baş harfleri kalır
-      };
-      im.src = a.url;
-    }
-  };
-
   const isaretle = () => {
     for (let i = 0; i < kartlar.length; i++) kartlar[i].className = 'tile hc ' + renkSinifi(i) + (r === KARO && c[KARO] === i ? ' on' : '');
     for (let i = 0; i < devamKartlari.length; i++) devamKartlari[i].classList.toggle('on', r === DEVAM && c[DEVAM] === i);
     for (let i = 0; i < favKartlari.length; i++) favKartlari[i].classList.toggle('on', r === FAV && c[FAV] === i);
-    for (let i = 0; i < afisler.length; i++) {
-      const a = afisler[i];
-      a.dugum.className = 'pr' + (a.dugum.className.indexOf(' ok') >= 0 ? ' ok' : '') + (r === VIZ && c[VIZ] === i ? ' on' : '');
-    }
-    const f = r === VIZ ? filmler[c[VIZ]] : null;
-    tarihEl.textContent = f ? tarihYaz(f) : '';
     if (r === DEVAM) seritKaydir(devamIc, devamKartlari[c[DEVAM]]);
     if (r === FAV) seritKaydir(favIc, favKartlari[c[FAV]]);
-    if (afisler.length) {
-      seritKaydir(serit, afisler[c[VIZ]] && afisler[c[VIZ]].dugum);
-      resimleriYukle();
-    }
     dikeyKaydir();
   };
 
@@ -179,52 +132,7 @@ export function homeScreen() {
     for (let i = 0; i < imgs.length; i++) imgs[i].onerror = function () { this.style.display = 'none'; };
   };
 
-  const afisCiz = () => {
-    serit.innerHTML = '';
-    afisler = filmler.map((f, i) => {
-      const d = el('div', 'pr');
-      d.setAttribute('data-r', '3');
-      d.setAttribute('data-i', String(i));
-      d.innerHTML = '<div class="pr-ph">' + esc(bas(f.title)) + '</div><img class="pr-im" alt=""><div class="pr-g"><div class="pr-n">' + esc(f.title) + '</div></div>';
-      serit.appendChild(d);
-      return { dugum: d, url: /^https:\/\//.test(f.poster || '') ? f.poster : '', istendi: false };
-    });
-    if (c[VIZ] >= afisler.length) c[VIZ] = 0;
-    // Afiş genişliği yükseklikten (2:3) türetilir; ölçülemezse CSS'teki varsayılan kalır
-    const h = serit.clientHeight || 0;
-    if (h > 0) for (let i = 0; i < afisler.length; i++) afisler[i].dugum.style.width = Math.round(h / 1.5) + 'px';
-  };
-
-  const yukle = () => {
-    if (yukleniyor || olu || filmler.length) return;
-    yukleniyor = true;
-    ileti.style.display = '';
-    ileti.textContent = 'Vizyondakiler yükleniyor…';
-    const depo = { al: () => ctx.store.setting('vizyon.onbellek', null), yaz: (v) => ctx.store.setSetting('vizyon.onbellek', v) };
-    vizyonYukle({ net: ctx.net, depo, arkaPlan: (is) => setTimeout(is, VIZYON_ARKA_MS) }).then(
-      (s) => {
-        yukleniyor = false;
-        if (olu) return;
-        filmler = s.films;
-        ileti.style.display = 'none';
-        afisCiz();
-        isaretle();
-        K.bilgi('Vizyondakiler: ' + filmler.length + ' film (' + s.kaynak + (s.eski ? ', eski' : '') + ')');
-      },
-      (e) => {
-        yukleniyor = false;
-        if (olu) return;
-        K.uyar('Vizyondakiler alınamadı: ' + (e && e.message ? e.message : e));
-        ileti.textContent = 'Vizyondakiler alınamadı (ana sayfaya dönünce yeniden denenir)';
-      },
-    );
-  };
-
   const ac = (satir, i) => {
-    if (satir === VIZ) {
-      if (filmler[i]) open('vizyon', { film: filmler[i] });
-      return;
-    }
     if (satir === DEVAM) {
       if (i >= devam.length) return open('browse', { kind: 'recents' }); // "Tüm geçmiş"
       const o = devam[i].item;
@@ -258,10 +166,6 @@ export function homeScreen() {
     onShow() {
       satirlariCiz();
       isaretle();
-      yukle();
-    },
-    destroy() {
-      olu = true;
     },
     onKey(a) {
       if (a === 'ok') {
@@ -286,9 +190,9 @@ export function homeScreen() {
       if (a === 'up' || a === 'down') {
         const d = a === 'down' ? 1 : -1;
         let hedef = r + d;
-        while (hedef >= KARO && hedef <= VIZ && !adet(hedef)) hedef += d; // boş satır (ya da afişler henüz gelmediyse) atlanır
+        while (hedef >= KARO && hedef <= SON && !adet(hedef)) hedef += d; // boş satır atlanır
         if (hedef < KARO) return false; // en üst satırda ▲: üst çubuk (Ara · Kumanda · Ayarlar)
-        if (hedef > VIZ) return true;
+        if (hedef > SON) return true;
         // Her satır kendi son odağını hatırlar (yatay kayan satırlarda ekran konumu satırdan satıra değişir)
         r = hedef;
         isaretle();

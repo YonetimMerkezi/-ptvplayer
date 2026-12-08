@@ -2,6 +2,16 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  257: {
+    title: 'webOS: a simpler, softer look',
+    items: [
+      'Sports and In cinemas are gone; only subtitles (and trailers on request) come from outside',
+      'Soft, semi-transparent surfaces that blend with the background instead of sharp frames',
+      'Back on a section screen first goes to the top menu; tabs open with OK',
+      'Movies and Series open on their categories first; the chosen category opens as a showcase',
+      'Live TV: the channel’s full schedule for today on the right',
+    ],
+  },
   256: {
     title: 'webOS: a new, simpler layout',
     items: [

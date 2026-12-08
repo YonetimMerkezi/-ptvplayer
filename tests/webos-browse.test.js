@@ -22,6 +22,17 @@ class F {
     return c;
   }
   addEventListener() {}
+  // sınıf listesi className metni üzerinden (ekranlar kök sınıflarını açıp kapatır)
+  get classList() {
+    const l = () => this.className.split(' ').filter(Boolean);
+    const yaz = (x) => (this.className = x.join(' '));
+    return {
+      add: (c) => !l().includes(c) && yaz(l().concat(c)),
+      remove: (c) => yaz(l().filter((x) => x !== c)),
+      toggle: (c, on) => ((on === undefined ? !l().includes(c) : on) ? !l().includes(c) && yaz(l().concat(c)) : yaz(l().filter((x) => x !== c))),
+      contains: (c) => l().includes(c),
+    };
+  }
   setAttribute(k, v) {
     this.attrs[k] = v;
   }
@@ -133,65 +144,37 @@ test('kategori hızı: açılan kategorinin komşuları (altta 2, üstte 1) içe
   assert.equal(new Set(yuklenen).size, yuklenen.length, 'aynı kategori iki kez istenmedi');
 });
 
-test('kategori hızı (Filmler): "Tüm kategoriler" panelinde ▲▼ ile gezerken içerik yüklenmez; ▶ ya da OK ile seçilen kategori hemen açılır ve panel kapanır', async () => {
+test('Filmler: önce kategori kartları açılır, kartlarda gezerken içerik yüklenmez; OK ile seçilen kategori hemen açılır (vitrin), Geri kartlara döner; kartlarda Geri üst menüye bırakılır', async () => {
   const { scr, cagri } = kurHizli('movie');
-  await bekle(4500); // k0 ve komşuları (k1, k2) önceden yüklendi
-  const once = cagri.length;
-  const gizli = () => /\bgizli\b/.test(scr.el.qs['.cats'].className);
-  assert.equal(gizli(), true, 'panel kapalı başlar, odak afişlerde');
-  // afişlerin üst satırında ▲ çiplere çıkar; ▶ ile çiplerin sonundaki "Tüm kategoriler"e gidilir, OK paneli açar
-  assert.equal(scr.onKey('up'), true);
-  for (let i = 0; i < 12; i++) scr.onKey('right');
-  scr.onKey('ok');
-  assert.equal(gizli(), false, 'panel açıldı');
-  scr.onKey('down');
-  scr.onKey('down');
-  scr.onKey('down'); // k3'e odak
-  scr.onKey('up'); // k2
-  await bekle(400);
-  assert.equal(cagri.length, once, 'gezinirken ağa istek gitmez');
-  assert.equal(scr.onKey('right'), true); // ▶: k2 açılır
-  await bekle(40);
-  const yeni = cagri.slice(once);
-  assert.ok(yeni.some((c) => c[0] === 'k2' && c[1] === true), 'k2 ön planda hemen istendi (kısa bekleme yok)');
-  assert.equal(gizli(), true, 'içeriğe geçilince panel kapanır');
-  // Gezip vazgeçmek: Geri paneli kapatır, odak çiplere döner; panel yeniden açılınca imleç içerikteki kategoride
-  scr.onKey('up');
-  for (let i = 0; i < 12; i++) scr.onKey('right');
-  scr.onKey('ok');
-  scr.onKey('down');
-  scr.onKey('down');
-  scr.onKey('back');
-  assert.equal(gizli(), true);
-  for (let i = 0; i < 12; i++) scr.onKey('right');
-  scr.onKey('ok');
-  scr.onKey('ok'); // imleç k2'de (gösterilen kategori): yeniden yüklenmez
-  await bekle(40);
-  assert.equal(cagri.slice(once).filter((c) => c[0] === 'k2' && c[1] === true).length, 1, 'aynı kategori yeniden açılınca tekrar istenmez');
-});
-
-test('Filmler: kategori çipleri ilk kategorileri ve "Tüm kategoriler"i gösterir; seçili kategori ilk çiplerde değilse başa gelir; çipte OK o kategoriyi açar', async () => {
-  const { scr, cagri } = kurHizli('series');
   await bekle(300);
-  const cip = () => scr.el.qs['.cips']._html;
-  const adlar = () => [...cip().matchAll(/data-ci="(\d+)">([^<]+)</g)].map((m) => m[2]);
-  assert.deepEqual(adlar(), ['Kat 0', 'Kat 1', 'Kat 2', 'Kat 3', 'Kat 4', 'Kat 5', 'Kat 6', 'Kat 7', 'Kat 8']);
-  assert.match(cip(), /data-ci="t">.*Tüm kategoriler \(12\)</);
-  scr.onKey('up'); // çiplere
+  const kartlar = () => !/\bgizli\b/.test(scr.el.qs['.cats'].className);
+  assert.equal(kartlar(), true, 'kategori kartları görünür');
+  assert.match(scr.el.className, /\bkg\b/, 'vitrin ve arka plan görseli gizli');
+  assert.equal(cagri.length, 0, 'kategori seçilmeden içerik istenmez');
+  // kartlar 4 sütun: ▶ ▶ ▼ ile k6'ya
   scr.onKey('right');
   scr.onKey('right');
-  scr.onKey('ok'); // Kat 2
+  scr.onKey('down');
+  await bekle(400);
+  assert.equal(cagri.length, 0, 'kartlarda gezinirken ağa istek gitmez');
+  assert.equal(scr.onKey('ok'), true);
   await bekle(40);
-  assert.ok(cagri.some((c) => c[0] === 'k2' && c[1] === true));
-  // Panelden uzak bir kategori (Kat 10) seçilince çip satırının başına gelir
-  scr.onKey('up');
-  for (let i = 0; i < 12; i++) scr.onKey('right');
-  scr.onKey('ok');
-  for (let i = 0; i < 8; i++) scr.onKey('down');
+  assert.deepEqual(cagri[0], ['k6', true], 'seçilen kategori ön planda hemen istendi');
+  assert.equal(kartlar(), false, 'vitrine geçildi');
+  assert.doesNotMatch(scr.el.className, /\bkg\b/);
+  assert.equal(scr.el.qs['.rt-b'].textContent, 'Kat 6', 'vitrinin üstünde açık kategorinin adı');
+  // Geri: kartlara dönülür, imleç açık kategoride; aynı kategori yeniden açılınca tekrar istenmez
+  scr.onKey('left');
+  assert.equal(scr.onKey('back'), true);
+  assert.equal(kartlar(), true);
   scr.onKey('ok');
   await bekle(40);
-  assert.deepEqual(adlar().slice(0, 3), ['Kat 10', 'Kat 0', 'Kat 1']);
-  assert.equal(adlar().length, 9);
+  assert.equal(cagri.filter((c) => c[0] === 'k6' && c[1] === true).length, 1);
+  // kartlarda Geri ve üst sıradaki ▲ ekrana ait değil: uygulama üst menüye çıkarır
+  scr.onKey('back');
+  assert.equal(scr.onKey('back'), false);
+  for (let i = 0; i < 3; i++) scr.onKey('up');
+  assert.equal(scr.onKey('up'), false);
 });
 
 test('yazı boyutu: kök boyut ve [data-fs] kademesi birlikte ayarlanır (sabit yükseklikli kutular en büyük boyutta sıkılaşır)', async () => {
@@ -224,6 +207,7 @@ test('Canlı TV: kategoriler hep solda görünür; ◀ ile kategorilere, ▶ ile
   assert.equal(scr.onKey('right'), true);
   assert.doesNotMatch(scr.el.qs['.cats'].className, /\bgizli\b/, 'panel kapanıp açılmaz');
   assert.equal(scr.onKey('up'), false, 'listenin üst satırında ▲ üst menüye bırakılır');
+  assert.equal(scr.onKey('back'), false, 'Geri de üst menüye bırakılır');
   scr.ustGir();
   scr.ustCik();
 });
