@@ -12,7 +12,8 @@ import { hueOf } from '../../../www/js/music-order.js';
 import * as kayitIs from '../kayit.js';
 import * as arsiv from '../arsiv.js';
 import { hlsMi, kaliteCoz, kaliteVazgec } from '../kalite.js';
-import { videoKimligi, imdbCoz, imdbAdaylari, imdbHatirla, imdbBilgi, imdbAdi, kaliciHafiza, altyaziListesi, altyaziAyristir, aktifMetin, hizOrani } from '../altyazi.js';
+import { videoKimligi, imdbCoz, imdbAdaylari, imdbHatirla, imdbBilgi, imdbAdi, kaliciHafiza, altyaziListesi, altyaziAyristir, aktifMetin, hizOrani, tercihDili, DIL_ADI } from '../altyazi.js';
+import * as gomuluIz from '../gomulu.js';
 
 const HATA = {
   1: 'Oynatma iptal edildi',
@@ -104,6 +105,14 @@ export function playerScreen({ list, index, fresh }) {
   let kaynakUrl = '';
   let kaliteNo = 0; // en yüksek kalite çözümlemesi için istek numarası (eski sonuçlar atılır)
   let cozulenUrl = ''; // seçilen en yüksek sürümün adresi (özgün ana liste yerine oynatılıyorsa)
+  // Dosya içi ses/altyazı izleri (TV medya sunucusundan): { mediaId, altyazi: [{ index, dil }], ses: [{ index, dil }], tur, secili (-1 kapalı), sesSecili }
+  let gomulu = null;
+  let gomuluNo = 0; // kaynak değişince süren okuma bırakılır
+  let okumada = false; // izler okunuyor (video bu arada kilitli ya da baştan açık): konum kaydedilmez
+  let dansSonrasi = false; // izler okundu, video kaldığı yerden yeniden açıldı, henüz oynamadı
+  let dansT = 0; // yeniden açılış oynamazsa normal açılışa dönülür
+  let otoBekliyor = false; // yeni öğenin ilk açılışında otomatik altyazı denenecek
+  let otoNo = 0; // kullanıcı altyazıyı/sesi elle değiştirirse otomatik seçim uygulanmaz
   let geri = null; // sağlayıcı arşivinden oynatılıyor: { start (ms) } — canlıya dönünce null
   let geriBeklT = 0;
   let geriHedef = null; // ◀▶ ile biriken, henüz uygulanmamış geri kalma (ms)
@@ -368,7 +377,7 @@ export function playerScreen({ list, index, fresh }) {
   }
 
   function kaydet() {
-    if (!sid || !it || canli() || it.kind === 'local') return;
+    if (!sid || !it || canli() || it.kind === 'local' || okumada || dansSonrasi) return; // iz okuması sırasında video baştan açık olabilir
     const t = v.currentTime || 0;
     const d = v.duration;
     if (t < 5) return;
@@ -404,6 +413,12 @@ export function playerScreen({ list, index, fresh }) {
 
   function durdurKaynak() {
     clearTimeout(beklT);
+    gomuluNo++; // süren dosya içi iz okuması bu kaynağa aittir: bırakılır
+    if (oynayincaBitir) oynayincaBitir(); // bekleyen otomatik seçim bırakılır (öğe değiştiyse kendisi vazgeçer)
+    gomulu = null;
+    okumada = false;
+    dansSonrasi = false;
+    clearTimeout(dansT);
     try {
       v.pause();
     } catch (e) {
@@ -426,6 +441,8 @@ export function playerScreen({ list, index, fresh }) {
     geriHedef = null;
     clearTimeout(geriBeklT);
     haricKaldir(); // önceki yapımın harici altyazısı yenisine taşınmaz
+    otoBekliyor = true;
+    otoNo++;
     if (medyaDur) medyaDur();
     medyaDur = it.kind === 'local' ? kayitIs.medyaCanliTut() : null;
     hata = false;
@@ -471,6 +488,7 @@ export function playerScreen({ list, index, fresh }) {
   // Kaynağı verir ve oynatır; yayın hiç başlamazsa kullanıcıya haber verir.
   function oynat(url) {
     cozulenUrl = url !== kaynakUrl ? url : '';
+    const eskiKimlik = v.mediaId ? String(v.mediaId) : ''; // yeni oynatıcı başka kimlik alır (izler onunla okunur)
     v.src = url;
     try {
       v.play();
@@ -483,6 +501,10 @@ export function playerScreen({ list, index, fresh }) {
     beklT = setTimeout(() => {
       if (!kapali && v.readyState < 3) hataGoster('Yayın başlamadı. OK: yeniden dene' + (canli() ? ' · Sarı: biçimi değiştir' : ''));
     }, 30000);
+    if (otoBekliyor) {
+      otoBekliyor = false;
+      otoBasla(eskiKimlik);
+    }
   }
 
   function hataGoster(t) {
@@ -517,6 +539,10 @@ export function playerScreen({ list, index, fresh }) {
   });
   v.addEventListener('playing', () => {
     clearTimeout(beklT);
+    if (dansSonrasi) {
+      dansSonrasi = false;
+      clearTimeout(dansT);
+    }
     hata = false;
     spin.className = 'p-spin';
     msg.className = 'p-msg';
@@ -562,6 +588,7 @@ export function playerScreen({ list, index, fresh }) {
     sonOrnek = { ct, t };
   });
   v.addEventListener('seeked', () => {
+    if (gomulu && gomulu.secili >= 0) gomuluIz.etkin(gomulu.mediaId, true); // TV sarmadan sonra dosya içi altyazıyı kapatabiliyor
     if (kapali || !canli() || geri) return;
     const fark = (v.currentTime || 0) - sonKonum;
     if (Math.abs(fark) > 2) K.uyar('Yayın konumu atladı (seeked): ' + (fark > 0 ? '+' : '') + Math.round(fark) + ' sn · ' + tamponYazi() + (it ? ' · ' + it.name : ''));
@@ -745,6 +772,23 @@ export function playerScreen({ list, index, fresh }) {
 
   function sesAc() {
     const t = v.audioTracks;
+    const g = gomulu;
+    // TV ses yollarını uygulamaya eksik veriyorsa dosyadaki izler (medya sunucusundan okunmuş) listelenir
+    if (g && g.ses.length > 1 && (!t || t.length < g.ses.length)) {
+      const yapG = () => g.ses.map((x, i) => ({ ad: izAdi({ language: x.dil }, i, 'Ses'), on: g.sesSecili === x.index }));
+      return secimAc({
+        baslik: 'Ses',
+        satirlar: yapG(),
+        idx: Math.max(0, yapG().map((x) => x.on).indexOf(true)),
+        calis(i) {
+          otoNo++;
+          g.sesSecili = g.ses[i].index;
+          gomuluIz.sesSec(g.mediaId, g.sesSecili);
+          toast('Ses: ' + yapG()[i].ad);
+          secimKapat();
+        },
+      });
+    }
     if (!t || !t.length) return bosPanel('Ses', 'Bu yayında ses seçeneği bildirilmedi', 'TV tek bir ses yolu görüyor ya da seçenekleri uygulamaya vermiyor. Başka dil için kaynağın farklı ses sürümlerini deneyin.');
     const yap = () => {
       const l = [];
@@ -756,6 +800,7 @@ export function playerScreen({ list, index, fresh }) {
       satirlar: yap(),
       idx: Math.max(0, yap().map((x) => x.on).indexOf(true)),
       calis(i) {
+        otoNo++;
         for (let j = 0; j < t.length; j++) t[j].enabled = j === i;
         toast('Ses: ' + yap()[i].ad);
         secimKapat();
@@ -812,8 +857,19 @@ export function playerScreen({ list, index, fresh }) {
     haricT = setInterval(haricCiz, 250);
     const t = v.textTracks; // gömülü altyazı da açıksa çift görünmesin
     for (let i = 0; t && i < t.length; i++) if (t[i].mode === 'showing') t[i].mode = 'disabled';
+    gomuluKapat();
   }
   const haricGecerli = (n) => !kapali && secim && secim.arama === n;
+  // Altyazı filmden farklı kare hızında hazırlanmışsa hızı uyarlanır (film ilerledikçe açılan kaymayı önler); uyarlandıysa açıklama döner
+  function haricHizUyarla(vfps, x) {
+    const oran = hizOrani(vfps, x.fps);
+    if (oran === 1) return '';
+    // Bilinen oranlardan birine çok yakınsa onu al (23,976 ↔ 25 gibi); değilse hesaplanan oran
+    let en = oran;
+    for (let i = 0; i < OLCEKLER.length; i++) if (Math.abs(OLCEKLER[i][0] - oran) < 0.0015) en = OLCEKLER[i][0];
+    harici.olcek = en;
+    return 'hız uyarlandı (' + fpsYaz(x.fps) + ' → ' + fpsYaz(vfps) + ')';
+  }
   // vfps: filmin kare hızı (binde fps); altyazınınkiyle farklıysa hız düzeltmesi kendiliğinden uygulanır (film ilerledikçe açılan kaymayı önler)
   async function haricIndir(x, n, vfps) {
     secimAc({ baslik: 'Altyazı', satirlar: [{ ad: x.ad + ' indiriliyor…' }], idx: 0, bilgi: true, arama: n, sure: 60000, calis: secimKapat });
@@ -823,14 +879,9 @@ export function playerScreen({ list, index, fresh }) {
       const cues = altyaziAyristir(metin);
       if (!cues.length) return bosPanel('Altyazı', 'Altyazı dosyası okunamadı', 'Dosya boş ya da desteklenmeyen biçimde. Başka bir seçenek deneyin.');
       haricAc(cues, x.ad);
-      const oran = hizOrani(vfps, x.fps);
-      if (oran !== 1) {
-        // Bilinen oranlardan birine çok yakınsa onu al (23,976 ↔ 25 gibi); değilse hesaplanan oran
-        let en = oran;
-        for (let i = 0; i < OLCEKLER.length; i++) if (Math.abs(OLCEKLER[i][0] - oran) < 0.0015) en = OLCEKLER[i][0];
-        harici.olcek = en;
-        toast('Altyazı: ' + x.ad + ' · hız uyarlandı (' + fpsYaz(x.fps) + ' → ' + fpsYaz(vfps) + ')', 5000);
-      } else toast('Altyazı: ' + x.ad);
+      const uyar = haricHizUyarla(vfps, x);
+      if (uyar) toast('Altyazı: ' + x.ad + ' · ' + uyar, 5000);
+      else toast('Altyazı: ' + x.ad);
       secimKapat();
     } catch (e) {
       if (!haricGecerli(n)) return;
@@ -965,7 +1016,7 @@ export function playerScreen({ list, index, fresh }) {
     try {
       const vfps = (await dosyaBilgisi()).fps || 0;
       if (!haricGecerli(n)) return;
-      const liste = await altyaziListesi(ctx.net, kimlik, imdb, vfps);
+      const liste = await altyaziListesi(ctx.net, kimlik, imdb, vfps, tercihDili(ctx.store, lang()));
       if (!haricGecerli(n)) return;
       const bil = imdbBilgi(imdb) || (await imdbAdi(ctx.net, kimlik.tur, imdb));
       if (!haricGecerli(n)) return;
@@ -1148,15 +1199,204 @@ export function playerScreen({ list, index, fresh }) {
     });
   }
 
+  // --- Dosya içi izler ve otomatik altyazı
+  // İzleri okur. TV'de okuma oynatıcıyı kilitlediğinden ardından video kaldığı yerden yeniden açılır.
+  // ilk: kaynak az önce verildi (açılışta); değilse (menüden) video önce baştan açılır ki TV izleri yeniden bildirsin.
+  async function gomuluYukle(oge, eski, konumMs, ilk) {
+    const no = ++gomuluNo;
+    const iptal = () => kapali || no !== gomuluNo || oge !== it;
+    const url = cozulenUrl || kaynakUrl;
+    gomulu = null;
+    okumada = true;
+    if (!ilk) {
+      eski = v.mediaId ? String(v.mediaId) : '';
+      spin.className = 'p-spin on';
+      try {
+        v.removeAttribute('src');
+        v.load();
+      } catch (e) {
+        /* yoksay */
+      }
+      oynat(url);
+    }
+    const g = await gomuluIz.oku(v, eski, iptal);
+    if (g.durum === 'iptal' || iptal()) return { durum: 'iptal' };
+    okumada = false;
+    K.bilgi('Dosya içi izler · ' + oge.name + ': ' + gomuluIz.taniMetni(g));
+    if (!g.abone && ilk) return g; // abone olunmadı: video hiç kesilmeden oynuyor
+    // Okuma oynatıcıyı kapattı (ya da video baştan açıldı): kaldığı yerden yeniden açılır
+    const once = g.mediaId || (v.mediaId ? String(v.mediaId) : '');
+    bekleyenSeek = konumMs > 0 ? konumMs : 0;
+    dansSonrasi = true;
+    spin.className = 'p-spin on';
+    try {
+      v.removeAttribute('src');
+      v.load();
+    } catch (e) {
+      /* yoksay */
+    }
+    oynat(url);
+    clearTimeout(dansT);
+    dansT = setTimeout(() => {
+      if (kapali || !dansSonrasi || oge !== it) return;
+      // Yeniden açılış oynamadı: bu TV'de okuma işe yaramıyor sayılır; açılışta artık okunmaz, film normal açılır
+      dansSonrasi = false;
+      ctx.store.setSetting('gomuluBozuk', true);
+      K.uyar('Dosya içi izler okunduktan sonra yayın yeniden açılmadı: açılışta okuma kapatıldı (Altyazı menüsünden yine okunabilir)');
+      baslat();
+    }, 20000);
+    if (g.durum !== 'tamam') return g;
+    const id = await gomuluIz.kimlikBekle(v, once, iptal, 15000);
+    if (iptal()) return { durum: 'iptal' };
+    if (!id) return { durum: 'kimlik-yok', abone: true };
+    gomulu = { mediaId: id, altyazi: g.altyazi, ses: g.ses, tur: g.tur, secili: -1, sesSecili: g.ses.length ? g.ses[0].index : -1 };
+    return g;
+  }
+  function gomuluAc(index) {
+    if (!gomulu) return;
+    haricKaldir();
+    const t = v.textTracks;
+    for (let i = 0; t && i < t.length; i++) if (t[i].mode === 'showing') t[i].mode = 'disabled';
+    gomulu.secili = index;
+    gomuluIz.sec(gomulu.mediaId, index);
+  }
+  function gomuluKapat() {
+    if (!gomulu || gomulu.secili < 0) return;
+    gomuluIz.etkin(gomulu.mediaId, false);
+    gomulu.secili = -1;
+  }
+  // Video oynamaya başlayınca (en çok 25 sn beklenir; kaynak değişir ya da oynatıcı kapanırsa hemen biter)
+  let oynayincaBitir = null;
+  function oynayinca() {
+    return new Promise((coz) => {
+      if (!v.paused && v.readyState >= 3 && !dansSonrasi) return coz();
+      if (oynayincaBitir) oynayincaBitir();
+      let t = 0;
+      const f = () => {
+        clearTimeout(t);
+        v.removeEventListener('playing', f);
+        if (oynayincaBitir === f) oynayincaBitir = null;
+        coz();
+      };
+      oynayincaBitir = f;
+      v.addEventListener('playing', f);
+      t = setTimeout(f, 25000);
+    });
+  }
+  const dilAdi = (d) => DIL_ADI[d] || String(d || '').toUpperCase();
+  // Film/bölüm açılırken (Ayarlar › Oynatıcı › Otomatik altyazı): ses seçilen dilde değilse o dildeki altyazı açılır
+  function otoBasla(eski) {
+    if (canli() || (it.kind !== 'movie' && it.kind !== 'episode') || !ctx.store.setting('otoAlt', true)) return;
+    const oge = it;
+    const no = otoNo;
+    const tercih = tercihDili(ctx.store, lang());
+    if (tercih === 'tur' && gomuluIz.dublajMi(oge.name)) return K.bilgi('Otomatik altyazı · ' + oge.name + ': adında dublaj/yerli var, altyazı açılmadı');
+    if (!gomuluIz.okunabilir() || ctx.store.setting('gomuluBozuk', false)) {
+      otoSonra(oge, no);
+      return;
+    }
+    const konum = bekleyenSeek;
+    gomuluYukle(oge, eski, konum, true).then((g) => {
+      if (g.durum !== 'iptal') otoSonra(oge, no);
+    });
+  }
+  async function otoSonra(oge, no) {
+    await oynayinca();
+    if (kapali || oge !== it || no !== otoNo) return;
+    const tercih = tercihDili(ctx.store, lang());
+    const g = gomulu;
+    const t = v.audioTracks;
+    let ses = g ? g.ses : [];
+    let sesSecili = g ? g.sesSecili : null;
+    let htmlSes = false;
+    // Medya sunucusu ses dilini bildirmediyse TV'nin uygulamaya verdiği ses yollarına bakılır
+    if (!ses.some((x) => x.dil) && t && t.length) {
+      ses = [];
+      sesSecili = null;
+      for (let i = 0; i < t.length; i++) {
+        ses.push({ index: i, dil: gomuluIz.izDili(t[i].language) });
+        if (t[i].enabled) sesSecili = i;
+      }
+      htmlSes = true;
+    }
+    const k = gomuluIz.otoKarar({ tercih, ses, sesSecili, altyazi: g ? g.altyazi : [], baslik: oge.name });
+    K.bilgi('Otomatik altyazı · ' + oge.name + ': ' + gomuluIz.kararMetni(k) + ' · ses dilleri: ' + (ses.length ? ses.map((x) => x.dil || '?').join(', ') : 'bilinmiyor'));
+    if (k.tur === 'ses') {
+      if (htmlSes) for (let j = 0; j < t.length; j++) t[j].enabled = j === k.index;
+      else {
+        g.sesSecili = k.index;
+        gomuluIz.sesSec(g.mediaId, k.index);
+      }
+      toast('Otomatik ses · ' + dilAdi(tercih), 4000);
+    } else if (k.tur === 'gomulu' && g) {
+      gomuluAc(k.index);
+      const d = g.altyazi.filter((x) => x.index === k.index)[0];
+      toast('Otomatik altyazı · ' + (d && d.dil ? dilAdi(d.dil) : 'Dosya içi'), 4000);
+    } else if (k.tur === 'ara') otoAra(oge, no, tercih, k.yedek);
+  }
+  // Otomatik altyazı araması: yapım kesin eşleşirse seçilen dildeki en uygun altyazı indirilip açılır (soru sorulmaz)
+  async function otoAra(oge, no, tercih, yedek) {
+    const gecerli = () => !kapali && oge === it && no === otoNo && !harici && !(gomulu && gomulu.secili >= 0);
+    const yedekAc = (neden) => {
+      if (!gecerli()) return;
+      K.bilgi('Otomatik altyazı · ' + oge.name + ': ' + neden);
+      if (yedek >= 0 && gomulu) {
+        gomuluAc(yedek);
+        toast('Otomatik altyazı · Dosya içi', 4000);
+      } else toast('Otomatik altyazı · ' + dilAdi(tercih) + ' altyazı bulunamadı', 4000);
+    };
+    const kimlik = videoKimligi(oge);
+    if (!kimlik) return yedekAc('yapım bilgisi yok');
+    try {
+      const ip = await saglayiciIpucu(kimlik);
+      if (!gecerli()) return;
+      const r = await imdbCoz(ctx.net, kimlik, ip, imdbKalici);
+      if (!gecerli()) return;
+      if (!r.id) return yedekAc('yapım altyazı kaynağında kesin eşleşmedi');
+      const vfps = (await dosyaBilgisi()).fps || 0;
+      const liste = await altyaziListesi(ctx.net, kimlik, r.id, vfps, tercih);
+      if (!gecerli()) return;
+      const x = liste.filter((l) => l.dil === tercih)[0];
+      if (!x) return yedekAc('internette ' + dilAdi(tercih) + ' altyazı yok');
+      const cues = altyaziAyristir(await ctx.net.get(x.url, { timeoutMs: 25000 }));
+      if (!gecerli()) return;
+      if (!cues.length) return yedekAc('altyazı dosyası okunamadı');
+      haricAc(cues, x.ad);
+      const uyar = haricHizUyarla(vfps, x);
+      toast('Otomatik altyazı · ' + x.ad + (uyar ? ' · ' + uyar : ''), 5000);
+      K.bilgi('Otomatik altyazı · ' + oge.name + ': internetten açıldı (' + x.ad + (x.surum ? ', ' + x.surum : '') + ')');
+    } catch (e) {
+      yedekAc('aranamadı (' + ((e && e.message) || 'ağ hatası') + ')');
+    }
+  }
+  // Altyazı menüsünden: izler okunur (film birkaç saniyeliğine yeniden açılır), ardından menü izlerle yeniden açılır
+  async function menudenOku() {
+    const oge = it;
+    secimAc({ baslik: 'Altyazı', satirlar: [{ ad: 'Dosya içi altyazılar okunuyor…' }], idx: 0, bilgi: true, sure: 30000, not: 'Film birkaç saniyeliğine yeniden açılır ve kaldığı yerden sürer.', calis: secimKapat });
+    const g = await gomuluYukle(oge, '', (v.currentTime || 0) * 1000, false);
+    if (kapali || oge !== it || g.durum === 'iptal') return;
+    if (g.durum !== 'tamam') return bosPanel('Altyazı', 'Dosya içi altyazılar okunamadı', gomuluIz.taniMetni(g));
+    oynayinca().then(() => {
+      if (!kapali && oge === it && !hata && ctx.store.setting('gomuluBozuk', false)) ctx.store.setSetting('gomuluBozuk', false); // okuma bu TV'de çalışıyor
+    });
+    if (!g.altyazi.length) return bosPanel('Altyazı', 'Dosyada gömülü altyazı yok', videoKimligi(it) ? '“Altyazı ara…” ile harici altyazı bulunabilir.' : '');
+    altyaziAc();
+  }
+
   function altyaziAc() {
     const t = v.textTracks;
     const l = [];
     for (let i = 0; t && i < t.length; i++) if (t[i].kind === 'subtitles' || t[i].kind === 'captions' || !t[i].kind) l.push(t[i]);
+    const g = gomulu;
+    const gl = !l.length && g ? g.altyazi : []; // TV izleri textTracks'te de veriyorsa onlar kullanılır (çift satır olmasın)
+    const okunur = !l.length && !g && !okumada && !canli() && gomuluIz.okunabilir();
     const kimlik = videoKimligi(it);
-    if (!l.length && !kimlik && !harici) return bosPanel('Altyazı', 'Bu yayında altyazı bildirilmedi', 'Gömülü altyazı yoksa ya da TV altyazıyı uygulamaya vermiyorsa liste boş kalır.');
+    if (!l.length && !gl.length && !okunur && !kimlik && !harici) return bosPanel('Altyazı', 'Bu yayında altyazı bildirilmedi', 'Gömülü altyazı yoksa ya da TV altyazıyı uygulamaya vermiyorsa liste boş kalır.');
     const yap = () => {
-      const r = [{ ad: 'Kapalı', on: !harici && !l.some((x) => x.mode === 'showing'), eyl: 'kapali' }];
+      const r = [{ ad: 'Kapalı', on: !harici && !l.some((x) => x.mode === 'showing') && !(g && g.secili >= 0), eyl: 'kapali' }];
       for (let i = 0; i < l.length; i++) r.push({ ad: izAdi(l[i], i, 'Altyazı'), on: !harici && l[i].mode === 'showing', eyl: 'iz', iz: i });
+      for (let i = 0; i < gl.length; i++) r.push({ ad: izAdi({ language: gl[i].dil }, i, 'Altyazı'), sag: 'Dosya içi', on: !harici && g.secili === gl[i].index, eyl: 'gomulu', iz: gl[i].index });
+      if (okunur) r.push({ ad: 'Dosya içi altyazıları oku', eyl: 'oku' });
       if (harici) {
         r.push({ ad: harici.ad + ' (harici)', on: true, eyl: 'harici' });
         r.push({ ad: 'Altyazıyı kaydır', sag: kaymaYaz(harici.kayma), eyl: 'kaydir' });
@@ -1165,7 +1405,13 @@ export function playerScreen({ list, index, fresh }) {
       if (kimlik || harici) r.push({ ad: 'Altyazı görünümü', eyl: 'ayar' });
       return r;
     };
-    const not = !l.length && kimlik && !harici ? 'TV bu yayının gömülü altyazısını uygulamaya vermiyor. “Altyazı ara…” ile harici altyazı bulunabilir.' : '';
+    let not = '';
+    if (!l.length && !harici) {
+      if (okunur) not = 'Filmin içindeki altyazılar için “Dosya içi altyazıları oku”yu seçin; film birkaç saniyeliğine yeniden açılır.';
+      else if (gl.length) not = 'Dosya içi altyazıyı TV çizer; görünüm ayarları yalnız aranan altyazıya uygulanır.';
+      else if (g && kimlik) not = 'Dosyada gömülü altyazı yok. “Altyazı ara…” ile harici altyazı bulunabilir.';
+      else if (kimlik) not = 'TV bu yayının gömülü altyazısını uygulamaya vermiyor. “Altyazı ara…” ile harici altyazı bulunabilir.';
+    }
     secimAc({
       baslik: 'Altyazı',
       satirlar: yap(),
@@ -1173,13 +1419,19 @@ export function playerScreen({ list, index, fresh }) {
       not,
       calis(i) {
         const x = this.satirlar[i];
-        if (x.eyl === 'ara') return haricAra(kimlik);
         if (x.eyl === 'kaydir') return haricKaydirAc();
         if (x.eyl === 'ayar') return altyaziAyarAc();
         if (x.eyl === 'harici') return secimKapat();
-        haricKaldir();
-        for (let j = 0; j < l.length; j++) l[j].mode = x.eyl === 'iz' && j === x.iz ? 'showing' : 'disabled';
-        toast(x.eyl === 'iz' ? 'Altyazı: ' + x.ad : 'Altyazı kapalı');
+        otoNo++; // elle seçim: süren otomatik seçim uygulanmaz
+        if (x.eyl === 'oku') return menudenOku();
+        if (x.eyl === 'ara') return haricAra(kimlik);
+        if (x.eyl === 'gomulu') gomuluAc(x.iz);
+        else {
+          haricKaldir();
+          for (let j = 0; j < l.length; j++) l[j].mode = x.eyl === 'iz' && j === x.iz ? 'showing' : 'disabled';
+          gomuluKapat();
+        }
+        toast(x.eyl === 'kapali' ? 'Altyazı kapalı' : 'Altyazı: ' + x.ad);
         secimKapat();
       },
     });
@@ -1726,6 +1978,7 @@ export function playerScreen({ list, index, fresh }) {
       if (medyaDur) medyaDur();
       clearTimeout(secimT);
       clearInterval(haricT);
+      clearTimeout(dansT);
       clearTimeout(ovT);
       clearTimeout(beklT);
       clearTimeout(epgT);

@@ -11,12 +11,14 @@ import { RENKLER, atamalar, eylemAdi, degistir } from '../kumanda.js';
 import { temaBul, VARSAYILAN_TEMA } from '../tema.js';
 import * as K from '../log.js';
 import { DIL, dilKur } from '../dil.js';
+import { TERCIH_DILLER, tercihDili } from '../altyazi.js';
+import { lang } from '../../../www/js/i18n.js';
 
 const FORMAT = [['m3u8', 'HLS (m3u8)'], ['ts', 'MPEG-TS (ts)']];
 const KALITE = [['max', 'En yüksek'], ['auto', 'Otomatik (TV seçer)']];
 const AG = [['auto', 'Otomatik'], ['direct', 'Doğrudan'], ['service', 'TV servisi']];
 const YAZI = [['0.9', 'Küçük'], ['1', 'Normal'], ['1.15', 'Büyük'], ['1.3', 'Çok büyük']];
-const DEGER_SATIRI = /^(lang|liveFmt|kalite|netMode|fontScale|aspect|aspectLive|arrowZap|autoNext|autoplay)$/; // ◀▶ ile değeri değişen ayar satırları
+const DEGER_SATIRI = /^(lang|liveFmt|kalite|netMode|fontScale|aspect|aspectLive|arrowZap|autoNext|autoplay|altDil|otoAlt)$/; // ◀▶ ile değeri değişen ayar satırları
 const temaAdi = () => temaBul(ctx.store.setting('theme', VARSAYILAN_TEMA)).ad;
 const ad = (liste, v) => (liste.filter((x) => x[0] === v)[0] || liste[0])[1];
 const sonraki = (liste, v, yon) => {
@@ -82,10 +84,12 @@ function bolumler() {
       ad: 'Oynatıcı',
       ic: ikon.oynat,
       ozet: () => kisa(ad(ORAN, st.setting(ORAN_AYAR.canli[0], ORAN_AYAR.canli[1]))) + ' · ' + kisa(ad(ORAN, st.setting(ORAN_AYAR.vod[0], ORAN_AYAR.vod[1]))),
-      aciklama: 'Görüntü oranları, oynatıcıda ▲▼ tuşları, sıradaki bölüm ve açılışta son kanal',
+      aciklama: 'Görüntü oranları, ses ve altyazı dili, otomatik altyazı, oynatıcıda ▲▼ tuşları, sıradaki bölüm ve açılışta son kanal',
       satirlar: [
         { id: 'aspectLive', ad: 'Kanallarda görüntü oranı', deger: () => ad(ORAN, st.setting(ORAN_AYAR.canli[0], ORAN_AYAR.canli[1])), yardim: 'Canlı kanalların ekrana yerleşimi. Varsayılan: Uzat (ekranı tam doldurur); sığdır özgün oranı korur, doldur kenarları kırpar' },
         { id: 'aspect', ad: 'Film/dizi görüntü oranı', deger: () => ad(ORAN, st.setting(ORAN_AYAR.vod[0], ORAN_AYAR.vod[1])), yardim: 'Film ve dizilerin ekrana yerleşimi: sığdır, doldur (kenarları kırp) ya da uzat. Oynatıcıda renkli tuşla da değişir' },
+        { id: 'altDil', ad: 'Ses ve altyazı dili', deger: () => ad(TERCIH_DILLER, tercihDili(st, lang())), yardim: 'Film ve dizilerde istediğiniz dil. Otomatik altyazı bu dile göre açılır; altyazı aramasında bu dil başta gelir' },
+        { id: 'otoAlt', ad: 'Otomatik altyazı', deger: () => acikKapali(st.setting('otoAlt', true)), acik: () => st.setting('otoAlt', true), yardim: 'Film ya da bölümün sesi seçtiğiniz dilde değilse o dildeki ses ya da altyazı kendiliğinden açılır: önce dosyanın içindeki, yoksa internette bulunan altyazı. Açılışa birkaç saniye eklenebilir' },
         { id: 'arrowZap', ad: 'Oynatıcıda ▲▼ tuşları', deger: () => (st.setting('arrowZap', false) ? 'Kanal değiştir' : 'Menü'), yardim: 'Menü: ▲ Geri düğmesine, ▼ düğme çubuğuna geçer (kanal için P+ / P− ya da numara tuşları). Kanal değiştir: eski davranış' },
         { id: 'autoNext', ad: 'Sıradaki bölüm', deger: () => acikKapali(st.setting('autoNext', true)), acik: () => st.setting('autoNext', true), yardim: 'Bölüm bitince sıradaki bölüm kendiliğinden açılır' },
         { id: 'autoplay', ad: 'Açılışta son kanal', deger: () => acikKapali(st.setting('autoplay', false)), acik: () => st.setting('autoplay', false), yardim: 'Uygulama açılınca en son izlenen canlı kanalı doğrudan oynatır' },
@@ -261,6 +265,11 @@ export function settingsScreen(arg) {
     else if (r.id === 'arrowZap') ctx.store.setSetting('arrowZap', !ctx.store.setting('arrowZap', false));
     else if (r.id === 'autoNext') ctx.store.setSetting('autoNext', !ctx.store.setting('autoNext', true));
     else if (r.id === 'autoplay') ctx.store.setSetting('autoplay', !ctx.store.setting('autoplay', false));
+    else if (r.id === 'altDil') ctx.store.setSetting('altDil', sonraki(TERCIH_DILLER, tercihDili(ctx.store, lang()), yon));
+    else if (r.id === 'otoAlt') {
+      ctx.store.setSetting('otoAlt', !ctx.store.setting('otoAlt', true));
+      ctx.store.setSetting('gomuluBozuk', false); // yeniden açılınca dosya içi okuma yeniden denenir
+    }
     else if (r.id === 'liveFmt') ctx.store.setSetting('liveFmt', sonraki(FORMAT, ctx.store.setting('liveFmt', 'm3u8'), yon));
     else if (r.id === 'kalite') ctx.store.setSetting('kalite', sonraki(KALITE, ctx.store.setting('kalite', 'max'), yon));
     else if (r.id === 'netMode') ctx.store.setSetting('netMode', sonraki(AG, ctx.store.setting('netMode', 'auto'), yon));

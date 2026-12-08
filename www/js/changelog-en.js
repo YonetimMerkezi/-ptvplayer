@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  267: {
+    title: 'webOS: in-file subtitles, auto subtitles',
+    items: [
+      '“Read in-file subtitles” in the Subtitles menu: the movie reopens for a few seconds and the subtitles inside it are listed to pick from',
+      'Auto subtitles (Settings › Player): if the audio is not in your language, audio or subtitles in that language turn on by themselves; first the ones inside the file, otherwise subtitles found online',
+      'Audio and subtitle language can be chosen; it comes first in subtitle search',
+    ],
+  },
   266: {
     title: 'webOS: subtitle list scrolls',
     items: ['Selection panels in the player (the subtitle list too) scroll down when their rows don’t fit; a thin line at the edge shows there are more rows'],

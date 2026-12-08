@@ -112,7 +112,7 @@ export const EN_WEBOS_A = [
   ['Listeyi telefondan QR kodla aktarır (telefon ve TV aynı Wi‑Fi ağında olmalı)', 'Transfers a list from your phone with a QR code (phone and TV must be on the same Wi‑Fi network)'],
   ['Etkin liste, liste ekleme, telefondan aktarma ve izleme geçmişi', 'Active list, adding lists, transfer from phone and watch history'],
   ['Tema, yazı boyutu ve uygulamanın dili', 'Theme, text size and app language'],
-  ['Görüntü oranları, oynatıcıda ▲▼ tuşları, sıradaki bölüm ve açılışta son kanal', 'Aspect ratios, ▲▼ keys in the player, next episode and last channel on start'],
+  ['Görüntü oranları, ses ve altyazı dili, otomatik altyazı, oynatıcıda ▲▼ tuşları, sıradaki bölüm ve açılışta son kanal', 'Aspect ratios, audio and subtitle language, auto subtitles, ▲▼ keys in the player, next episode and last channel on start'],
   ['Canlı yayın biçimi, yayın kalitesi, ağ yolu ve bağlantı sınaması', 'Live stream format, stream quality, network path and connection test'],
   ['Telefon kumandası ve kırmızı / yeşil / sarı / mavi tuşlara oynatıcıda ve ana sayfada atanan eylemler', 'Phone remote and the actions given to the red / green / yellow / blue keys in the player and on the home screen'],
   ['Güncelleme, fragman ve tuş testleri, hata kaydı ve sürüm bilgisi', 'Updates, trailer and key tests, error log and version info'],

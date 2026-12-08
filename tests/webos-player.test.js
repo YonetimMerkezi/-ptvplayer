@@ -27,6 +27,9 @@ class F {
   addEventListener(a, f) {
     (this.l[a] = this.l[a] || []).push(f);
   }
+  removeEventListener(a, f) {
+    this.l[a] = (this.l[a] || []).filter((x) => x !== f);
+  }
   setAttribute(k, v) {
     this.attrs[k] = v;
   }

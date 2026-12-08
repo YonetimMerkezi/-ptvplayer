@@ -10,6 +10,10 @@ export const ALTYAZI_KAYNAK = 'https://opensubtitles-v3.strem.io';
 const IKILI = { tr: 'tur', en: 'eng', de: 'ger', deu: 'ger', fr: 'fre', fra: 'fre', es: 'spa', it: 'ita', ru: 'rus', ar: 'ara', pt: 'por', nl: 'dut', nld: 'dut', pl: 'pol', el: 'gre', ell: 'gre', ro: 'rum', ron: 'rum', bg: 'bul', fa: 'per', fas: 'per', he: 'heb', sv: 'swe', cs: 'cze', ces: 'cze', hu: 'hun', ku: 'kur' };
 export const DIL_ADI = { tur: 'Türkçe', eng: 'İngilizce', ger: 'Almanca', fre: 'Fransızca', spa: 'İspanyolca', ita: 'İtalyanca', rus: 'Rusça', ara: 'Arapça', por: 'Portekizce', dut: 'Felemenkçe', pol: 'Lehçe', gre: 'Yunanca', rum: 'Romence', bul: 'Bulgarca', per: 'Farsça', heb: 'İbranice', swe: 'İsveççe', cze: 'Çekçe', hun: 'Macarca', kur: 'Kürtçe' };
 
+// Ses ve altyazı dili ayarı (Ayarlar › Oynatıcı): otomatik altyazı bu dile göre karar verir, arama listesinde bu dil başta gelir
+export const TERCIH_DILLER = [['tur', 'Türkçe'], ['eng', 'İngilizce'], ['ger', 'Almanca'], ['fre', 'Fransızca'], ['spa', 'İspanyolca'], ['ita', 'İtalyanca'], ['rus', 'Rusça'], ['ara', 'Arapça']];
+export const tercihDili = (store, uygulamaDili) => store.setting('altDil', uygulamaDili === 'en' ? 'eng' : 'tur');
+
 export function dilKodu(lang) {
   const k = String(lang || '').toLowerCase().trim();
   if (!k) return '';
@@ -313,7 +317,9 @@ const surumAdi = (s) => {
 
 // Eklenti yanıtından seçim listesi: Türkçe önce, sonra İngilizce, sonra öteki diller. Her dilde önce dosyanın kendisiyle eşleşen
 // (m: 'h', dosya özetiyle bulunan), sonra filmle aynı kare hızında hazırlanmış altyazılar gelir: bunlar sesle en çok uyuşanlardır.
-export function listeHazirla(subs, videoFps) {
+// tercih: listede başta gelecek dil (3 harfli); ardından Türkçe ve İngilizce
+export function listeHazirla(subs, videoFps, tercih) {
+  const t = tercih || 'tur';
   const gruplar = {};
   const sira = [];
   for (let i = 0; i < (Array.isArray(subs) ? subs.length : 0); i++) {
@@ -330,12 +336,12 @@ export function listeHazirla(subs, videoFps) {
   }
   const puan = (x) => (x.esles ? 0 : x.uyum ? 1 : 2);
   for (const d of sira) gruplar[d].sort((a, b) => puan(a) - puan(b) || a.i - b.i);
-  const oncelik = (d) => (d === 'tur' ? 0 : d === 'eng' ? 1 : 2);
+  const oncelik = (d) => (d === t ? 0 : d === 'tur' ? 1 : d === 'eng' ? 2 : 3);
   sira.sort((a, b) => oncelik(a) - oncelik(b) || (DIL_ADI[a] || a).localeCompare(DIL_ADI[b] || b));
   const cikis = [];
   for (let i = 0; i < sira.length; i++) {
     const dil = sira[i];
-    const en = dil === 'tur' ? 6 : dil === 'eng' ? 3 : 1;
+    const en = dil === t ? 6 : dil === 'tur' || dil === 'eng' ? 3 : 1;
     const l = gruplar[dil].slice(0, en);
     for (let j = 0; j < l.length; j++) {
       const x = l[j];
@@ -346,10 +352,10 @@ export function listeHazirla(subs, videoFps) {
 }
 
 // videoFps: filmin kare hızı (binde fps; bilinmiyorsa 0) — aynı hızdaki altyazılar öne alınır
-export async function altyaziListesi(net, v, imdbId, videoFps) {
+export async function altyaziListesi(net, v, imdbId, videoFps, tercih) {
   const id = v.tur === 'series' ? imdbId + ':' + v.sezon + ':' + v.bolum : imdbId;
   const r = await net.json(ALTYAZI_KAYNAK + '/subtitles/' + v.tur + '/' + id + '.json', { timeoutMs: 20000 });
-  return listeHazirla(r && r.subtitles, videoFps);
+  return listeHazirla(r && r.subtitles, videoFps, tercih);
 }
 
 // SRT ve WebVTT metni → [{ b, s, m }] (başlangıç ms, bitiş ms, metin), başlangıca göre sıralı

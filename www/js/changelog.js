@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 267,
+    title: 'webOS: dosya içi altyazılar, otomatik altyazı',
+    items: [
+      'Altyazı menüsünde “Dosya içi altyazıları oku”: film birkaç saniyeliğine yeniden açılır, filmin içindeki altyazılar listelenir ve seçilebilir',
+      'Otomatik altyazı (Ayarlar › Oynatıcı): ses seçtiğiniz dilde değilse o dildeki ses ya da altyazı kendiliğinden açılır; önce dosyanın içindeki, yoksa internette bulunan altyazı',
+      'Ses ve altyazı dili seçilebilir; altyazı aramasında bu dil başta gelir',
+    ],
+  },
+  {
     id: 266,
     title: 'webOS: altyazı listesi kayıyor',
     items: ['Oynatıcıdaki seçim panellerinde (altyazı listesi dahil) satırlar ekrana sığmazsa liste aşağı kayar; gizli satır varsa kenarda ince çizgi çıkar'],
