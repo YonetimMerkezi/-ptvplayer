@@ -272,3 +272,74 @@ test('oynatıcı seçim paneli: satırlar sığmazsa liste kayar, odaktaki satı
   assert.match(css, /\n\.p-pick\.on \{ display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; \}/);
   assert.match(css, /\n\.pk-l \{ position: relative; -webkit-flex: 0 1 auto; flex: 0 1 auto; min-height: 0; overflow: hidden; \}/);
 });
+
+test('dosya içi altyazı: medya sunucusunun sourceInfo yanıtından izler, ses yolu ve tür çıkarılır; "(null)" dil boş sayılır', async () => {
+  const G = await import('../webos/src/gomulu.js');
+  assert.equal(G.izleriCoz({}), null);
+  const z = G.izleriCoz({ programInfo: [{ numAudioTracks: 2, audioTrackInfo: [{ language: 'tur' }, { language: 'eng' }], numSubtitleTracks: 2, subtitleType: 'text_plain', subtitleTrackInfo: [{ language: 'tur' }, { language: '(null)' }] }] });
+  assert.deepEqual(z, { izler: [{ index: 0, dil: 'tur' }, { index: 1, dil: '' }], ses: 2, tur: 'text_plain' });
+  assert.match(G.taniMetni({ durum: 'tamam', izler: z.izler, ses: 2, tur: 'text_plain' }), /dosya içi altyazı 2 \(tur, \?\), ses yolu 2, tür text_plain/);
+  assert.match(G.taniMetni({ durum: 'tamam', izler: [], ses: 1 }), /dosya içi altyazı yok, ses yolu 1/);
+  assert.match(G.taniMetni({ durum: 'red', hata: 'Permission denied' }), /hata \(Permission denied\)/);
+});
+
+test('dosya içi altyazı: mediaId gelince aboneliğe girilir, sourceInfo alınınca abonelik bırakılır; seçim önce açar sonra izi seçer', async () => {
+  const G = await import('../webos/src/gomulu.js');
+  const sakla = globalThis.window;
+  const cagrilar = [];
+  let iptal = 0;
+  class Kopru {
+    call(uri, json) {
+      const p = JSON.parse(json);
+      cagrilar.push([uri.split('/').pop(), p]);
+      if (uri.endsWith('/subscribe')) {
+        setTimeout(() => this.onservicecallback(JSON.stringify({ returnValue: true, subscribed: true })), 1);
+        setTimeout(() => this.onservicecallback(JSON.stringify({ bufferRange: { beginTime: 0 } })), 2);
+        setTimeout(() => this.onservicecallback(JSON.stringify({ sourceInfo: { programInfo: [{ audioTrackInfo: [{}], subtitleTrackInfo: [{ language: 'tur' }, { language: 'eng' }] }] } })), 3);
+      } else setTimeout(() => this.onservicecallback(JSON.stringify({ returnValue: true })), 1);
+    }
+    cancel() {
+      iptal++;
+    }
+  }
+  globalThis.window = { WebOSServiceBridge: Kopru };
+  try {
+    const v = {};
+    setTimeout(() => (v.mediaId = '_abc'), 350); // oynatıcı kimliği biraz sonra verir
+    const g = await G.oku(v, () => false);
+    assert.equal(g.durum, 'tamam');
+    assert.equal(g.mediaId, '_abc');
+    assert.deepEqual(g.izler.map((x) => x.dil), ['tur', 'eng']);
+    assert.deepEqual(cagrilar[0], ['subscribe', { mediaId: '_abc', subscribe: true }]);
+    assert.equal(iptal, 1, 'iz bilgisi gelince abonelik bırakılır');
+    cagrilar.length = 0;
+    await G.sec('_abc', 1);
+    assert.deepEqual(cagrilar, [['setSubtitleEnable', { mediaId: '_abc', enable: true }], ['selectTrack', { mediaId: '_abc', type: 'text', index: 1 }]]);
+    // Reddedilen abonelik tanıya hata olarak yazılır
+    class Red extends Kopru {
+      call(uri) {
+        setTimeout(() => this.onservicecallback(JSON.stringify({ returnValue: false, errorCode: -1, errorText: 'Denied' })), 1);
+      }
+    }
+    globalThis.window = { WebOSServiceBridge: Red };
+    const r = await G.oku({ mediaId: 'x' }, () => false);
+    assert.deepEqual([r.durum, r.hata], ['red', 'Denied']);
+    // Köprü yoksa (masaüstü) hemen döner
+    globalThis.window = {};
+    assert.equal((await G.oku({}, () => false)).durum, 'kopru-yok');
+  } finally {
+    globalThis.window = sakla;
+  }
+});
+
+test('oynatıcı: dosya içi altyazılar kaynak açılınca okunur, menüde "Dosya içi" olarak çıkar, harici altyazı ve sarma ile uyumlu', () => {
+  const p = readFileSync(new URL('../webos/src/screens/player.js', import.meta.url), 'utf8');
+  assert.match(p, /v\.src = url;\s*gomuluOku\(\);/, 'oynatma başlarken okunur');
+  assert.match(p, /gomuluNo\+\+; \/\/ süren dosya içi altyazı okuması/, 'kaynak değişince eski okuma atılır');
+  assert.match(p, /if \(canli\(\)\) \{\s*gomuluSoz = null;\s*return;/, 'canlı yayında aranmaz');
+  assert.match(p, /sag: 'Dosya içi', on: !harici && g\.secili === gl\[i\]\.index, eyl: 'gomulu'/);
+  assert.match(p, /g\.secili = x\.iz;\s*gomuluIz\.sec\(g\.mediaId, x\.iz\);\s*\} else gomuluKapat\(\);/);
+  assert.match(p, /if \(t\[i\]\.mode === 'showing'\) t\[i\]\.mode = 'disabled';\s*gomuluKapat\(\);/, 'harici altyazı açılınca dosya içi kapanır (çift görünmez)');
+  assert.match(p, /if \(gomulu && gomulu\.secili >= 0\) gomuluIz\.etkin\(gomulu\.mediaId, true\);/, 'sarmadan sonra yeniden açılır');
+  assert.match(p, /p\.push\(gomuluIz\.taniMetni\(g\)\);\s*K\.bilgi\('Altyazı tanısı/, 'tanı satırına eklenir');
+});
