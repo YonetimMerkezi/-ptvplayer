@@ -50,43 +50,48 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 [data-fs="xl"] .um-b svg { width: 1.7rem; height: 1.7rem; }
 [data-fs="xl"] .um .clock, [data-fs="xl"] .um .top-src { display: none; }
 [data-fs="xl"] .um-logo { font-size: 1.6rem; }
-/* Ana sayfa: bölüm karoları ve satırlar */
+/* Ana sayfa: ekranı tam doldurur, kaymaz (esnek sütun). Büyük Canlı TV · Filmler · Diziler; altında satırı dolduran küçük Rehber · Favoriler ·
+   Ayarlar; en altta "Kaldığın yerden devam et" (dört kart görünür, fazlası yatayda kayar). Satır yoksa karolar boşluğu doldurur. */
 .hm { position: absolute; top: 7.4rem; left: 3.4rem; right: 3.4rem; bottom: 3.8rem; overflow: hidden; }
-.hm-in { position: absolute; top: 0; left: 0; right: 0; padding: 0 .6rem; }
-.hm-c { position: relative; height: 12.4rem; margin-top: .6rem; display: -webkit-flex; display: flex; }
+.hm-in { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: .6rem; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.hm-c { -webkit-flex: 5 1 0; flex: 5 1 0; min-height: 0; display: -webkit-flex; display: flex; }
+.hm-b { -webkit-flex: 2 1 0; flex: 2 1 0; min-height: 0; margin-top: 1.4rem; display: -webkit-flex; display: flex; }
 .tile { position: relative; box-sizing: border-box; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0; background: rgba(255, 255, 255, .09); border-radius: 1.6rem; color: #e8ecf4; }
 .tile + .tile { margin-left: 1.4rem; }
 .tile .ic svg { fill: currentColor; }
 .tile span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .tile.on, .tile.hv { background: rgba(255, 255, 255, .24); color: #fff; z-index: 2; }
-.hc .ic svg { width: 4.4rem; height: 4.4rem; }
-.hc span { margin-top: .8rem; font-size: 2.2rem; }
-[data-fs="xl"] .hc .ic svg { width: 3.4rem; height: 3.4rem; }
-[data-fs="xl"] .hc span { margin-top: .5rem; font-size: 1.7rem; }
-/* Ana sayfa satırları: Kaldığın yerden, Favori kanallar (satır başlığı + yatay kayan şerit) */
-.hm-s { position: relative; margin-top: 1.4rem; }
-.hm-t { height: 3.2rem; line-height: 3.2rem; white-space: nowrap; overflow: hidden; }
+.hc .ic svg { width: 5.2rem; height: 5.2rem; }
+.hc span { margin-top: 1rem; font-size: 2.6rem; }
+[data-fs="xl"] .hc .ic svg { width: 3.8rem; height: 3.8rem; }
+[data-fs="xl"] .hc span { margin-top: .6rem; font-size: 2rem; }
+/* Küçük karolar: simge ve ad yan yana */
+.tile.hs { -webkit-flex-direction: row; flex-direction: row; }
+.hs .ic svg { width: 3.2rem; height: 3.2rem; }
+.hs span { margin-left: 1.2rem; font-size: 2.1rem; }
+[data-fs="xl"] .hs .ic svg { width: 2.6rem; height: 2.6rem; }
+[data-fs="xl"] .hs span { margin-left: .8rem; font-size: 1.7rem; }
+/* Kaldığın yerden devam et: başlık + şerit (kartlar şeridin yüksekliğini ve dörtte bir genişliğini alır) */
+.hm-s { -webkit-flex: 5 1 0; flex: 5 1 0; min-height: 0; margin-top: 1rem; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.hm-t { -webkit-flex: 0 0 auto; flex: 0 0 auto; height: 3.2rem; line-height: 3.2rem; white-space: nowrap; overflow: hidden; }
 .hm-t b { font-size: 2.2rem; color: #c9d2e6; }
-.hm-t em { margin-left: 1.6rem; font-style: normal; font-size: 1.6rem; color: #9aa6bf; }
-.hm-sr { position: relative; height: 9.6rem; margin: 0 -.6rem; overflow: hidden; }
-.hm-si { position: absolute; top: .7rem; left: .6rem; white-space: nowrap; }
-.hm-k { position: relative; display: inline-block; vertical-align: top; height: 8.2rem; margin-right: 1.4rem; border-radius: 1.4rem; background: rgba(255, 255, 255, .08); overflow: hidden; white-space: normal; }
+.hm-sr { position: relative; -webkit-flex: 1 1 0; flex: 1 1 0; min-height: 0; margin: 0 -.6rem; overflow: hidden; }
+.hm-si { position: absolute; top: .6rem; bottom: .6rem; left: .6rem; right: .6rem; white-space: nowrap; }
+.hm-k { position: relative; display: inline-block; vertical-align: top; width: calc((100% - 4.2rem) / 4); height: 100%; margin-right: 1.4rem; border-radius: 1.6rem; background: rgba(255, 255, 255, .08); overflow: hidden; white-space: normal; }
 .hm-k.on, .hm-k.hv { background: rgba(255, 255, 255, .22); z-index: 2; }
-.hm-k.dv { width: 25rem; }
-.hk-im { position: absolute; left: 0; top: 0; bottom: 0; width: 6.2rem; background: rgba(255, 255, 255, .06); }
-.hk-im b, .hk-lg b { position: absolute; left: 0; right: 0; top: 50%; margin-top: -1.2rem; text-align: center; font-size: 2rem; line-height: 2.4rem; color: rgba(255, 255, 255, .35); font-weight: 700; }
+.hk-im { position: absolute; left: 0; top: 0; bottom: 0; width: 36%; background: rgba(255, 255, 255, .06); }
+.hk-im b { position: absolute; left: 0; right: 0; top: 50%; margin-top: -1.4rem; text-align: center; font-size: 2.4rem; line-height: 2.8rem; color: rgba(255, 255, 255, .35); font-weight: 700; }
 .hk-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
-.hk-tx { position: absolute; left: 7.2rem; right: 1.2rem; top: .9rem; bottom: .9rem; }
-.hk-tx b { display: block; font-size: 1.6rem; line-height: 2rem; max-height: 4rem; overflow: hidden; color: #e8ecf4; font-weight: 600; }
-.hk-tx em { display: block; margin-top: .3rem; font-style: normal; font-size: 1.3rem; color: #9aa6bf; white-space: nowrap; }
-.hk-bar { position: absolute; left: 0; right: 0; bottom: 0; height: .4rem; border-radius: .2rem; background: rgba(255, 255, 255, .18); overflow: hidden; }
+.hk-tx { position: absolute; left: 36%; right: 0; top: 0; bottom: 0; padding: 1.2rem 1.4rem; }
+.hk-tx b { display: block; font-size: 1.8rem; line-height: 2.3rem; max-height: 6.9rem; overflow: hidden; color: #e8ecf4; font-weight: 600; }
+.hk-tx em { display: block; margin-top: .4rem; font-style: normal; font-size: 1.4rem; color: #9aa6bf; white-space: nowrap; }
+.hk-bar { position: absolute; left: 1.4rem; right: 1.4rem; bottom: 1.2rem; height: .4rem; border-radius: .2rem; background: rgba(255, 255, 255, .18); overflow: hidden; }
 .hk-bar i { display: block; height: 100%; background: #2dd4bf; }
-.hk-all { width: 14rem; }
-.hk-all span { position: absolute; left: 0; right: 0; top: 50%; margin-top: -1rem; text-align: center; font-size: 1.6rem; line-height: 2rem; font-weight: 600; color: #c9d2e6; }
-.hm-k.fk { width: 13rem; }
-.hk-lg { position: absolute; left: 1.4rem; right: 1.4rem; top: 1rem; height: 4.2rem; }
-.hk-n { position: absolute; left: .8rem; right: .8rem; bottom: .9rem; text-align: center; font-size: 1.4rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e8ecf4; }
-
+.hk-all span { position: absolute; left: 0; right: 0; top: 50%; margin-top: -1.2rem; text-align: center; font-size: 1.9rem; line-height: 2.4rem; font-weight: 600; color: #c9d2e6; }
+[data-fs="l"] .hk-tx b, [data-fs="xl"] .hk-tx b { font-size: 1.5rem; line-height: 1.9rem; max-height: 1.9rem; white-space: nowrap; text-overflow: ellipsis; }
+[data-fs="l"] .hk-tx, [data-fs="xl"] .hk-tx { padding: .8rem 1rem; }
+[data-fs="l"] .hk-tx em, [data-fs="xl"] .hk-tx em { margin-top: .2rem; font-size: 1.2rem; }
+[data-fs="l"] .hk-bar, [data-fs="xl"] .hk-bar { left: 1rem; right: 1rem; bottom: .8rem; }
 /* Sanal liste */
 .vl { position: relative; overflow: hidden; }
 .vl-in { position: absolute; top: 0; left: 0; width: 100%; }

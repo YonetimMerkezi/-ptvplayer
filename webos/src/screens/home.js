@@ -1,7 +1,8 @@
-// Ana sayfa: üstte Zevora, açık liste ve sağda Ara · Kumanda · Ayarlar (üst menü, sekmesiz); altında tek sıra 5 bölüm karosu,
-// "Kaldığın yerden" (son izlenenler) ve "Favori kanallar". Dışarıdan veri alınmaz: her şey listeden ve TV'deki kayıtlardan gelir.
-// Odak satırlarda gezer: ▲▼ satır değiştirir (boş satır atlanır), ◀▶ satırın içinde gider; en üst satırda ▲ üst çubuğa çıkar.
-// Satırlar ekrana sığmayınca içerik dikeyde kayar, uzun satırlar yatayda kayar (yalnız transform: eski TV'de yeniden boyama az).
+// Ana sayfa: üstte Zevora, açık liste ve sağda Ara · Kumanda · Ayarlar (üst menü, sekmesiz). Altında üç satır ekranı tam doldurur
+// (sayfa kaymaz): büyük Canlı TV · Filmler · Diziler karoları; satırı dolduran daha küçük Rehber · Favoriler · Ayarlar;
+// en altta canlı yayın, film ve dizilerin bir arada durduğu "Kaldığın yerden devam et". Dışarıdan veri alınmaz.
+// Odak: ▲▼ satır değiştirir (boş satır atlanır), ◀▶ satırın içinde gider; en üst satırda ▲ üst çubuğa çıkar.
+// "Kaldığın yerden" satırında aynı anda dört kart görünür; fazlası yatayda kayar (yalnız transform: eski TV'de yeniden boyama az).
 import { ctx, open } from '../ctx.js';
 import { el, esc, enYakin } from '../ui.js';
 import { eylemi } from '../kumanda.js';
@@ -11,122 +12,130 @@ import { resimOlu } from '../resim.js';
 
 export { KAROLAR, KUMANDA_KARO };
 
-// Ana sayfadaki bölüm karoları (tek sıra). Son izlenenler "Kaldığın yerden" satırında; Ara, Kumanda ve Ayarlar üst çubukta.
-export const ANA_KAROLAR = ['live', 'movie', 'series', 'guide', 'favs'];
-export const DEVAM_AZAMI = 10; // "Kaldığın yerden" satırında en çok bu kadar kayıt (sonunda "Tüm geçmiş")
-export const FAV_AZAMI = 12;
+// Büyük karolar ve altlarındaki küçük karolar (Ara ve Kumanda üst çubukta; Ayarlar ikisinde de)
+export const BUYUK_KAROLAR = ['live', 'movie', 'series'];
+export const KUCUK_KAROLAR = ['guide', 'favs', 'settings'];
+export const DEVAM_AZAMI = 10; // "Kaldığın yerden devam et" satırında en çok bu kadar kayıt (sonunda "Tüm geçmiş")
+export const BITTI_ORAN = 0.95; // filmin/bölümün bu kadarı izlendiyse bitmiş sayılır, devam satırına girmez
 // Satırlar
-const KARO = 0;
-const DEVAM = 1;
-const FAV = 2;
-const SON = FAV; // en alt satır
+const BUYUK = 0;
+const KUCUK = 1;
+const DEVAM = 2;
 const renkSinifi = (i) => 'c' + ((i % 8) + 1); // çok renkli temalarda karonun rengi
 const TUR = { live: 'Canlı', movie: 'Film', series: 'Dizi', episode: 'Dizi' };
+const grup = (k) => (k === 'live' ? 'canli' : k === 'movie' ? 'film' : 'dizi');
 
 const bas = (ad) => String(ad || '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join('');
 const resimHtml = (u, cls) => (u && !resimOlu(u) ? '<img class="' + cls + '" src="' + esc(u) + '" alt="">' : '');
 
-// "Kaldığın yerden" kartı (saf; sınanır): son izlenen kaydı → HTML
+// Devam satırının kayıtları (saf; sınanır): son izlenenler en yeniden eskiye gelir. Bitmiş film/bölümler atlanır; canlı yayın, film
+// ve diziler sırayla dönüşümlü dizilir (her türün en yenisi önde): çok kanal izlense de yarım kalan film ve dizi satırda görünür.
+export function devamListesi(kayitlar, azami = DEVAM_AZAMI) {
+  const gruplar = [];
+  const ad = {};
+  for (let i = 0; i < kayitlar.length; i++) {
+    const r = kayitlar[i];
+    const it = r && r.item;
+    if (!it || !TUR[it.kind]) continue;
+    if (it.kind !== 'live' && r.dur > 0 && r.pos / r.dur >= BITTI_ORAN) continue;
+    const g = grup(it.kind);
+    if (!ad[g]) {
+      ad[g] = [];
+      gruplar.push(ad[g]);
+    }
+    ad[g].push(r);
+  }
+  const sonuc = [];
+  for (let tur = 0; sonuc.length < azami; tur++) {
+    let eklendi = false;
+    for (let j = 0; j < gruplar.length && sonuc.length < azami; j++) {
+      if (tur < gruplar[j].length) {
+        sonuc.push(gruplar[j][tur]);
+        eklendi = true;
+      }
+    }
+    if (!eklendi) break;
+  }
+  return sonuc;
+}
+
+// "Kaldığın yerden devam et" kartı (saf; sınanır): son izlenen kaydı → HTML
 export function devamKarti(r, i) {
   const it = r.item || {};
   const yuzde = r.dur > 0 ? Math.min(100, Math.round((r.pos / r.dur) * 100)) : 0;
   const tur = TUR[it.kind] || '';
   return (
-    '<div class="hm-k dv" data-r="1" data-i="' + i + '"><span class="hk-im"><b>' + esc(bas(it.name)) + '</b>' + resimHtml(it.logo, 'hk-img') + '</span>' +
+    '<div class="hm-k dv" data-r="2" data-i="' + i + '"><span class="hk-im"><b>' + esc(bas(it.name)) + '</b>' + resimHtml(it.logo, 'hk-img') + '</span>' +
     '<span class="hk-tx"><b>' + esc(it.name || '') + '</b><em>' + tur + (yuzde && it.kind !== 'live' ? ' · %' + yuzde : '') + '</em>' +
     (yuzde && it.kind !== 'live' ? '<i class="hk-bar"><i style="width:' + yuzde + '%"></i></i>' : '') + '</span></div>'
   );
 }
-export function favKarti(it, i) {
-  return '<div class="hm-k fk" data-r="2" data-i="' + i + '"><span class="hk-lg"><b>' + esc(bas(it.name)) + '</b>' + resimHtml(it.logo, 'hk-img') + '</span><b class="hk-n">' + esc(it.name || '') + '</b></div>';
-}
+
+const karoHtml = (ids, satir, sinif, kaydir) =>
+  ids
+    .map((id, i) => {
+      const k = bul(id);
+      return '<div class="tile ' + sinif + ' ' + renkSinifi(i + kaydir) + '" data-r="' + satir + '" data-i="' + i + '"><i class="ic">' + k.ic + '</i><span>' + k.kisa + '</span></div>';
+    })
+    .join('');
 
 export function homeScreen() {
   const kok = el('div', 'screen home');
   kok.innerHTML =
     ustMenu(null, { sekmesiz: true }) +
     '<div class="hm"><div class="hm-in">' +
-    '<div class="hm-c">' +
-    ANA_KAROLAR.map((id, i) => {
-      const k = bul(id);
-      return '<div class="tile hc ' + renkSinifi(i) + '" data-r="0" data-i="' + i + '"><i class="ic">' + k.ic + '</i><span>' + k.kisa + '</span></div>';
-    }).join('') +
-    '</div>' +
-    '<div class="hm-s" id="hm-s1"><div class="hm-t"><b>Kaldığın yerden</b></div><div class="hm-sr"><div class="hm-si" id="hm-dv"></div></div></div>' +
-    '<div class="hm-s" id="hm-s2"><div class="hm-t"><b>Favori kanallar</b></div><div class="hm-sr hm-sf"><div class="hm-si" id="hm-fk"></div></div></div>' +
+    '<div class="hm-c">' + karoHtml(BUYUK_KAROLAR, BUYUK, 'hc', 0) + '</div>' +
+    '<div class="hm-b">' + karoHtml(KUCUK_KAROLAR, KUCUK, 'hs', 3) + '</div>' +
+    '<div class="hm-s" id="hm-s1"><div class="hm-t"><b>Kaldığın yerden devam et</b></div><div class="hm-sr"><div class="hm-si" id="hm-dv"></div></div></div>' +
     '</div></div><div class="hint">Gezin: ▲▼◀▶ · Seç: OK · En üstte ▲: Ara · Kumanda · Ayarlar · Çıkış: Geri ×2</div>';
 
-  const hm = kok.querySelector('.hm');
-  const hmIc = kok.querySelector('.hm-in');
-  const kartlar = kok.querySelectorAll('.hc');
+  const buyukler = kok.querySelectorAll('.hc');
+  const kucukler = kok.querySelectorAll('.hs');
   const devamS = kok.querySelector('#hm-s1');
-  const favS = kok.querySelector('#hm-s2');
   const devamIc = kok.querySelector('#hm-dv');
-  const favIc = kok.querySelector('#hm-fk');
-  const satirEl = [kok.querySelector('.hm-c'), devamS, favS];
-  let devam = []; // son izlenen kayıtları (+ sonda "Tüm geçmiş" kartı)
+  let devam = []; // devam satırının kayıtları (+ sonda "Tüm geçmiş" kartı)
   let devamKartlari = [];
-  let favlar = []; // favori canlı kanallar
-  let favKartlari = [];
-  let r = KARO; // odaktaki satır
+  let r = BUYUK; // odaktaki satır
   const c = [0, 0, 0]; // her satırda son odak sütunu
-  let dikey = 0; // içeriğin dikey kayması (px)
 
-  const adet = (satir) => (satir === KARO ? ANA_KAROLAR.length : satir === DEVAM ? devamKartlari.length : favKartlari.length);
+  const adet = (satir) => (satir === BUYUK ? BUYUK_KAROLAR.length : satir === KUCUK ? KUCUK_KAROLAR.length : devamKartlari.length);
 
-  const tasi = (e, x, y) => {
-    const tr = 'translate(' + -Math.round(x) + 'px,' + -Math.round(y) + 'px)';
+  const tasi = (e, x) => {
+    const tr = 'translate(' + -Math.round(x) + 'px,0)';
     e.style.webkitTransform = tr;
     e.style.transform = tr;
   };
-  // Yatay şerit: seçili öğeden önce bir öğe görünsün; son öğelerde şerit sonda dursun
-  const seritKaydir = (ic, dugum) => {
-    if (!dugum || dugum.offsetLeft === undefined) return;
-    const goruntu = ic.parentNode.clientWidth || 0;
-    const toplam = ic.scrollWidth || 0;
-    const hedef = Math.max(0, Math.min(dugum.offsetLeft - dugum.offsetWidth - 16, Math.max(0, toplam - goruntu)));
-    tasi(ic, hedef, 0);
-  };
-  // Dikey: odaktaki satır görünür alanda kalır (en üst satırda içerik başa döner)
-  const dikeyKaydir = () => {
-    const s = satirEl[r];
-    const H = hm.clientHeight || 0;
-    if (!s || !H || s.offsetTop === undefined) return;
-    if (r === KARO) dikey = 0;
-    else {
-      const ust = s.offsetTop;
-      const alt = ust + s.offsetHeight;
-      if (ust < dikey) dikey = ust;
-      else if (alt > dikey + H) dikey = alt - H;
-    }
-    tasi(hmIc, 0, dikey);
+  // Devam şeridi: kartlar dörder görünür; seçili kart görünür alanın dışına çıkınca şerit bir kart kayar
+  let ilkGorunen = 0;
+  const seritKaydir = () => {
+    const n = devamKartlari.length;
+    if (!n) return;
+    const i = c[DEVAM];
+    if (i < ilkGorunen) ilkGorunen = i;
+    else if (i > ilkGorunen + 3) ilkGorunen = i - 3;
+    ilkGorunen = Math.max(0, Math.min(ilkGorunen, Math.max(0, n - 4)));
+    const k = devamKartlari[ilkGorunen];
+    tasi(devamIc, k && k.offsetLeft !== undefined ? k.offsetLeft : 0);
   };
 
   const isaretle = () => {
-    for (let i = 0; i < kartlar.length; i++) kartlar[i].className = 'tile hc ' + renkSinifi(i) + (r === KARO && c[KARO] === i ? ' on' : '');
+    for (let i = 0; i < buyukler.length; i++) buyukler[i].className = 'tile hc ' + renkSinifi(i) + (r === BUYUK && c[BUYUK] === i ? ' on' : '');
+    for (let i = 0; i < kucukler.length; i++) kucukler[i].className = 'tile hs ' + renkSinifi(i + 3) + (r === KUCUK && c[KUCUK] === i ? ' on' : '');
     for (let i = 0; i < devamKartlari.length; i++) devamKartlari[i].classList.toggle('on', r === DEVAM && c[DEVAM] === i);
-    for (let i = 0; i < favKartlari.length; i++) favKartlari[i].classList.toggle('on', r === FAV && c[FAV] === i);
-    if (r === DEVAM) seritKaydir(devamIc, devamKartlari[c[DEVAM]]);
-    if (r === FAV) seritKaydir(favIc, favKartlari[c[FAV]]);
-    dikeyKaydir();
+    seritKaydir();
   };
 
-  // Son izlenenler ve favori kanallar her gösterilişte yeniden okunur (oynatıcıdan dönünce değişmiş olabilir)
+  // Son izlenenler her gösterilişte yeniden okunur (oynatıcıdan dönünce değişmiş olabilir)
   const satirlariCiz = () => {
     const src = ctx.store.active();
-    const sid = src ? src.id : '';
-    devam = sid ? ctx.store.recents(sid).slice(0, DEVAM_AZAMI) : [];
-    devamIc.innerHTML = devam.map(devamKarti).join('') + (devam.length ? '<div class="hm-k dv hk-all" data-r="1" data-i="' + devam.length + '"><span>Tüm geçmiş</span></div>' : '');
+    devam = src ? devamListesi(ctx.store.recents(src.id)) : [];
+    devamIc.innerHTML = devam.map(devamKarti).join('') + (devam.length ? '<div class="hm-k dv hk-all" data-r="2" data-i="' + devam.length + '"><span>Tüm geçmiş</span></div>' : '');
     devamKartlari = devamIc.querySelectorAll('.hm-k');
-    devamS.style.display = devam.length ? '' : 'none';
-    favlar = sid ? ctx.store.favs(sid).filter((x) => x.kind === 'live').slice(0, FAV_AZAMI) : [];
-    favIc.innerHTML = favlar.map(favKarti).join('');
-    favKartlari = favIc.querySelectorAll('.hm-k');
-    favS.style.display = favlar.length ? '' : 'none';
-    for (let s = DEVAM; s <= FAV; s++) if (c[s] >= adet(s)) c[s] = Math.max(0, adet(s) - 1);
-    tasi(devamIc, 0, 0);
-    tasi(favIc, 0, 0);
-    if (r !== KARO && !adet(r)) r = KARO; // odaktaki satır boşaldı
+    devamS.style.display = devam.length ? '' : 'none'; // satır yoksa karolar boşluğu doldurur
+    if (c[DEVAM] >= adet(DEVAM)) c[DEVAM] = Math.max(0, adet(DEVAM) - 1);
+    ilkGorunen = 0;
+    tasi(devamIc, 0);
+    if (r === DEVAM && !adet(DEVAM)) r = BUYUK;
     // Resmi yüklenemeyen logo gizlenir: baş harfler görünür
     const imgs = kok.querySelectorAll('.hk-img');
     for (let i = 0; i < imgs.length; i++) imgs[i].onerror = function () { this.style.display = 'none'; };
@@ -143,11 +152,7 @@ export function homeScreen() {
       else if (o.kind === 'episode') open('player', { list: [o], index: 0 });
       return;
     }
-    if (satir === FAV) {
-      if (favlar[i]) open('player', { list: favlar, index: i });
-      return;
-    }
-    const k = bul(ANA_KAROLAR[i]);
+    const k = bul((satir === BUYUK ? BUYUK_KAROLAR : KUCUK_KAROLAR)[i]);
     if (k) open(k.ekran[0], k.ekran[1]);
   };
 
@@ -190,10 +195,11 @@ export function homeScreen() {
       if (a === 'up' || a === 'down') {
         const d = a === 'down' ? 1 : -1;
         let hedef = r + d;
-        while (hedef >= KARO && hedef <= SON && !adet(hedef)) hedef += d; // boş satır atlanır
-        if (hedef < KARO) return false; // en üst satırda ▲: üst çubuk (Ara · Kumanda · Ayarlar)
-        if (hedef > SON) return true;
-        // Her satır kendi son odağını hatırlar (yatay kayan satırlarda ekran konumu satırdan satıra değişir)
+        while (hedef >= BUYUK && hedef <= DEVAM && !adet(hedef)) hedef += d; // boş satır atlanır
+        if (hedef < BUYUK) return false; // en üst satırda ▲: üst çubuk (Ara · Kumanda · Ayarlar)
+        if (hedef > DEVAM) return true;
+        // Büyük ve küçük karolar üçer: aynı sütunda kalınır; devam satırı kendi son odağını hatırlar
+        if (hedef !== DEVAM && r !== DEVAM) c[hedef] = c[r];
         r = hedef;
         isaretle();
         return true;

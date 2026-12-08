@@ -9,31 +9,47 @@ import { fileURLToPath } from 'node:url';
 globalThis.window = globalThis.window || {};
 globalThis.document = globalThis.document || { createElement: () => ({ style: {} }), documentElement: { style: {} }, body: {} };
 globalThis.getComputedStyle = globalThis.getComputedStyle || (() => ({ fontSize: '20px' }));
-const { devamKarti, favKarti, ANA_KAROLAR, DEVAM_AZAMI } = await import('../webos/src/screens/home.js');
+const { devamKarti, devamListesi, BUYUK_KAROLAR, KUCUK_KAROLAR, DEVAM_AZAMI } = await import('../webos/src/screens/home.js');
 
 const oku = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
-test('ana sayfa: tek sıra 5 bölüm karosu; Son izlenenler, Ara, Kumanda ve Ayarlar karolarda değil; Spor ve Vizyondakiler yok', () => {
-  assert.deepEqual(ANA_KAROLAR, ['live', 'movie', 'series', 'guide', 'favs']);
+test('ana sayfa: üstte büyük Canlı TV · Filmler · Diziler, altında satırı dolduran küçük Rehber · Favoriler · Ayarlar, en altta "Kaldığın yerden devam et"; ekranı doldurur, kaymaz', () => {
+  assert.deepEqual(BUYUK_KAROLAR, ['live', 'movie', 'series']);
+  assert.deepEqual(KUCUK_KAROLAR, ['guide', 'favs', 'settings']);
   const h = oku('webos/src/screens/home.js');
-  assert.match(h, /<b>Kaldığın yerden<\/b>/);
-  assert.match(h, /<b>Favori kanallar<\/b>/);
-  assert.doesNotMatch(h, /Vizyon|vizyon|spor/);
-  assert.match(h, /if \(hedef < KARO\) return false; \/\/ en üst satırda ▲: üst çubuk/);
-  assert.match(h, /while \(hedef >= KARO && hedef <= SON && !adet\(hedef\)\) hedef \+= d;/, 'boş satır atlanır');
+  assert.match(h, /<b>Kaldığın yerden devam et<\/b>/);
+  assert.doesNotMatch(h, /Favori kanallar|Vizyon|vizyon|spor|translate\(0,/, 'favori kanallar satırı yok, dikey kaydırma yok');
+  assert.match(h, /if \(hedef < BUYUK\) return false; \/\/ en üst satırda ▲: üst çubuk/);
+  assert.match(h, /while \(hedef >= BUYUK && hedef <= DEVAM && !adet\(hedef\)\) hedef \+= d;/, 'boş satır atlanır');
+  assert.match(h, /if \(hedef !== DEVAM && r !== DEVAM\) c\[hedef\] = c\[r\];/, 'büyük ve küçük karolar arasında aynı sütunda kalınır');
   assert.equal(DEVAM_AZAMI, 10);
+  // Esnek sütun: satırlar kalan yüksekliği paylaşır (5 : 2 : 5); kartlar şeridin dörtte biri genişlikte ve tam yükseklikte
+  const css = oku('webos/css/tv.css');
+  assert.match(css, /\n\.hm-in \{[^}]*bottom: 0;[^}]*flex-direction: column;/);
+  assert.match(css, /\n\.hm-c \{ -webkit-flex: 5 1 0; flex: 5 1 0; min-height: 0;/);
+  assert.match(css, /\n\.hm-b \{ -webkit-flex: 2 1 0; flex: 2 1 0; min-height: 0;/);
+  assert.match(css, /\n\.hm-s \{ -webkit-flex: 5 1 0; flex: 5 1 0; min-height: 0;/);
+  assert.match(css, /\n\.hm-k \{[^}]*width: calc\(\(100% - 4\.2rem\) \/ 4\); height: 100%;/);
+  assert.match(css, /\n\.tile\.hs \{ -webkit-flex-direction: row; flex-direction: row; \}/);
+});
+
+test('ana sayfa: "Kaldığın yerden devam et" canlı yayın, film ve dizileri bir arada, dönüşümlü dizer; bitmiş film/bölüm girmez', () => {
+  const k = (id, kind, pos = 0, dur = 0) => ({ item: { id, name: id, kind }, pos, dur });
+  const l = [k('c1', 'live'), k('c2', 'live'), k('c3', 'live'), k('f1', 'movie', 10, 100), k('c4', 'live'), k('b1', 'episode', 20, 100), k('f2', 'movie', 99, 100), k('d1', 'series')];
+  assert.deepEqual(devamListesi(l).map((r) => r.item.id), ['c1', 'f1', 'b1', 'c2', 'd1', 'c3', 'c4']);
+  assert.deepEqual(devamListesi(l, 4).map((r) => r.item.id), ['c1', 'f1', 'b1', 'c2']);
+  assert.deepEqual(devamListesi([k('x', 'radyo'), { item: null }]), []);
+  assert.equal(devamListesi(Array.from({ length: 30 }, (_, i) => k('c' + i, 'live'))).length, DEVAM_AZAMI);
 });
 
 test('ana sayfa: "Kaldığın yerden" kartı ad, tür ve (filmde) ilerleme taşır; logo yoksa baş harfler', () => {
   const film = devamKarti({ item: { id: 'm1', name: 'Uzun Yol <3>', kind: 'movie', logo: 'https://x/a.jpg' }, pos: 1800, dur: 3600 }, 2);
-  assert.match(film, /^<div class="hm-k dv" data-r="1" data-i="2">/);
+  assert.match(film, /^<div class="hm-k dv" data-r="2" data-i="2">/);
   assert.match(film, /<b>UY<\/b><img class="hk-img" src="https:\/\/x\/a\.jpg" alt="">/);
   assert.match(film, /<b>Uzun Yol &lt;3&gt;<\/b><em>Film · %50<\/em><i class="hk-bar"><i style="width:50%"><\/i><\/i>/);
   const canli = devamKarti({ item: { id: 'c1', name: 'Haber', kind: 'live' }, pos: 0, dur: 0 }, 0);
   assert.match(canli, /<em>Canlı<\/em>/);
   assert.doesNotMatch(canli, /hk-bar|<img/, 'canlı yayında ilerleme yok; logosuz kartta resim yok');
-  const fav = favKarti({ id: 'c2', name: 'Spor 1', kind: 'live' }, 3);
-  assert.equal(fav, '<div class="hm-k fk" data-r="2" data-i="3"><span class="hk-lg"><b>S1</b></span><b class="hk-n">Spor 1</b></div>');
 });
 
 test('Canlı TV: kanal satırında şimdiki program, sonraki ve ilerleme; sağ panelde kanalın bugünkü yayın akışının tamamı (▶ ile panele geçilip kaydırılır)', () => {

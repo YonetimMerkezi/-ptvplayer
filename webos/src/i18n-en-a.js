@@ -93,7 +93,7 @@ export const EN_WEBOS_A = [
   ['▲▼◀▶ gezin · ◀ menü (bekle: kategoriler) · ', '▲▼◀▶ move · ◀ menu (wait: categories) · '],
   ['▲▼◀▶ gezin · ', '▲▼◀▶ move · '],
   // üst menü, ana sayfa satırları ve bölüm ekranlarının ipuçları
-  ['Kaldığın yerden', 'Continue watching'], ['Favori kanallar', 'Favorite channels'], ['Tüm geçmiş', 'All history'],
+  ['Kaldığın yerden devam et', 'Continue watching'], ['Tüm geçmiş', 'All history'],
   ['Gezin: ▲▼◀▶ · Seç: OK · En üstte ▲: Ara · Kumanda · Ayarlar · Çıkış: Geri ×2', 'Move: ▲▼◀▶ · Select: OK · At the top ▲: Search · Remote · Settings · Exit: Back ×2'],
   ['◀ kategoriler', '◀ categories'], ['▲▼ kategori', '▲▼ category'], ['▶ kanallar', '▶ channels'],
   ['OK: kategoriyi aç', 'OK: open category'], ['Geri: kategoriler', 'Back: categories'], ['Geri: üst menü', 'Back: top menu'],

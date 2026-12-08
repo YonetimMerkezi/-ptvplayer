@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 258,
+    title: 'webOS: yeni ana sayfa düzeni',
+    items: [
+      'Üstte büyük Canlı TV, Filmler ve Diziler karoları',
+      'Altında satırı dolduran Rehber, Favoriler ve Ayarlar',
+      'En altta Kaldığın yerden devam et: canlı yayın, film ve dizi bir arada',
+      'Ana sayfa kaymadan ekranı tam doldurur',
+    ],
+  },
+  {
     id: 257,
     title: 'webOS: daha sade ve yumuşak görünüm',
     items: [
