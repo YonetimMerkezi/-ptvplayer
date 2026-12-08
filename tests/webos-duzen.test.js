@@ -260,14 +260,20 @@ test('gözat: Yeşil menüyü açar; kategori aşağı taşınır ve kalıcı ka
   assert.match(menu()._html, /Kategori sırası/);
   assert.doesNotMatch(menu()._html, /Klasöre ekle/, 'kategori sütunundayken öğe satırı yok');
   tus('down', 'ok'); // Kategori sırası
-  assert.match(menu()._html, /Aşağı taşı/);
-  tus('down', 'ok'); // Aşağı taşı → menü açık kalır
-  assert.match(menu().className, /on/);
-  assert.deepEqual(ayar().order, ['g:k2', 'g:k1', 'g:k3']);
-  tus('ok'); // bir daha aşağı
-  assert.deepEqual(ayar().order, ['g:k2', 'g:k3', 'g:k1']);
-  tus('back', 'back');
+  assert.match(menu()._html, /Elle taşı \(oklarla\)/);
+  tus('ok'); // Elle taşı: menü kapanır, kategori tutulur
   assert.doesNotMatch(menu().className, /on/);
+  assert.match(scr.el.querySelector('#hint').innerHTML, /kategoriyi taşı · OK \/ Geri: bitti/);
+  tus('down'); // ▼ bir aşağı (sıra her adımda kaydedilir)
+  assert.deepEqual(ayar().order, ['g:k2', 'g:k1', 'g:k3']);
+  tus('down');
+  assert.deepEqual(ayar().order, ['g:k2', 'g:k3', 'g:k1']);
+  tus('down'); // en altta: yerinde kalır
+  assert.deepEqual(ayar().order, ['g:k2', 'g:k3', 'g:k1']);
+  tus('up');
+  assert.deepEqual(ayar().order, ['g:k2', 'g:k1', 'g:k3']);
+  assert.equal(scr.onKey('ok'), true); // bitti
+  assert.doesNotMatch(scr.el.querySelector('#hint').innerHTML, /taşı/);
   await bekle(350);
   assert.equal(t.istek.length, once, 'taşıma içerik isteği yapmaz');
   assert.ok(t.istek.every((x) => String(x).indexOf('f:') !== 0));
@@ -280,7 +286,7 @@ test('gözat: liste sıralaması uygulanır, ipucu satırının başında görü
   tus('down', 'ok'); // A → Z
   assert.equal(ayar().sira, 'az');
   await bekle(60);
-  assert.match(scr.el.querySelector('#hint').innerHTML, /^Sıralama: A→Z · /);
+  assert.equal(scr.el.querySelector('.ib').querySelector('.hp b').textContent, 'Sıralama: A→Z', 'geçerli sıralama içeriğin başlık çubuğunda');
   tus('right', 'ok'); // listeye geç, ilk kanalı aç
   assert.deepEqual(
     t.oynat.list.map((x) => x.name),

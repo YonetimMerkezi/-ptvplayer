@@ -37,7 +37,7 @@ test('kimlik doğrulama yanıtları', () => {
 test('canlı, film, dizi eşlemesi', () => {
   const cats = [{ category_id: '1', category_name: 'Ulusal' }];
   const live = X.mapLive([{ stream_id: 10, name: ' TRT 1 ', stream_icon: 'i.png', category_id: '1', epg_channel_id: 'trt1', num: 3, tv_archive: 1, tv_archive_duration: '3' }], cats);
-  assert.deepEqual(live[0], { id: 'x10', streamId: '10', kind: 'live', name: 'TRT 1', logo: 'i.png', group: 'Ulusal', tvgId: 'trt1', num: 3, archive: true, archiveDays: 3 });
+  assert.deepEqual(live[0], { id: 'x10', streamId: '10', kind: 'live', name: 'TRT 1', logo: 'i.png', group: 'Ulusal', tvgId: 'trt1', num: 3, archive: true, archiveDays: 3, added: 0 });
   assert.equal(X.mapLive([{ stream_id: 11, name: 'A', category_id: '1' }], cats)[0].archiveDays, 0, 'arşiv süresi bildirilmeyen kanalda 0');
   const vod = X.mapVod([{ stream_id: 4, name: 'Film', container_extension: 'mkv', category_id: '9', rating_5based: '3.5' }], []);
   assert.equal(vod[0].ext, 'mkv');
@@ -45,6 +45,7 @@ test('canlı, film, dizi eşlemesi', () => {
   const ser = X.mapSeries([{ series_id: 2, name: 'Dizi', cover: 'c.jpg', category_id: '1' }], cats);
   assert.equal(ser[0].group, 'Ulusal');
   assert.equal(X.mapLive(null, null).length, 0);
+  assert.equal(X.mapLive([{ stream_id: 12, name: 'B', category_id: '1', added: '1700000000' }], cats)[0].added, 1700000000, 'eklenme zamanı (yeni eklenenler sıralaması)');
 });
 
 test('dizi bilgisi: nesne ve dizi biçimindeki sezonlar', () => {

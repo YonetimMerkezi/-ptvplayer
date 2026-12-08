@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  262: {
+    title: 'webOS: sorting and view buttons, bigger top menu',
+    items: [
+      'Live TV, Movies and Series have category order, List / Grid view and Sort buttons at the top',
+      'Categories can be moved by hand with the arrow keys, or ordered by name or by the provider',
+      'Channels can also be sorted by newly added',
+      'Top menu tabs are bigger; the Zevora button on the left goes to Home',
+    ],
+  },
   261: {
     title: 'webOS: new Settings layout',
     items: [

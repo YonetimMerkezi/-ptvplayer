@@ -9,7 +9,7 @@ import { sortItems, SORTS, isSortMode } from '../../www/js/sort.js';
 export { SORTS };
 export const siraAdi = (k) => (SORTS.filter((x) => x[0] === k)[0] || SORTS[0])[1];
 // Üst çubuk başlığı için kısa ad
-const KISA = { az: 'A→Z', za: 'Z→A', new: 'Yeni önce', old: 'Eski önce', rate: 'Puan', yearnew: 'Yıl: yeni önce', yearold: 'Yıl: eski önce' };
+const KISA = { az: 'A→Z', za: 'Z→A', new: 'Yeni eklenenler', old: 'Eski eklenenler', rate: 'Puan', yearnew: 'Yıl: yeni önce', yearold: 'Yıl: eski önce' };
 export const siraKisa = (k) => KISA[k] || '';
 
 export const bosDuzen = () => ({ sira: 'default', order: [], klasorler: [] });

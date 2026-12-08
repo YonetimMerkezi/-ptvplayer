@@ -65,8 +65,8 @@ test('Canlı TV: kanal satırında şimdiki program, sonraki ve ilerleme; sağ p
 test('Filmler/Diziler önce kategori kartlarıyla açılır, kategori seçilince vitrin; vitrinde Geri kartlara, kartlarda Geri üst menüye', () => {
   const b = oku('webos/src/screens/browse.js');
   assert.match(b, /let bolge = solVar \? 'cats' : 'list';/);
-  assert.match(b, /cols: vitrinli \? KAT_SUTUN : 1,/);
-  assert.match(b, /if \(acilir\) kok\.classList\.toggle\('kg', bolge === 'cats'\);/);
+  assert.match(b, /cols: acilir \? KAT_SUTUN : 1,/);
+  assert.match(b, /if \(acilir\) kok\.classList\.toggle\('kg', kartlarda\(\)\);/);
   assert.doesNotMatch(b, /cipleriCiz|cipSec|'cips'/, 'kategori çipleri kalktı');
   const a = oku('webos/src/app.js');
   assert.match(a, /if \(a === 'back' && sekmeliMi\(t\) && geriOdakla\(true\)\) return;/, 'bölüm ekranında Geri önce üst menüye');

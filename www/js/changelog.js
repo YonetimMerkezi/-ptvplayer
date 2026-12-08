@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 262,
+    title: 'webOS: sıralama ve görünüm düğmeleri, büyük üst menü',
+    items: [
+      'Canlı TV, Filmler ve Dizilerde üstte kategori sırası, Liste / Izgara görünümü ve Sıralama düğmeleri',
+      'Kategoriler oklarla elle taşınır; ada göre ya da sağlayıcının sırasına dizilebilir',
+      'Kanallar da yeni eklenenlere göre sıralanabilir',
+      'Üst menü sekmeleri daha büyük; Ana sayfaya soldaki Zevora düğmesi döner',
+    ],
+  },
+  {
     id: 261,
     title: 'webOS: yeni Ayarlar düzeni',
     items: [

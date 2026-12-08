@@ -1,6 +1,7 @@
 // LG webOS gözatma: detaydan/oynatıcıdan Geri ile dönünce liste kaldığı satırda kalır (kategori yeniden yüklenip başa atlamaz).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 class F {
   constructor(tag) {
@@ -58,7 +59,7 @@ globalThis.window = globalThis.window || {};
 globalThis.document = { createElement: (t) => new F(t), getElementById: () => null, querySelectorAll: () => [], documentElement: { style: {} }, body: new F('body') };
 globalThis.getComputedStyle = () => ({ fontSize: '20px' });
 
-const { ctx, push, pop } = await import('../webos/src/ctx.js');
+const { ctx, push, pop, top } = await import('../webos/src/ctx.js');
 const { createStore, bellekDepo } = await import('../webos/src/store.js');
 const { browseScreen } = await import('../webos/src/screens/browse.js');
 
@@ -100,7 +101,8 @@ test('gözatma: detaydan Geri ile dönünce liste kaldığı satırda kalır, ka
   assert.equal(say.items, 1, 'geri dönüşte kategori yeniden yüklenmedi');
   // liste hâlâ 8. satırda: 7 kez ▲ ilk satıra iner; başa atlamış olsaydı ilk ▲ listeden çıkardı (false)
   for (let i = 0; i < 7; i++) assert.equal(scr.onKey('up'), true, i + 1 + '. ▲ satırda kaldı');
-  assert.equal(scr.onKey('up'), false, 'ilk satırdayız');
+  assert.equal(scr.onKey('up'), true, 'ilk satırda ▲: içeriğin başlık çubuğu (Sıralama)');
+  assert.equal(scr.onKey('up'), false, 'başlık çubuğunda ▲: üst menü');
 });
 
 // Kategori hızı: komşu kategoriler (canlı TV dahil) arka planda önceden yüklenir; bellekte hazır kategori bekletmeden açılır
@@ -147,7 +149,7 @@ test('kategori hızı: açılan kategorinin komşuları (altta 2, üstte 1) içe
 test('Filmler: önce kategori kartları açılır, kartlarda gezerken içerik yüklenmez; OK ile seçilen kategori hemen açılır (vitrin), Geri kartlara döner; kartlarda Geri üst menüye bırakılır', async () => {
   const { scr, cagri } = kurHizli('movie');
   await bekle(300);
-  const kartlar = () => !/\bgizli\b/.test(scr.el.qs['.cats'].className);
+  const kartlar = () => !/\bgizli\b/.test(scr.el.qs['.kc'].className);
   assert.equal(kartlar(), true, 'kategori kartları görünür');
   assert.match(scr.el.className, /\bkg\b/, 'vitrin ve arka plan görseli gizli');
   assert.equal(cagri.length, 0, 'kategori seçilmeden içerik istenmez');
@@ -162,7 +164,7 @@ test('Filmler: önce kategori kartları açılır, kartlarda gezerken içerik y�
   assert.deepEqual(cagri[0], ['k6', true], 'seçilen kategori ön planda hemen istendi');
   assert.equal(kartlar(), false, 'vitrine geçildi');
   assert.doesNotMatch(scr.el.className, /\bkg\b/);
-  assert.equal(scr.el.qs['.rt-b'].textContent, 'Kat 6', 'vitrinin üstünde açık kategorinin adı');
+  assert.equal(scr.el.qs['.ib'].qs['.ib-t'].textContent, 'Kat 6', 'vitrinin üstünde açık kategorinin adı');
   // Geri: kartlara dönülür, imleç açık kategoride; aynı kategori yeniden açılınca tekrar istenmez
   scr.onKey('left');
   assert.equal(scr.onKey('back'), true);
@@ -173,8 +175,10 @@ test('Filmler: önce kategori kartları açılır, kartlarda gezerken içerik y�
   // kartlarda Geri ve üst sıradaki ▲ ekrana ait değil: uygulama üst menüye çıkarır
   scr.onKey('back');
   assert.equal(scr.onKey('back'), false);
-  for (let i = 0; i < 3; i++) scr.onKey('up');
-  assert.equal(scr.onKey('up'), false);
+  assert.equal(scr.onKey('up'), true, 'imleç ikinci sıradaki k6\'da: ▲ üst sıraya');
+  assert.equal(scr.onKey('up'), true, 'üst sırada ▲: kategori başlık çubuğu (sıra, Liste / Izgara)');
+  assert.equal(kartlar(), true, 'başlık çubuğundayken kartlar görünür kalır');
+  assert.equal(scr.onKey('up'), false, 'başlık çubuğunda ▲: üst menü');
 });
 
 test('yazı boyutu: kök boyut ve [data-fs] kademesi birlikte ayarlanır (sabit yükseklikli kutular en büyük boyutta sıkılaşır)', async () => {
@@ -201,13 +205,46 @@ test('yazı boyutu: kök boyut ve [data-fs] kademesi birlikte ayarlanır (sabit 
 test('Canlı TV: kategoriler hep solda görünür; ◀ ile kategorilere, ▶ ile kanallara geçilir; üst menüdeyken satır vurgulanmaz', async () => {
   const { scr } = kur();
   await bekle(400);
-  assert.doesNotMatch(scr.el.qs['.cats'].className, /\bgizli\b/);
+  assert.doesNotMatch(scr.el.qs['.kc'].className, /\bgizli\b/);
+  assert.doesNotMatch(scr.el.className, /\bgz\b/, 'Canlı TV varsayılanı liste görünümü');
   assert.equal(scr.onKey('right'), true); // kategoriden listeye
   assert.equal(scr.onKey('left'), true); // listenin solunda ◀: kategoriler
   assert.equal(scr.onKey('right'), true);
-  assert.doesNotMatch(scr.el.qs['.cats'].className, /\bgizli\b/, 'panel kapanıp açılmaz');
-  assert.equal(scr.onKey('up'), false, 'listenin üst satırında ▲ üst menüye bırakılır');
-  assert.equal(scr.onKey('back'), false, 'Geri de üst menüye bırakılır');
+  assert.doesNotMatch(scr.el.qs['.kc'].className, /\bgizli\b/, 'panel kapanıp açılmaz');
+  assert.equal(scr.onKey('up'), true, 'listenin üst satırında ▲: içerik başlık çubuğu');
+  assert.equal(scr.onKey('down'), true, '▼ listeye döner');
+  assert.equal(scr.onKey('up'), true);
+  assert.equal(scr.onKey('up'), false, 'başlık çubuğunda ▲ üst menüye bırakılır');
+  assert.equal(scr.onKey('back'), true, 'başlık çubuğunda Geri listeye döner');
+  assert.equal(scr.onKey('back'), false, 'listede Geri üst menüye bırakılır');
   scr.ustGir();
   scr.ustCik();
+});
+
+test('Canlı TV: başlık çubuğundan Izgara görünümü seçilir; ekran ızgarayla yeniden kurulur ve seçim kalıcıdır; kartta OK kanalları açar, Geri kartlara döner', async () => {
+  const { scr } = kur();
+  ctx.reg = { browse: browseScreen };
+  await bekle(400);
+  assert.equal(scr.onKey('up'), true, 'kategori sütununun en üstünde ▲: başlık çubuğu');
+  scr.onKey('right');
+  scr.onKey('right'); // Kategori sırası → Liste → Izgara
+  assert.equal(scr.onKey('ok'), true);
+  const yeni = top();
+  assert.notEqual(yeni, scr, 'ekran yeni görünümle yeniden kuruldu');
+  assert.match(yeni.el.className, /\bgz\b/);
+  assert.equal(ctx.store.setting('gorunum:live', null), 'izgara', 'görünüm kalıcı');
+  yeni.onShow();
+  await bekle(400);
+  assert.equal(yeni.onKey('down'), true, 'başlık çubuğundan kartlara');
+  assert.doesNotMatch(yeni.el.qs['.kc'].className, /\bgizli\b/);
+  assert.equal(yeni.onKey('ok'), true, 'kartta OK: kategorinin kanalları');
+  assert.match(yeni.el.qs['.kc'].className, /\bgizli\b/, 'kartlar kalkar, kanal listesi tam genişlikte');
+  assert.equal(yeni.onKey('back'), true);
+  assert.doesNotMatch(yeni.el.qs['.kc'].className, /\bgizli\b/, 'Geri kartlara döner');
+});
+
+test('sıralama: kanallarda da yeni eklenenler önce / eski önce seçilebilir; içerik başlığında geçerli sıralama yazar', () => {
+  const b = readFileSync(new URL('../webos/src/screens/browse.js', import.meta.url), 'utf8');
+  assert.match(b, /const izinli = kind === 'live' \? \['default', 'az', 'za', 'new', 'old'\]/);
+  assert.match(b, /s\.textContent = 'Sıralama: ' \+ \(duzen\.sira === 'default' \? 'Varsayılan' : D\.siraKisa\(duzen\.sira\)\)/);
 });

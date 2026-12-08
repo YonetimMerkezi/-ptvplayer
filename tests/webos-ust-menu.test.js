@@ -28,7 +28,7 @@ function dugme(ub, cur) {
 }
 function menuluEkran(ad, aktif, onKey, ek) {
   const sekmeli = ad !== 'home' && ad !== 'settings' && ad !== 'search' && ad !== 'telefonkumanda' && ad !== 'sources';
-  const ids = (sekmeli ? SEKMELER.map((s) => s.id) : []).concat(DUGMELER.map((d) => d.id));
+  const ids = (sekmeli ? ['home'].concat(SEKMELER.map((s) => s.id)) : []).concat(DUGMELER.map((d) => d.id));
   const d = ids.map((id) => dugme(id, id === aktif));
   const el = {
     style: {},
@@ -64,23 +64,27 @@ function kur() {
   return s;
 }
 
-test('üst menü: solda Zevora ve liste, ortada 6 eşit sekme (bulunulan seçili), sağda Listeler · Ara · Kumanda · Ayarlar ve saat; ana sayfada sekme yok', () => {
+test('üst menü: solda ev simgeli Zevora (Ana sayfa düğmesi), ortada 5 büyük eşit sekme (bulunulan seçili), sağda Listeler · Ara · Kumanda · Ayarlar ve saat; ana sayfada sekme yok, solda Zevora ve liste', () => {
   ctx.store = { active: () => ({ id: 's1', name: 'Ev <listesi>' }) };
   const h = ustMenu('movie');
-  assert.match(h, /^<div class="top um"><div class="um-l"><b class="um-logo">Zevora<\/b><span class="top-src">Ev &lt;listesi&gt;<\/span><\/div>/);
-  assert.deepEqual([...h.matchAll(/class="um-t[^"]*" data-ub="(\w+)">([^<]+)</g)].map((m) => m[1] + ':' + m[2]), ['home:Ana sayfa', 'live:Canlı TV', 'movie:Filmler', 'series:Diziler', 'guide:Rehber', 'favs:Favoriler']);
+  assert.match(h, /^<div class="top um sk"><div class="um-l"><div class="um-h" data-ub="home"><svg[^]*?<\/svg><b class="um-logo">Zevora<\/b><span class="um-e"><i>Ana sayfa<\/i><\/span><\/div><\/div>/);
+  assert.doesNotMatch(h, /top-src/, 'bölüm ekranında liste adı yok (Listeler düğmesi var); sekmelere yer açılır');
+  assert.deepEqual([...h.matchAll(/class="um-t[^"]*" data-ub="(\w+)">([^<]+)</g)].map((m) => m[1] + ':' + m[2]), ['live:Canlı TV', 'movie:Filmler', 'series:Diziler', 'guide:Rehber', 'favs:Favoriler']);
   assert.match(h, /class="um-t cur" data-ub="movie"/);
   assert.deepEqual([...h.matchAll(/class="um-b" data-ub="(\w+)">.*?<i>([^<]+)<\/i>/g)].map((m) => m[1] + ':' + m[2]), ['liste:Listeler', 'ara:Ara', 'kumanda:Kumanda', 'ayar:Ayarlar']);
   assert.match(h, /<span class="clock"><\/span><\/div><\/div>$/);
   const ana = ustMenu(null, { sekmesiz: true });
-  assert.doesNotMatch(ana, /um-nav|um-t/);
+  assert.match(ana, /^<div class="top um"><div class="um-l"><b class="um-logo">Zevora<\/b><span class="top-src">Ev &lt;listesi&gt;<\/span><\/div>/);
+  assert.doesNotMatch(ana, /um-nav|um-t|um-h/);
   assert.match(ana, /data-ub="kumanda"/);
   assert.match(ana, /data-ub="liste"/, 'ana sayfada da liste yönetimi düğmesi var');
-  // Ortalama: sekmelerin iki yanındaki alanlar eşit esner; sekmeler eşit genişlikte
+  // Sekmeler büyük ve eşit genişlikte; iki yandaki boşluk eşit (sekme bloğu soldaki ve sağdaki düğmelerin arasında ortalanır)
   const css = oku('webos/css/tv.css');
-  assert.match(css, /\.um-l, \.um-r \{ -webkit-flex: 1 1 0; flex: 1 1 0; min-width: 0;/);
-  assert.match(css, /\.um-t \{ position: relative; width: 7\.4rem;/);
+  assert.match(css, /\.um\.sk \.um-l, \.um\.sk \.um-r \{ -webkit-flex: none; flex: none; \}/);
+  assert.match(css, /\.um-nav \{[^}]*margin: 0 auto;/);
+  assert.match(css, /\.um-t \{ position: relative; width: 10\.4rem; height: 4\.8rem; line-height: 4\.8rem;[^}]*font-size: 1\.9rem; font-weight: 700;/);
   assert.match(css, /\.um-b\.on \.um-e, \.um-b\.hv \.um-e \{ display: block; \}/, 'odaktaki düğmenin adı altında çıkar');
+  assert.match(css, /\.um-h\.on \.um-e, \.um-h\.hv \.um-e \{ display: block; \}/);
 });
 
 test('üst menü: ▲ ya da Geri bulunulan sekmeye çıkar; ◀▶ yalnız vurguyu gezdirir; OK sekmeyi açar ve odak içeriğe iner; ▼ içeriğe iner', async () => {
@@ -112,7 +116,7 @@ test('üst menü: ▲ ya da Geri bulunulan sekmeye çıkar; ◀▶ yalnız vurgu
   assert.equal(geri.odak, false);
 });
 
-test('üst menü: Ana sayfa sekmesi OK ile ana sayfaya döner; çubuktayken Geri de ana sayfaya döner; sekmesiz ekranda Geri geri gider', () => {
+test('üst menü: soldaki Zevora (Ana sayfa) OK ile ana sayfaya döner; çubuktayken Geri de ana sayfaya döner; sekmesiz ekranda Geri geri gider', () => {
   const s = kur();
   push(ctx.reg.browse({ kind: 'movie' }));
   s.down(461);

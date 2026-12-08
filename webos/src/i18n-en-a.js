@@ -82,7 +82,7 @@ export const EN_WEBOS_A = [
   ['Servis okuma hatası', 'Service read error'],
   ['Servis yanıtı eksik geldi', 'The service response was incomplete'],
   // sıralama ve genel
-  ['Yeni önce', 'Newest first'], ['Eski önce', 'Oldest first'], ['Puan', 'Rating'],
+  ['Yeni önce', 'Newest first'], ['Eski önce', 'Oldest first'], ['Yeni eklenenler', 'Newly added'], ['Eski eklenenler', 'Added earliest'], ['Puan', 'Rating'],
   ['Rehber', 'Guide'], ['Geçmiş', 'History'],
   ['Ocak', 'January'], ['Şubat', 'February'], ['Mart', 'March'], ['Nisan', 'April'], ['Mayıs', 'May'], ['Haziran', 'June'],
   ['Temmuz', 'July'], ['Ağustos', 'August'], ['Eylül', 'September'], ['Ekim', 'October'], ['Kasım', 'November'], ['Aralık', 'December'],
@@ -96,6 +96,11 @@ export const EN_WEBOS_A = [
   ['Kaldığın yerden devam et', 'Continue watching'], ['Tüm geçmiş', 'All history'],
   ['Gezin: ▲▼◀▶ · Seç: OK · En üstte ▲: Listeler · Ara · Kumanda · Ayarlar · Çıkış: Geri ×2', 'Move: ▲▼◀▶ · Select: OK · At the top ▲: Lists · Search · Remote · Settings · Exit: Back ×2'],
   ['Listeler', 'Lists'],
+  // Gözatma başlık çubukları: kategori sırası, Liste / Izgara görünümü, Sıralama; elle taşıma
+  ['Liste görünümü', 'List view'], ['Izgara görünümü', 'Grid view'], ['Liste görünümü açık', 'List view is on'], ['Izgara görünümü açık', 'Grid view is on'],
+  ['Varsayılan', 'Default'], ['Elle taşı (oklarla)', 'Move by hand (arrow keys)'], ['Kategori sırası kaydedildi', 'Category order saved'],
+  ['▶ afişler', '▶ posters'], ['◀▶ seç', '◀▶ choose'], ['OK: uygula', 'OK: apply'], ['▼ kategoriler', '▼ categories'], ['▲ üst menü', '▲ top menu'],
+  ['OK: sıralamayı seç', 'OK: choose sorting'], ['◀▶ seç · OK: sıralamayı seç · ▼ içerik · ▲ üst menü', '◀▶ choose · OK: choose sorting · ▼ content · ▲ top menu'], ['▼ içerik', '▼ content'], ['▲▼ kategoriyi taşı', '▲▼ move category'], ['▲▼◀▶ kategoriyi taşı', '▲▼◀▶ move category'], ['OK / Geri: bitti', 'OK / Back: done'],
   // Ayarlar bölümleri (solda bölümler, sağda kısa satırlar)
   ['Oynatıcı', 'Player'], ['Yayın ve bağlantı', 'Streaming and network'], ['Yardım', 'Help'],
   ['Etkin liste', 'Active list'], ['Liste ekle', 'Add list'], ['Liste yok', 'No list'], ['Uzat', 'Stretch'], ['Doldur', 'Fill'], ['Tuş', 'Key'],

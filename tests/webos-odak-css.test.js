@@ -49,16 +49,16 @@ test('satırlarda odak ile seçili ayrı görünür: odaktaki satır parlak yar�
   assert.match(css, /\n\.um-t\.on, \.um-t\.hv \{ background: rgba\(255, 255, 255, \.3\); color: #fff;/);
   // Filmler/Diziler: kategori kartları tüm alanı kaplar (perde, gölge, geçiş, dolu zemin yok; zeminin gradyanı görünür);
   // kartlar yarı saydam, odakta aydınlanır; kartlar görünürken vitrin ve arka plan görseli gizli
-  const vitrinKat = css.split('\n').find((l) => l.startsWith('.k-movie .cats, .k-series .cats {'));
+  const vitrinKat = css.split('\n').find((l) => l.startsWith('.browse.gz .br .kc {'));
   assert.ok(vitrinKat && !/box-shadow|background|transition|rgba\(4, 7, 18/.test(vitrinKat));
   assert.doesNotMatch(css, /rgba\(4, 7, 18/);
-  assert.match(css, /\.k-movie \.cats\.gizli, \.k-series \.cats\.gizli \{ visibility: hidden; \}/);
-  assert.match(css, /\n\.kg \.rt, \.kg \.v-zm \{ visibility: hidden; \}/);
+  assert.match(css, /\n\.gz \.kc\.gizli \{ visibility: hidden; \}/);
+  assert.match(css, /\n\.kg \.rt, \.kg \.v-zm, \.kg \.ic, \.kg \.info \{ visibility: hidden; \}/, 'ızgara görünümünde kartlar açıkken içerik gizli (Canlı TV dahil)');
   assert.match(css, /\n\.cats \.vl-it \.kk \{[^}]*background: rgba\(255, 255, 255, \.09\)/);
   assert.match(css, /\n\.cats \.vl-it\.on \.kk, \.cats \.vl-it\.hv \.kk \{ background: rgba\(255, 255, 255, \.3\); color: #fff; \}/);
   // Canlı TV: kategoriler hep solda, akışta (üst üste binmez); sağda Rehber gibi geniş günlük akış paneli
   assert.doesNotMatch(css, /\.k-live \.cats[^{]*\{[^}]*position: absolute/);
-  assert.match(css, /\n\.k-live \.cats \{ width: 22rem; \}/);
+  assert.match(css, /\n\.k-live \.kc \{ width: 22rem; \}/);
   assert.match(css, /\n\.k-live \.info \{ position: relative; width: 34rem; \}/);
   // bilgi paneli: dolgu yok
   const info = css.split('\n').find((l) => l.startsWith('.info {'));
@@ -81,7 +81,7 @@ test('odak: dolu tema rengi zemin ve koyu yazı kalktı (.on/.hv açık yüzey +
   }
   assert.match(css, /\.tile\.on, \.tile\.hv \{ background: rgba\(255, 255, 255, \.3\); color: #fff;/);
   // dolu zemin yerine yarı saydam yüzeyler: karolar, kartlar, düğmeler, üst menü, giriş kutuları
-  for (const [sec, deger] of [['.tile', '.09'], ['.hm-k', '.08'], ['.f-btn', '.1'], ['.um-nav', '.07']]) {
+  for (const [sec, deger] of [['.tile', '.09'], ['.hm-k', '.08'], ['.f-btn', '.1'], ['.um-nav', '.09']]) {
     const l = css.split('\n').find((x) => x.startsWith(sec + ' {'));
     assert.ok(l && l.includes('background: rgba(255, 255, 255, ' + deger + ')'), sec + ' yarı saydam');
   }

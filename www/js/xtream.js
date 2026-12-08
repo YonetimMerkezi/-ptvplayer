@@ -119,6 +119,7 @@ export function mapLive(list, cats) {
     num: num(s.num),
     archive: num(s.tv_archive) === 1,
     archiveDays: num(s.tv_archive_duration), // arşivin kaç gün geriye gittiği; yoksa 0 (geri sarmada 1 gün sayılır)
+    added: num(s.added), // sağlayıcıya eklenme zamanı (sn): "yeni eklenenler önce" sıralaması için
   }));
 }
 

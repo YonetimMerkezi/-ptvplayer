@@ -1,6 +1,6 @@
 // Üst menü: bölüm ekranlarının (Canlı TV, Filmler, Diziler, Rehber, Favoriler) ortak üst çubuğu. Soldaki menünün yerini aldı.
-// Solda Zevora ve açık liste · ortada eşit genişlikte bölüm sekmeleri (tam ortada) · sağda Listeler, Ara, Kumanda, Ayarlar ve saat.
-// Ana sayfada sekme yoktur (karolar zaten menü); sağ üst köşe orada da aynıdır.
+// Bölüm ekranlarında solda ev simgeli Zevora (Ana sayfa düğmesi) · ortada büyük, eşit genişlikte bölüm sekmeleri · sağda Listeler, Ara,
+// Kumanda, Ayarlar ve saat. Ana sayfada sekme yoktur (karolar zaten menü): solda Zevora ve açık liste, sağ üst köşe aynıdır.
 // Kumanda: bölüm ekranında Geri (ekranın kendi işi yoksa) ya da içeriğin üst kenarında ▲ ile çubuğa çıkılır (odak bulunulan sekmede) ·
 // ◀▶ sekmeler ve sağdaki düğmeler arasında gezer · OK seçer (sekme o bölümü açar ve odak içeriğe iner) · ▼ içeriğe iner · Geri ana sayfaya döner.
 // Odak durumu ve çizim ctx.js'teki ortak üst çubuk odağıyla (geri / geriOdakla) yönetilir: düğmeler data-ub kimliği taşır.
@@ -8,9 +8,9 @@ import { ctx, ikon, open, pop, top, degistir, geri, geriOdakla, ustDugmeler } fr
 import { KAROLAR } from './bolumler.js';
 import { esc } from './ui.js';
 
-// Sekmeler: Ana sayfa + bölümler (KAROLAR'daki ekran ve açılış bilgisiyle)
+// Sekmeler: bölümler (KAROLAR'daki ekran ve açılış bilgisiyle). Ana sayfaya soldaki Zevora düğmesi döner.
 const BOLUM = ['live', 'movie', 'series', 'guide', 'favs'];
-export const SEKMELER = [{ id: 'home', kisa: 'Ana sayfa' }].concat(BOLUM.map((id) => KAROLAR.filter((k) => k.id === id)[0]));
+export const SEKMELER = BOLUM.map((id) => KAROLAR.filter((k) => k.id === id)[0]);
 // Sağdaki düğmeler: kimlik, ad, simge
 export const DUGMELER = [
   { id: 'liste', ad: 'Listeler', ic: ikon.liste },
@@ -30,7 +30,9 @@ export const sekmeliMi = (t) => !!(t && t.el && t.el.querySelector && t.el.query
 // Üst çubuğun HTML'i. aktif: bulunulan bölümün kimliği (yoksa hiçbir sekme seçili değil). sekmesiz: ana sayfa (ortada sekme yok)
 export function ustMenu(aktif, { sekmesiz = false } = {}) {
   const src = ctx.store && ctx.store.active ? ctx.store.active() : null;
-  let h = '<div class="top um"><div class="um-l"><b class="um-logo">Zevora</b>' + (src ? '<span class="top-src">' + esc(src.name) + '</span>' : '') + '</div>';
+  let h = '<div class="top um' + (sekmesiz ? '' : ' sk') + '"><div class="um-l">';
+  if (sekmesiz) h += '<b class="um-logo">Zevora</b>' + (src ? '<span class="top-src">' + esc(src.name) + '</span>' : '') + '</div>';
+  else h += '<div class="um-h" data-ub="home">' + ikon.ev + '<b class="um-logo">Zevora</b><span class="um-e"><i>Ana sayfa</i></span></div></div>';
   if (!sekmesiz) {
     h += '<div class="um-nav">';
     for (let i = 0; i < SEKMELER.length; i++) {

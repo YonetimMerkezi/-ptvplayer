@@ -2,7 +2,7 @@
 // Tuşa basılınca ya da imleç öğeden çıkınca vurgu kalkar; böylece tuş ve imleç aynı anda iki öğeyi vurgulamaz.
 import { enYakin } from './ui.js';
 
-export const HOVER_SECICI = '.top-back, .top-ara, .um-t, .um-b, .tile, .hm-k, .pr, .ch, .vl-it, .sp-d, .f-btn, .s-tab, .p-b, .p-mi, .pk-r, .mn-r, .ay-g, .ay-s, .ay-h';
+export const HOVER_SECICI = '.top-back, .top-ara, .um-t, .um-b, .tile, .hm-k, .pr, .ch, .vl-it, .sp-d, .f-btn, .s-tab, .p-b, .p-mi, .pk-r, .mn-r, .ay-g, .ay-s, .ay-h, .um-h, .hb';
 
 export function hoverBagla(doc) {
   let acik = null;
