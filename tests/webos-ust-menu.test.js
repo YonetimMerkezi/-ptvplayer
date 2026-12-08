@@ -64,17 +64,19 @@ function kur() {
   return s;
 }
 
-test('üst menü: solda ev simgeli Zevora (Ana sayfa düğmesi), ortada 5 büyük eşit sekme (bulunulan seçili), sağda Listeler · Ara · Kumanda · Ayarlar ve saat; ana sayfada sekme yok, solda Zevora ve liste', () => {
+test('üst menü: solda logolu Zevora (Ana sayfa düğmesi), ortada 5 büyük eşit sekme (bulunulan seçili), sağda Listeler · Ara · Kumanda · Ayarlar ve saat; ana sayfada sekme yok: solda logo, Zevora ve liste, tam ortada tarih ve saat', () => {
   ctx.store = { active: () => ({ id: 's1', name: 'Ev <listesi>' }) };
   const h = ustMenu('movie');
-  assert.match(h, /^<div class="top um sk"><div class="um-l"><div class="um-h" data-ub="home"><svg[^]*?<\/svg><b class="um-logo">Zevora<\/b><span class="um-e"><i>Ana sayfa<\/i><\/span><\/div><\/div>/);
+  assert.match(h, /^<div class="top um sk"><div class="um-l"><div class="um-h" data-ub="home"><img class="um-z" src="logo-z\.png" alt=""><b class="um-logo">Zevora<\/b><span class="um-e"><i>Ana sayfa<\/i><\/span><\/div><\/div>/);
   assert.doesNotMatch(h, /top-src/, 'bölüm ekranında liste adı yok (Listeler düğmesi var); sekmelere yer açılır');
   assert.deepEqual([...h.matchAll(/class="um-t[^"]*" data-ub="(\w+)">([^<]+)</g)].map((m) => m[1] + ':' + m[2]), ['live:Canlı TV', 'movie:Filmler', 'series:Diziler', 'guide:Rehber', 'favs:Favoriler']);
   assert.match(h, /class="um-t cur" data-ub="movie"/);
   assert.deepEqual([...h.matchAll(/class="um-b" data-ub="(\w+)">.*?<i>([^<]+)<\/i>/g)].map((m) => m[1] + ':' + m[2]), ['liste:Listeler', 'ara:Ara', 'kumanda:Kumanda', 'ayar:Ayarlar']);
   assert.match(h, /<span class="clock"><\/span><\/div><\/div>$/);
+  assert.doesNotMatch(h, /class="tarih"/, 'bölüm ekranında ortada sekmeler var: tarih yok');
   const ana = ustMenu(null, { sekmesiz: true });
-  assert.match(ana, /^<div class="top um"><div class="um-l"><b class="um-logo">Zevora<\/b><span class="top-src">Ev &lt;listesi&gt;<\/span><\/div>/);
+  assert.match(ana, /^<div class="top um"><div class="um-l"><img class="um-z" src="logo-z\.png" alt=""><b class="um-logo">Zevora<\/b><span class="top-src">Ev &lt;listesi&gt;<\/span><\/div><div class="um-c" translate="no"><span class="tarih"><\/span><b class="clock"><\/b><\/div><div class="um-r">/);
+  assert.equal((ana.match(/class="clock"/g) || []).length, 1, 'ana sayfada saat yalnız ortada');
   assert.doesNotMatch(ana, /um-nav|um-t|um-h/);
   assert.match(ana, /data-ub="kumanda"/);
   assert.match(ana, /data-ub="liste"/, 'ana sayfada da liste yönetimi düğmesi var');
@@ -192,4 +194,16 @@ test('sol menü kaldırıldı: kod, stil ve ekranlardaki bağları yok; bölüm 
   }
   assert.match(oku('webos/src/screens/browse.js'), /ustMenu\(SEKME\[kind\] \|\| null\)/);
   assert.match(oku('webos/src/screens/home.js'), /ustMenu\(null, \{ sekmesiz: true \}\)/);
+});
+
+test('üst menü: tarih uygulamanın diline göre yazılır (çeviri sözlüğünden geçmez); logo uygulama paketinde', async () => {
+  const { tarihMetni } = await import('../webos/src/ui.js');
+  const i18n = await import('../www/js/i18n.js');
+  const ms = new Date(2026, 11, 8, 17, 40).getTime();
+  i18n.setLang('tr');
+  assert.equal(tarihMetni(ms), '8 Aralık Salı');
+  i18n.setLang('en');
+  assert.equal(tarihMetni(ms), 'Tuesday, 8 December');
+  i18n.setLang('tr');
+  assert.ok(existsSync(new URL('../webos/assets/logo-z.png', import.meta.url)), 'logo-z.png paketle gelir (assets dist/app köküne kopyalanır)');
 });

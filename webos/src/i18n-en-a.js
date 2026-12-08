@@ -97,6 +97,8 @@ export const EN_WEBOS_A = [
   ['Gezin: ▲▼◀▶ · Seç: OK · En üstte ▲: Listeler · Ara · Kumanda · Ayarlar · Çıkış: Geri ×2', 'Move: ▲▼◀▶ · Select: OK · At the top ▲: Lists · Search · Remote · Settings · Exit: Back ×2'],
   ['Listeler', 'Lists'],
   // Gözatma başlık çubukları: kategori sırası, Liste / Izgara görünümü, Sıralama; elle taşıma
+  ['Önce listeden bir öğe seçin', 'First pick an item in the list'],
+  ['Bu klasör boş — bir kategoride öğeyi seçip üstteki “Klasöre ekle / çıkar” düğmesine basın', 'This folder is empty — pick an item in a category and press the “Add to / remove from folder” button at the top'],
   ['Liste görünümü', 'List view'], ['Izgara görünümü', 'Grid view'], ['Liste görünümü açık', 'List view is on'], ['Izgara görünümü açık', 'Grid view is on'],
   ['Varsayılan', 'Default'], ['Elle taşı (oklarla)', 'Move by hand (arrow keys)'], ['Kategori sırası kaydedildi', 'Category order saved'],
   ['▶ afişler', '▶ posters'], ['◀▶ seç', '◀▶ choose'], ['OK: uygula', 'OK: apply'], ['▼ kategoriler', '▼ categories'], ['▲ üst menü', '▲ top menu'],

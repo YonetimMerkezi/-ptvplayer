@@ -226,8 +226,7 @@ test('Canlı TV: başlık çubuğundan Izgara görünümü seçilir; ekran ızga
   ctx.reg = { browse: browseScreen };
   await bekle(400);
   assert.equal(scr.onKey('up'), true, 'kategori sütununun en üstünde ▲: başlık çubuğu');
-  scr.onKey('right');
-  scr.onKey('right'); // Kategori sırası → Liste → Izgara
+  for (let i = 0; i < 3; i++) scr.onKey('right'); // Kategori sırası → Klasörler → Liste → Izgara
   assert.equal(scr.onKey('ok'), true);
   const yeni = top();
   assert.notEqual(yeni, scr, 'ekran yeni görünümle yeniden kuruldu');
@@ -247,4 +246,13 @@ test('sıralama: kanallarda da yeni eklenenler önce / eski önce seçilebilir; 
   const b = readFileSync(new URL('../webos/src/screens/browse.js', import.meta.url), 'utf8');
   assert.match(b, /const izinli = kind === 'live' \? \['default', 'az', 'za', 'new', 'old'\]/);
   assert.match(b, /s\.textContent = 'Sıralama: ' \+ \(duzen\.sira === 'default' \? 'Varsayılan' : D\.siraKisa\(duzen\.sira\)\)/);
+});
+
+test('klasörler: kategori başlık çubuğunda Klasörler (yeni klasör, adlandır, sil); içerik başlık çubuğunda odaktaki öğeyi klasöre ekle / çıkar', () => {
+  const b = readFileSync(new URL('../webos/src/screens/browse.js', import.meta.url), 'utf8');
+  assert.match(b, /const KB_IDS = \['kat', 'klasor', 'liste', 'izgara'\];/);
+  assert.match(b, /const IB_IDS = \['sirala', 'klasore'\];/);
+  assert.match(b, /else if \(id === 'klasor'\) menu\.ac\(klasorMenusu\(\)\);/);
+  assert.match(b, /const it = list && list\.items\.length \? list\.cur : null;\s*if \(!it \|\| \(it\.kind !== 'live' && it\.kind !== 'movie' && it\.kind !== 'series'\)\) return toast\('Önce listeden bir öğe seçin'\);\s*menu\.ac\(klasoreEkleMenusu\(it\)\);/);
+  assert.match(b, /\{ ad: '＋ Yeni klasör…', calis: \(\) => yeniKlasor\(it\) \}/, 'eklerken yeni klasör de açılabilir');
 });

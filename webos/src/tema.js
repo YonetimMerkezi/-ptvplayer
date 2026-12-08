@@ -181,11 +181,21 @@ export function cssUret(css, t) {
   // Eskiden html/body'ye konuyordu ve kategori paneli "background-attachment: fixed" ile aynı gradyanı taşıyordu: eski TV'lerde her adımda
   // tam ekran yeniden boyama yapıp gezinmeyi takıltıyordu. Açılan kategori paneli artık temanın düz zemin renginde (altındaki afişi örter).
   if (t.zemin) c += '\nhtml { background: ' + t.bg + '; }\nbody { background: transparent; }\nbody:before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; background: ' + t.zemin + '; -webkit-transform: translateZ(0); transform: translateZ(0); }\n.screen { background: transparent; }\n.player { background: #000; }';
+  // Canlı (parlak gradyan zeminli) temalarda beyazın yarı saydam tonları zeminle karışıp kartları görünmez kılıyordu: kartlar, paneller
+  // ve düğmeler zeminin koyu tonunda yarı saydam durur; odaktaki öğe yine parlak beyaz kutu (odak kuralları daha belirgin seçicili, üstün gelir)
+  const koyu = karistir(t.bg, '#000000', 0.55);
+  if (t.canli) {
+    const d = rgbMetni(koyu);
+    c += '\n.tile, .hm-k, .cats .vl-it .kk, .ay-h { background: rgba(' + d + ', .38); }' + '\n.ay-p, .um-nav { background: rgba(' + d + ', .26); }' + '\n.um-b, .hb, .f-btn, .um .top-src, .hk-im { background: rgba(' + d + ', .34); }';
+  }
   if (t.multi && t.p) {
-    // Çok renkli temalarda karolar paletin renginin yarı saydam tonunda (zeminle uyumlu, dolu değil); simge o renkte, yazı beyaz
+    // Çok renkli temalarda her karo paletin kendi renginde: simge o renkte, yazı beyaz. Koyu temalarda karo rengin yarı saydam tonu;
+    // canlı temalarda zeminin koyu tonuna karışmış renk (parlak zeminden ayrılır), odakta uygulamanın her yerindeki gibi parlak beyaz kutu
     for (let i = 1; i <= 8; i++) {
       const p = rgbMetni(t.p[i]);
-      c += '\n.tile.c' + i + ' { background: rgba(' + p + ', .2); color: #fff; }\n.tile.c' + i + ' .ic { color: ' + t.p[i] + '; }\n.tile.c' + i + '.on, .tile.c' + i + '.hv { background: rgba(' + p + ', .4); color: #fff; }';
+      const zemin = t.canli ? 'rgba(' + rgbMetni(karistir(koyu, t.p[i], 0.3)) + ', .66)' : 'rgba(' + p + ', .2)';
+      const odak = t.canli ? 'rgba(255, 255, 255, .3)' : 'rgba(' + p + ', .4)';
+      c += '\n.tile.c' + i + ' { background: ' + zemin + '; color: #fff; }\n.tile.c' + i + ' .ic { color: ' + t.p[i] + '; }\n.tile.c' + i + '.on, .tile.c' + i + '.hv { background: ' + odak + '; color: #fff; }';
     }
   }
   return c;

@@ -1,4 +1,5 @@
 // Küçük DOM yardımcıları (Chromium 38: closest/append/NodeList.forEach yok; yalnız eski ve güvenli API'ler).
+import { lang } from '../../www/js/i18n.js';
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export function el(tag, cls, html) {
@@ -71,9 +72,23 @@ export function kuruResim(kok) {
   );
 }
 
-// Her .clock öğesine şimdiki saati yazar (ekran açılınca ve dakikada birkaç kez çağrılır).
+// Ana sayfanın ortasındaki tarih: "8 Aralık Salı" / "Tuesday, 8 December" (uygulamanın diline göre; çeviri sözlüğünden geçmez)
+const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export function tarihMetni(ms) {
+  const d = new Date(ms);
+  return lang() === 'en' ? DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] : d.getDate() + ' ' + AYLAR[d.getMonth()] + ' ' + GUNLER[d.getDay()];
+}
+
+// Her .clock öğesine şimdiki saati, her .tarih öğesine bugünün tarihini yazar (ekran açılınca ve dakikada birkaç kez çağrılır).
 export function saatleriYaz() {
-  const t = saat(Date.now());
+  const simdi = Date.now();
+  const t = saat(simdi);
   const l = document.querySelectorAll('.clock');
   for (let i = 0; i < l.length; i++) l[i].textContent = t;
+  const g = tarihMetni(simdi);
+  const d = document.querySelectorAll('.tarih');
+  for (let i = 0; i < d.length; i++) d[i].textContent = g;
 }

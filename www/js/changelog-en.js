@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  264: {
+    title: 'webOS: logo, date and time, clearer cards, folders',
+    items: [
+      'The logo now sits before the app name at the top left; the home screen shows the date and time in the middle',
+      'In vivid themes, cards, panels and buttons use a dark shade of the background, so they no longer fade into it',
+      'A Folders button above the categories: new folder, rename, delete',
+      '“Add to / remove from folder” above the content: puts the selected channel or title into a folder, or takes it out',
+    ],
+  },
   263: {
     title: 'webOS: home tiles fixed',
     items: ['The icon and name on home tiles sit in the middle again; in the previous version they slid to the edges and “Settings” overflowed'],

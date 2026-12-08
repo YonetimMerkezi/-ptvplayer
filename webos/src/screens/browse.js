@@ -1,8 +1,8 @@
 // Gözatma: üstte üst menü (bölüm sekmeleri); Canlı TV ve Rehber'de solda kategoriler, ortada şimdi/sonra yazan kanal satırları,
 // sağda kanalın günlük yayın akışı. Filmler/Diziler önce kategori kartlarıyla açılır; kategori seçilince vitrin: odaktaki yapımın
 // bilgisi (afişi tüm arka plana yayılır) ve afiş ızgarası. Vitrinde Geri kategorilere, kategorilerde Geri üst menüye döner.
-// Canlı TV, Filmler, Diziler: kategorilerin üstünde başlık çubuğu (kategori sırası, Liste / Izgara görünümü), içeriğin üstünde
-// açık kategorinin adı ve Sıralama düğmesi. Liste görünümünde kategoriler solda sütundur; ızgarada önce kategori kartları açılır.
+// Canlı TV, Filmler, Diziler: kategorilerin üstünde başlık çubuğu (kategori sırası, klasörler, Liste / Izgara görünümü), içeriğin
+// üstünde açık kategorinin adı, Sıralama ve odaktaki öğeyi klasöre ekleme / çıkarma düğmesi. Liste görünümünde kategoriler solda sütundur; ızgarada önce kategori kartları açılır.
 // Kategori ya da içeriğin en üstünde ▲ başlık çubuğuna, oradan ▲ üst menüye çıkar.
 import { ctx, provider, open, ikon, degistir } from '../ctx.js';
 import { ustMenu } from '../ustmenu.js';
@@ -31,8 +31,8 @@ const SUTUN_VITRIN_LISTE = 6; // Filmler/Diziler liste görünümünde kategori 
 // Kategorilerin görünümü (bölüm başına, tüm listelerde aynı): 'liste' solda sütun, 'izgara' önce tam ekran kategori kartları
 export const GORUNUM_VARSAYILAN = { live: 'liste', movie: 'izgara', series: 'izgara' };
 export const gorunumAnahtar = (kind) => 'gorunum:' + kind;
-const KB_IDS = ['kat', 'liste', 'izgara']; // kategori başlık çubuğunun düğmeleri
-const IB_IDS = ['sirala']; // içerik başlık çubuğunun düğmesi
+const KB_IDS = ['kat', 'klasor', 'liste', 'izgara']; // kategori başlık çubuğunun düğmeleri
+const IB_IDS = ['sirala', 'klasore']; // içerik başlık çubuğunun düğmeleri
 // Başlık çubuğunda simge düğmesi (adı odakta altında çıkar); sec: seçili görünüm (vurgu renginde)
 const hbHtml = (id, ic, ad, sec) => '<div class="hb' + (sec ? ' sec' : '') + '" data-hb="' + id + '">' + ic + '<span class="hb-e"><i>' + ad + '</i></span></div>';
 
@@ -53,8 +53,8 @@ export function browseScreen({ kind, ilkOdak }) {
   // Izgara görünümü: önce kategori kartları, seçilince içerik (vitrin ya da kanal listesi); liste görünümünde kategoriler hep solda
   const acilir = duzenli && ctx.store.setting(gorunumAnahtar(kind), GORUNUM_VARSAYILAN[kind]) === 'izgara';
   const kok = el('div', 'screen browse k-' + kind + (acilir ? ' gz' : ''));
-  const kbHtml = duzenli ? '<div class="kb"><span class="kb-t">Kategoriler</span>' + hbHtml('kat', ikon.sira, 'Kategori sırası') + hbHtml('liste', ikon.liste, 'Liste görünümü', !acilir) + hbHtml('izgara', ikon.izgara, 'Izgara görünümü', acilir) + '</div>' : '';
-  const ibHtml = duzenli ? '<div class="ib"><span class="ib-t"></span><div class="hb hp" data-hb="sirala">' + ikon.sira + '<b></b></div></div>' : '';
+  const kbHtml = duzenli ? '<div class="kb"><span class="kb-t">Kategoriler</span>' + hbHtml('kat', ikon.sira, 'Kategori sırası') + hbHtml('klasor', ikon.klasor, 'Klasörler') + hbHtml('liste', ikon.liste, 'Liste görünümü', !acilir) + hbHtml('izgara', ikon.izgara, 'Izgara görünümü', acilir) + '</div>' : '';
+  const ibHtml = duzenli ? '<div class="ib"><span class="ib-t"></span><div class="hb hp" data-hb="sirala">' + ikon.sira + '<b></b></div>' + hbHtml('klasore', ikon.klasorEkle, 'Klasöre ekle / çıkar') + '</div>' : '';
   kok.innerHTML =
     (vitrinli ? '<div class="v-zm"></div>' : '') +
     ustMenu(SEKME[kind] || null) +
@@ -293,7 +293,7 @@ export function browseScreen({ kind, ilkOdak }) {
       // Kullanıcı klasörü: içindekiler kayıtlı özetlerden gelir (ağ gerekmez), liste sıralaması uygulanır
       const k = sirala(D.klasorOgeleri(duzen, c.fid));
       list.setItems(k, !!koru);
-      if (!k.length) list.setMessage('Bu klasör boş — bir öğenin üzerinde Yeşil tuşa basıp “Klasöre ekle / çıkar” seçin');
+      if (!k.length) list.setMessage('Bu klasör boş — bir kategoride öğeyi seçip üstteki “Klasöre ekle / çıkar” düğmesine basın');
       return;
     }
     if (kind === 'favs') {
@@ -700,8 +700,15 @@ export function browseScreen({ kind, ilkOdak }) {
     if (id === 'kat') {
       if (!cats || !hamKats.length) return toast('Kategoriler yüklenince düzenleyebilirsiniz');
       menu.ac(kategoriMenusu());
-    } else if (id === 'liste' || id === 'izgara') gorunumSec(id);
+    } else if (id === 'klasor') menu.ac(klasorMenusu());
+    else if (id === 'liste' || id === 'izgara') gorunumSec(id);
     else if (id === 'sirala') menu.ac(siraMenusu());
+    else if (id === 'klasore') {
+      // İçerikte imlecin üstündeki öğe (başlık çubuğuna çıkınca imleç listede yerinde kalır)
+      const it = list && list.items.length ? list.cur : null;
+      if (!it || (it.kind !== 'live' && it.kind !== 'movie' && it.kind !== 'series')) return toast('Önce listeden bir öğe seçin');
+      menu.ac(klasoreEkleMenusu(it));
+    }
   }
   function baslikKey(a) {
     const ids = bolge === 'kb' ? KB_IDS : IB_IDS;
@@ -749,7 +756,7 @@ export function browseScreen({ kind, ilkOdak }) {
   };
   const klasoreEkleMenusu = (it) => ({
     baslik: 'Klasöre ekle / çıkar',
-    not: 'OK: ekle ya da çıkar',
+    not: it.name + ' · OK: ekle ya da çıkar',
     satirlar: () =>
       duzen.klasorler
         .map((f) => ({

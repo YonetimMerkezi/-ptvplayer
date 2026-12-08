@@ -64,10 +64,19 @@ test('tema: canlı paket (gradyan zemin, dolu karolar, sekiz ayrı karo rengi); 
 
 const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ');
 // Karolar paletin renginin yarı saydam tonunda (dolu değil), simge o renkte, yazı beyaz; odakta ton koyulaşır
-const karoKurallari = (c, p, i) =>
-  c.includes('.tile.c' + i + ' { background: rgba(' + rgbOf(p) + ', .2); color: #fff; }') &&
-  c.includes('.tile.c' + i + ' .ic { color: ' + p + '; }') &&
-  c.includes('.tile.c' + i + '.on, .tile.c' + i + '.hv { background: rgba(' + rgbOf(p) + ', .4); color: #fff; }');
+// Karo kuralları: koyu temalarda paletin yarı saydam tonu (odakta daha yoğun); canlı (parlak gradyanlı) temalarda zeminin koyu tonuna
+// karışmış renk (zeminden ayrılır), odakta parlak beyaz kutu
+const karoKurallari = (c, t, i) => {
+  const p = t.p[i];
+  const koyu = karistir(t.bg, '#000000', 0.55);
+  const zemin = t.canli ? 'rgba(' + rgbOf(karistir(koyu, p, 0.3)) + ', .66)' : 'rgba(' + rgbOf(p) + ', .2)';
+  const odak = t.canli ? 'rgba(255, 255, 255, .3)' : 'rgba(' + rgbOf(p) + ', .4)';
+  return (
+    c.includes('.tile.c' + i + ' { background: ' + zemin + '; color: #fff; }') &&
+    c.includes('.tile.c' + i + ' .ic { color: ' + p + '; }') &&
+    c.includes('.tile.c' + i + '.on, .tile.c' + i + '.hv { background: ' + odak + '; color: #fff; }')
+  );
+};
 const HALE = 'box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .6), 0 0 0 .55rem rgba(255, 255, 255, .16);';
 
 test('tema: koyu tema paketi (en az sekiz tema; koyu zemin, sekiz ayrı karo rengi, her yazı okunur); hepsi seçilebilir, canlı paketten sonra gelir', () => {
@@ -90,7 +99,7 @@ test('tema: koyu tema paketi (en az sekiz tema; koyu zemin, sekiz ayrı karo ren
     const c = cssUret(css, t);
     assert.ok(!/#2dd4bf/i.test(c) || t.accent === '#2dd4bf' || t.p.indexOf('#2dd4bf') > 0, t.id + ': özgün vurgu başka renge döndü');
     assert.ok(!/#0a0e17/i.test(c) || t.bg === '#0a0e17', t.id + ': özgün zemin kalmadı');
-    for (let i = 1; i <= 8; i++) assert.ok(karoKurallari(c, t.p[i], i), t.id + ' karo ' + i + ' yarı saydam');
+    for (let i = 1; i <= 8; i++) assert.ok(karoKurallari(c, t, i), t.id + ' karo ' + i + ' yarı saydam');
     // Soluk gri yazılar koyu temada özgün haliyle kalır (canlı temalardaki gibi beyaza çekilmez)
     assert.ok(c.includes('#e8ecf4') && c.includes('#9aa6bf'), t.id + ': özgün yazı renkleri korunur');
   }
@@ -130,7 +139,7 @@ test('tema: tek renkli tema kalmadı; hepsi çok renkli, varsayılan canlı tema
   assert.ok(canli.zemin && /gradient/.test(canli.zemin));
   const c = cssUret(css, canli);
   assert.ok(!/#2dd4bf/i.test(c) && !/#0a0e17/i.test(c), 'varsayılan turkuaz renkler kalmadı');
-  for (let i = 1; i <= 8; i++) assert.ok(karoKurallari(c, canli.p[i], i), 'karo ' + i + ' paletin yarı saydam tonunda (dolu değil)');
+  for (let i = 1; i <= 8; i++) assert.ok(karoKurallari(c, canli, i), 'karo ' + i + ' zeminin koyu tonuna karışmış kendi renginde, odakta parlak beyaz');
 });
 
 test('tema: odak her temada yumuşak, yarı saydam beyaz hale (outline ve tema renkli keskin çerçeve yok); seçili (odaksız) kategori ve satır vurgu renginde', () => {
@@ -211,7 +220,7 @@ test('tema: canlı temalarda soluk gri yazılar parlar, koyu lacivert katmanlar 
   assert.ok(c.includes('color: #ffffff'), 'ana yazı beyaz');
   // Boyut ve düzen kuralları aynen korunur
   const yalin = (x) => x.replace(/#[0-9a-f]{6}\b/gi, '#').replace(/rgba\([0-9, ]+,/g, 'rgba(V,');
-  assert.equal(yalin(c), yalin(css));
+  assert.ok(yalin(c).startsWith(yalin(css)), 'tv.css kuralları aynen korunur (tema kuralları sona eklenir)');
 });
 
 test('tema: üretilen CSS önbelleğe yazılır; sonraki açılışta ilk çizimden önce eşzamanlı uygulanır', () => {
@@ -246,4 +255,17 @@ test('tema: üretilen CSS önbelleğe yazılır; sonraki açılışta ilk çizim
     if (eski === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = eski;
   }
+});
+
+test('tema: canlı (parlak gradyanlı) temalarda kartlar, paneller ve düğmeler zeminin koyu tonunda yarı saydam: gradyandan ayırt edilir', () => {
+  for (const t of TEMALAR.filter((x) => x.canli)) {
+    const c = cssUret(css, t);
+    const d = rgbOf(karistir(t.bg, '#000000', 0.55));
+    assert.ok(c.includes('\n.tile, .hm-k, .cats .vl-it .kk, .ay-h { background: rgba(' + d + ', .38); }'), t.id + ': kartlar koyu yarı saydam');
+    assert.ok(c.includes('\n.ay-p, .um-nav { background: rgba(' + d + ', .26); }'), t.id + ': paneller');
+    assert.ok(c.includes('\n.um-b, .hb, .f-btn, .um .top-src, .hk-im { background: rgba(' + d + ', .34); }'), t.id + ': düğmeler');
+    // Kart zemini ile gradyan zeminin parlaklığı belirgin biçimde ayrışır (koyu ton)
+    assert.ok(parlaklik(karistir(t.bg, '#000000', 0.55)) < parlaklik(t.bg) * 0.4, t.id + ': kart tonu zeminden belirgin koyu');
+  }
+  for (const t of TEMALAR.filter((x) => x.koyu)) assert.ok(!cssUret(css, t).includes('\n.tile, .hm-k, .cats .vl-it .kk'), t.id + ': koyu temada kartlar beyazın yarı saydam tonunda kalır');
 });

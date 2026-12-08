@@ -30,6 +30,12 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .um-l { overflow: hidden; }
 .um-r { -webkit-justify-content: flex-end; justify-content: flex-end; }
 .um-logo { font-size: 2.1rem; font-weight: 800; color: #fff; white-space: nowrap; }
+.um-z { -webkit-flex: none; flex: none; height: 3.6rem; width: 4.84rem; margin-right: .8rem; }
+.um-h .um-z { height: 3.2rem; width: 4.3rem; margin-right: .6rem; }
+/* Ana sayfa: üst çubuğun tam ortasında tarih ve saat (iki yandaki alanlar eşit esnek) */
+.um-c { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; padding: 0 1.6rem; white-space: nowrap; }
+.um-c .tarih { font-size: 1.9rem; font-weight: 600; color: #dbe2f2; }
+.um-c .clock { margin-left: 1.2rem; font-size: 2.6rem; font-weight: 800; color: #fff; }
 .um .top-src { margin: 0 0 0 1.2rem; padding: .3rem .9rem; max-width: 10rem; border-radius: .8rem; background: rgba(255, 255, 255, .12); font-size: 1.3rem; color: #c9d2e6; }
 .um-nav { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; margin: 0 auto; padding: .4rem; border-radius: 2.8rem; background: rgba(255, 255, 255, .09); }
 .um-t { position: relative; width: 10.4rem; height: 4.8rem; line-height: 4.8rem; text-align: center; border-radius: 2.4rem; font-size: 1.9rem; font-weight: 700; color: #e8ecf4; white-space: nowrap; overflow: hidden; }
@@ -57,8 +63,11 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 [data-fs="xl"] .um-h { padding: 0 1rem 0 .7rem; }
 [data-fs="xl"] .um-b { width: 2.8rem; height: 2.8rem; margin-left: .4rem; }
 [data-fs="xl"] .um-b svg { width: 1.7rem; height: 1.7rem; }
-[data-fs="xl"] .um .clock, [data-fs="xl"] .um .top-src { display: none; }
+[data-fs="xl"] .um-r .clock, [data-fs="xl"] .um .top-src { display: none; }
 [data-fs="xl"] .um-logo { font-size: 1.6rem; }
+[data-fs="xl"] .um-z { height: 2.8rem; width: 3.76rem; }
+[data-fs="xl"] .um-c .tarih { font-size: 1.5rem; }
+[data-fs="xl"] .um-c .clock { font-size: 2rem; }
 /* Ana sayfa: ekranı tam doldurur, kaymaz (esnek sütun). Büyük Canlı TV · Filmler · Diziler; altında satırı dolduran küçük Rehber · Favoriler ·
    Ayarlar; en altta "Kaldığın yerden devam et" (dört kart görünür, fazlası yatayda kayar). Satır yoksa karolar boşluğu doldurur. */
 .hm { position: absolute; top: 7.4rem; left: 3.4rem; right: 3.4rem; bottom: 3.8rem; overflow: hidden; }

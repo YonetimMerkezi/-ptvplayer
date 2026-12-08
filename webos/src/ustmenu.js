@@ -1,6 +1,7 @@
 // Üst menü: bölüm ekranlarının (Canlı TV, Filmler, Diziler, Rehber, Favoriler) ortak üst çubuğu. Soldaki menünün yerini aldı.
-// Bölüm ekranlarında solda ev simgeli Zevora (Ana sayfa düğmesi) · ortada büyük, eşit genişlikte bölüm sekmeleri · sağda Listeler, Ara,
-// Kumanda, Ayarlar ve saat. Ana sayfada sekme yoktur (karolar zaten menü): solda Zevora ve açık liste, sağ üst köşe aynıdır.
+// Bölüm ekranlarında solda logolu Zevora (Ana sayfa düğmesi) · ortada büyük, eşit genişlikte bölüm sekmeleri · sağda Listeler, Ara,
+// Kumanda, Ayarlar ve saat. Ana sayfada sekme yoktur (karolar zaten menü): solda logo, Zevora ve açık liste, tam ortada tarih ve saat,
+// sağda aynı düğmeler.
 // Kumanda: bölüm ekranında Geri (ekranın kendi işi yoksa) ya da içeriğin üst kenarında ▲ ile çubuğa çıkılır (odak bulunulan sekmede) ·
 // ◀▶ sekmeler ve sağdaki düğmeler arasında gezer · OK seçer (sekme o bölümü açar ve odak içeriğe iner) · ▼ içeriğe iner · Geri ana sayfaya döner.
 // Odak durumu ve çizim ctx.js'teki ortak üst çubuk odağıyla (geri / geriOdakla) yönetilir: düğmeler data-ub kimliği taşır.
@@ -27,12 +28,15 @@ const bolumMu = (id) => BOLUM.indexOf(id) >= 0;
 // Ekranda bölüm sekmeleri var mı (ana sayfa, arama, ayarlar gibi ekranlarda yok): Geri önce üst menüye çıkar
 export const sekmeliMi = (t) => !!(t && t.el && t.el.querySelector && t.el.querySelector('.um-nav'));
 
+// Uygulama logosu (Z işareti, saydam zeminli; uygulama paketindeki logo-z.png)
+const LOGO = '<img class="um-z" src="logo-z.png" alt="">';
+
 // Üst çubuğun HTML'i. aktif: bulunulan bölümün kimliği (yoksa hiçbir sekme seçili değil). sekmesiz: ana sayfa (ortada sekme yok)
 export function ustMenu(aktif, { sekmesiz = false } = {}) {
   const src = ctx.store && ctx.store.active ? ctx.store.active() : null;
   let h = '<div class="top um' + (sekmesiz ? '' : ' sk') + '"><div class="um-l">';
-  if (sekmesiz) h += '<b class="um-logo">Zevora</b>' + (src ? '<span class="top-src">' + esc(src.name) + '</span>' : '') + '</div>';
-  else h += '<div class="um-h" data-ub="home">' + ikon.ev + '<b class="um-logo">Zevora</b><span class="um-e"><i>Ana sayfa</i></span></div></div>';
+  if (sekmesiz) h += LOGO + '<b class="um-logo">Zevora</b>' + (src ? '<span class="top-src">' + esc(src.name) + '</span>' : '') + '</div><div class="um-c" translate="no"><span class="tarih"></span><b class="clock"></b></div>';
+  else h += '<div class="um-h" data-ub="home">' + LOGO + '<b class="um-logo">Zevora</b><span class="um-e"><i>Ana sayfa</i></span></div></div>';
   if (!sekmesiz) {
     h += '<div class="um-nav">';
     for (let i = 0; i < SEKMELER.length; i++) {
@@ -46,7 +50,7 @@ export function ustMenu(aktif, { sekmesiz = false } = {}) {
     const d = DUGMELER[i];
     h += '<div class="um-b" data-ub="' + d.id + '">' + d.ic + '<span class="um-e"><i>' + d.ad + '</i></span></div>';
   }
-  return h + '<span class="clock"></span></div></div>';
+  return h + (sekmesiz ? '' : '<span class="clock"></span>') + '</div></div>';
 }
 
 // Bulunulan ekranın sekmesi (çubukta "cur" olan)

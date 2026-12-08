@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 264,
+    title: 'webOS: logo, tarih ve saat, belirgin kartlar, klasörler',
+    items: [
+      'Sol üstte uygulama adının önünde logo; ana sayfanın ortasında tarih ve saat',
+      'Canlı renkli temalarda kartlar, paneller ve düğmeler zeminin koyu tonunda: parlak zeminde artık kaybolmuyor',
+      'Kategorilerin üstünde Klasörler düğmesi: yeni klasör, yeniden adlandır, sil',
+      'İçeriğin üstünde “Klasöre ekle / çıkar”: seçili kanal ya da yapım klasöre girer, çıkar',
+    ],
+  },
+  {
     id: 263,
     title: 'webOS: ana sayfa karoları düzeltildi',
     items: ['Ana sayfa karolarında simge ve ad yeniden ortada duruyor; bir önceki sürümde kenarlara kaymış, “Ayarlar” yazısı taşıyordu'],
