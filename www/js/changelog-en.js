@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  259: {
+    title: 'webOS: clearer focus, faster guide',
+    items: [
+      'The focused row, card or tab sits in a bright semi-transparent box',
+      'The open category, channel and section are marked with coloured text and a thin bar, without a box',
+      'Channel programme info loads with more requests at once, starting from the focused channel',
+      'The schedule panel shows what it already has right away; loaded info is kept until the programme ends',
+    ],
+  },
   258: {
     title: 'webOS: a new home layout',
     items: [

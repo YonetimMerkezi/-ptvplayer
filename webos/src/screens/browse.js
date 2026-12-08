@@ -22,6 +22,7 @@ const ONYUKLE_ZINCIR = 1; // aynı anda çalışan önyükleme sayısı (afişle
 const ONYUKLE_BEKLEME = 2500; // içerik ve afişler yerleşmeden komşu önyüklemesi başlamaz
 const SUTUN_VITRIN = 8; // kategoriler gizli olduğundan afişler tüm genişliğe dizilir; altta ikinci satırın başı görünür kalır
 const KAT_SUTUN = 4; // Filmler/Diziler'in kategori kartları
+const EPG_PARALEL = 6; // kanal satırlarının program bilgisi aynı anda en çok bu kadar istekle alınır
 const SEKME = { live: 'live', guide: 'guide', movie: 'movie', series: 'series', favs: 'favs' }; // üst menüde seçili sekme (Son izlenenler'de yok)
 
 // Daha önce yüklenemeyen ya da sunucusu ölü logo için <img> konmaz: kaydırdıkça aynı adrese yeniden bağlanılmaz
@@ -320,19 +321,23 @@ export function browseScreen({ kind }) {
 
   // --- canlı TV: şimdi / sonra
   // Canlı TV ve Rehber: görünen kanalların programlarını sırayla, en çok 3 istekle ister; gelen satır yeniden çizilir
+  // Sıra: önce odaktaki kanal, sonra altındakiler (görünen satırlar), en son üstündekiler; aynı anda en çok EPG_PARALEL istek
   function rehberOnYukle() {
     if (!canliTur || !list || !provider() || !provider().hasEpg) return;
-    const bas = Math.max(0, list.index - 2);
-    const son = Math.min(list.items.length - 1, list.index + list.visRows + 2);
+    const ust = Math.max(0, list.top - 1);
+    const alt = Math.min(list.items.length - 1, list.top + list.visRows + 2);
+    const sira = [];
+    for (let i = list.index; i <= alt; i++) sira.push(i);
+    for (let i = list.index - 1; i >= ust; i--) sira.push(i);
     epgKuyruk = [];
-    for (let i = bas; i <= son; i++) {
-      const it = list.items[i];
+    for (let j = 0; j < sira.length; j++) {
+      const it = list.items[sira[j]];
       if (it && it.kind === 'live' && !epgIstendi[it.id]) epgKuyruk.push(it);
     }
     epgIsle();
   }
   function epgIsle() {
-    while (epgCalisan < 3 && epgKuyruk.length) {
+    while (epgCalisan < EPG_PARALEL && epgKuyruk.length) {
       const it = epgKuyruk.shift();
       if (epgIstendi[it.id]) continue;
       epgIstendi[it.id] = 1;
@@ -369,27 +374,50 @@ export function browseScreen({ kind }) {
     if (govde && simdi) govde.scrollTop = Math.max(0, simdi.offsetTop - Math.round(govde.clientHeight * 0.22));
   }
 
+  // Günlük akış panelini çizer. eksik: elde yalnız satırın kısa listesi var (şimdiki ve sonraki birkaç program), gün tablosu yolda
+  function gunPaneliCiz(it, l, eksik) {
+    const t = Date.now();
+    const gun = gunProgramlari(l, t);
+    let g = '<div class="i-t">' + esc(it.name) + '</div>';
+    if (!gun.length) g += eksik ? '<div class="i-n dim">Yayın akışı yükleniyor…</div>' : '<div class="i-n dim">Program bilgisi yok</div>';
+    else g += '<div class="g-tr">Bugünün yayın akışı' + (eksik ? ' · yükleniyor…' : '') + '</div><div class="g-body">' + gunHtml(gun, t) + '</div>';
+    infoEl.innerHTML = g;
+    gunKaydir();
+    return gun.length;
+  }
   function epgIste(it) {
     if (!infoEl) return;
     clearTimeout(epgT);
     const n = ++epgNo;
-    infoEl.innerHTML = '<div class="i-t">' + esc(it.name) + '</div>';
-    if (!provider() || !provider().hasEpg) return;
+    const p0 = provider();
+    const rehber = canliTur; // Canlı TV ve Rehber: kanalın bugünkü yayın akışının tamamı
+    // Bekletmeden: gün tablosu bellekteyse hemen o, değilse satırın kısa listesi (varsa) çizilir; gün tablosu gelince tamamlanır
+    const hazir = rehber && p0 && p0.gunEpgHazir ? p0.gunEpgHazir(it) : null;
+    if (hazir) {
+      gunPaneliCiz(it, hazir, false);
+      return;
+    }
+    if (rehber && epgMap[it.id] && epgMap[it.id].length) gunPaneliCiz(it, epgMap[it.id], true);
+    else infoEl.innerHTML = '<div class="i-t">' + esc(it.name) + '</div>';
+    if (!p0 || !p0.hasEpg) return;
     epgT = setTimeout(async () => {
       try {
-        const rehber = canliTur; // Canlı TV ve Rehber: kanalın bugünkü yayın akışının tamamı
         const p = provider();
         const l = await (rehber && p.gunEpg ? p.gunEpg(it) : p.shortEpg(it, rehber ? 8 : 3));
+        if (rehber && l.length && !(epgMap[it.id] && epgMap[it.id].length)) {
+          // gün tablosu satırın da şimdi/sonra bilgisini taşır: satır için ayrıca istek gitmez
+          epgMap[it.id] = l;
+          epgIstendi[it.id] = 1;
+          if (list && !kapali) {
+            const i = list.items.indexOf(it);
+            if (i >= 0) list.redraw(i);
+          }
+        }
         if (n !== epgNo) return;
         const t = Date.now();
         if (rehber) {
-          const gun = gunProgramlari(l, t);
-          let g = '<div class="i-t">' + esc(it.name) + '</div>';
-          if (!gun.length) g += '<div class="i-n dim">Program bilgisi yok</div>';
-          else g += '<div class="g-tr">Bugünün yayın akışı</div><div class="g-body">' + gunHtml(gun, t) + '</div>';
-          infoEl.innerHTML = g;
-          gunKaydir();
-          if (bolge === 'info' && !gun.length) odak('list');
+          const dolu = gunPaneliCiz(it, l, false);
+          if (bolge === 'info' && !dolu) odak('list');
           return;
         }
         const simdi = l.filter((e) => e.s <= t && t < e.e)[0];
@@ -404,7 +432,7 @@ export function browseScreen({ kind }) {
       } catch (e) {
         /* bilgi alınamadı: sessizce geç */
       }
-    }, 380);
+    }, 300);
   }
 
   const favDegis = () => {

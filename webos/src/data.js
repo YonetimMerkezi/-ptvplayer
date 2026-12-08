@@ -164,18 +164,32 @@ export function createXtream(src, net, kalici = varsayilanOnbellek) {
     },
     seriesInfo: (item) => bir(cache, 'si:' + item.seriesId, async () => X.mapSeriesInfo(await J('get_series_info', { series_id: item.seriesId }))),
     vodInfo: (item) => bir(cache, 'vi:' + item.streamId, async () => X.mapVodInfo(await J('get_vod_info', { vod_id: item.streamId }))),
-    // Kanalın şimdiki ve sonraki programları (adet: kaç program; varsayılan 3)
+    // Kanalın şimdiki ve sonraki programları (adet: kaç program; varsayılan 3). Sonuç şimdiki program bitene dek taze sayılır
+    // (en az 2, en çok 30 dakika): Canlı TV'ye dönünce satırlar ağa gitmeden dolar.
     shortEpg(item, adet) {
       const n = adet || 3;
       const k = item.streamId + ':' + n;
       const e = epgOnbellek[k];
-      if (e && Date.now() - e.at < 120000) return e.p;
+      if (e && Date.now() < e.bitis) return e.p;
       const p = J('get_short_epg', { stream_id: item.streamId, limit: n }).then(X.mapShortEpg);
-      epgOnbellek[k] = { at: Date.now(), p };
-      p.catch(() => {
-        if (epgOnbellek[k] && epgOnbellek[k].p === p) delete epgOnbellek[k];
-      });
+      const kayit = { bitis: Date.now() + 120000, p };
+      epgOnbellek[k] = kayit;
+      p.then(
+        (l) => {
+          const t = Date.now();
+          const simdi = l.filter((x) => x.s <= t && t < x.e)[0];
+          if (simdi) kayit.bitis = Math.max(t + 120000, Math.min(simdi.e, t + 1800000));
+        },
+        () => {
+          if (epgOnbellek[k] === kayit) delete epgOnbellek[k];
+        },
+      );
       return p;
+    },
+    // Kanalın gün tablosu bellekte hazırsa (ağa gitmeden) döner; yoksa null. Panel bekletmeden çizilir.
+    gunEpgHazir(item) {
+      const e = epgOnbellek[item.streamId + ':gun'];
+      return e && e.v && Date.now() - e.at < 300000 ? e.v : null;
     },
     // Kanalın tüm program tablosu (geçmiş + gelecek; get_simple_data_table). Panel bu tablodan günün tamamını kurar.
     // Sunucu tabloyu vermezse (boş/hata) sıradaki programlara (get_short_epg) düşülür; 5 dakika taze sayılır.
@@ -192,10 +206,16 @@ export function createXtream(src, net, kalici = varsayilanOnbellek) {
         }
         return l.length ? l : this.shortEpg(item, 60);
       })();
-      epgOnbellek[k] = { at: Date.now(), p };
-      p.catch(() => {
-        if (epgOnbellek[k] && epgOnbellek[k].p === p) delete epgOnbellek[k];
-      });
+      const kayit = { at: Date.now(), p, v: null };
+      epgOnbellek[k] = kayit;
+      p.then(
+        (l) => {
+          kayit.v = l;
+        },
+        () => {
+          if (epgOnbellek[k] === kayit) delete epgOnbellek[k];
+        },
+      );
       return p;
     },
     urlFor(item, fmt) {

@@ -68,7 +68,7 @@ const karoKurallari = (c, p, i) =>
   c.includes('.tile.c' + i + ' { background: rgba(' + rgbOf(p) + ', .2); color: #fff; }') &&
   c.includes('.tile.c' + i + ' .ic { color: ' + p + '; }') &&
   c.includes('.tile.c' + i + '.on, .tile.c' + i + '.hv { background: rgba(' + rgbOf(p) + ', .4); color: #fff; }');
-const HALE = 'box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .4), 0 0 0 .55rem rgba(255, 255, 255, .12);';
+const HALE = 'box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .6), 0 0 0 .55rem rgba(255, 255, 255, .16);';
 
 test('tema: koyu tema paketi (en az sekiz tema; koyu zemin, sekiz ayrı karo rengi, her yazı okunur); hepsi seçilebilir, canlı paketten sonra gelir', () => {
   assert.ok(KOYULAR.length >= 8, 'koyu paket en az sekiz tema içerir');
@@ -133,7 +133,7 @@ test('tema: tek renkli tema kalmadı; hepsi çok renkli, varsayılan canlı tema
   for (let i = 1; i <= 8; i++) assert.ok(karoKurallari(c, canli.p[i], i), 'karo ' + i + ' paletin yarı saydam tonunda (dolu değil)');
 });
 
-test('tema: odak her temada yumuşak, yarı saydam beyaz hale (outline ve tema renkli keskin çerçeve yok); seçili kategori vurgu renginde', () => {
+test('tema: odak her temada yumuşak, yarı saydam beyaz hale (outline ve tema renkli keskin çerçeve yok); seçili (odaksız) kategori ve satır vurgu renginde', () => {
   assert.ok(!/outline: *\.?\d/.test(css), 'tv.css odak için outline kullanmaz');
   for (const id of [VARSAYILAN_TEMA, 'cards', 'solid', 'neon', 'sunset']) {
     const t = temaBul(id);
@@ -141,7 +141,8 @@ test('tema: odak her temada yumuşak, yarı saydam beyaz hale (outline ve tema r
     assert.ok(!/outline: *\.?\d/.test(c), id + ': outline yok');
     assert.ok(c.includes(HALE), id + ' odak halesi yumuşak beyaz');
     assert.ok(!c.includes('0 0 0 .5rem ' + t.accent), id + ': tema renkli keskin çerçeve yok');
-    assert.ok(c.includes('.cats .vl-it.cur, .cats .vl-it.on, .cats .vl-it.hv { color: ' + t.accent), id + ' seçili kategori vurgu renginde');
+    assert.ok(c.includes('.cats .vl-it.cur { color: ' + t.accent + '; }'), id + ' açık kategori vurgu renginde');
+    assert.ok(c.includes('.vl-it.cur:before { content: ""; position: absolute; left: .5rem; top: .9rem; bottom: .9rem; width: .4rem; border-radius: .2rem; background: ' + t.accent + '; }'), id + ' seçili satırın çubuğu vurgu renginde');
     for (let i = 1; i <= 8; i++) assert.ok(!new RegExp('\\.tile\\.c' + i + '\\.on \\{[^}]*box-shadow').test(c), id + ' c' + i + ': karoya özel gölge yok (ortak odak çerçevesi çizer)');
   }
 });
@@ -162,7 +163,7 @@ test('tema: çok renkli temalar karo renk kuralları, gradyan temalar zemin kura
   assert.ok(!duz.includes('.tile.c1 {'));
 });
 
-test('tema: üst menü (sol menünün yerini aldı) her temada paletin renklerini taşır; bulunulan sekme ve düğme adı yarı saydam zeminde beyaz yazı', () => {
+test('tema: üst menü (sol menünün yerini aldı) her temada paletin renklerini taşır; bulunulan sekme vurgu renginde, düğme adı yarı saydam zeminde beyaz yazı', () => {
   const MENU = /^(\.um[ .{,-]|\[data-fs="(l|xl)"\] \.um)/;
   const varsayilanRenk = /#(0a0e17|151b2b|1b2437|26324b|2b3855|2dd4bf|04141a|e8ecf4|9aa6bf)\b/i;
   const koyuTemaRengi = /#(0a0e17|151b2b|1b2437|26324b|2b3855|2dd4bf|04141a)\b/i;
@@ -171,7 +172,7 @@ test('tema: üst menü (sol menünün yerini aldı) her temada paletin renklerin
     const satirlar = c.split('\n').filter((l) => MENU.test(l));
     assert.ok(satirlar.length >= 15, t.id + ': üst menü kuralları var');
     assert.ok(!(t.koyu ? koyuTemaRengi : varsayilanRenk).test(satirlar.join('\n')), t.id + ': üst menüde boyanmamış varsayılan renk kalmadı');
-    assert.ok(c.includes('.um-t.cur { background: rgba(255, 255, 255, .2); color: #fff;'), t.id + ': seçili sekme yarı saydam');
+    assert.ok(c.includes('.um-t.cur { background: transparent; color: ' + t.accent + ';'), t.id + ': bulunulan sekme vurgu renginde');
     assert.ok(c.includes('.um-e i { display: inline-block; padding: .3rem .9rem; border-radius: .7rem; background: rgba(' + rgbOf(t.bg) + ', .6); color: #fff;'), t.id + ': düğme adı temanın zemininde, yarı saydam');
   }
   assert.doesNotMatch(css, /\.rl-it|rl-ekran/, 'sol menü kuralları kalmadı');

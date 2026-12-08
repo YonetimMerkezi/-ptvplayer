@@ -117,3 +117,47 @@ test('Filmler/Diziler: geniş görsel yoksa afiş ekranın tamamına yayılır; 
   assert.match(v, /export const ZEMIN_BEKLE_MS = 300;/);
   assert.doesNotMatch(css, /\.v-bg[^{]*\{[^}]*transition/);
 });
+
+test('Canlı TV program bilgisi hızı: önce odaktaki kanal, sonra görünen satırlar, aynı anda 6 istek; panel beklemeden elindekini çizer, gün tablosu satırı da doldurur', () => {
+  const b = oku('webos/src/screens/browse.js');
+  assert.match(b, /const EPG_PARALEL = 6;/);
+  assert.match(b, /while \(epgCalisan < EPG_PARALEL && epgKuyruk\.length\) \{/);
+  assert.match(b, /for \(let i = list\.index; i <= alt; i\+\+\) sira\.push\(i\);\s*for \(let i = list\.index - 1; i >= ust; i--\) sira\.push\(i\);/, 'odaktaki kanal ilk, sonra altındakiler, en son üstündekiler');
+  assert.match(b, /const hazir = rehber && p0 && p0\.gunEpgHazir \? p0\.gunEpgHazir\(it\) : null;/, 'bellekteki gün tablosu ağa gitmeden çizilir');
+  assert.match(b, /if \(rehber && epgMap\[it\.id\] && epgMap\[it\.id\]\.length\) gunPaneliCiz\(it, epgMap\[it\.id\], true\);/, 'gün tablosu gelene dek satırın kısa listesi gösterilir');
+  assert.match(b, /\/\/ gün tablosu satırın da şimdi\/sonra bilgisini taşır: satır için ayrıca istek gitmez/);
+});
+
+test('Canlı TV program bilgisi önbelleği: kısa liste şimdiki program bitene dek (en az 2, en çok 30 dk) taze; gün tablosu hazırsa eşzamanlı okunur', async () => {
+  const { createXtream } = await import('../webos/src/data.js');
+  let istek = 0;
+  const simdi = Date.now();
+  const sn = (ms) => Math.floor(ms / 1000);
+  const b64 = (x) => Buffer.from(x).toString('base64');
+  const net = {
+    json: async (url) => {
+      istek++;
+      if (/get_short_epg/.test(url)) return { epg_listings: [{ start_timestamp: sn(simdi - 600000), stop_timestamp: sn(simdi + 1200000), title: b64('Haber'), description: '' }] };
+      if (/get_simple_data_table/.test(url)) return { epg_listings: [{ start_timestamp: sn(simdi - 600000), stop_timestamp: sn(simdi + 1200000), title: b64('Haber'), description: '', has_archive: 0 }] };
+      return {};
+    },
+  };
+  const p = createXtream({ id: 's', type: 'xtream', server: 'http://x', user: 'u', pass: 'p' }, net, { al: async () => null, yaz: async () => {} });
+  const it = { id: '1', streamId: 1, kind: 'live', name: 'K' };
+  const gercek = Date.now;
+  try {
+    await p.shortEpg(it, 4);
+    Date.now = () => simdi + 5 * 60000; // 5 dk sonra: program sürüyor, yeniden istenmez
+    await p.shortEpg(it, 4);
+    assert.equal(istek, 1);
+    Date.now = () => simdi + 21 * 60000; // program bitti
+    await p.shortEpg(it, 4);
+    assert.equal(istek, 2);
+    Date.now = gercek;
+    assert.equal(p.gunEpgHazir(it), null, 'gün tablosu henüz yok');
+    await p.gunEpg(it);
+    assert.equal(p.gunEpgHazir(it).length, 1, 'gelen gün tablosu eşzamanlı okunur');
+  } finally {
+    Date.now = gercek;
+  }
+});

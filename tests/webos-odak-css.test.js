@@ -21,7 +21,7 @@ test('odak: öğeler yumuşak yarı saydam hale taşır (keskin, tema renkli çe
   assert.doesNotMatch(css, /box-shadow: 0 [.\d]+rem [.\d]+rem/, 'bulanık gölge yok');
   assert.doesNotMatch(css, /odak-nefes/);
   assert.doesNotMatch(css, /animation: odak/);
-  assert.match(css, /\.tile\.on, \.tile\.hv, \.hm-k\.on, \.hm-k\.hv,[\s\S]*?\.grid \.vl-it\.on \.poster, \.grid \.vl-it\.hv \.poster \{\s*box-shadow: 0 0 0 \.2rem rgba\(255, 255, 255, \.4\), 0 0 0 \.55rem rgba\(255, 255, 255, \.12\);\s*\}/);
+  assert.match(css, /\.tile\.on, \.tile\.hv, \.hm-k\.on, \.hm-k\.hv,[\s\S]*?\.grid \.vl-it\.on \.poster, \.grid \.vl-it\.hv \.poster \{\s*box-shadow: 0 0 0 \.2rem rgba\(255, 255, 255, \.6\), 0 0 0 \.55rem rgba\(255, 255, 255, \.16\);\s*\}/);
   assert.doesNotMatch(css, /box-shadow: 0 0 0 [.\d]+rem (#2dd4bf|#fff\b|rgba\(0, 0, 0)/, 'keskin (tema renkli, beyaz ya da siyah) çerçeve kalmadı');
   // odak tek karede değişir: odaklanan öğelerde ve tam ekran arka planda geçiş yok
   const gecissiz = ['.tile', '.hm-k', '.grid .poster', '.p-b', '.p-ov .top-back', '.v-bg', '.dt-bg'];
@@ -36,13 +36,17 @@ test('odak: öğeler yumuşak yarı saydam hale taşır (keskin, tema renkli çe
   assert.deepEqual(donenler, ['dn']);
 });
 
-test('satırlar, sekmeler ve bilgi paneli çerçevesiz: düz yarı saydam yüzeyle gösterilir (Canlı TV kategori ve kanal listesi, Arama); Filmler/Diziler kategori kartları yarı saydam', () => {
-  // satır: çerçeve yok, odakta düz yarı saydam açık yüzey (gradyan her odakta yeniden çiziliyordu)
+test('satırlarda odak ile seçili ayrı görünür: odaktaki satır parlak yarı saydam kutu (içte yumuşak beyaz çizgi), odak başka yerdeyken seçili satır kutusuz vurgu renginde ve solda çubuklu; Filmler/Diziler kategori kartları yarı saydam', () => {
+  // satır: odakta düz yarı saydam açık yüzey + içte yumuşak çizgi (gradyan ve bulanık gölge yok; komşu satırlara taşmaz)
   assert.match(css, /\.vl-it \{[^}]*border-radius: 2\.4rem/);
-  assert.match(css, /\.vl-it\.on, \.vl-it\.hv \{ background: rgba\(255, 255, 255, \.2\); color: #fff; \}/);
-  assert.doesNotMatch(css, /\.vl-it\.on, \.vl-it\.hv[^{]*\{[^}]*box-shadow/);
-  // kategori paneli: seçili kategori vurgu renginde kalın, solda ince çubuk
-  assert.match(css, /\.cats \.vl-it\.cur, \.cats \.vl-it\.on, \.cats \.vl-it\.hv \{ color: #2dd4bf; font-weight: 700; \}/);
+  assert.match(css, /\n\.vl-it\.on, \.vl-it\.hv \{ background: rgba\(255, 255, 255, \.3\); color: #fff; box-shadow: inset 0 0 0 \.2rem rgba\(255, 255, 255, \.5\); \}/);
+  // seçili ama odaksız: kutusuz, vurgu renginde, solda ince çubuk (kanal listesinde ve kategori sütununda)
+  assert.match(css, /\n\.vl-it\.cur \{ background: transparent; color: #2dd4bf; font-weight: 700; \}/);
+  assert.match(css, /\n\.vl-it\.cur:before \{ content: ""; position: absolute;[^}]*background: #2dd4bf; \}/);
+  assert.match(css, /\n\.cats \.vl-it\.cur \{ color: #2dd4bf; \}\n\.cats \.vl-it\.on, \.cats \.vl-it\.hv \{ color: #fff; font-weight: 700; \}/, 'odaktaki kategori beyaz (kutuda), açık kategori vurgu renginde');
+  // üst menü: bulunulan sekme vurgu renginde ve altı çizgili; odaktaki sekme parlak kutuda
+  assert.match(css, /\n\.um-t\.cur \{ background: transparent; color: #2dd4bf; font-weight: 800; \}\n\.um-t\.cur:after \{/);
+  assert.match(css, /\n\.um-t\.on, \.um-t\.hv \{ background: rgba\(255, 255, 255, \.3\); color: #fff;/);
   // Filmler/Diziler: kategori kartları tüm alanı kaplar (perde, gölge, geçiş, dolu zemin yok; zeminin gradyanı görünür);
   // kartlar yarı saydam, odakta aydınlanır; kartlar görünürken vitrin ve arka plan görseli gizli
   const vitrinKat = css.split('\n').find((l) => l.startsWith('.k-movie .cats, .k-series .cats {'));
@@ -51,7 +55,7 @@ test('satırlar, sekmeler ve bilgi paneli çerçevesiz: düz yarı saydam yüzey
   assert.match(css, /\.k-movie \.cats\.gizli, \.k-series \.cats\.gizli \{ visibility: hidden; \}/);
   assert.match(css, /\n\.kg \.rt, \.kg \.v-zm \{ visibility: hidden; \}/);
   assert.match(css, /\n\.cats \.vl-it \.kk \{[^}]*background: rgba\(255, 255, 255, \.09\)/);
-  assert.match(css, /\n\.cats \.vl-it\.on \.kk, \.cats \.vl-it\.hv \.kk \{ background: rgba\(255, 255, 255, \.24\); color: #fff; \}/);
+  assert.match(css, /\n\.cats \.vl-it\.on \.kk, \.cats \.vl-it\.hv \.kk \{ background: rgba\(255, 255, 255, \.3\); color: #fff; \}/);
   // Canlı TV: kategoriler hep solda, akışta (üst üste binmez); sağda Rehber gibi geniş günlük akış paneli
   assert.doesNotMatch(css, /\.k-live \.cats[^{]*\{[^}]*position: absolute/);
   assert.match(css, /\n\.k-live \.cats \{ width: 22rem; \}/);
@@ -75,13 +79,12 @@ test('odak: dolu tema rengi zemin ve koyu yazı kalktı (.on/.hv açık yüzey +
     if (!/\.(on|hv)\b/.test(sec) || /\.on2|\.pri/.test(sec) || /:(before|after)\b/.test(sec)) continue; // ince vurgu çubukları dolgu sayılmaz
     assert.doesNotMatch(govde, /background:\s*#2dd4bf/, 'tema rengi dolgu kalmamalı: ' + sec);
   }
-  assert.match(css, /\.tile\.on, \.tile\.hv \{ background: rgba\(255, 255, 255, \.24\); color: #fff;/);
+  assert.match(css, /\.tile\.on, \.tile\.hv \{ background: rgba\(255, 255, 255, \.3\); color: #fff;/);
   // dolu zemin yerine yarı saydam yüzeyler: karolar, kartlar, düğmeler, üst menü, giriş kutuları
   for (const [sec, deger] of [['.tile', '.09'], ['.hm-k', '.08'], ['.f-btn', '.1'], ['.um-nav', '.07']]) {
     const l = css.split('\n').find((x) => x.startsWith(sec + ' {'));
     assert.ok(l && l.includes('background: rgba(255, 255, 255, ' + deger + ')'), sec + ' yarı saydam');
   }
-  assert.match(css, /\.um-t\.cur \{ background: rgba\(255, 255, 255, \.2\); color: #fff;/);
   assert.match(css, /\.f-btn\.pri \{ background: rgba\(45, 212, 191, \.34\); color: #fff;/);
   assert.match(css, /\.f-row input, \.s-in input \{[^}]*background: rgba\(255, 255, 255, \.1\);[^}]*border: \.2rem solid transparent;/);
 });

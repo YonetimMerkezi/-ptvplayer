@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 259,
+    title: 'webOS: odak daha belirgin, yayın akışı daha hızlı',
+    items: [
+      'Odaktaki satır, kart ve sekme parlak yarı saydam kutuda görünür',
+      'Açık kategori, kanal ve bölüm kutusuz, renkli yazı ve ince çizgiyle işaretlenir',
+      'Kanal program bilgileri önce odaktaki kanaldan başlayarak daha çok istekle yüklenir',
+      'Yayın akışı paneli beklemeden elindekini gösterir; yüklenen bilgiler program bitene dek saklanır',
+    ],
+  },
+  {
     id: 258,
     title: 'webOS: yeni ana sayfa düzeni',
     items: [

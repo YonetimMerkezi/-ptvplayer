@@ -32,8 +32,9 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .um .top-src { margin: 0 0 0 1.2rem; padding: .3rem .9rem; max-width: 10rem; border-radius: .8rem; background: rgba(255, 255, 255, .12); font-size: 1.3rem; color: #c9d2e6; }
 .um-nav { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; margin: 0 1.2rem; padding: .4rem; border-radius: 2.2rem; background: rgba(255, 255, 255, .07); }
 .um-t { position: relative; width: 7.4rem; height: 3.6rem; line-height: 3.6rem; text-align: center; border-radius: 1.8rem; font-size: 1.4rem; font-weight: 600; color: #c9d2e6; white-space: nowrap; overflow: hidden; }
-.um-t.cur { background: rgba(255, 255, 255, .2); color: #fff; font-weight: 800; }
-.um-t.on, .um-t.hv { background: rgba(255, 255, 255, .26); color: #fff; z-index: 2; }
+.um-t.cur { background: transparent; color: #2dd4bf; font-weight: 800; }
+.um-t.cur:after { content: ""; position: absolute; left: 30%; right: 30%; bottom: .35rem; height: .3rem; border-radius: .15rem; background: #2dd4bf; }
+.um-t.on, .um-t.hv { background: rgba(255, 255, 255, .3); color: #fff; z-index: 2; }
 .um-b { position: relative; -webkit-flex-shrink: 0; flex-shrink: 0; width: 3.4rem; height: 3.4rem; margin-left: .6rem; border-radius: 1.7rem; background: rgba(255, 255, 255, .15); color: #e8ecf4; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
 .um-b svg { width: 2rem; height: 2rem; fill: currentColor; }
 .um-b.on, .um-b.hv { background: rgba(255, 255, 255, .3); color: #fff; z-index: 2; }
@@ -60,7 +61,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .tile + .tile { margin-left: 1.4rem; }
 .tile .ic svg { fill: currentColor; }
 .tile span { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.tile.on, .tile.hv { background: rgba(255, 255, 255, .24); color: #fff; z-index: 2; }
+.tile.on, .tile.hv { background: rgba(255, 255, 255, .3); color: #fff; z-index: 2; }
 .hc .ic svg { width: 5.2rem; height: 5.2rem; }
 .hc span { margin-top: 1rem; font-size: 2.6rem; }
 [data-fs="xl"] .hc .ic svg { width: 3.8rem; height: 3.8rem; }
@@ -78,7 +79,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .hm-sr { position: relative; -webkit-flex: 1 1 0; flex: 1 1 0; min-height: 0; margin: 0 -.6rem; overflow: hidden; }
 .hm-si { position: absolute; top: .6rem; bottom: .6rem; left: .6rem; right: .6rem; white-space: nowrap; }
 .hm-k { position: relative; display: inline-block; vertical-align: top; width: calc((100% - 4.2rem) / 4); height: 100%; margin-right: 1.4rem; border-radius: 1.6rem; background: rgba(255, 255, 255, .08); overflow: hidden; white-space: normal; }
-.hm-k.on, .hm-k.hv { background: rgba(255, 255, 255, .22); z-index: 2; }
+.hm-k.on, .hm-k.hv { background: rgba(255, 255, 255, .3); z-index: 2; }
 .hk-im { position: absolute; left: 0; top: 0; bottom: 0; width: 36%; background: rgba(255, 255, 255, .06); }
 .hk-im b { position: absolute; left: 0; right: 0; top: 50%; margin-top: -1.4rem; text-align: center; font-size: 2.4rem; line-height: 2.8rem; color: rgba(255, 255, 255, .35); font-weight: 700; }
 .hk-img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -106,12 +107,15 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .vl-it .logo { width: 4.6rem; height: 3.2rem; margin-right: 1.2rem; position: relative; }
 .vl-it .logo img { width: 100%; height: 100%; object-fit: contain; }
 .vl-it .star svg { width: 1.8rem; height: 1.8rem; fill: #2dd4bf; margin-left: .8rem; }
-.vl-it.cur { background: rgba(255, 255, 255, .08); }
-.vl-it.on, .vl-it.hv { background: rgba(255, 255, 255, .2); color: #fff; }
-/* Kategori paneli: yazı soluk, seçili kategori vurgu renginde kalın; solda ince çubuk */
+/* Odak ile seçili satır ayrı görünür: odaktaki satır parlak yarı saydam kutu ve içte yumuşak beyaz çizgi; odak başka sütundayken seçili kalan
+   satır (kategori ya da kanal) kutusuz, vurgu renginde yazı ve solda ince çubukla işaretlenir */
+.vl-it.cur { background: transparent; color: #2dd4bf; font-weight: 700; }
+.vl-it.cur:before { content: ""; position: absolute; left: .5rem; top: .9rem; bottom: .9rem; width: .4rem; border-radius: .2rem; background: #2dd4bf; }
+.vl-it.on, .vl-it.hv { background: rgba(255, 255, 255, .3); color: #fff; box-shadow: inset 0 0 0 .2rem rgba(255, 255, 255, .5); }
+/* Kategori sütunu: yazı soluk; açık kategori vurgu renginde (kutusuz), odaktaki kategori parlak kutuda beyaz */
 .cats .vl-it { padding-left: 2.4rem; font-size: 2.1rem; color: #9aa6bf; }
-.cats .vl-it.cur, .cats .vl-it.on, .cats .vl-it.hv { color: #2dd4bf; font-weight: 700; }
-.cats .vl-it.cur:before, .cats .vl-it.on:before, .cats .vl-it.hv:before { content: ""; position: absolute; left: .4rem; top: .8rem; bottom: .8rem; width: .4rem; border-radius: .2rem; background: #2dd4bf; }
+.cats .vl-it.cur { color: #2dd4bf; }
+.cats .vl-it.on, .cats .vl-it.hv { color: #fff; font-weight: 700; }
 
 /* Izgara (afiş) */
 .grid .vl-it { display: block; padding: 0; background: transparent; overflow: visible; }
@@ -121,7 +125,8 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .grid .ct { white-space: normal; position: absolute; left: .6rem; right: .6rem; bottom: .2rem; height: 3.4rem; font-size: 1.5rem; line-height: 1.7rem; overflow: hidden; color: #c9d2e6; text-align: center; }
 .grid .star { position: absolute; top: 1rem; right: 1rem; z-index: 2; background: rgba(4,20,26,.7); border-radius: 50%; padding: .3rem; }
 .grid .star svg { width: 1.8rem; height: 1.8rem; margin: 0; fill: #2dd4bf; display: block; }
-.grid .vl-it.on, .grid .vl-it.hv { background: transparent; color: #fff; }
+.grid .vl-it.on, .grid .vl-it.hv, .grid .vl-it.cur { background: transparent; color: #fff; box-shadow: none; }
+.grid .vl-it.cur:before { display: none; }
 .grid .vl-it.on .poster, .grid .vl-it.hv .poster { z-index: 2; } /* alt kenar sabit: büyüyen afiş altındaki adı örtmez */
 .grid .vl-it.on .ct, .grid .vl-it.hv .ct { color: #2dd4bf; font-weight: 600; }
 
@@ -159,8 +164,9 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .cats .vl-it .kk { position: absolute; top: .6rem; left: .6rem; right: .8rem; bottom: .8rem; border-radius: 1.6rem; background: rgba(255, 255, 255, .09); display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; padding: 0 2rem; }
 .cats .vl-it .kk .cn { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 2rem; line-height: 2.5rem; max-height: 5rem; white-space: normal; text-align: center; }
 .cats .vl-it .kk .cc { position: static; margin-top: .4rem; text-align: center; font-size: 1.4rem; color: #9aa6bf; }
-.k-movie .cats .vl-it, .k-series .cats .vl-it, .k-movie .cats .vl-it.on, .k-series .cats .vl-it.on, .k-movie .cats .vl-it.hv, .k-series .cats .vl-it.hv { background: transparent; }
-.cats .vl-it.on .kk, .cats .vl-it.hv .kk { background: rgba(255, 255, 255, .24); color: #fff; }
+.k-movie .cats .vl-it, .k-series .cats .vl-it, .k-movie .cats .vl-it.on, .k-series .cats .vl-it.on, .k-movie .cats .vl-it.hv, .k-series .cats .vl-it.hv { background: transparent; box-shadow: none; }
+.cats .vl-it.cur .kk { color: #2dd4bf; }
+.cats .vl-it.on .kk, .cats .vl-it.hv .kk { background: rgba(255, 255, 255, .3); color: #fff; }
 .k-movie .cats .vl-it.cur:before, .k-series .cats .vl-it.cur:before, .k-movie .cats .vl-it.on:before, .k-series .cats .vl-it.on:before, .k-movie .cats .vl-it.hv:before, .k-series .cats .vl-it.hv:before { display: none; }
 /* Canlı TV: kategoriler solda, kanal satırları ortada (şimdiki program, sonraki ve ilerleme), sağda kanalın günlük yayın akışı (Rehber gibi) */
 .k-live .cats { width: 22rem; }
@@ -478,10 +484,11 @@ input.on2, .on2 input { border-color: rgba(255, 255, 255, .35); background: rgba
    eski TV'lerde her odak değişiminde geniş alanları yeniden boyatıp tuşları geciktiriyordu). */
 .tile.on, .tile.hv, .hm-k.on, .hm-k.hv, .um-t.on, .um-t.hv, .um-b.on, .um-b.hv, .f-btn.on, .f-btn.hv, .cats .vl-it.on .kk, .cats .vl-it.hv .kk,
 .p-b.on, .p-b.hv, .p-ov .top-back.on, .p-ov .top-back.hv, .grid .vl-it.on .poster, .grid .vl-it.hv .poster {
-  box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .4), 0 0 0 .55rem rgba(255, 255, 255, .12);
+  box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .6), 0 0 0 .55rem rgba(255, 255, 255, .16);
 }
 /* Rehberde odak sağdaki bilgi panelindeyken (.bi) kanal satırı yalnız seçili görünür; panelin kendisi çerçevesiz, yumuşak ışıkla işaretlenir */
-.bi .vl-it.on, .bi .vl-it.hv { background: rgba(255, 255, 255, .08); color: #dbe2f2; }
+.bi .vl-it.on, .bi .vl-it.hv { background: transparent; box-shadow: none; color: #2dd4bf; }
+.bi .vl-it.on:before, .bi .vl-it.hv:before { content: ""; position: absolute; left: .5rem; top: .9rem; bottom: .9rem; width: .4rem; border-radius: .2rem; background: #2dd4bf; }
 .info.on { background: rgba(255, 255, 255, .12); }
 /* Ana düğme vurgu renginin yarı saydam tonunda; odakta hale biraz daha belirgin */
 .f-btn.pri.on, .f-btn.pri.hv { background: rgba(45, 212, 191, .5); box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .55), 0 0 0 .55rem rgba(255, 255, 255, .16); }
