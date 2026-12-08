@@ -19,7 +19,6 @@ import { settingsScreen, sourcesScreen, logScreen, aboutScreen } from './screens
 import { playerScreen } from './screens/player.js';
 import { transferScreen } from './screens/transfer.js';
 import { temaScreen } from './screens/tema.js';
-import { kumandaScreen } from './screens/kumanda.js';
 import { tusTestiScreen } from './screens/tustesti.js';
 import { fragmanTestiScreen } from './screens/fragmantesti.js';
 import { adScreen } from './screens/ad.js';
@@ -203,7 +202,6 @@ export function kaydet() {
     addsource: addSourceScreen,
     transfer: transferScreen,
     tema: temaScreen,
-    kumanda: kumandaScreen,
     tustesti: tusTestiScreen,
     fragmantesti: fragmanTestiScreen,
     fragmanqr: fragmanQrScreen,

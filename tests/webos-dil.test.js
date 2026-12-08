@@ -60,7 +60,7 @@ test('dil katmanı bağlı: açılışta dilKur, Ayarlar\'da Dil satırı (◀�
   const ayar = kaynak('webos/src/screens/settings.js');
   assert.match(ayar, /id: 'lang', ad: 'Dil \/ Language'/);
   assert.match(ayar, /\/\^\(lang\|liveFmt\|/);
-  assert.match(ayar, /dilKur\(ctx\.store\);\s*[^]*?resetTo\('home'\);\s*open\('settings'\);/);
+  assert.match(ayar, /dilKur\(ctx\.store\);\s*[^]*?resetTo\('home'\);\s*open\('settings', \{ bolum: 'gorunum', satir: 'lang' \}\);/, 'yeni dilde Ayarlar aynı satırda açılır');
   assert.match(ayar, /translate="no"/); // "Türkçe" / "English" seçenek adları çevrilmez
 });
 

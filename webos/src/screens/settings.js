@@ -1,12 +1,13 @@
-// Ayarlar, kaynak yönetimi, hata kaydı ve hakkında ekranları.
-import { ctx, open, resetTo, ustCubuk, sifirlaSaglayici } from '../ctx.js';
+// Ayarlar, liste yönetimi, hata kaydı ve hakkında ekranları.
+import { ctx, ikon, open, resetTo, ustCubuk, sifirlaSaglayici } from '../ctx.js';
 import { VList } from '../vlist.js';
 import { createProvider } from '../data.js';
 import { ORAN, ORAN_AYAR } from './player.js';
 import { varlik } from '../luna.js';
 import { SURUM, MAGAZA } from '../version.js';
 import { bekleyenSurum } from '../guncelle.js';
-import { el, esc, px, toast, boyutla } from '../ui.js';
+import { el, esc, px, toast, boyutla, enYakin } from '../ui.js';
+import { RENKLER, atamalar, eylemAdi, degistir } from '../kumanda.js';
 import { temaBul, VARSAYILAN_TEMA } from '../tema.js';
 import * as K from '../log.js';
 import { DIL, dilKur } from '../dil.js';
@@ -33,44 +34,187 @@ function listeEkrani(adi, baslik, hintMetni, opt) {
   return { kok, list, panel: kok.querySelector('.l-panel'), adi };
 }
 
-export function settingsScreen() {
-  const satirlar = () => {
-    const src = ctx.store.active();
-    return [
-      { id: 'source', ad: 'Etkin kaynak', deger: () => (src ? src.name : '—'), yardim: 'OK: kaynakları yönet' },
-      { id: 'add', ad: 'Kaynak ekle', deger: () => '', yardim: 'Xtream ya da M3U bağlantısı ekler' },
-      { id: 'theme', ad: 'Tema merkezi', deger: () => temaAdi(), yardim: 'Canlı, çok renkli temalar ve koyu tema paketi: gece mavisi, kömür, AMOLED siyah, mor gece, zümrüt gece, bordo gece, derin deniz, altın gece' },
-      { id: 'keys', ad: 'Kumanda tuşları', deger: () => '', yardim: 'Kırmızı / yeşil / sarı / mavi tuşlara oynatıcıda ve ana sayfada yapılacak eylemi atayın' },
-      { id: 'lang', ad: 'Dil / Language', deger: () => ad(DIL, ctx.store.setting('lang', 'auto')), yardim: 'Uygulamanın dili. Otomatik: TV’nin diline uyar (Türkçe değilse İngilizce). / App language. Auto follows the TV language.' },
-      { id: 'fontScale', ad: 'Yazı boyutu', deger: () => ad(YAZI, ctx.store.setting('fontScale', '1')), yardim: 'Tüm ekranlardaki yazı ve düğme boyutunu büyütür ya da küçültür' },
-      { id: 'aspectLive', ad: 'Kanallarda görüntü oranı', deger: () => ad(ORAN, ctx.store.setting(ORAN_AYAR.canli[0], ORAN_AYAR.canli[1])), yardim: 'Canlı kanalların ekrana yerleşimi. Varsayılan: Uzat (ekranı tam doldurur); sığdır özgün oranı korur, doldur kenarları kırpar' },
-      { id: 'aspect', ad: 'Film/dizi görüntü oranı', deger: () => ad(ORAN, ctx.store.setting(ORAN_AYAR.vod[0], ORAN_AYAR.vod[1])), yardim: 'Film ve dizilerin ekrana yerleşimi: sığdır, doldur (kenarları kırp) ya da uzat. Oynatıcıda renkli tuşla da değişir' },
-      { id: 'arrowZap', ad: 'Oynatıcıda ▲▼ tuşları', deger: () => (ctx.store.setting('arrowZap', false) ? 'Kanal değiştir' : 'Menü'), yardim: 'Menü: ▲ Geri düğmesine, ▼ düğme çubuğuna geçer (kanal için P+ / P− ya da numara tuşları). Kanal değiştir: eski davranış' },
-      { id: 'autoNext', ad: 'Sıradaki bölüm', deger: () => (ctx.store.setting('autoNext', true) ? 'Açık' : 'Kapalı'), yardim: 'Bölüm bitince sıradaki bölüm kendiliğinden açılır' },
-      { id: 'autoplay', ad: 'Açılışta son kanal', deger: () => (ctx.store.setting('autoplay', false) ? 'Açık' : 'Kapalı'), yardim: 'Uygulama açılınca en son izlenen canlı kanalı doğrudan oynatır' },
-      { id: 'liveFmt', ad: 'Canlı yayın biçimi', deger: () => ad(FORMAT, ctx.store.setting('liveFmt', 'm3u8')), yardim: 'Yayın açılmıyorsa diğer biçimi deneyin (yalnız Xtream)' },
-      { id: 'kalite', ad: 'Yayın kalitesi', deger: () => ad(KALITE, ctx.store.setting('kalite', 'max')), yardim: 'En yüksek: HLS listesinden en iyi sürüm seçilir. Yayın takılıyor ya da ileri geri gidiyorsa “Otomatik”i deneyin: TV, bağlantı hızına göre kendisi seçer' },
-      { id: 'netMode', ad: 'Ağ yolu', deger: () => ad(AG, ctx.store.setting('netMode', 'auto')), yardim: 'Otomatik: önce doğrudan, olmazsa TV servisi. Liste yüklenmiyorsa “TV servisi”ni deneyin' },
-      { id: 'test', ad: 'Bağlantıyı sına', deger: () => '', yardim: 'Etkin kaynağa bağlanıp sonucu ve kullanılan yolu gösterir' },
-      { id: 'recents', ad: 'Geçmişi temizle', deger: () => '', yardim: 'Son izlenenleri ve kaldığı yer bilgisini siler' },
-      MAGAZA ? null : { id: 'guncelle', ad: 'Güncelleme', deger: () => (bekleyenSurum(ctx.store) ? 'Yeni sürüm var' : 'Sürüm ' + SURUM), yardim: 'Yeni sürüm olup olmadığını denetler; TV izin veriyorsa yeni paketi indirip kurdurmayı dener' },
-      { id: 'telefon', ad: 'Telefon kumandası', deger: () => (ctx.store.setting('telefonKumanda', false) ? 'Açık' : 'Kapalı'), yardim: 'Telefonu kumanda yapar: tuşlar, arama yazısı ve “TV’de oynat” (yayın ya da YouTube bağlantısı). QR kodu telefonla okutun' },
-      { id: 'ytest', ad: 'Fragman testi', deger: () => '', yardim: 'Kırmızı tuşla fragman açılmıyorsa burada yolu seçin: YouTube TV sayfası, TV’nin YouTube uygulaması ya da telefonda izlemek için QR kod' },
-      { id: 'keytest', ad: 'Tuş testi', deger: () => '', yardim: 'Kumandada basılan tuşların TV’den hangi kodla geldiğini gösterir. Geri tuşu çalışmazsa buradan bakın' },
-      { id: 'log', ad: 'Hata kaydı', deger: () => String(K.kayitlar().length) + ' satır', yardim: 'Sorun bildirirken bu ekranı gösterin' },
-      { id: 'about', ad: 'Hakkında', deger: () => 'Sürüm ' + SURUM, yardim: '' },
-    ].filter(Boolean);
-  };
-  const { kok, list, panel } = listeEkrani('settings', 'Ayarlar', '▲▼ gezin · ◀▶ değiştir · OK: seç · Geri', {
-    panel: true,
-    list: {
-      render: (r) => '<span class="nm">' + esc(r.ad) + '</span><span class="rk"' + (r.id === 'lang' ? ' translate="no"' : '') + '>' + esc(r.deger()) + '</span>',
-      onFocus: (r) => {
-        panel.innerHTML = '<div class="pn-t">' + esc(r.ad) + '</div><div class="pn-d">' + esc(r.yardim) + '</div>';
-      },
-      onActivate: (r) => etkinles(r, 1),
+// Ayarlar: solda 6 bölüm (Listeler, Görünüm, Oynatıcı, Yayın ve bağlantı, Kumanda, Yardım), sağda seçili bölümün kısa satırları.
+// Uzun tek liste ve sağdaki büyük açıklama paneli yok: her bölüm tek ekrana sığar, odaktaki satırın açıklaması panelin altında durur.
+// Kumanda: bölümlerde ▲▼ gezer, ▶ ya da OK satırlara geçer, Geri ekranı kapatır · satırlarda ▲▼ gezer, ◀▶ değeri değiştirir,
+// OK açar ya da değiştirir, değersiz satırda ◀ ve her yerde Geri bölümlere döner.
+// Kumanda bölümünde renkli tuşlar 4×2 tabloda (oynatıcıda / ana sayfada): ◀▶ hücre seçer, OK sıradaki eylemi atar.
+const kisa = (metin) => String(metin).split(' (')[0]; // "Uzat (tam ekran)" → "Uzat"
+const TUS_YARDIM = {
+  oyn: 'Bir kanal ya da film açıkken bu renkli tuşa basınca yapılacak eylem.',
+  ana: 'Ana sayfadayken bu renkli tuşa basınca açılacak ekran. Diğer sayfalarda renkli tuşlar kendi işini yapar (örn. listelerde Sarı: favori, Mavi: ara).',
+};
+const HEDEF_AD = { oyn: 'Oynatıcıda', ana: 'Ana sayfada' };
+const ACAN = /^(source|add|transfer|theme|telefon|log|guncelle|ytest|keytest|about)$/; // OK ile başka ekran açan satırlar: sağda › işareti
+
+function bolumler() {
+  const st = ctx.store;
+  const src = st.active();
+  const acikKapali = (v) => (v ? 'Açık' : 'Kapalı');
+  return [
+    {
+      id: 'liste',
+      ad: 'Listeler',
+      ic: ikon.liste,
+      ozet: () => (src ? src.name : 'Liste yok'),
+      aciklama: 'Etkin liste, liste ekleme, telefondan aktarma ve izleme geçmişi',
+      satirlar: [
+        { id: 'source', ad: 'Etkin liste', deger: () => (src ? src.name : '—'), yardim: 'Listeleri değiştir, ekle ya da sil' },
+        { id: 'add', ad: 'Liste ekle', deger: () => '', yardim: 'Xtream ya da M3U bağlantısı ekler' },
+        { id: 'transfer', ad: 'Telefondan aktar', deger: () => '', yardim: 'Listeyi telefondan QR kodla aktarır (telefon ve TV aynı Wi‑Fi ağında olmalı)' },
+        { id: 'recents', ad: 'Geçmişi temizle', deger: () => '', yardim: 'Son izlenenleri ve kaldığı yer bilgisini siler' },
+      ],
     },
-  });
+    {
+      id: 'gorunum',
+      ad: 'Görünüm',
+      ic: ikon.palet,
+      ozet: () => temaAdi() + ' · ' + ad(YAZI, st.setting('fontScale', '1')),
+      aciklama: 'Tema, yazı boyutu ve uygulamanın dili',
+      satirlar: [
+        { id: 'theme', ad: 'Tema merkezi', deger: () => temaAdi(), yardim: 'Canlı, çok renkli temalar ve koyu tema paketi: gece mavisi, kömür, AMOLED siyah, mor gece, zümrüt gece, bordo gece, derin deniz, altın gece' },
+        { id: 'fontScale', ad: 'Yazı boyutu', deger: () => ad(YAZI, st.setting('fontScale', '1')), yardim: 'Tüm ekranlardaki yazı ve düğme boyutunu büyütür ya da küçültür' },
+        { id: 'lang', ad: 'Dil / Language', deger: () => ad(DIL, st.setting('lang', 'auto')), yardim: 'Uygulamanın dili. Otomatik: TV’nin diline uyar (Türkçe değilse İngilizce). / App language. Auto follows the TV language.' },
+      ],
+    },
+    {
+      id: 'oynatici',
+      ad: 'Oynatıcı',
+      ic: ikon.oynat,
+      ozet: () => kisa(ad(ORAN, st.setting(ORAN_AYAR.canli[0], ORAN_AYAR.canli[1]))) + ' · ' + kisa(ad(ORAN, st.setting(ORAN_AYAR.vod[0], ORAN_AYAR.vod[1]))),
+      aciklama: 'Görüntü oranları, oynatıcıda ▲▼ tuşları, sıradaki bölüm ve açılışta son kanal',
+      satirlar: [
+        { id: 'aspectLive', ad: 'Kanallarda görüntü oranı', deger: () => ad(ORAN, st.setting(ORAN_AYAR.canli[0], ORAN_AYAR.canli[1])), yardim: 'Canlı kanalların ekrana yerleşimi. Varsayılan: Uzat (ekranı tam doldurur); sığdır özgün oranı korur, doldur kenarları kırpar' },
+        { id: 'aspect', ad: 'Film/dizi görüntü oranı', deger: () => ad(ORAN, st.setting(ORAN_AYAR.vod[0], ORAN_AYAR.vod[1])), yardim: 'Film ve dizilerin ekrana yerleşimi: sığdır, doldur (kenarları kırp) ya da uzat. Oynatıcıda renkli tuşla da değişir' },
+        { id: 'arrowZap', ad: 'Oynatıcıda ▲▼ tuşları', deger: () => (st.setting('arrowZap', false) ? 'Kanal değiştir' : 'Menü'), yardim: 'Menü: ▲ Geri düğmesine, ▼ düğme çubuğuna geçer (kanal için P+ / P− ya da numara tuşları). Kanal değiştir: eski davranış' },
+        { id: 'autoNext', ad: 'Sıradaki bölüm', deger: () => acikKapali(st.setting('autoNext', true)), acik: () => st.setting('autoNext', true), yardim: 'Bölüm bitince sıradaki bölüm kendiliğinden açılır' },
+        { id: 'autoplay', ad: 'Açılışta son kanal', deger: () => acikKapali(st.setting('autoplay', false)), acik: () => st.setting('autoplay', false), yardim: 'Uygulama açılınca en son izlenen canlı kanalı doğrudan oynatır' },
+      ],
+    },
+    {
+      id: 'yayin',
+      ad: 'Yayın ve bağlantı',
+      ic: ikon.senkron,
+      ozet: () => kisa(ad(FORMAT, st.setting('liveFmt', 'm3u8'))) + ' · ' + ad(KALITE, st.setting('kalite', 'max')) + ' · ' + ad(AG, st.setting('netMode', 'auto')),
+      aciklama: 'Canlı yayın biçimi, yayın kalitesi, ağ yolu ve bağlantı sınaması',
+      satirlar: [
+        { id: 'liveFmt', ad: 'Canlı yayın biçimi', deger: () => ad(FORMAT, st.setting('liveFmt', 'm3u8')), yardim: 'Yayın açılmıyorsa diğer biçimi deneyin (yalnız Xtream)' },
+        { id: 'kalite', ad: 'Yayın kalitesi', deger: () => ad(KALITE, st.setting('kalite', 'max')), yardim: 'En yüksek: HLS listesinden en iyi sürüm seçilir. Yayın takılıyor ya da ileri geri gidiyorsa “Otomatik”i deneyin: TV, bağlantı hızına göre kendisi seçer' },
+        { id: 'netMode', ad: 'Ağ yolu', deger: () => ad(AG, st.setting('netMode', 'auto')), yardim: 'Otomatik: önce doğrudan, olmazsa TV servisi. Liste yüklenmiyorsa “TV servisi”ni deneyin' },
+        { id: 'test', ad: 'Bağlantıyı sına', deger: () => '', yardim: 'Etkin kaynağa bağlanıp sonucu ve kullanılan yolu gösterir' },
+      ],
+    },
+    {
+      id: 'kumanda',
+      ad: 'Kumanda',
+      ic: ikon.telefon,
+      ozet: () => 'Renkli tuşlar · Telefon ' + (st.setting('telefonKumanda', false) ? 'açık' : 'kapalı'),
+      aciklama: 'Telefon kumandası ve kırmızı / yeşil / sarı / mavi tuşlara oynatıcıda ve ana sayfada atanan eylemler',
+      satirlar: [{ id: 'telefon', ad: 'Telefon kumandası', deger: () => acikKapali(st.setting('telefonKumanda', false)), yardim: 'Telefonu kumanda yapar: tuşlar, arama yazısı ve “TV’de oynat” (yayın ya da YouTube bağlantısı). QR kodu telefonla okutun' }].concat(
+        RENKLER.reduce((l, r) => l.concat(['oyn', 'ana'].map((h) => ({ id: 'tus', hedef: h, renk: r[0], renkAd: r[1] }))), []),
+      ),
+    },
+    {
+      id: 'yardim',
+      ad: 'Yardım',
+      ic: ikon.bilgi,
+      ozet: () => (bekleyenSurum(st) ? 'Yeni sürüm var' : 'Sürüm ' + SURUM),
+      aciklama: 'Güncelleme, fragman ve tuş testleri, hata kaydı ve sürüm bilgisi',
+      satirlar: [
+        MAGAZA ? null : { id: 'guncelle', ad: 'Güncelleme', deger: () => (bekleyenSurum(st) ? 'Yeni sürüm var' : 'Sürüm ' + SURUM), yardim: 'Yeni sürüm olup olmadığını denetler; TV izin veriyorsa yeni paketi indirip kurdurmayı dener' },
+        { id: 'ytest', ad: 'Fragman testi', deger: () => '', yardim: 'Kırmızı tuşla fragman açılmıyorsa burada yolu seçin: YouTube TV sayfası, TV’nin YouTube uygulaması ya da telefonda izlemek için QR kod' },
+        { id: 'keytest', ad: 'Tuş testi', deger: () => '', yardim: 'Kumandada basılan tuşların TV’den hangi kodla geldiğini gösterir. Geri tuşu çalışmazsa buradan bakın' },
+        { id: 'log', ad: 'Hata kaydı', deger: () => String(K.kayitlar().length) + ' satır', yardim: 'Sorun bildirirken bu ekranı gösterin' },
+        { id: 'about', ad: 'Hakkında', deger: () => 'Sürüm ' + SURUM, yardim: '' },
+      ].filter(Boolean),
+    },
+  ];
+}
+
+// arg: { bolum, satir } verilirse o bölümün o satırında açılır (dil ya da yazı boyutu değişince ekran yeniden kurulurken)
+export function settingsScreen(arg) {
+  const kok = el('div', 'screen ay');
+  const src = ctx.store.active();
+  kok.innerHTML = ustCubuk('Ayarlar', src ? esc(src.name) : '') + '<div class="ay-b"><div class="ay-gl"></div><div class="ay-p"></div></div><div class="hint"></div>';
+  const grupEl = kok.querySelector('.ay-gl');
+  const panelEl = kok.querySelector('.ay-p');
+  const ipucuEl = kok.querySelector('.hint');
+  let liste = bolumler();
+  let g = 0; // seçili bölüm
+  let s = 0; // bölümdeki odaklı satır (Kumanda'da 0: telefon, 1–8: tuş hücreleri)
+  let bolge = 'grup'; // odak: 'grup' (soldaki bölümler) ya da 'satir'
+  if (arg && arg.bolum) {
+    for (let i = 0; i < liste.length; i++) if (liste[i].id === arg.bolum) g = i;
+    const l = liste[g].satirlar;
+    for (let i = 0; i < l.length; i++) if (l[i].id === arg.satir) s = i;
+    bolge = 'satir';
+  }
+  const bolum = () => liste[g];
+  const satir = () => bolum().satirlar[s];
+
+  function gruplariCiz() {
+    let h = '';
+    for (let i = 0; i < liste.length; i++) {
+      const b = liste[i];
+      const c = i === g ? (bolge === 'grup' ? ' on' : ' cur') : '';
+      h += '<div class="ay-g' + c + '" data-g="' + i + '">' + b.ic + '<div class="ay-gt"><b>' + esc(b.ad) + '</b><i>' + esc(b.ozet()) + '</i></div></div>';
+    }
+    grupEl.innerHTML = h;
+  }
+  function anahtarHtml(acik) {
+    return '<span class="ay-sw' + (acik ? ' ac' : '') + '"></span>';
+  }
+  function satirHtml(r, i) {
+    const odak = bolge === 'satir' && i === s;
+    const deger = r.deger();
+    let sag = '';
+    if (r.acik) sag = '<span class="dg">' + esc(deger) + anahtarHtml(r.acik()) + '</span>';
+    else if (odak && DEGER_SATIRI.test(r.id)) sag = '<span class="dg"' + (r.id === 'lang' ? ' translate="no"' : '') + '>◀<u>' + esc(deger) + '</u>▶</span>';
+    else if (deger) sag = '<span class="dg"' + (r.id === 'lang' ? ' translate="no"' : '') + '>' + esc(deger) + '</span>';
+    if (ACAN.test(r.id)) sag += '<span class="ac">›</span>';
+    return '<div class="ay-s' + (odak ? ' on' : '') + '" data-s="' + i + '"><span class="nm">' + esc(r.ad) + '</span>' + sag + '</div>';
+  }
+  // Kumanda bölümü: telefon satırı ve renkli tuş tablosu (satır sırası: renk, sütun: oynatıcıda / ana sayfada)
+  function kumandaHtml(l) {
+    let h = satirHtml(l[0], 0) + '<div class="ay-tb"><div class="ay-tr bas"><span class="ay-tk">Tuş</span><span class="ay-th">Oynatıcıda</span><span class="ay-th">Ana sayfada</span></div>';
+    for (let r = 0; r < RENKLER.length; r++) {
+      h += '<div class="ay-tr"><span class="ay-tk"><i class="kd d-' + RENKLER[r][0] + '"></i>' + esc(RENKLER[r][1]) + '</span>';
+      for (let k = 0; k < 2; k++) {
+        const i = 1 + r * 2 + k;
+        const c = l[i];
+        const odak = bolge === 'satir' && i === s;
+        h += '<div class="ay-h' + (odak ? ' on' : '') + '" data-s="' + i + '"><span class="nm">' + esc(kisa(eylemAdi(c.hedef, atamalar(ctx.store, c.hedef)[c.renk]))) + '</span>' + (odak ? '<em>OK</em>' : '') + '</div>';
+      }
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  // Panelin altındaki açıklama: odak bölümdeyse bölümün içeriği, satırdaysa o satırın açıklaması
+  function yardimHtml() {
+    if (bolge === 'grup') return esc(bolum().aciklama);
+    const r = satir();
+    if (r.id === 'tus') return '<b>' + esc(HEDEF_AD[r.hedef] + ' ' + r.renkAd + ' tuş') + '</b> ' + esc(TUS_YARDIM[r.hedef]);
+    return esc(r.yardim);
+  }
+  function panelCiz() {
+    const b = bolum();
+    const l = b.satirlar;
+    let h = '<div class="ay-pt">' + esc(b.ad) + '</div>';
+    if (b.id === 'kumanda') h += kumandaHtml(l);
+    else for (let i = 0; i < l.length; i++) h += satirHtml(l[i], i);
+    panelEl.innerHTML = h + '<div class="ay-y">' + yardimHtml() + '</div>';
+    const r = satir();
+    ipucuEl.textContent =
+      bolge === 'grup'
+        ? '▲▼ bölüm · ▶ ya da OK: ayarlar · Geri'
+        : r.id === 'tus'
+          ? '▲▼◀▶ gezin · OK: sıradaki eylem · Geri: bölümler'
+          : '▲▼ gezin · ◀▶ değeri değiştir · OK: aç · Geri: bölümler';
+  }
+  function ciz() {
+    gruplariCiz();
+    panelCiz();
+  }
 
   async function sina() {
     const src = ctx.store.active();
@@ -90,25 +234,27 @@ export function settingsScreen() {
     }
   }
 
+  // Satırın işi: değer satırında yon (+1 / −1) yönünde sıradaki değer, diğerlerinde ekran açma ya da eylem
   function etkinles(r, yon) {
-    if (r.id === 'source') open('sources');
+    if (r.id === 'tus') degistir(ctx.store, r.hedef, r.renk, yon);
+    else if (r.id === 'source') open('sources');
     else if (r.id === 'add') open('addsource');
+    else if (r.id === 'transfer') open('transfer');
     else if (r.id === 'theme') open('tema');
-    else if (r.id === 'keys') open('kumanda');
     else if (r.id === 'lang') {
       ctx.store.setSetting('lang', sonraki(DIL, ctx.store.setting('lang', 'auto'), yon));
       dilKur(ctx.store);
       // Metinler baştan çizilir (Türkçe'ye dönüş için de gerekir): ekranlar yeni dille yeniden kurulur
       resetTo('home');
-      open('settings');
+      open('settings', { bolum: 'gorunum', satir: 'lang' });
       return;
     } else if (r.id === 'fontScale') {
       const yeni = sonraki(YAZI, ctx.store.setting('fontScale', '1'), yon);
       ctx.store.setSetting('fontScale', yeni);
       boyutla(Number(yeni));
-      // Satır yükseklikleri açılışta ölçüldüğünden ekranlar yeni boyutla yeniden kurulur
+      // Ölçüler açılışta alındığından ekranlar yeni boyutla yeniden kurulur
       resetTo('home');
-      open('settings');
+      open('settings', { bolum: 'gorunum', satir: 'fontScale' });
       return;
     } else if (r.id === 'aspect') ctx.store.setSetting(ORAN_AYAR.vod[0], sonraki(ORAN, ctx.store.setting(ORAN_AYAR.vod[0], ORAN_AYAR.vod[1]), yon));
     else if (r.id === 'aspectLive') ctx.store.setSetting(ORAN_AYAR.canli[0], sonraki(ORAN, ctx.store.setting(ORAN_AYAR.canli[0], ORAN_AYAR.canli[1]), yon));
@@ -129,23 +275,105 @@ export function settingsScreen() {
     else if (r.id === 'ytest') open('fragmantesti');
     else if (r.id === 'keytest') open('tustesti');
     else if (r.id === 'about') open('about');
-    list.redraw(list.index);
+    ciz(); // değer ve bölüm özeti yenilenir
   }
 
-  list.setItems(satirlar());
+  function grubaDon() {
+    bolge = 'grup';
+    ciz();
+    return true;
+  }
+  function grupKey(a) {
+    if (a === 'up' || a === 'down') {
+      const n = g + (a === 'down' ? 1 : -1);
+      if (n < 0 || n >= liste.length) return a === 'down'; // en üstte ▲: üst çubuk
+      g = n;
+      s = 0;
+      ciz();
+      return true;
+    }
+    if (a === 'right' || a === 'ok') {
+      bolge = 'satir';
+      s = 0;
+      ciz();
+      return true;
+    }
+    return a === 'left';
+  }
+  // Kumanda tablosunda gezinme: 0 telefon satırı, 1 + renk*2 + sütun tuş hücresi
+  function kumandaKey(a) {
+    const r = s ? Math.floor((s - 1) / 2) : -1;
+    const k = s ? (s - 1) % 2 : 0;
+    if (a === 'up') {
+      if (r < 0) return false;
+      s = r === 0 ? 0 : 1 + (r - 1) * 2 + k;
+    } else if (a === 'down') {
+      if (r >= RENKLER.length - 1) return true;
+      s = 1 + (r + 1) * 2 + k;
+    } else if (a === 'left') {
+      if (r < 0 || k === 0) return grubaDon();
+      s--;
+    } else if (a === 'right') {
+      if (r >= 0 && k === 0) s++;
+    } else if (a === 'ok') {
+      etkinles(satir(), 1);
+      return true;
+    } else return a === 'back' ? grubaDon() : false;
+    panelCiz();
+    return true;
+  }
+  function satirKey(a) {
+    if (bolum().id === 'kumanda') return kumandaKey(a);
+    const l = bolum().satirlar;
+    const r = satir();
+    if (a === 'up' || a === 'down') {
+      const n = s + (a === 'down' ? 1 : -1);
+      if (n < 0) return false; // en üstte ▲: üst çubuk
+      if (n >= l.length) return true;
+      s = n;
+      panelCiz();
+      return true;
+    }
+    if (a === 'left' || a === 'right') {
+      if (DEGER_SATIRI.test(r.id)) etkinles(r, a === 'right' ? 1 : -1);
+      else if (a === 'left') return grubaDon();
+      return true;
+    }
+    if (a === 'ok') {
+      etkinles(r, 1);
+      return true;
+    }
+    if (a === 'back') return grubaDon();
+    return false;
+  }
+
+  // Magic Remote: bölüme tıklamak onu açar, satıra tıklamak OK gibi çalışır
+  kok.addEventListener('click', (e) => {
+    const gd = enYakin(e.target, '[data-g]', kok);
+    if (gd) {
+      g = Number(gd.getAttribute('data-g'));
+      s = 0;
+      bolge = 'grup';
+      return ciz();
+    }
+    const sd = enYakin(e.target, '[data-s]', kok);
+    if (!sd) return;
+    s = Number(sd.getAttribute('data-s'));
+    bolge = 'satir';
+    etkinles(satir(), 1);
+  });
+
+  ciz();
   return {
     el: kok,
     name: 'settings',
     onShow() {
-      list.setItems(satirlar(), true);
+      liste = bolumler(); // etkin liste, tema, telefon kumandası gibi değerler alt ekranlarda değişmiş olabilir
+      if (s >= bolum().satirlar.length) s = 0;
+      ciz();
     },
     onKey(a) {
-      if (a === 'left' || a === 'right') {
-        const r = list.cur;
-        if (r && DEGER_SATIRI.test(r.id)) etkinles(r, a === 'right' ? 1 : -1);
-        return true;
-      }
-      return list.key(a);
+      return bolge === 'grup' ? grupKey(a) : satirKey(a);
     },
   };
 }

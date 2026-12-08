@@ -161,3 +161,26 @@ test('Canlı TV program bilgisi önbelleği: kısa liste şimdiki program bitene
     Date.now = gercek;
   }
 });
+
+test('Ayarlar: solda 6 bölüm, sağda kısa satırlar; tüm eski ayarlar bir bölümde; kumanda tuşları Kumanda bölümünde tablo', () => {
+  const a = oku('webos/src/screens/settings.js');
+  const bolumIdleri = [...a.matchAll(/^ {6}id: '(\w+)',$/gm)].map((m) => m[1]);
+  assert.deepEqual(bolumIdleri, ['liste', 'gorunum', 'oynatici', 'yayin', 'kumanda', 'yardim']);
+  for (const id of ['source', 'add', 'transfer', 'recents', 'theme', 'fontScale', 'lang', 'aspectLive', 'aspect', 'arrowZap', 'autoNext', 'autoplay', 'liveFmt', 'kalite', 'netMode', 'test', 'telefon', 'guncelle', 'ytest', 'keytest', 'log', 'about']) {
+    assert.match(a, new RegExp("\\{ id: '" + id + "'"), id + ' satırı');
+  }
+  assert.doesNotMatch(a, /id: 'keys'/, 'ayrı Kumanda tuşları satırı yok');
+  assert.equal(existsSync(new URL('../webos/src/screens/kumanda.js', import.meta.url)), false, 'eski kumanda tuşları ekranı kalktı');
+  assert.doesNotMatch(oku('webos/src/app.js'), /kumandaScreen/);
+  // Renkli tuş tablosu: 4 renk × (oynatıcıda, ana sayfada); OK sıradaki eylem, ◀▶ hücre
+  assert.match(a, /RENKLER\.reduce\(\(l, r\) => l\.concat\(\['oyn', 'ana'\]\.map/);
+  assert.match(a, /if \(r\.id === 'tus'\) degistir\(ctx\.store, r\.hedef, r\.renk, yon\);/);
+  // Geri: satırlardan bölümlere; bölümlerdeyken ekran kapanır (onKey false)
+  assert.match(a, /if \(a === 'back'\) return grubaDon\(\);/);
+  assert.match(a, /onKey\(a\) \{\s*return bolge === 'grup' \? grupKey\(a\) : satirKey\(a\);/);
+  const css = oku('webos/css/tv.css');
+  assert.match(css, /\.ay-g\.on, \.ay-g\.hv \{ background: rgba\(255, 255, 255, \.3\)/, 'odak: yumuşak yarı saydam kutu');
+  assert.match(css, /\.ay-g\.cur \{ color: #2dd4bf; \}/, 'seçili bölüm vurgu renginde');
+  assert.match(css, /\[data-fs="xl"\] \.ay-g i, \[data-fs="xl"\] \.ay-y \{ display: none; \}/, 'en büyük yazıda tek ekrana sığar');
+  assert.doesNotMatch(css, /\.ay-[^{]*\{[^}]*(transition|scale\(|blur)/, 'eski TV kuralları');
+});

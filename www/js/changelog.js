@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 261,
+    title: 'webOS: yeni Ayarlar düzeni',
+    items: [
+      'Ayarlar 6 bölümde: Listeler, Görünüm, Oynatıcı, Yayın ve bağlantı, Kumanda, Yardım',
+      'Solda bölümler, sağda o bölümün birkaç satırı; kaydırma yok, açıklama panelin altında',
+      'Açık/Kapalı ayarları anahtar olarak görünür; başka ekran açan satırlarda › işareti var',
+      'Kumanda tuşları Kumanda bölümünde tek tabloda: ◀▶ hücre seçer, OK sıradaki eylemi atar',
+    ],
+  },
+  {
     id: 260,
     title: 'webOS: Listeler düğmesi, kumanda tuşları düzeltmesi',
     items: [

@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  261: {
+    title: 'webOS: new Settings layout',
+    items: [
+      'Settings in 6 sections: Lists, View, Player, Streaming and network, Remote, Help',
+      'Sections on the left, a few rows of that section on the right; no scrolling, the description sits under the panel',
+      'On/Off settings show as switches; rows that open another screen have a › mark',
+      'Remote keys sit in one table in the Remote section: ◀▶ picks a cell, OK sets the next action',
+    ],
+  },
   260: {
     title: 'webOS: Lists button, remote keys fix',
     items: [
