@@ -42,39 +42,4 @@ export function luna(uri, params, zamanAsimiMs) {
   });
 }
 
-// Abonelik: her yanıt (çözülmüş nesne) cb'ye gelir; iptal() aboneliği bırakır. Köprü yoksa ya da çağrı patlarsa null döner.
-export function lunaAbone(uri, params, cb) {
-  const B = Kopru();
-  if (!B) return null;
-  let b;
-  let bitti = false;
-  try {
-    b = new B();
-    b.onservicecallback = (msg) => {
-      if (bitti) return;
-      let r;
-      try {
-        r = JSON.parse(msg);
-      } catch (e) {
-        r = { returnValue: false, errorText: 'yanıt okunamadı' };
-      }
-      cb(r);
-    };
-    b.call(uri, JSON.stringify(params || {}));
-  } catch (e) {
-    return null;
-  }
-  return {
-    iptal() {
-      if (bitti) return;
-      bitti = true;
-      try {
-        b.cancel();
-      } catch (e) {
-        /* eski köprüde cancel olmayabilir */
-      }
-    },
-  };
-}
-
-export const SERVIS ='luna://com.koruk.iptv.webos.service/';
+export const SERVIS = 'luna://com.koruk.iptv.webos.service/';
