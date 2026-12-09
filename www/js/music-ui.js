@@ -34,58 +34,58 @@ const initials = (name) => String(name || '?').replace(/[^\p{L}\p{N} ]/gu, '').t
 export function createMusicView(host, act) {
   const el = document.createElement('div');
   el.id = 'pl-mp';
-  el.className = 'mp';
+  el.className = 'mz'; // .mz: çoklu ekranın .mp sınıflarıyla çakışmasın (çakışınca çoklu ekran kutuları opak kalıp görüntüyü örtüyordu)
   el.hidden = true;
   el.innerHTML = `
-<div class="mp-bg" aria-hidden="true"><img class="mp-bgimg" alt="" hidden><i></i><i></i><i></i></div>
-<div class="mp-top">
-  <button class="mp-ib" data-mp="min" aria-label="Küçült">${icon('down')}</button>
-  <div class="mp-src"><small></small><b></b></div>
-  <button class="mp-ib" data-mp="more" aria-label="Seçenekler">${icon('dots')}</button>
+<div class="mz-bg" aria-hidden="true"><img class="mz-bgimg" alt="" hidden><i></i><i></i><i></i></div>
+<div class="mz-top">
+  <button class="mz-ib" data-mp="min" aria-label="Küçült">${icon('down')}</button>
+  <div class="mz-src"><small></small><b></b></div>
+  <button class="mz-ib" data-mp="more" aria-label="Seçenekler">${icon('dots')}</button>
 </div>
-<div class="mp-main">
-  <div class="mp-stage">
-    <i class="mp-ring" aria-hidden="true"></i><i class="mp-ring" aria-hidden="true"></i>
-    <div class="mp-art" role="img"><img alt="" hidden><span></span></div>
+<div class="mz-main">
+  <div class="mz-stage">
+    <i class="mz-ring" aria-hidden="true"></i><i class="mz-ring" aria-hidden="true"></i>
+    <div class="mz-art" role="img"><img alt="" hidden><span></span></div>
   </div>
-  <div class="mp-side">
-    <div class="mp-meta"><div class="mp-tt"><small class="mp-live">CANLI</small><b></b><span></span></div><button class="mp-ib mp-fav" data-mp="fav" aria-label="Favori">${icon('star')}</button></div>
-    <div class="mp-now" hidden><span class="mp-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="mp-now-t"><small>ŞİMDİ ÇALAN</small><span></span></span></div>
-    <div class="mp-seek"><input type="range" min="0" max="1000" value="0" aria-label="Konum"><div class="mp-times"><span></span><span></span></div></div>
-    <div class="mp-wave" aria-hidden="true"><svg viewBox="0 0 780 30" preserveAspectRatio="none"><path d="M0 15 Q 24 2 48 15 T 97 15 T 146 15 T 195 15 T 244 15 T 293 15 T 341 15 T 390 15 T 439 15 T 488 15 T 536 15 T 585 15 T 634 15 T 683 15 T 731 15 T 780 15"/></svg></div>
-    <div class="mp-ctl">
-      <button class="mp-cb mp-sm" data-mp="shuffle" aria-label="Karışık çal">${icon('shuffle')}</button>
-      <button class="mp-cb" data-mp="prev" aria-label="Önceki">${icon('prev')}</button>
-      <button class="mp-cb mp-pp" data-mp="toggle" aria-label="Oynat/Duraklat">${icon('pause')}</button>
-      <button class="mp-cb" data-mp="next" aria-label="Sonraki">${icon('next')}</button>
-      <button class="mp-cb mp-sm" data-mp="repeat" aria-label="Tekrar">${icon('repeat')}</button>
-      <button class="mp-cb mp-sm mp-tvonly" data-mp="list" aria-label="Liste">${icon('list')}</button>
+  <div class="mz-side">
+    <div class="mz-meta"><div class="mz-tt"><small class="mz-live">CANLI</small><b></b><span></span></div><button class="mz-ib mz-fav" data-mp="fav" aria-label="Favori">${icon('star')}</button></div>
+    <div class="mz-now" hidden><span class="mz-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="mz-now-t"><small>ŞİMDİ ÇALAN</small><span></span></span></div>
+    <div class="mz-seek"><input type="range" min="0" max="1000" value="0" aria-label="Konum"><div class="mz-times"><span></span><span></span></div></div>
+    <div class="mz-wave" aria-hidden="true"><svg viewBox="0 0 780 30" preserveAspectRatio="none"><path d="M0 15 Q 24 2 48 15 T 97 15 T 146 15 T 195 15 T 244 15 T 293 15 T 341 15 T 390 15 T 439 15 T 488 15 T 536 15 T 585 15 T 634 15 T 683 15 T 731 15 T 780 15"/></svg></div>
+    <div class="mz-ctl">
+      <button class="mz-cb mz-sm" data-mp="shuffle" aria-label="Karışık çal">${icon('shuffle')}</button>
+      <button class="mz-cb" data-mp="prev" aria-label="Önceki">${icon('prev')}</button>
+      <button class="mz-cb mz-pp" data-mp="toggle" aria-label="Oynat/Duraklat">${icon('pause')}</button>
+      <button class="mz-cb" data-mp="next" aria-label="Sonraki">${icon('next')}</button>
+      <button class="mz-cb mz-sm" data-mp="repeat" aria-label="Tekrar">${icon('repeat')}</button>
+      <button class="mz-cb mz-sm mz-tvonly" data-mp="list" aria-label="Liste">${icon('list')}</button>
     </div>
-    <div class="mp-row">
-      <button class="mp-rb" data-mp="sleep">${icon('timer')}<span>Uyku</span></button>
-      <button class="mp-rb" data-mp="cast">${icon('cast')}<span>TV'de çal</span></button>
-      <button class="mp-rb" data-mp="list">${icon('list')}<span class="mp-list-l">Sıradakiler</span></button>
+    <div class="mz-row">
+      <button class="mz-rb" data-mp="sleep">${icon('timer')}<span>Uyku</span></button>
+      <button class="mz-rb" data-mp="cast">${icon('cast')}<span>TV'de çal</span></button>
+      <button class="mz-rb" data-mp="list">${icon('list')}<span class="mz-list-l">Sıradakiler</span></button>
     </div>
-    <div class="mp-hint" aria-hidden="true"></div>
+    <div class="mz-hint" aria-hidden="true"></div>
   </div>
 </div>
-<div class="mp-menu" role="menu" hidden>
+<div class="mz-menu" role="menu" hidden>
   <button role="menuitem" data-mp="info">${icon('info')}<span>Bilgi</span></button>
   <button role="menuitem" data-mp="external">${icon('play')}<span>Harici oynatıcıda aç</span></button>
 </div>
-<section class="mp-sheet" hidden aria-label="Liste">
-  <div class="mp-grab" aria-hidden="true"></div>
-  <div class="mp-sh-h"><b></b><button class="mp-ib" data-mp="close-list" aria-label="Listeyi kapat">${icon('close')}</button></div>
-  <div class="mp-list"></div>
-  <p class="mp-sh-hint"></p>
+<section class="mz-sheet" hidden aria-label="Liste">
+  <div class="mz-grab" aria-hidden="true"></div>
+  <div class="mz-sh-h"><b></b><button class="mz-ib" data-mp="close-list" aria-label="Listeyi kapat">${icon('close')}</button></div>
+  <div class="mz-list"></div>
+  <p class="mz-sh-hint"></p>
 </section>`;
   host.appendChild(el);
   const $ = (s) => el.querySelector(s);
-  const art = $('.mp-art');
-  const seek = $('.mp-seek input');
-  const sheet = $('.mp-sheet');
-  const list = $('.mp-list');
-  const menu = $('.mp-menu');
+  const art = $('.mz-art');
+  const seek = $('.mz-seek input');
+  const sheet = $('.mz-sheet');
+  const list = $('.mz-list');
+  const menu = $('.mz-menu');
   let cur = { st: null, ctx: null, radio: false };
   let seeking = false;
   let artKey = '';
@@ -95,27 +95,27 @@ export function createMusicView(host, act) {
   // ---- çizim ----
   function render(st, ctx, opts) {
     tv = !!opts.tv;
-    el.classList.toggle('mp-tv', tv);
+    el.classList.toggle('mz-tv', tv);
     const it = st.item;
     const radio = !!it.radio;
     cur = { st, ctx, radio };
-    el.classList.toggle('mp-radio', radio);
-    el.classList.toggle('mp-paused', st.status !== 'playing' && st.status !== 'loading' && st.status !== 'buffering');
+    el.classList.toggle('mz-radio', radio);
+    el.classList.toggle('mz-paused', st.status !== 'playing' && st.status !== 'loading' && st.status !== 'buffering');
     const items = ctx && Array.isArray(ctx.items) ? ctx.items : [];
-    $('.mp-src small').textContent = radio ? 'RADYO · CANLI' : 'ÇALIYOR';
-    $('.mp-src b').textContent = radio ? (it.country ? it.country + ' · ' : '') + (items.length > 1 ? items.length + ' istasyon' : 'İnternet radyosu') : ctx && ctx.title ? ctx.title : it.album || '';
-    $('.mp-tt b').textContent = it.name || '';
-    $('.mp-tt span').textContent = radio ? it.artist || 'Canlı radyo' : [it.artist, it.album].filter(Boolean).join(' · ');
+    $('.mz-src small').textContent = radio ? 'RADYO · CANLI' : 'ÇALIYOR';
+    $('.mz-src b').textContent = radio ? (it.country ? it.country + ' · ' : '') + (items.length > 1 ? items.length + ' istasyon' : 'İnternet radyosu') : ctx && ctx.title ? ctx.title : it.album || '';
+    $('.mz-tt b').textContent = it.name || '';
+    $('.mz-tt span').textContent = radio ? it.artist || 'Canlı radyo' : [it.artist, it.album].filter(Boolean).join(' · ');
     const fav = act.isFav(it);
-    const fb = $('.mp-fav');
+    const fb = $('.mz-fav');
     fb.classList.toggle('on', fav);
     fb.innerHTML = icon(fav ? 'star-on' : 'star');
     fb.setAttribute('aria-label', fav ? 'Favoriden çıkar' : 'Favoriye ekle');
     const now = radio ? String(st.streamTitle || '') : '';
-    $('.mp-now').hidden = !now;
-    $('.mp-now-t span').textContent = now;
+    $('.mz-now').hidden = !now;
+    $('.mz-now-t span').textContent = now;
     const playing = st.status === 'playing' || st.status === 'loading' || st.status === 'buffering';
-    const pp = $('.mp-pp');
+    const pp = $('.mz-pp');
     const ppIc = playing ? 'pause' : 'play';
     if (pp.dataset.ic !== ppIc) {
       pp.dataset.ic = ppIc;
@@ -124,8 +124,8 @@ export function createMusicView(host, act) {
     pp.setAttribute('aria-label', playing ? (radio ? 'Durdur' : 'Duraklat') : 'Oynat');
     if (!seeking && !radio) {
       seek.value = st.dur > 0 ? Math.round((st.pos / st.dur) * 1000) : 0;
-      $('.mp-times span:first-child').textContent = st.dur > 0 ? fmtDuration(st.pos) : '';
-      $('.mp-times span:last-child').textContent = st.dur > 0 ? fmtDuration(st.dur) : '';
+      $('.mz-times span:first-child').textContent = st.dur > 0 ? fmtDuration(st.pos) : '';
+      $('.mz-times span:last-child').textContent = st.dur > 0 ? fmtDuration(st.dur) : '';
     }
     const sh = $('[data-mp="shuffle"]');
     sh.classList.toggle('on', !!opts.shuffle);
@@ -142,10 +142,10 @@ export function createMusicView(host, act) {
     $('[data-mp="next"]').setAttribute('aria-label', radio ? 'Sonraki istasyon' : 'Sonraki');
     $('[data-mp="cast"]').hidden = !act.canCast();
     $('[data-mp="external"]').hidden = !act.canExternal();
-    $('.mp-list-l').textContent = radio ? 'İstasyonlar' : 'Sıradakiler';
+    $('.mz-list-l').textContent = radio ? 'İstasyonlar' : 'Sıradakiler';
     $('[data-mp="sleep"] span').textContent = opts.sleepLabel || 'Uyku';
     $('[data-mp="sleep"]').classList.toggle('on', !!opts.sleepOn);
-    $('.mp-hint').textContent = tv ? 'P+ / P− önceki ve sonraki · Geri küçültür' : radio ? 'Yana kaydır: istasyon değişir · Yukarı: İstasyonlar' : 'Yana kaydır: şarkı değişir · Yukarı: Sıradakiler';
+    $('.mz-hint').textContent = tv ? 'P+ / P− önceki ve sonraki · Geri küçültür' : radio ? 'Yana kaydır: istasyon değişir · Yukarı: İstasyonlar' : 'Yana kaydır: şarkı değişir · Yukarı: Sıradakiler';
     paintArt(it, radio);
     if (!sheet.hidden) renderList();
   }
@@ -154,8 +154,8 @@ export function createMusicView(host, act) {
     if (key === artKey) return;
     artKey = key;
     el.style.setProperty('--mh', String(hueOf(it.name)));
-    const img = $('.mp-art img');
-    const bg = $('.mp-bgimg');
+    const img = $('.mz-art img');
+    const bg = $('.mz-bgimg');
     for (const im of [img, bg]) {
       im.hidden = !it.logo;
       if (it.logo) im.src = it.logo;
@@ -167,7 +167,7 @@ export function createMusicView(host, act) {
       el.classList.remove('has-art');
     };
     el.classList.toggle('has-art', !!it.logo);
-    $('.mp-art span').textContent = it.logo ? '' : initials(it.name);
+    $('.mz-art span').textContent = it.logo ? '' : initials(it.name);
     art.setAttribute('aria-label', (radio ? 'İstasyon logosu: ' : 'Kapak: ') + (it.name || ''));
   }
 
@@ -176,8 +176,8 @@ export function createMusicView(host, act) {
     const { st, ctx, radio } = cur;
     const items = ctx && Array.isArray(ctx.items) ? ctx.items : [];
     const idx = ctx ? ctx.index : -1;
-    $('.mp-sh-h b').textContent = radio ? 'İstasyonlar' : 'Sıradakiler';
-    $('.mp-sh-hint').textContent = tv ? '▲▼ seç · Tamam ' + (radio ? 'aç' : 'çal') + ' · Geri listeyi kapatır' : radio ? 'Dokun: istasyonu aç' : 'Dokun: çal · Sola kaydır: sıradan çıkar · Tutamaçtan sürükle: sırayı değiştir';
+    $('.mz-sh-h b').textContent = radio ? 'İstasyonlar' : 'Sıradakiler';
+    $('.mz-sh-hint').textContent = tv ? '▲▼ seç · Tamam ' + (radio ? 'aç' : 'çal') + ' · Geri listeyi kapatır' : radio ? 'Dokun: istasyonu aç' : 'Dokun: çal · Sola kaydır: sıradan çıkar · Tutamaçtan sürükle: sırayı değiştir';
     const sig = (radio ? 'r' : 'm') + '|' + idx + '|' + items.map((x) => x.id).join(',') + '|' + (st && st.item ? st.item.id : '');
     if (sig === listSig) return;
     listSig = sig;
@@ -186,10 +186,10 @@ export function createMusicView(host, act) {
         const on = i === idx;
         const th = x.logo ? `<img src="${esc(x.logo)}" alt="" loading="lazy" onerror="this.remove()">` : `<span>${esc(initials(x.name))}</span>`;
         const sub = radio ? x.artist || '' : x.artist || x.album || '';
-        return `<div class="mp-li${on ? ' on' : ''}${radio ? ' r' : ''}" data-i="${i}"><button class="mp-lb" data-i="${i}"><span class="mp-th">${on ? '<span class="mp-eq"><i></i><i></i><i></i></span>' : th}</span><span class="mp-lt"><b>${esc(x.name || '')}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>${radio || on ? '' : `<button class="mp-drag" data-i="${i}" aria-label="Sırasını değiştirmek için sürükle">${icon('sort')}</button>`}</div>`;
+        return `<div class="mz-li${on ? ' on' : ''}${radio ? ' r' : ''}" data-i="${i}"><button class="mz-lb" data-i="${i}"><span class="mz-th">${on ? '<span class="mz-eq"><i></i><i></i><i></i></span>' : th}</span><span class="mz-lt"><b>${esc(x.name || '')}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></button>${radio || on ? '' : `<button class="mz-drag" data-i="${i}" aria-label="Sırasını değiştirmek için sürükle">${icon('sort')}</button>`}</div>`;
       })
       .join('');
-    const onRow = list.querySelector('.mp-li.on');
+    const onRow = list.querySelector('.mz-li.on');
     if (onRow) requestAnimationFrame(() => onRow.scrollIntoView({ block: 'center' }));
   }
   function openList() {
@@ -197,11 +197,11 @@ export function createMusicView(host, act) {
     closeMenu();
     listSig = '';
     sheet.hidden = false;
-    el.classList.add('mp-listing');
+    el.classList.add('mz-listing');
     renderList();
     if (act.onListOpen) act.onListOpen();
     if (tv) {
-      const f = list.querySelector('.mp-li.on .mp-lb') || list.querySelector('.mp-lb');
+      const f = list.querySelector('.mz-li.on .mz-lb') || list.querySelector('.mz-lb');
       if (f) f.focus({ preventScroll: true });
     }
   }
@@ -209,10 +209,10 @@ export function createMusicView(host, act) {
     if (sheet.hidden) return;
     const had = sheet.contains(document.activeElement);
     sheet.hidden = true;
-    el.classList.remove('mp-listing');
+    el.classList.remove('mz-listing');
     if (!fromLayer && act.onListClose) act.onListClose();
     if (had) {
-      const b = $('.mp-row [data-mp="list"]').offsetParent ? $('.mp-row [data-mp="list"]') : $('.mp-ctl [data-mp="list"]');
+      const b = $('.mz-row [data-mp="list"]').offsetParent ? $('.mz-row [data-mp="list"]') : $('.mz-ctl [data-mp="list"]');
       if (b) b.focus({ preventScroll: true });
     }
   }
@@ -248,18 +248,18 @@ export function createMusicView(host, act) {
         return;
       }
     }
-    const row = e.target.closest('.mp-lb');
+    const row = e.target.closest('.mz-lb');
     if (row && !swallowClick) {
       act.play(Number(row.dataset.i));
       if (!tv) closeList();
       return;
     }
-    if (!e.target.closest('.mp-menu')) closeMenu();
+    if (!e.target.closest('.mz-menu')) closeMenu();
   });
   seek.addEventListener('input', () => {
     seeking = true;
     const st = cur.st;
-    if (st && st.dur > 0) $('.mp-times span:first-child').textContent = fmtDuration((seek.value / 1000) * st.dur);
+    if (st && st.dur > 0) $('.mz-times span:first-child').textContent = fmtDuration((seek.value / 1000) * st.dur);
   });
   seek.addEventListener('change', () => {
     seeking = false;
@@ -271,7 +271,7 @@ export function createMusicView(host, act) {
   const g = { id: null, x0: 0, y0: 0, t0: 0, mode: '' };
   let lastTap = 0;
   let swallowClick = false;
-  const main = $('.mp-main');
+  const main = $('.mz-main');
   main.addEventListener('pointerdown', (e) => {
     if (tv || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button, input')) return;
     Object.assign(g, { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: Date.now(), mode: '' });
@@ -305,14 +305,14 @@ export function createMusicView(host, act) {
     el.style.setProperty('--sy', '0px');
     if (!mode) {
       // dokunma: kapağa iki kez hızlı dokunmak favoriye ekler
-      if (e.type === 'pointerup' && e.target.closest('.mp-art')) {
+      if (e.type === 'pointerup' && e.target.closest('.mz-art')) {
         const now = Date.now();
         if (now - lastTap < DOUBLE_TAP_MS) {
           lastTap = 0;
           act.fav();
-          art.classList.remove('mp-pop');
+          art.classList.remove('mz-pop');
           void art.offsetWidth;
-          art.classList.add('mp-pop');
+          art.classList.add('mz-pop');
         } else lastTap = now;
       }
       return;
@@ -354,13 +354,13 @@ export function createMusicView(host, act) {
   const lg = { id: null, row: null, x0: 0, y0: 0, mode: '', drag: -1, rowH: 60 };
   list.addEventListener('pointerdown', (e) => {
     if (tv) return;
-    const drag = e.target.closest('.mp-drag');
-    const row = e.target.closest('.mp-li');
+    const drag = e.target.closest('.mz-drag');
+    const row = e.target.closest('.mz-li');
     if (!row) return;
     Object.assign(lg, { id: e.pointerId, row, x0: e.clientX, y0: e.clientY, mode: drag ? 'drag' : '', drag: drag ? Number(drag.dataset.i) : -1, rowH: row.offsetHeight || 60 });
     swallowClick = false;
     if (drag) {
-      row.classList.add('mp-dragging');
+      row.classList.add('mz-dragging');
       try {
         list.setPointerCapture(e.pointerId);
       } catch {
@@ -395,7 +395,7 @@ export function createMusicView(host, act) {
     const mode = lg.mode;
     lg.id = null;
     if (mode === 'drag') {
-      row.classList.remove('mp-dragging');
+      row.classList.remove('mz-dragging');
       row.style.transform = '';
       const to = Math.max(0, Math.min((cur.ctx ? cur.ctx.items.length : 1) - 1, lg.drag + Math.round(dy / lg.rowH)));
       if (e.type === 'pointerup' && to !== lg.drag) act.move(lg.drag, to);
@@ -420,8 +420,8 @@ export function createMusicView(host, act) {
   // Tutamaçtan / başlıktan aşağı çekince liste kapanır
   {
     let y0 = null;
-    const top = sheet.querySelector('.mp-grab');
-    const head = sheet.querySelector('.mp-sh-h');
+    const top = sheet.querySelector('.mz-grab');
+    const head = sheet.querySelector('.mz-sh-h');
     for (const h of [top, head]) {
       h.addEventListener('pointerdown', (e) => (y0 = e.clientY));
       h.addEventListener('pointerup', (e) => {
@@ -452,7 +452,7 @@ export function createMusicView(host, act) {
     closeList,
     closeMenu,
     focusPlay() {
-      $('.mp-pp').focus({ preventScroll: true });
+      $('.mz-pp').focus({ preventScroll: true });
     },
   };
 }

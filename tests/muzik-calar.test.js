@@ -46,14 +46,14 @@ test('ses öğesi (radyo/müzik) video denetimleri yerine müzik çalar görün�
   const css = oku('www/css/app.css');
   assert.match(css, /#player\.mpv #pl-ui/);
   assert.match(css, /@keyframes mp-d1/);
-  assert.match(css, /prefers-reduced-motion[\s\S]*\.mp-bg/);
+  assert.match(css, /prefers-reduced-motion[\s\S]*\.mz-bg/);
   // Kumandada liste/menü açıkken odak orada kalır
   assert.match(oku('www/js/dpad.js'), /#pl-mp:not\(\[hidden\]\)/);
 });
 
 test('müzik çalar: kendi listesi, hareketli arka plan ve kaydırma hareketleri', () => {
   const m = oku('www/js/music-ui.js');
-  for (const s of ['mp-bg', 'mp-sheet', 'mp-art', 'mp-wave', 'mp-drag', 'mp-menu']) assert.ok(m.includes(s), s);
+  for (const s of ['mz-bg', 'mz-sheet', 'mz-art', 'mz-wave', 'mz-drag', 'mz-menu']) assert.ok(m.includes(s), s);
   assert.match(m, /openList/);
   assert.match(m, /closeList/);
   assert.match(m, /act\.minimize/);
@@ -93,4 +93,16 @@ test('webOS: listedeki radyo kanalı video yerine radyo ekranında çalar (dura�
   assert.match(css, /\.player\.radyo \.p-radyo \{ display: block; \}/);
   assert.doesNotMatch(css, /pr-[a-z]+ [\d.]+s [^;]*infinite/, 'webOS radyo ekranı durağan (eski TV\'lerde sürekli animasyon tuşları geciktirir)');
   assert.match(css, /\.player\.pn \.pr-logo/);
+});
+
+test('müzik çaları .mz sınıflarını kullanır: çoklu ekranın .mp kutuları opak olmaz (yerel video WebView\'in altında görünür)', () => {
+  const css = oku('www/css/app.css');
+  const kurallar = [...css.matchAll(/(^|\n)([^{}\n]*)\{([^}]*)\}/g)].filter((m) => /(^|[\s,])\.mp(?=[\s.,:{>[)]|$)/.test(m[2]));
+  assert.ok(kurallar.length > 0);
+  for (const k of kurallar) assert.ok(!/background/.test(k[3]) || /\.mp-/.test(k[2]), 'çoklu ekran .mp arka plan almaz: ' + k[2].trim());
+  assert.match(css, /\n\.mz \{ position: absolute;[^}]*background: #070a12;/, 'müzik çaları kendi .mz sınıfında');
+  const m = oku('www/js/music-ui.js');
+  assert.ok(!/(?<![\w-])mp-[a-z]/.test(m), 'müzik çalarında mp- sınıfı kalmadı');
+  assert.match(m, /el\.className = 'mz';/);
+  assert.match(oku('www/js/dpad.js'), /\.mz-sheet:not\(\[hidden\]\)/);
 });

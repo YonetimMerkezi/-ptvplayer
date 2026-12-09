@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 271,
+    title: 'Çoklu ekranda görüntü geri geldi',
+    items: ['Çoklu ekranda ses gelip görüntü gelmemesi düzeltildi: müzik çalarının bir stili kutuların üstüne opak zemin çiziyordu'],
+  },
+  {
     id: 270,
     title: 'Fragmanlar: diziler ve en güncel fragman',
     items: [

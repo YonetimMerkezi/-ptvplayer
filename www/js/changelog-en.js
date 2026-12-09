@@ -2,6 +2,10 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  271: {
+    title: 'Picture is back in multi-view',
+    items: ['Fixed multi-view playing sound with no picture: a music player style was painting an opaque background over the tiles'],
+  },
   270: {
     title: 'Trailers: series and the latest trailer',
     items: [
