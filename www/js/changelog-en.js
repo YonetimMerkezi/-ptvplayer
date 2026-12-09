@@ -2,6 +2,10 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  269: {
+    title: 'Home: new pick cards',
+    items: ['“Can’t decide what to watch?” picks sit in glowing frames in their rank colour: a poster-tall rank number slides behind the poster, with a Play button beside it (landscape and portrait)'],
+  },
   268: {
     title: 'webOS: all player buttons visible',
     items: ['All buttons on the player bar are visible; only the ones that don’t fit (for example with a side panel open) move to the More button'],

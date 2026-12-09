@@ -76,6 +76,7 @@ import { recommendMovies } from './movie-recommendations.js';
 import { loadStations, readStationsCache, listStations, radioItem, radioFavs, isRadioFav, toggleRadioFav, countClick, RADIO_COUNTRY_KEY, LIST_RADIO_PREFIX } from './radio.js';
 import { radioRowHtml, homeRadio, openRadio as openRadioPage } from './radio-ui.js';
 import { genreChips, pickMovies, SURPRISE_ID } from './genre-picks.js';
+import { rankDigitSvg } from './rank-digit.js';
 import { catArtId, catArtImg } from './cat-art.js';
 import { loadMovieMetadata, parseMovieCatalogTitle, resolveTitleOrigin } from './movie-metadata.js';
 import { loadSeriesMetadata } from './media-scan.js';
@@ -4277,18 +4278,20 @@ function homePicksHtml() {
   if (!pickedList().length) repickHome(homePick.genre); // liste yenilenmiş/boşalmışsa yeniden seç
   const list = pickedList();
   const chip = (id, label, icon) => `<button class="chip${homePick.genre === id ? ' on' : ''}" data-pick="${id}"><span aria-hidden="true">${icon}</span> ${esc(label)}</button>`;
-  // Üç öneri yatayda sayfayı doldurur: her önerinin önünde büyük sıra sayısı (odak almaz), yanında afiş (odak burada) ve film adı + künye.
+  // Üç öneri, her biri sıra rengiyle (1 turkuaz, 2 mavi, 3 mor) parlayan çerçevede: afiş yüksekliğinde büyük sıra sayısı (odak almaz),
+  // sağ yanı afişin arkasına geçer; yanında film adı, yıl, kategori, puan ve Oynat düğmesi. Afiş ayrıntıyı, Oynat filmi açar.
   const cards = list
     .map((it, i) => {
       const ct = cleanTitle(it.name, it.year);
-      const poster = card(it, i, `data-hk="movie" data-hid="${esc(it.id)}"`, { title: ct.title || it.name, sub: ['Film', ct.year].filter(Boolean).join(' · ') });
-      return `<div class="hp-rk"><span class="hp-no" aria-hidden="true">${i + 1}</span>${poster}<div class="hp-rk-d"><b class="hp-rk-t">${esc(ct.title || it.name)}</b><div class="hp-rk-m">${chipsOf([ct.year, it.group, starsOf(it.rating)])}</div></div></div>`;
+      const ad = ct.title || it.name;
+      const poster = card(it, i, `data-hk="movie" data-hid="${esc(it.id)}"`, { title: ad, sub: ['Film', ct.year].filter(Boolean).join(' · ') });
+      return `<div class="hp-rk r${i + 1}">${rankDigitSvg(i + 1)}${poster}<div class="hp-rk-d"><b class="hp-rk-t">${esc(ad)}</b><div class="hp-rk-m">${chipsOf([ct.year, it.group])}</div><div class="hp-rk-f"><span class="hp-rk-st">${esc(starsOf(it.rating))}</span><button class="hp-rk-p" data-sur-play="${esc(it.id)}" aria-label="Oynat">${icon('play')}</button></div></div></div>`;
     })
     .join('');
   // "Şaşırt beni" tek film seçer: solda büyük afiş, sağda film bilgisi (özet, puan, içerik uyarıları) yan yana, yatay ekranı doldurur; diğer türlerde sıra numaralı üç öneri.
   const one = homePick.genre === SURPRISE_ID && list.length === 1 ? list[0] : null;
   const body = one ? surpriseHtml(one) : cards ? `<div class="home-row-s hp-rk-s" data-hrow>${cards}</div>` : `<p class="hint">Bu türde film yok.</p>`;
-  return `<section class="home-row hp-picks" data-reveal><div class="home-row-h"><b>🤔 Ne izleyeceğine karar veremedin mi?</b><button data-pick-again aria-label="Başka filmler öner">Başka öner</button></div><div class="chips hp-chips" role="group" aria-label="Tür" data-hrow>${chip(SURPRISE_ID, 'Şaşırt beni', '🎲')}${chips.map((c) => chip(c.id, c.label, c.icon)).join('')}</div>${body}</section>`;
+  return `<section class="home-row hp-picks" data-reveal><div class="home-row-h"><b>🤔 Ne izleyeceğine karar veremedin mi?</b><button data-pick-again aria-label="Başka filmler öner">Başka öner${icon('refresh')}</button></div><div class="chips hp-chips" role="group" aria-label="Tür" data-hrow>${chip(SURPRISE_ID, 'Şaşırt beni', '🎲')}${chips.map((c) => chip(c.id, c.label, c.icon)).join('')}</div>${body}</section>`;
 }
 function surpriseHtml(it) {
   const ct = cleanTitle(it.name, it.year);

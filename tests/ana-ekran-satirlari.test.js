@@ -93,11 +93,25 @@ test('odak kenarlığı ince; yuvarlak kartlarda (set-card) dışa taşıp kırp
   assert.match(css, /html\.kbd \.set-card :focus:not\(\.btn\)[^{]*\{ outline: none; box-shadow: inset 0 0 0 2px var\(--ring\), inset 0 0 0 3px var\(--ring-edge\);/);
 });
 
-test('3 öneri: yatayı doldurur; her önerinin önünde büyük sıra sayısı (odak almaz), afiş odaklanır, yanında ad ve künye', () => {
-  assert.match(app, /<div class="hp-rk"><span class="hp-no" aria-hidden="true">\$\{i \+ 1\}<\/span>\$\{poster\}<div class="hp-rk-d"><b class="hp-rk-t">/);
+test('3 öneri: sıra renginde çerçeve; afiş yüksekliğinde sıra sayısı (SVG, odak almaz) sağdan afişin arkasına geçer; ad, künye, Oynat', async () => {
+  assert.match(app, /<div class="hp-rk r\$\{i \+ 1\}">\$\{rankDigitSvg\(i \+ 1\)\}\$\{poster\}<div class="hp-rk-d"><b class="hp-rk-t">/);
+  assert.match(app, /<button class="hp-rk-p" data-sur-play="\$\{esc\(it\.id\)\}" aria-label="Oynat">/, 'Oynat düğmesi filmi açar');
   assert.match(app, /<div class="home-row-s hp-rk-s" data-hrow>\$\{cards\}<\/div>/);
-  assert.match(css, /\.hp-rk \{ flex: 1 1 0;/); // üç sütun eşit pay alır
-  assert.match(css, /\.hp-no \{[^}]*color: var\(--accent\);[^}]*pointer-events: none;/); // tema renginde, odak/dokunuş almaz
-  assert.match(css, /\.hp-rk \{ min-width: 0; gap: 8px; \}/); // yatay ekranda üçü de sığar
+  assert.match(css, /\.hp-rk \{ --rk: #2dd4bf; flex: 1 1 0;/); // üç sütun eşit pay alır; 1 turkuaz
+  assert.match(css, /\.hp-rk\.r2 \{ --rk: #38bdf8; \}/);
+  assert.match(css, /\.hp-rk\.r3 \{ --rk: #c084fc; \}/);
+  assert.match(css, /\.hp-no \{ flex: none; position: relative; z-index: 0; display: block; height: var\(--hp-h\);[^}]*pointer-events: none;/, 'afiş yüksekliğinde, odak/dokunuş almaz');
+  assert.match(css, /\.hp-rk\.r2 \.hp-no \{ width: calc\(var\(--hp-h\) \* 0\.814\); margin-right: calc\(var\(--hp-h\) \* -0\.33\); \}/, 'sağ yanı afişin altında');
+  assert.match(css, /\.hp-rk \.card \{ position: relative; z-index: 1; \}/, 'afiş sayının üstünde');
+  assert.match(css, /\.hp-rk \{ min-width: 0; \}/); // yatay ekranda üçü de sığar
   assert.match(css, /\.home-row-s\.hp-sur-p \{ --hp-h: clamp\(170px, 36vh, 340px\); \}/); // Şaşırt beni afişi büyük
+  const { rankDigitSvg, rankDigitRatio } = await import('../www/js/rank-digit.js');
+  for (const n of [1, 2, 3]) {
+    const svg = rankDigitSvg(n);
+    const [, w, h] = /viewBox="0 0 (\d+) (\d+)"/.exec(svg);
+    assert.ok(Math.abs(w / h - rankDigitRatio(n)) < 1e-9);
+    assert.match(css, new RegExp('\\.hp-rk\\.r' + n + ' \\.hp-no \\{ width: calc\\(var\\(--hp-h\\) \\* ' + rankDigitRatio(n).toFixed(3) + '\\)'), n + ': genişlik rakamın oranında (yükseklik afişe eşit kalır)');
+    assert.match(svg, new RegExp('fill="url\\(#hp-g' + n + '\\)"'));
+  }
+  assert.equal(rankDigitSvg(4), '');
 });

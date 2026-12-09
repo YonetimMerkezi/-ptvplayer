@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 269,
+    title: 'Ana sayfa: yeni öneri kartları',
+    items: ['“Ne izleyeceğine karar veremedin mi?” önerileri sıra rengiyle parlayan çerçevelerde: afiş yüksekliğinde büyük sıra sayısı afişin arkasına geçer, yanında Oynat düğmesi (yatay ve dikey)'],
+  },
+  {
     id: 268,
     title: 'webOS: oynatıcıda tüm düğmeler görünür',
     items: ['Oynatıcı çubuğundaki tüm düğmeler görünür; yalnız ekrana sığmayanlar (örneğin yan panel açıkken) Diğer düğmesine geçer'],
