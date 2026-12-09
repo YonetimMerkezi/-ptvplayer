@@ -5,6 +5,7 @@ import { fold } from './util.js';
 export const YT_RESULTS = 'https://www.youtube.com/results';
 export const FIND_TTL = 14 * 86400000;
 export const FIND_MISS_TTL = 3600000;
+export const FIND_SERIES_TTL = 12 * 3600000; // dizide her hafta yeni bölüm fragmanı çıkar: en güncelini görmek için kısa süre saklanır
 // Yerel indirme eklentisi varsayılan olarak mobil tarayıcı kimliği gönderir; YouTube buna farklı (mobil) sayfa verir. Masaüstü kimliği ve onay çerezi
 // ile ytInitialData'daki videoRenderer düzeni gelir. (Tarayıcıda user-agent başlığı yok sayılır; sorun değil.)
 export const YT_HEADERS = {
@@ -19,6 +20,8 @@ export const MAX_SECONDS = 330; // fragman 5,5 dakikadan uzun değildir; uzunlar
 
 const trailerish = /trailer|fragman|teaser|tizer|resmi|official/i;
 const unwanted = /reaction|tepki|anlatt|özet|ozet|recap|review|inceleme|yorum|bölüm|bolum|episode|sahne|scene|soundtrack|müzik|muzik|ending|explained|analiz|vlog|parody|parodi|fan[ -]?made|tiktok|shorts|tek parça|tek parca|film izle|full movie|tüm film/i;
+// Dizide "45. Bölüm Fragmanı" asıl aranan fragmandır: bölüm sözcüğü elenmez (tam bölüm zaten süre sınırından geçemez; "izle" yine elenir)
+const unwantedSeries = /reaction|tepki|anlatt|özet|ozet|recap|review|inceleme|yorum|sahne|scene|soundtrack|müzik|muzik|ending|explained|analiz|vlog|parody|parodi|fan[ -]?made|tiktok|shorts|tek parça|tek parca|full episode|tüm bölüm|bölüm izle|bolum izle|izle\b/i;
 const officialChannel = /netflix|hbo|\bmax\b|disney|warner|sony|universal|paramount|prime video|amazon|apple tv|marvel|lucasfilm|lionsgate|a24|mgm|focus features|trt|tabii|exxen|gain|blutv|puhu|kanal d|show tv|star tv|\batv\b|tv8|yapım|yapim|film|pictures|studios/i;
 
 const text = (v) => {
@@ -33,6 +36,28 @@ const secondsOf = (s) => {
   return parts.reduce((a, n) => a * 60 + n, 0);
 };
 const tokens = (s) => fold(s).split(/[^a-z0-9]+/).filter((t) => t.length > 1);
+// Yayın zamanı ("3 gün önce", "2 weeks ago", "Yayınlanma tarihi: 1 ay önce") → kaç gün önce; okunamazsa -1
+export function daysAgo(s) {
+  const m = /(\d+)\s*(saniye|dakika|saat|gün|gun|hafta|ay|yıl|yil|second|minute|hour|day|week|month|year)/i.exec(String(s || ''));
+  if (!m) return -1;
+  const n = Number(m[1]);
+  const u = fold(m[2]);
+  const gun = /^(saniye|dakika|saat|second|minute|hour)/.test(u) ? 0 : /^(gun|day)/.test(u) ? 1 : /^(hafta|week)/.test(u) ? 7 : /^(ay|month)/.test(u) ? 30 : 365;
+  return n * gun;
+}
+// Başlıktaki sezon ve bölüm numarası ("2. Sezon 45. Bölüm Fragmanı", "S02E05", "Episode 7", "Bölüm 12") → { season, episode } (yoksa 0)
+export function episodeOf(title) {
+  const t = fold(title);
+  let season = 0;
+  let episode = 0;
+  const se = /\bs(\d{1,2})\s*e(\d{1,3})\b/.exec(t);
+  if (se) return { season: Number(se[1]), episode: Number(se[2]) };
+  const sz = /(\d{1,2})\s*\.?\s*sezon|sezon\s*(\d{1,2})|season\s*(\d{1,2})/.exec(t);
+  if (sz) season = Number(sz[1] || sz[2] || sz[3]);
+  const bl = /(\d{1,3})\s*\.?\s*bolum|bolum\s*(\d{1,3})|episode\s*(\d{1,3})/.exec(t);
+  if (bl) episode = Number(bl[1] || bl[2] || bl[3]);
+  return { season, episode };
+}
 
 // JS dizge değişmezinin içeriği ('\\x7b\\x22…' gibi kaçışlı) → düz metin
 function unescapeJs(body) {
@@ -127,6 +152,7 @@ export function parseYoutubeResults(html) {
             title: text(v.title) || text(v.headline),
             channel: text(v.ownerText) || text(v.longBylineText) || text(v.shortBylineText),
             seconds: lengthOf(v),
+            age: daysAgo(text(v.publishedTimeText)),
             verified: badges.some((b) => /VERIFIED|OFFICIAL/i.test(JSON.stringify((b && b.metadataBadgeRenderer) || {}))),
           });
         }
@@ -147,37 +173,48 @@ const yearsIn = (s) => (String(s || '').match(/\b(?:19|20)\d{2}\b/g) || []).map(
 // bu yüzden ilk üç sıradaki fragman gibi görünen sonuçlar başlığı adla örtüşmese de kabul edilir; sonrakiler için başlığın aranan adla
 // (Türkçe ya da özgün) örtüşmesi gerekir. Anlatım/özet/tam film, uygun olmayan süre ve aranan yıldan ±1'den fazla farklı başlık yılı elenir.
 // Sıralama: YouTube sırası, başlığı ada uyanlar ve "official trailer / resmi fragman" yazanlar hafif öne geçer.
+// series (dizi): bölüm fragmanları kabul edilir, yıl süzgeci yoktur (dizi yıllarca sürer) ve en güncel fragman öne gelir: adla örtüşenler önce,
+// sonra en büyük sezon/bölüm numarası ("45. Bölüm Fragmanı"), aynı bölümde en yeni yayımlanan ("2. Fragman"), ardından olağan puan.
 export const TOP_TRUSTED = 3;
-export function pickTrailers(results, wanted = [], { year = 0 } = {}) {
+export function pickTrailers(results, wanted = [], { year = 0, series = false } = {}) {
   const names = (Array.isArray(wanted) ? wanted : [wanted]).map(tokens).filter((t) => t.length);
   const overlap = (title) => {
     const have = tokens(title);
     return Math.max.apply(null, [0].concat(names.map((n) => n.filter((t) => have.indexOf(t) >= 0).length / n.length)));
   };
-  const y = Number(year) || 0;
+  const y = series ? 0 : Number(year) || 0;
+  const bad = series ? unwantedSeries : unwanted;
+  const age = (r) => (typeof r.age === 'number' && r.age >= 0 ? r.age : 1e9);
   return (Array.isArray(results) ? results : [])
-    .map((r, i) => ({ r, i, official: !!r.verified || officialChannel.test(r.channel || ''), ov: overlap(r.title) }))
+    .map((r, i) => ({ r, i, official: !!r.verified || officialChannel.test(r.channel || ''), ov: overlap(r.title), ep: episodeOf(r.title) }))
     .filter(({ r, i, ov }) => {
-      if (!trailerish.test(r.title) || unwanted.test(r.title) || r.seconds < MIN_SECONDS || r.seconds > MAX_SECONDS) return false;
+      if (!trailerish.test(r.title) || bad.test(r.title) || r.seconds < MIN_SECONDS || r.seconds > MAX_SECONDS) return false;
       const ys = yearsIn(r.title);
       if (y && ys.length && !ys.some((v) => Math.abs(v - y) <= 1)) return false;
       return ov >= 0.6 || i < TOP_TRUSTED;
     })
     .map((x) => ({ ...x, score: 20 - x.i + (x.ov >= 0.6 ? 3 : 0) + (x.official ? 1 : 0) + (/official trailer|resmi fragman/i.test(x.r.title) ? 2 : 0) }))
-    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .sort((a, b) => {
+      if (series) {
+        const d = (b.ov >= 0.6) - (a.ov >= 0.6) || b.ep.season - a.ep.season || b.ep.episode - a.ep.episode || age(a.r) - age(b.r);
+        if (d) return d;
+      }
+      return b.score - a.score || a.i - b.i;
+    })
     .slice(0, MAX_FOUND)
     .map(({ r }) => ({ id: r.id, title: r.title, channel: r.channel, seconds: r.seconds }));
 }
 
 // Ekrandaki yatay sonuç şeridi: önce en alakalı fragmanlar (good: true; ilki oynatılır), sonra YouTube sırasıyla kalan makul videolar
 // (süresi fragmana uygun, anlatım/özet/tam film değil, yılı uyumlu). Uygun fragman seçilemese de kullanıcı sonuçlardan kendisi seçebilir.
-export function listTrailers(results, wanted = [], { year = 0 } = {}) {
+export function listTrailers(results, wanted = [], { year = 0, series = false } = {}) {
   const src = Array.isArray(results) ? results : [];
-  const best = pickTrailers(src, wanted, { year }).map((p) => ({ ...p, good: true }));
-  const y = Number(year) || 0;
+  const best = pickTrailers(src, wanted, { year, series }).map((p) => ({ ...p, good: true }));
+  const y = series ? 0 : Number(year) || 0;
+  const bad = series ? unwantedSeries : unwanted;
   const used = best.map((p) => p.id);
   const rest = src
-    .filter((r) => used.indexOf(r.id) < 0 && !unwanted.test(r.title) && r.seconds >= MIN_SECONDS && r.seconds <= MAX_SECONDS)
+    .filter((r) => used.indexOf(r.id) < 0 && !bad.test(r.title) && r.seconds >= MIN_SECONDS && r.seconds <= MAX_SECONDS)
     .filter((r) => { const ys = yearsIn(r.title); return !(y && ys.length && !ys.some((v) => Math.abs(v - y) <= 1)); })
     .map((r) => ({ id: r.id, title: r.title, channel: r.channel, seconds: r.seconds, good: false }));
   return best.concat(rest).slice(0, MAX_LIST);
@@ -188,13 +225,15 @@ export const resultsUrl = (query) => `${YT_RESULTS}?search_query=${encodeURIComp
 // query ile arar → şerit listesi ([{ id, title, channel, seconds, good }]; ilk good olanlar en alakalı); sonuç yalnız sayfa okunabildiyse (video sayısı > 0)
 // önbelleğe yazılır (uygun fragman çıkmayan liste kısa süre), ağ hatasında null döner ve yazılmaz.
 // onInfo({ read, bytes, error, cached }): ekranda "neden bulunamadı" bilgisi göstermek için.
-export async function findTrailerOnYoutube({ net, cache = null, query, wanted = [], year = 0, now = Date.now(), onInfo = null }) {
+// series: dizi araması (bölüm fragmanları, en güncel önce; sonuç kısa süre saklanır)
+export async function findTrailerOnYoutube({ net, cache = null, query, wanted = [], year = 0, series = false, now = Date.now(), onInfo = null }) {
   const q = String(query || '').trim();
   if (!q) return [];
   const info = (i) => { if (onInfo) onInfo(i); };
-  const key = 'yt-trailer:v4:' + fold(q) + ':' + (Number(year) || 0);
+  const key = 'yt-trailer:v5:' + fold(q) + ':' + (series ? 'd' : Number(year) || 0);
   const hit = cache ? await cache.get(key).catch(() => null) : null;
-  if (hit && Array.isArray(hit.picks) && typeof hit.at === 'number' && now - hit.at < (hit.picks.some((p) => p.good) ? FIND_TTL : FIND_MISS_TTL)) {
+  const ttl = (picks) => (!picks.some((p) => p.good) ? FIND_MISS_TTL : series ? FIND_SERIES_TTL : FIND_TTL);
+  if (hit && Array.isArray(hit.picks) && typeof hit.at === 'number' && now - hit.at < ttl(hit.picks)) {
     info({ read: Number(hit.read) || hit.picks.length, bytes: 0, error: '', cached: true, first: Array.isArray(hit.first) ? hit.first : [] });
     return hit.picks;
   }
@@ -206,7 +245,7 @@ export async function findTrailerOnYoutube({ net, cache = null, query, wanted = 
     return null;
   }
   const results = parseYoutubeResults(html);
-  const picks = listTrailers(results, wanted, { year });
+  const picks = listTrailers(results, wanted, { year, series });
   const first = results.slice(0, 2).map((r) => r.title);
   info({ read: results.length, bytes: String(html || '').length, error: '', cached: false, first });
   if (cache && results.length) await cache.set(key, { at: now, picks, read: results.length, first }).catch(() => {});

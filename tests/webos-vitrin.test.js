@@ -356,3 +356,16 @@ test('fragman: açma çağrısı varsayılan olarak tek; “bir kez daha yinele�
   assert.ok(sonDeneme().adimlar.some((a) => /Denied method call/.test(a)));
 });
 
+
+test('fragman: dizi bölümünde yalnız dizinin adıyla aranır (en güncel bölüm fragmanı), sağlayıcının fragmanı yedekte kalır', async () => {
+  const p = aramaPlani({ name: 'TR ⇛ Güller ve Günahlar | 44. Bölüm | 05.12.2026', kind: 'movie', group: 'TR ⇛ Cumartesi Dizileri' }, { year: 2025 });
+  assert.deepEqual([p.query, p.year, p.series], ['Güller ve Günahlar fragman', 0, true]);
+  assert.equal(aramaPlani({ name: 'Kuruluş Osman', kind: 'series' }, null).series, true);
+  assert.equal(aramaPlani({ name: 'Bir Film', kind: 'movie', group: 'Aksiyon' }, null).series, false);
+  let gelen = null;
+  const l = await fragmanKimlikleri({ id: 's1', name: 'Yeni Dizi 3. Bölüm', kind: 'movie', trailer: 'dQw4w9WgXcQ' }, null, { ara: async (o) => { gelen = o; return [{ id: 'BBBBBBBBBBB', good: true }]; } });
+  assert.deepEqual(l, ['BBBBBBBBBBB'], 'dizide hazır fragman olsa da en güncel aranır');
+  assert.equal(gelen.series, true);
+  const yedek = await fragmanKimlikleri({ id: 's2', name: 'Öteki Dizi 9. Bölüm', kind: 'movie', trailer: 'dQw4w9WgXcQ' }, null, { ara: async () => [] });
+  assert.deepEqual(yedek, ['dQw4w9WgXcQ'], 'bulunamazsa sağlayıcının fragmanı');
+});

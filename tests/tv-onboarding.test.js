@@ -66,7 +66,7 @@ test('Pro: fragman oynatma (otomatik ve elle) ve oyuncu ayrıntıları Pro özel
   assert.match(app, /const trailerAutoOn = \(\) => setting\('trailerAuto'\) && proOk\('trailer'\);/);
   assert.match(app, /const actorsLocked = \(\) => memOn\(\) && !proOk\('actors'\);/);
   assert.match(app, /const trailerLocked = \(\) => memOn\(\) && !proOk\('trailer'\);/, 'fragman tümüyle Pro: elle oynatma da kilitli');
-  assert.match(app, /const find = trailerOn\(\) && !locked && !ids\.length/, 'Pro değilken YouTube araması yapılmaz');
+  assert.match(app, /const find = trailerOn\(\) && !locked && \(series \|\| !ids\.length\)/, 'Pro değilken YouTube araması yapılmaz');
   assert.match(app, /locked \? \(lockedCard \? trailerLockedHtml\(\) : ''\) : trailerHtml\(/, 'Pro değilken oynatıcı yerine kilitli kart');
   assert.match(app, /\$\('\[data-tr=lock\]', tr\)\.addEventListener\('click', \(\) => needPro\('trailer'\)\)/, 'kilitli karta dokununca Pro sayfası');
   assert.match(app, /chkRow\('trailerFind', 'Fragmanı otomatik ara', '[^']*', 'trailer'\)/, 'otomatik arama ayarı da Pro');

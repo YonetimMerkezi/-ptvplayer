@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  270: {
+    title: 'Trailers: series and the latest trailer',
+    items: [
+      'Series show their latest episode trailer (for example “Episode 45 Trailer”); series episodes in the movie list are searched as series too',
+      'Episode, season, air date and prefixes like “TR ⇛” are dropped from the search; episode trailers YouTube finds are no longer filtered out',
+    ],
+  },
   269: {
     title: 'Home: new pick cards',
     items: ['“Can’t decide what to watch?” picks sit in glowing frames in their rank colour: a poster-tall rank number slides behind the poster, with a Play button beside it (landscape and portrait)'],

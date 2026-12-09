@@ -264,7 +264,7 @@ test('bağlantı: vitrin boyanınca fragman denetleyicisine bildirilir; vitrin k
   assert.match(app, /setCine: \(on\) => document\.documentElement\.classList\.toggle\('hero-cine', on\)/, 'sinema kipi TV\'de de telefonda da');
   assert.match(app, /idle: \(\) => \(isTvUi\(\) \? 0 : 7000\)/, 'telefonda dokunuştan sonra 7 sn görünür, TV\'de CINE_MS');
   assert.match(app, /new Promise\(\(res\) => loadTitleExtras\(it, meta && meta\.imdbId, type,/, 'sağlayıcı → Cinemeta → YouTube sırası');
-  assert.match(app, /if \(!setting\('trailerFind'\)\) return \[\];/);
+  assert.match(app, /if \(ids\.length && !series\) return ids; \/\/ dizide en güncel bölüm fragmanı önce aranır\n  if \(!setting\('trailerFind'\)\) return ids;/, 'filmde hazır fragman, dizide önce en güncel bölüm fragmanı aranır');
   const html = kaynak('www/index.html');
   assert.match(html, /<div id="hero-tr" aria-hidden="true" inert><\/div>/, 'katman etkileşime kapalı: kumanda odağı iframe\'e girmez');
   assert.match(html, /<div id="hero-dim" aria-hidden="true" inert><\/div>\n<div id="hero-tr"/, 'karartma katmanı fragmanın altında');

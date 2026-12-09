@@ -276,10 +276,34 @@ export function trailerQuery(name, year, suffix = 'fragman') {
   return [t.title, t.year || yearOf(year) || '', suffix].filter(Boolean).join(' ');
 }
 // Katalog adından yalın ad ve (adda varsa) yıl
+const ONEK = /^\s*[A-Za-z]{2,3}\s*[|⇒⇛»→➜►▶]+\s*/; // "TR ⇛ ", "EN | " gibi dil/ülke öneki
 export function trailerTitle(name, year) {
-  const stripped = String(name ?? '').replace(/^\s*[A-Za-z]{2,3}\s*[|⇒»]\s*/, '');
+  const stripped = String(name ?? '').replace(ONEK, '');
   const c = cleanTitle(stripped, yearOf(year) || undefined);
   return { title: (c.title || stripped).trim(), year: c.year || 0 };
+}
+// Adında bölüm/sezon işareti var mı ("44. Bölüm", "Bölüm 82", "3. Sezon", "S02E03", "2x05"): sağlayıcılar dizi bölümlerini film listesine de koyuyor
+const BOLUM = /\d{1,3}\s*\.?\s*(?:b[öo]l[üu]m|sezon)|(?:b[öo]l[üu]m|sezon|season|episode)\s*\d|\bS\d{1,2}\s*E\d{1,3}\b|\b\d{1,2}x\d{1,3}\b/i;
+export const episodeMarked = (name) => BOLUM.test(String(name ?? ''));
+// Dizi fragmanı araması için yalnız dizinin adı: önek, bölüm/sezon, yayın tarihi ve yıl atılır
+// ("Güller ve Günahlar | 44. Bölüm | 05.12.2026" → "Güller ve Günahlar", "Sahipsizler 3. Sezon 12. Bölüm" → "Sahipsizler")
+export function seriesTrailerTitle(name) {
+  let t = String(name ?? '').replace(ONEK, '');
+  const parca = t.split(/\s*\|\s*/).filter((p) => p.trim());
+  if (parca.length > 1) {
+    const adli = parca.filter((p) => !/^\s*[\d./\s-]+$/.test(p)); // yalnız tarih/numara olan parça ad değildir
+    t = adli.filter((p) => !BOLUM.test(p))[0] || adli[0] || parca[0];
+  }
+  t = t
+    .replace(/\bS\d{1,2}\s*E\d{1,3}\b.*$/i, '')
+    .replace(/\b\d{1,2}x\d{1,3}\b.*$/i, '')
+    .replace(/\d{1,3}\s*\.?\s*(?:b[öo]l[üu]m|sezon).*$/i, '')
+    .replace(/(?:b[öo]l[üu]m|sezon|season|episode)\s*\d.*$/i, '')
+    .replace(/\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b/g, '')
+    .replace(/[\s\-–—:|,(]+$/, '')
+    .trim();
+  const c = cleanTitle(t);
+  return { title: (c.title || t).trim() || String(name ?? '').trim(), year: 0 };
 }
 export const trailerSearchUrl = (query) => `https://www.youtube.com/results?search_query=${encodeURIComponent(String(query || '').trim())}`;
 export const trailerWatchUrl = (id) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;

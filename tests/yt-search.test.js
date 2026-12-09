@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseYoutubeResults, pickTrailers, listTrailers, resultsUrl, findTrailerOnYoutube, describeFind, YT_HEADERS, FIND_TTL, FIND_MISS_TTL, MAX_LIST } from '../www/js/yt-search.js';
+import { parseYoutubeResults, pickTrailers, listTrailers, resultsUrl, findTrailerOnYoutube, describeFind, YT_HEADERS, FIND_TTL, FIND_MISS_TTL, FIND_SERIES_TTL, MAX_LIST, daysAgo, episodeOf } from '../www/js/yt-search.js';
 
 const vr = (id, title, channel, len, verified = false) => ({ videoRenderer: {
   videoId: id, title: { runs: [{ text: title }] }, ownerText: { runs: [{ text: channel }] }, lengthText: { simpleText: len },
@@ -22,7 +22,7 @@ const RESULTS = [
 test('parseYoutubeResults: videoRenderer kayıtları sırayla okunur; kısa video, süre ve rozet çözülür', () => {
   const r = parseYoutubeResults(page(RESULTS));
   assert.deepEqual(r.map((x) => x.id), [id('a'), id('b'), id('d'), id('e'), id('f')], 'reelItemRenderer atlanır');
-  assert.deepEqual(r[0], { id: id('a'), title: 'Never Surrender | Official Trailer | Netflix', channel: 'Netflix', seconds: 144, verified: true });
+  assert.deepEqual(r[0], { id: id('a'), title: 'Never Surrender | Official Trailer | Netflix', channel: 'Netflix', seconds: 144, age: -1, verified: true }); // age: yayın zamanı yok
   assert.equal(r[4].seconds, 5400, 'saat:dakika:saniye');
   assert.equal(r[1].verified, false);
 });
@@ -181,4 +181,50 @@ test('describeFind: bulunamama nedeni kullanıcıya anlaşılır yazılır', () 
   assert.equal(describeFind([{ read: 0, bytes: 2048 }]), 'YouTube sayfası okunamadı (2 KB yanıt, 0 video)');
   assert.equal(describeFind([{ error: 'HTTP 429' }, { error: 'x' }]), 'YouTube araması yapılamadı: HTTP 429');
   assert.match(describeFind([{ read: 0, bytes: 5, error: '' }, { error: 'zaman aşımı' }]), /okunamadı/, 'biri okunduysa ama video yoksa');
+});
+
+test('dizi: "45. Bölüm Fragmanı" kabul edilir, yıl süzgeci yok; en büyük bölüm ve en yeni yayın öne gelir; filmde bölüm videosu yine elenir', () => {
+  const v = (c, title, seconds, age) => ({ id: id(c), title, channel: 'Kanal D', seconds, age, verified: false });
+  const sonuc = [
+    v('a', 'Güller ve Günahlar 44. Bölüm Fragmanı', 100, 8),
+    v('b', 'Güller ve Günahlar 45. Bölüm Fragmanı | B...', 112, 3),
+    v('c', 'Güller ve Günahlar 45. Bölüm 2. Fragman', 90, 1),
+    v('d', 'Güller ve Günahlar 44. Bölüm Full İzle', 7800, 4),
+    v('e', 'Başka Dizi 50. Bölüm Fragmanı 2026', 80, 0),
+  ];
+  const dizi = pickTrailers(sonuc, ['Güller ve Günahlar'], { year: 2025, series: true }).map((p) => p.id);
+  assert.deepEqual(dizi.slice(0, 3), [id('c'), id('b'), id('a')], 'en güncel bölüm, aynı bölümde en yeni fragman önce; adla örtüşmeyen sona');
+  assert.equal(dizi.indexOf(id('d')), -1, 'tam bölüm elenir');
+  assert.deepEqual(pickTrailers(sonuc, ['Güller ve Günahlar'], { year: 2025 }), [], 'filmde bölüm videoları elenir');
+  const l = listTrailers(sonuc, ['Güller ve Günahlar'], { series: true });
+  assert.equal(l[0].id, id('c'));
+  assert.equal(l[0].good, true);
+});
+
+test('parseYoutubeResults: yayın zamanı gün olarak okunur; episodeOf sezon ve bölümü çözer', () => {
+  const x = vr(id('a'), 'X 2. Sezon 7. Bölüm Fragmanı', 'K', '1:00');
+  x.videoRenderer.publishedTimeText = { simpleText: '2 hafta önce' };
+  const html = page([x]);
+  assert.equal(parseYoutubeResults(html)[0].age, 14);
+  assert.equal(daysAgo('5 saat önce'), 0);
+  assert.equal(daysAgo('1 yıl önce'), 365);
+  assert.equal(daysAgo('3 days ago'), 3);
+  assert.equal(daysAgo(''), -1);
+  assert.deepEqual(episodeOf('Sahipsizler 3. Sezon 12. Bölüm Fragmanı'), { season: 3, episode: 12 });
+  assert.deepEqual(episodeOf('The Last of Us S02E03 Trailer'), { season: 2, episode: 3 });
+  assert.deepEqual(episodeOf('Teşkilat 150.Bölüm Fragmanı'), { season: 0, episode: 150 });
+});
+
+test('findTrailerOnYoutube: dizi araması ayrı önbellekte ve kısa süre (en güncel fragman için) saklanır', async () => {
+  const mem = new Map();
+  const cache = { get: async (k) => mem.get(k), set: async (k, v) => { mem.set(k, v); } };
+  let n = 0;
+  const net = { text: async () => { n++; return page([vr(id('a'), 'Dizi 12. Bölüm Fragmanı', 'K', '1:30')]); } };
+  const p = await findTrailerOnYoutube({ net, cache, query: 'Dizi fragman', wanted: ['Dizi'], series: true });
+  assert.equal(p[0].good, true);
+  await findTrailerOnYoutube({ net, cache, query: 'Dizi fragman', wanted: ['Dizi'], series: true, now: Date.now() + FIND_SERIES_TTL - 60000 });
+  assert.equal(n, 1);
+  await findTrailerOnYoutube({ net, cache, query: 'Dizi fragman', wanted: ['Dizi'], series: true, now: Date.now() + FIND_SERIES_TTL + 60000 });
+  assert.equal(n, 2, '12 saat sonra yeniden aranır');
+  assert.ok(FIND_SERIES_TTL < FIND_TTL);
 });

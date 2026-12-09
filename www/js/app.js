@@ -84,7 +84,7 @@ import { translateToTr, wantsTurkishPlot } from './translate.js';
 import { createFilmResolver } from './film-lookup.js';
 import { findTrailerOnYoutube, describeFind } from './yt-search.js';
 import { loadVizyon, readVizyonCache, sourcesNote, fillPosters } from './vizyon.js';
-import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, findInLibrary, hasExactTitle, trailerIds, trailerQuery, trailerTitle } from './cinemeta.js';
+import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, findInLibrary, hasExactTitle, trailerIds, trailerQuery, trailerTitle, seriesTrailerTitle, episodeMarked } from './cinemeta.js';
 import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
@@ -1659,15 +1659,16 @@ async function heroTrailerIds(it) {
   const meta = await (type === 'series' ? loadSeriesMetadata(net, it, store) : loadMovieMetadata(net, it, info, store)).catch(() => null);
   const { detail, origin } = await new Promise((res) => loadTitleExtras(it, meta && meta.imdbId, type, (d, o) => res({ detail: d, origin: o }), year));
   const ids = trailerIds(detail, (info && info.trailer) || it.trailer);
-  if (ids.length) return ids;
-  if (!setting('trailerFind')) return [];
-  const t = trailerSearch(it.name, year, origin);
+  const series = seriesLike(it);
+  if (ids.length && !series) return ids; // dizide en güncel bölüm fragmanı önce aranır
+  if (!setting('trailerFind')) return ids;
+  const t = trailerSearch(it.name, year, origin, series);
   for (const q of t.finds.filter(Boolean)) {
-    const picks = await findTrailerOnYoutube({ net, cache: store.cache, query: q, wanted: t.wanted, year: t.year }).catch(() => null);
+    const picks = await findTrailerOnYoutube({ net, cache: store.cache, query: q, wanted: t.wanted, year: t.year, series }).catch(() => null);
     const good = (picks || []).filter((p) => p.good);
     if (good.length) return good.map((p) => p.id);
   }
-  return [];
+  return ids;
 }
 // Oynayan fragman bir geri katmanıdır: Geri tuşu (Android'de WebView geçmişi) önce fragmanı kapatır; sayfadan/sekmeden geri gitmez.
 let heroTrailerLayerOn = false;
@@ -3015,7 +3016,7 @@ function stageMode(tr) {
   if (!sec) delete dt.dataset.tr;
   else dt.dataset.tr = sec.querySelector('.tr-hero') ? 'stage' : 'card';
 }
-function paintTitleExtras(body, detail, provider, { trailer, people, auto = true, query = '', finds = [], wanted = [], year = 0, bg = '', onFound = null }) {
+function paintTitleExtras(body, detail, provider, { trailer, people, auto = true, query = '', finds = [], wanted = [], year = 0, series = false, bg = '', onFound = null }) {
   if (!body.isConnected) return;
   const tr = trailer ? $(trailer, body) : null;
   const pp = $(people, body);
@@ -3023,10 +3024,11 @@ function paintTitleExtras(body, detail, provider, { trailer, people, auto = true
     const ids = trailerIds(detail, provider && provider.trailer);
     const autoPlay = auto && trailerAutoOn();
     const locked = trailerLocked();
-    const find = trailerOn() && !locked && !ids.length && finds.length > 0 && setting('trailerFind');
+    // Dizide hazır fragman (Cinemeta/sağlayıcı) çoğunlukla ilk sezonun: en güncel bölüm fragmanı yine aranır, bulunamazsa hazır olan oynar
+    const find = trailerOn() && !locked && (series || !ids.length) && finds.length > 0 && setting('trailerFind');
     const stageBg = (detail && detail.background) || bg; // sahnenin gölgeli afişi: geniş arka plan görseli (yoksa videonun küçük resmi)
     const lockedCard = trailerOn() && locked && (ids.length > 0 || !!query || finds.length > 0);
-    tr.innerHTML = !trailerOn() ? '' : locked ? (lockedCard ? trailerLockedHtml() : '') : trailerHtml(ids, { auto: autoPlay, origin: location.origin, query, searching: !!find, bg: stageBg });
+    tr.innerHTML = !trailerOn() ? '' : locked ? (lockedCard ? trailerLockedHtml() : '') : trailerHtml(find ? [] : ids, { auto: autoPlay, origin: location.origin, query, searching: !!find, bg: stageBg });
     stageMode(tr);
     if (lockedCard) $('[data-tr=lock]', tr).addEventListener('click', () => needPro('trailer')); // kilitli kart: Pro sayfası açılır
     else if (tr.firstElementChild) wireTrailer(tr.firstElementChild);
@@ -3036,13 +3038,14 @@ function paintTitleExtras(body, detail, provider, { trailer, people, auto = true
         let picks = [];
         const infos = [];
         for (const q of finds) {
-          const r = await findTrailerOnYoutube({ net, cache: store.cache, query: q, wanted, year, onInfo: (i) => infos.push(i) }).catch((e) => { infos.push({ error: String((e && e.message) || e) }); return null; });
+          const r = await findTrailerOnYoutube({ net, cache: store.cache, query: q, wanted, year, series, onInfo: (i) => infos.push(i) }).catch((e) => { infos.push({ error: String((e && e.message) || e) }); return null; });
           if (r && r.length && !picks.length) picks = r; // ilk sonuç listesi yedek kalır
           if (r && r.some((p) => p.good)) { picks = r; break; } // en alakalı fragman bulunduysa dur
         }
         if (!tr.isConnected || tr._find !== token) return;
         const good = picks.length > 0 && picks[0].good; // en alakalı fragman ilk sırada: otomatik oynar; yoksa sonuçlar şeritte, kullanıcı seçer
-        tr.innerHTML = trailerHtml(picks.map((p) => p.id), { auto: autoPlay && good, origin: location.origin, query, found: picks, bg: stageBg, diag: picks.length ? '' : describeFind(infos) });
+        if (!good && ids.length) tr.innerHTML = trailerHtml(ids, { auto: autoPlay, origin: location.origin, query, bg: stageBg }); // dizide arama sonuçsuz: hazır fragman
+        else tr.innerHTML = trailerHtml(picks.map((p) => p.id), { auto: autoPlay && good, origin: location.origin, query, found: picks, bg: stageBg, diag: picks.length ? '' : describeFind(infos) });
         stageMode(tr);
         if (tr.firstElementChild) wireTrailer(tr.firstElementChild);
         if (good && onFound) onFound();
@@ -3087,17 +3090,21 @@ function loadTitleExtras(it, imdbId, type, onDetail, year = '') {
 }
 // Fragman araması: YouTube Türkçe adla da doğru sonucu verir, bu yüzden önce katalog adı ("… 2022 fragman"), sonra bilinen özgün ad ("… official trailer").
 // query: "YouTube’da ara" düğmesi; finds: uygulamanın kendi aramaları (sırayla); wanted: bulunan videonun başlığıyla karşılaştırılacak adlar.
-function trailerSearch(name, year, origin) {
-  const t = trailerTitle(name, year);
-  const y = t.year || Number((/\b(?:19|20)\d{2}\b/.exec(String(year ?? '')) || [])[0]) || 0;
+// series (dizi): dizinin yalnız adıyla aranır ("Güller ve Günahlar fragman"; bölüm/tarih atılır), bölüm fragmanları kabul edilir ve en güncel
+// fragman öne gelir (yıl süzgeci yok); özgün adla "trailer" araması yılsızdır.
+function trailerSearch(name, year, origin, series = false) {
+  const t = series ? seriesTrailerTitle(name) : trailerTitle(name, year);
+  const y = series ? 0 : t.year || Number((/\b(?:19|20)\d{2}\b/.exec(String(year ?? '')) || [])[0]) || 0;
   const original = origin && origin.original ? origin.original : '';
-  const oy = (origin && origin.year) || y;
+  const oy = series ? 0 : (origin && origin.year) || y;
   // Türkçe adla yılsız aranır ("Asla Teslim Olma fragman"): YouTube adı filmle eşleştirir, "2026 fragman" gibi genel sözcükler başka filmleri öne çıkarır.
   // Özgün adlı aramada yıl kalır (yabancı adlar zaten ayırt edicidir).
   const query = `${t.title} fragman`;
-  const finds = [query, original ? trailerQuery(original, oy || '', 'official trailer') : ''].filter(Boolean);
-  return { query, finds: [...new Set(finds)], wanted: [t.title, original].filter(Boolean), year: oy };
+  const finds = [query, original ? trailerQuery(original, oy || '', series ? 'trailer' : 'official trailer') : ''].filter(Boolean);
+  return { query, finds: [...new Set(finds)], wanted: [t.title, original].filter(Boolean), year: oy, series };
 }
+// Dizi gibi mi: dizi/bölüm öğesi, adında bölüm/sezon işareti olan ya da dizi kategorisindeki film (sağlayıcılar bölümleri film listesine de koyuyor)
+const seriesLike = (it) => !!it && (it.kind === 'series' || it.kind === 'episode' || episodeMarked(it.name) || /\bdizi/.test(fold(it.group || '')));
 
 const personOf = (b) => ({ name: b.dataset.person, role: b.dataset.role || '', photo: b.dataset.photo || '' });
 
@@ -3318,7 +3325,7 @@ function openTitleInfo(film) {
       }).then(([detail, origin]) => {
         if (!body.isConnected) return;
         body.innerHTML = titleInfoHtml(film, detail);
-        paintTitleExtras(body, detail, {}, { trailer: '#ti-trailer', people: '#ti-people', ...trailerSearch(film.name, film.year, origin) });
+        paintTitleExtras(body, detail, {}, { trailer: '#ti-trailer', people: '#ti-people', ...trailerSearch(film.name, film.year, origin, film.type === 'series') });
         translatePlot(body, detail && detail.description);
       });
     },
@@ -3372,7 +3379,7 @@ function openMovie(it) {
         advStarted = true;
         // Yerel katalog eşleşmesi ve içerik uyarıları; puan gösterilmez.
         const provider = { cast: (info && info.cast) || it.cast, director: (info && info.director) || it.director, trailer: (info && info.trailer) || it.trailer };
-        const extrasOf = (meta, origin) => ({ trailer: '#mv-trailer', people: '#mv-people', bg: (info && info.backdrop) || it.backdrop || '', ...trailerSearch(it.name, (info && info.year) || (meta && meta.year), origin) });
+        const extrasOf = (meta, origin) => ({ trailer: '#mv-trailer', people: '#mv-people', bg: (info && info.backdrop) || it.backdrop || '', ...trailerSearch(it.name, (info && info.year) || (meta && meta.year), origin, seriesLike(it)) });
         resolveAdvisoryMeta(it, info).then(({ meta, advisoryMeta }) => {
           if (!body.isConnected) return;
           loadTitleExtras(it, meta && meta.imdbId, 'movie', (detail, origin) => paintTitleExtras(body, detail, provider, extrasOf(meta, origin)), (info && info.year) || (meta && meta.year));
@@ -3477,7 +3484,7 @@ function openSeries(it) {
       // Fragman, eşleşme çözülene kadar (ready) boyanmaz: önce sağlayıcınınki, sonra Cinemeta'nınki gelirse video değişip yeniden başlardı.
       const extras = { detail: null, origin: null, ready: false, shown: false, provider: { cast: info.cast || it.cast, director: info.director || it.director, trailer: info.trailer || it.trailer } };
       const paintExtras = () => {
-        paintTitleExtras(body, extras.detail, extras.provider, { trailer: extras.ready ? '#sr-trailer' : '', people: '#sr-people', bg: info.backdrop || it.backdrop || '', auto: !extras.shown, onFound: () => { extras.shown = true; }, ...trailerSearch(it.name, info.year || it.year, extras.origin) });
+        paintTitleExtras(body, extras.detail, extras.provider, { trailer: extras.ready ? '#sr-trailer' : '', people: '#sr-people', bg: info.backdrop || it.backdrop || '', auto: !extras.shown, onFound: () => { extras.shown = true; }, ...trailerSearch(it.name, info.year || it.year, extras.origin, true) });
         if (extras.ready && trailerIds(extras.detail, extras.provider.trailer).length && trailerOn()) extras.shown = true;
       };
       const paintAdv = () => paintMovieAdvisories(body, adv.meta, adv.failure, 'series', { genres: (info && info.genre) || it.genre || '', plot: (info && info.plot) || it.plot || '' });

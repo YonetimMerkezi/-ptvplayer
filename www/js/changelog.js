@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 270,
+    title: 'Fragmanlar: diziler ve en güncel fragman',
+    items: [
+      'Dizilerde en güncel bölüm fragmanı gösterilir (örneğin “45. Bölüm Fragmanı”); film listesindeki dizi bölümleri de dizi gibi aranır',
+      'Aramada bölüm, sezon, yayın tarihi ve “TR ⇛” gibi önekler atılır; YouTube’un bulduğu bölüm fragmanları artık elenmez',
+    ],
+  },
+  {
     id: 269,
     title: 'Ana sayfa: yeni öneri kartları',
     items: ['“Ne izleyeceğine karar veremedin mi?” önerileri sıra rengiyle parlayan çerçevelerde: afiş yüksekliğinde büyük sıra sayısı afişin arkasına geçer, yanında Oynat düğmesi (yatay ve dikey)'],

@@ -293,21 +293,22 @@ test('bağlantı: bilgi ekranı özeti Türkçeye çevrilir; çeviri gelene kada
 test('bağlantı: fragman Cinemeta + sağlayıcı kimliğiyle boyanır; kimlik yoksa YouTube araması; eşleşme çözülemese de gösterilir', () => {
   const app = kaynak('www/js/app.js');
   assert.match(app, /const ids = trailerIds\(detail, provider && provider\.trailer\);/);
-  assert.match(app, /const find = trailerOn\(\) && !locked && !ids\.length && finds\.length > 0 && setting\('trailerFind'\);/, 'yalnız Pro iken, hazır fragman yokken ve ayar açıkken aranır');
-  assert.match(app, /findTrailerOnYoutube\(\{ net, cache: store\.cache, query: q, wanted, year, onInfo: \(i\) => infos\.push\(i\) \}\)/);
+  assert.match(app, /const find = trailerOn\(\) && !locked && \(series \|\| !ids\.length\) && finds\.length > 0 && setting\('trailerFind'\);/, 'yalnız Pro iken ve ayar açıkken; filmde hazır fragman yokken, dizide her zaman (en güncel bölüm fragmanı) aranır');
+  assert.match(app, /if \(!good && ids\.length\) tr\.innerHTML = trailerHtml\(ids, /, 'dizide arama sonuçsuzsa hazır fragman oynar');
+  assert.match(app, /findTrailerOnYoutube\(\{ net, cache: store\.cache, query: q, wanted, year, series, onInfo: \(i\) => infos\.push\(i\) \}\)/);
   assert.match(app, /diag: picks\.length \? '' : describeFind\(infos\)/, 'bulunamayınca nedeni kartın altında yazar');
   assert.match(app, /if \(!tr\.isConnected \|\| tr\._find !== token\) return;/, 'yeni boyama eski aramanın sonucunu geçersiz kılar');
   assert.match(app, /trailerHtml\(picks\.map\(\(p\) => p\.id\), \{ auto: autoPlay && good, origin: location\.origin, query, found: picks, bg: stageBg, diag: /);
   assert.match(app, /onFound: \(\) => \{ extras\.shown = true; \}/, 'dizi: aramayla bulunan fragman yeniden çizimde otomatik başlamaz');
   assert.match(app, /trailer: \(info && info\.trailer\) \|\| it\.trailer/, 'film: sağlayıcı fragmanı');
   assert.match(app, /trailer: info\.trailer \|\| it\.trailer/, 'dizi: sağlayıcı fragmanı');
-  assert.match(app, /\.\.\.trailerSearch\(film\.name, film\.year, origin\)/, 'bilgi ekranı: IMDb kaydı olmayan (sinema sitesi) filmde Wikidata özgün adı ile aranır');
+  assert.match(app, /\.\.\.trailerSearch\(film\.name, film\.year, origin, film\.type === 'series'\)/, 'bilgi ekranı: IMDb kaydı olmayan (sinema sitesi) filmde Wikidata özgün adı ile aranır');
   assert.match(app, /film\.imdbId \? Promise\.resolve\(null\) : resolveTitleOrigin\(net, film\.name, film\.year, store\)/, 'IMDb kimliği yoksa Türkçe ad + yıl ile bulunur');
-  assert.match(app, /\.\.\.trailerSearch\(it\.name, \(info && info\.year\) \|\| \(meta && meta\.year\), origin\)/);
+  assert.match(app, /\.\.\.trailerSearch\(it\.name, \(info && info\.year\) \|\| \(meta && meta\.year\), origin, seriesLike\(it\)\)/, 'film listesindeki dizi bölümü dizi gibi aranır');
   assert.match(app, /paintTitleExtras\(body, null, provider, extrasOf\(null, null\)\)/, 'film: eşleşme çözülemese de fragman');
   assert.match(app, /resolveTitleOrigin\(net, it\.name, year, store\)/, 'IMDb eşleşmesi yoksa Türkçe ad özgün ada çevrilir');
   assert.match(app, /const query = `\$\{t\.title\} fragman`;/, 'Türkçe ad yılsız aranır (düğme ve uygulamanın aramasında)');
-  assert.match(app, /trailerQuery\(original, oy \|\| '', 'official trailer'\)/, 'ikinci arama özgün adla');
+  assert.match(app, /trailerQuery\(original, oy \|\| '', series \? 'trailer' : 'official trailer'\)/, 'ikinci arama özgün adla (dizide yılsız "trailer")');
   assert.match(app, /const good = picks\.length > 0 && picks\[0\]\.good;/, 'en alakalı fragman ilkse otomatik oynar, değilse şeritten seçilir');
   assert.match(app, /auto: autoPlay && good,/);
   assert.match(app, /if \(r && r\.some\(\(p\) => p\.good\)\) \{ picks = r; break; \}/, 'en alakalı bulunduysa sonraki aramaya geçilmez');

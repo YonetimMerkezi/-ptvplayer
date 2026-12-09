@@ -4,7 +4,8 @@
 //              başlatma parametresini okumasına bağlı değildir. Videodan çıkınca uygulama kapanır, yeniden açılır.
 //  uygulama  : TV'nin YouTube uygulaması contentTarget parametresiyle açılır (bazı TV sürümleri parametreyi yok sayıp ana sayfayı gösterir).
 //  qr        : ekranda bir QR kod gösterilir; telefonla okutulunca fragman telefonda açılır (her TV'de çalışır).
-import { trailerIds, trailerTitle } from '../../www/js/cinemeta.js';
+import { trailerIds, trailerTitle, seriesTrailerTitle, episodeMarked } from '../../www/js/cinemeta.js';
+import { fold } from '../../www/js/util.js';
 import { findTrailerOnYoutube } from '../../www/js/yt-search.js';
 import { luna } from './luna.js';
 import * as K from './log.js';
@@ -92,22 +93,27 @@ export const donusKaynagi = (f) => {
 const bulunan = {};
 let calisiyor = false;
 
-// Katalog adından arama planı: "TR | Ad (2024)" → sorgu "Ad fragman", beklenen ad ve yıl
+// Dizi gibi mi: dizi/bölüm öğesi, adında bölüm/sezon işareti olan ya da dizi kategorisindeki film (sağlayıcılar bölümleri film listesine de koyuyor)
+export const diziGibi = (it) => !!it && (it.kind === 'series' || it.kind === 'episode' || episodeMarked(it.name) || /\bdizi/.test(fold(it.group || '')));
+
+// Katalog adından arama planı: "TR | Ad (2024)" → sorgu "Ad fragman", beklenen ad ve yıl.
+// Dizide yalnız dizinin adıyla aranır ("Ad | 44. Bölüm | 05.12.2026" → "Ad fragman"), bölüm fragmanları kabul edilir ve en güncel öne gelir.
 export function aramaPlani(it, info) {
+  const series = diziGibi(it);
   const yil = (info && info.year) || it.year || '';
-  const t = trailerTitle(it.name, yil);
-  const y = t.year || Number((/\b(?:19|20)\d{2}\b/.exec(String(yil)) || [])[0]) || 0;
-  return { query: t.title ? t.title + ' fragman' : '', wanted: t.title ? [t.title] : [], year: y };
+  const t = series ? seriesTrailerTitle(it.name) : trailerTitle(it.name, yil);
+  const y = series ? 0 : t.year || Number((/\b(?:19|20)\d{2}\b/.exec(String(yil)) || [])[0]) || 0;
+  return { query: t.title ? t.title + ' fragman' : '', wanted: t.title ? [t.title] : [], year: y, series };
 }
 
 export async function fragmanKimlikleri(it, info, { net, ara = findTrailerOnYoutube } = {}) {
   const hazir = trailerIds(null, (info && info.trailer) || it.trailer);
-  if (hazir.length) return hazir;
   const p = aramaPlani(it, info);
-  if (!p.query) return [];
-  const anahtar = p.query + '|' + p.year;
+  if (hazir.length && !p.series) return hazir; // dizide sağlayıcının fragmanı çoğunlukla eski: en güncel bölüm fragmanı aranır
+  if (!p.query) return hazir;
+  const anahtar = p.query + '|' + (p.series ? 'dizi' : p.year);
   if (!bulunan[anahtar]) {
-    const s = Promise.resolve(ara({ net, query: p.query, wanted: p.wanted, year: p.year })).then((picks) => {
+    const s = Promise.resolve(ara({ net, query: p.query, wanted: p.wanted, year: p.year, series: p.series })).then((picks) => {
       if (picks === null || picks === undefined) throw new Error('YouTube aramasına ulaşılamadı');
       return picks.filter((x) => x && x.good && x.id).map((x) => x.id);
     });
@@ -121,7 +127,12 @@ export async function fragmanKimlikleri(it, info, { net, ara = findTrailerOnYout
       },
     );
   }
-  return bulunan[anahtar];
+  if (!hazir.length) return bulunan[anahtar];
+  // Dizide arama sonuçsuz ya da erişilemezse sağlayıcının fragmanı oynar
+  return bulunan[anahtar].then(
+    (l) => (l.length ? l : hazir),
+    () => hazir,
+  );
 }
 
 const bekle = (ms) => new Promise((coz) => setTimeout(coz, ms));
