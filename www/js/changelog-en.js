@@ -2,6 +2,10 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  275: {
+    title: 'webOS: automatic recovery for channels that won’t play',
+    items: ['If a channel’s picture can’t be decoded, the other format (HLS ↔ MPEG-TS) and then the channel’s other versions (HD/SD; HEVC/4K last) are tried automatically; what works is remembered for that channel'],
+  },
   274: {
     title: 'Media center: phone files on the TV',
     items: ['Play videos and music from your phone on Android TV with “Play on TV” in the player: nothing is copied, it streams from the phone over the same Wi‑Fi (keep the phone on)'],

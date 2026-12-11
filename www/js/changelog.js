@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 275,
+    title: 'webOS: açılmayan kanallarda otomatik kurtarma',
+    items: ['Kanalın görüntüsü çözülemezse önce öbür biçim (HLS ↔ MPEG-TS), sonra aynı kanalın öbür sürümleri (HD/SD; HEVC/4K en son) kendiliğinden denenir; çalışan yol kanal için hatırlanır'],
+  },
+  {
     id: 274,
     title: 'Medya merkezi: telefondaki dosyalar TV’de',
     items: ['Telefondaki video ve müziği oynatıcıdaki “TV’de oynat” ile Android TV’de açın: dosya kopyalanmaz, aynı Wi‑Fi üzerinden telefondan akar (telefon açık kalmalı)'],

@@ -384,3 +384,21 @@ test('oynatıcı: izler açılışta (otomatik) ya da menüden okunur, video kal
   assert.match(st, /\{ id: 'otoAlt', ad: 'Otomatik altyazı', deger: \(\) => acikKapali\(st\.setting\('otoAlt', true\)\)/);
   assert.match(st, /\|altDil\|otoAlt\)\$\//, '◀▶ ile değişir');
 });
+
+test('kodek kurtarma: görüntü çözülemezse önce öbür biçim, sonra kanalın öbür sürümleri (HEVC/4K en son); çalışan yol hatırlanır', () => {
+  const p = readFileSync(new URL('../webos/src/screens/player.js', import.meta.url), 'utf8');
+  assert.match(p, /if \(kurtarDene\(c\)\) return;\s*hataGoster\(/, 'hata gösterilmeden önce denenir');
+  assert.match(p, /if \(!canli\(\) \|\| geri \|\| it\.kind === 'local' \|\| \(c !== 3 && c !== 4\)\) return false;/, 'yalnız canlıda, çözme/desteklenmeyen kaynak hatasında');
+  assert.match(p, /kurtar\.fmt = kanalFmt\(it\) === 'ts' \? 'm3u8' : 'ts';/);
+  assert.match(p, /l\.sort\(\(a, b\) => agir\(list\[a\]\.name\) - agir\(list\[b\]\.name\)\);/, 'HEVC/4K sürümler en son');
+  assert.match(p, /ctx\.store\.setSetting\('kanalFmt', m\);/);
+  assert.match(p, /ctx\.store\.setSetting\('kanalYedek', m\);/);
+  assert.match(p, /p\.urlFor\(it, canli\(\) \? kanalFmt\(it\) : fmt\(\)\)/, 'kanal için hatırlanan biçimle açılır');
+  // kök ad: etiketler atılınca aynı kalan kanallar
+  const SURUM = /\b(hevc|h\.?265|x265|uhd|4k|fhd|full ?hd|hd|sd|hq|lq|1080p?|720p?|576p?|50 ?fps|60 ?fps|yedek|backup|raw|\+)\b/gi;
+  const kok = (n) => String(n || '').toLowerCase().replace(SURUM, ' ').replace(/[^a-z0-9çğıöşü:]+/gi, ' ').replace(/\s+/g, ' ').trim();
+  assert.ok(p.includes(String(SURUM).slice(1, 40)));
+  assert.equal(kok('TR: TRT 1 HEVC'), kok('TR: TRT 1 HD'));
+  assert.equal(kok('TR: BOX OFFICE 3'), kok('TR: BOX OFFICE 3 FHD'));
+  assert.notEqual(kok('TR: BOX OFFICE 3'), kok('TR: BOX OFFICE 2'));
+});

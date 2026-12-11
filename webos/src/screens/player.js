@@ -124,6 +124,14 @@ export function playerScreen({ list, index, fresh }) {
 
   const canli = () => it.kind === 'live';
   const fmt = () => ctx.store.setting('liveFmt', 'm3u8');
+  // Kodek kurtarma: kanal görüntüsü çözülemezse (bu TV'de olmayan kodek, ör. HEVC, ya da biçim sorunu) kendiliğinden önce öbür biçim
+  // (HLS ↔ MPEG-TS), sonra aynı kanalın listedeki öbür sürümleri (HD/SD; HEVC/4K olanlar en son) denenir. Açılan biçim ya da sürüm
+  // kanal için hatırlanır: o kanal sonraki açılışta doğrudan çalışan yoldan açılır.
+  const kanalFmtMap = () => ctx.store.setting('kanalFmt', {}) || {};
+  const kanalYedekMap = () => ctx.store.setting('kanalYedek', {}) || {};
+  let kurtar = null; // { id (ilk kanal), adim, alts: [liste sırası], ai, fmt (geçici biçim), ad }
+  let kurtarSuruyor = false; // baslat() kurtarma için çağrıldı: kurtarma durumu silinmez
+  const kanalFmt = (x) => (kurtar && kurtar.fmt && kurtar.id === x.id ? kurtar.fmt : kanalFmtMap()[x.id] || fmt());
 
   const oranAyar = () => (canli() ? ORAN_AYAR.canli : ORAN_AYAR.vod);
   const oranBul = () => {
@@ -470,6 +478,17 @@ export function playerScreen({ list, index, fresh }) {
   }
 
   function baslat() {
+    if (!kurtarSuruyor) kurtar = null;
+    kurtarSuruyor = false;
+    // Bu TV'de açılmayan kanal için daha önce çalışan sürüm bulunduysa doğrudan o açılır
+    const yedekId = !kurtar && list[idx] && list[idx].kind === 'live' ? kanalYedekMap()[list[idx].id] : null;
+    if (yedekId) {
+      const j = list.map((x) => x.id).indexOf(yedekId);
+      if (j >= 0) {
+        toast(list[idx].name + ' bu TV’de açılmıyor; ' + list[j].name + ' açıldı', 4000);
+        idx = j;
+      }
+    }
     it = list[idx];
     bilgiSoz = null; // sağlayıcının dosya bilgisi (kare hızı, altyazı alanları) yeni öğe için yeniden alınır
     taniYazildi = false;
@@ -487,12 +506,12 @@ export function playerScreen({ list, index, fresh }) {
     durdurKaynak();
     radyoCiz();
     titleEl.innerHTML = (canli() && it.num ? '<span class="p-no">' + esc(it.num) + '</span>' : '') + (canli() && it.logo ? '<img class="p-logo" src="' + esc(it.logo) + '" alt="">' : '') + '<span class="p-nm">' + esc(it.name) + '</span>';
-    fmtEl.textContent = canli() && provider() && provider().type === 'xtream' ? (fmt() === 'ts' ? 'TS' : 'HLS') : '';
+    fmtEl.textContent = canli() && provider() && provider().type === 'xtream' ? (kanalFmt(it) === 'ts' ? 'TS' : 'HLS') : '';
     ipucu();
     zamanGuncelle();
     epgYukle();
     const p = provider();
-    const url = it.kind === 'local' && it.url ? it.url : p ? p.urlFor(it, fmt()) : ''; // yerel öğe (kayıt/USB) kendi adresini taşır
+    const url = it.kind === 'local' && it.url ? it.url : p ? p.urlFor(it, canli() ? kanalFmt(it) : fmt()) : ''; // yerel öğe (kayıt/USB) kendi adresini taşır
     kaynakUrl = url;
     if (!url) {
       return hataGoster('Oynatma adresi bulunamadı');
@@ -543,6 +562,66 @@ export function playerScreen({ list, index, fresh }) {
     }
   }
 
+  // Aynı kanalın öbür sürümleri: ad etiketlerden (HEVC, FHD, HD, SD, 4K…) arındırılınca aynı kalan kanallar; HEVC/4K olanlar en sona
+  const SURUM = /\b(hevc|h\.?265|x265|uhd|4k|fhd|full ?hd|hd|sd|hq|lq|1080p?|720p?|576p?|50 ?fps|60 ?fps|yedek|backup|raw|\+)\b/gi;
+  const agir = (n) => /\b(hevc|h\.?265|x265|uhd|4k)\b/i.test(n);
+  const kanalKoku = (n) => String(n || '').toLowerCase().replace(SURUM, ' ').replace(/[^a-z0-9çğıöşü:]+/gi, ' ').replace(/\s+/g, ' ').trim();
+  function surumler(x) {
+    const kok = kanalKoku(x.name);
+    if (!kok) return [];
+    const l = [];
+    for (let j = 0; j < list.length; j++) if (list[j].kind === 'live' && list[j].id !== x.id && kanalKoku(list[j].name) === kok) l.push(j);
+    l.sort((a, b) => agir(list[a].name) - agir(list[b].name));
+    return l.slice(0, 4);
+  }
+  // Hata kodu c (3: çözülemedi, 4: desteklenmeyen kaynak, 2: ağ). Denenecek yol kaldıysa onu başlatır ve true döner.
+  function kurtarDene(c) {
+    if (!canli() || geri || it.kind === 'local' || (c !== 3 && c !== 4)) return false;
+    if (!kurtar) kurtar = { id: it.id, ad: it.name, adim: 0, alts: null, ai: 0, fmt: '' };
+    const p = provider();
+    if (kurtar.adim === 0 && kurtar.id === it.id && p && p.type === 'xtream') {
+      kurtar.adim = 1;
+      kurtar.fmt = kanalFmt(it) === 'ts' ? 'm3u8' : 'ts';
+      K.uyar('Kodek kurtarma · ' + it.name + ': görüntü açılmadı (kod ' + c + '), ' + (kurtar.fmt === 'ts' ? 'MPEG-TS' : 'HLS') + ' deneniyor');
+      toast('Görüntü açılmadı, ' + (kurtar.fmt === 'ts' ? 'MPEG-TS' : 'HLS') + ' biçimi deneniyor', 3000);
+      kurtarSuruyor = true;
+      baslat();
+      return true;
+    }
+    if (!kurtar.alts) {
+      const ilk = list.map((x) => x.id).indexOf(kurtar.id);
+      kurtar.alts = ilk >= 0 ? surumler(list[ilk]) : [];
+      kurtar.fmt = '';
+    }
+    if (kurtar.ai < kurtar.alts.length) {
+      const j = kurtar.alts[kurtar.ai++];
+      K.uyar('Kodek kurtarma · ' + kurtar.ad + ': ' + list[j].name + ' deneniyor');
+      toast(kurtar.ad + ' açılmadı, ' + list[j].name + ' deneniyor', 3000);
+      idx = j;
+      kurtarSuruyor = true;
+      baslat();
+      return true;
+    }
+    K.uyar('Kodek kurtarma · ' + kurtar.ad + ': biçim ve sürümler denendi, açılmadı (kod ' + c + ')');
+    return false;
+  }
+  function kurtarBasardi() {
+    kurtar.basardi = true;
+    if (kurtar.id === it.id && kurtar.fmt) {
+      const m = Object.assign({}, kanalFmtMap());
+      m[it.id] = kurtar.fmt;
+      ctx.store.setSetting('kanalFmt', m);
+      K.bilgi('Kodek kurtarma · ' + it.name + ': ' + (kurtar.fmt === 'ts' ? 'MPEG-TS' : 'HLS') + ' ile açıldı, kanal için hatırlandı');
+      fmtEl.textContent = kurtar.fmt === 'ts' ? 'TS' : 'HLS';
+    } else if (kurtar.id !== it.id) {
+      const m = Object.assign({}, kanalYedekMap());
+      m[kurtar.id] = it.id;
+      ctx.store.setSetting('kanalYedek', m);
+      K.bilgi('Kodek kurtarma · ' + kurtar.ad + ' yerine ' + it.name + ' açıldı, hatırlandı');
+      toast(kurtar.ad + ' bu TV’de açılmıyor; ' + it.name + ' açıldı', 4000);
+    }
+  }
+
   function hataGoster(t) {
     hata = true;
     spin.className = 'p-spin';
@@ -582,6 +661,7 @@ export function playerScreen({ list, index, fresh }) {
     hata = false;
     spin.className = 'p-spin';
     msg.className = 'p-msg';
+    if (kurtar && !kurtar.basardi) kurtarBasardi();
   });
   v.addEventListener('waiting', () => {
     if (!kapali) spin.className = 'p-spin on';
@@ -671,6 +751,7 @@ export function playerScreen({ list, index, fresh }) {
       return;
     }
     const c = v.error ? v.error.code : 0;
+    if (kurtarDene(c)) return;
     hataGoster((HATA[c] || 'Oynatılamadı') + (canli() ? ' · OK: yeniden dene · Sarı: biçimi değiştir' : ' · OK: yeniden dene'));
   });
   v.addEventListener('ended', () => {
@@ -1801,6 +1882,9 @@ export function playerScreen({ list, index, fresh }) {
     } else if (e === 'fmt') {
       if (!canli() || !provider() || provider().type !== 'xtream') return toast('Biçim yalnız Xtream canlı yayında değişir');
       ctx.store.setSetting('liveFmt', fmt() === 'ts' ? 'm3u8' : 'ts');
+      const km = Object.assign({}, kanalFmtMap()); // elle seçilen biçim, kurtarmanın bu kanal için hatırladığının önüne geçer
+      delete km[it.id];
+      ctx.store.setSetting('kanalFmt', km);
       toast('Canlı yayın biçimi: ' + (fmt() === 'ts' ? 'MPEG-TS' : 'HLS'));
       baslat();
     } else if (e === 'sleep') {
