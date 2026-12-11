@@ -7966,7 +7966,7 @@ function backupSheet() {
       ]) +
       (nativePlugin && !isTvUi()
         ? setCard('TV ile eşitle', 'refresh', [
-            btnRow('bk-sync', 'Şimdi eşitle', 'Aynı Wi‑Fi’deki TV ile kaynak, favori (silmeler dahil), izleme ilerlemesi ve kategori düzenini karşılıklı eşitler. Favori ve ilerlemede en yeni değişiklik geçerli olur', 'Eşitle'),
+            btnRow('bk-sync', 'Şimdi eşitle', 'Aynı Wi‑Fi’deki TV ile kaynak, favori (silmeler dahil), izleme ilerlemesi, kategori düzeni ve medya merkezinin ağ paylaşımlarını karşılıklı eşitler. Favori ve ilerlemede en yeni değişiklik geçerli olur', 'Eşitle'),
             `<button class="chk${store.pref('sync.auto', true) !== false ? ' on' : ''}" id="bk-auto" role="switch" aria-checked="${store.pref('sync.auto', true) !== false}"><i>${icon('check')}</i><span class="t">Kendiliğinden eşitle<small>Uygulama açılınca ve öne gelince, eşleşmiş TV aynı ağdaysa sessizce eşitler</small></span></button>`,
           ])
         : '') +

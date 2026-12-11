@@ -2,6 +2,10 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  273: {
+    title: 'Sync with TV: network shares',
+    items: ['Network shares added to the media center (WebDAV, SMB, DLNA) sync between phone and Android TV; the phone’s own folders don’t sync (the files live on the phone)'],
+  },
   272: {
     title: 'Media center: new photo viewer',
     items: [

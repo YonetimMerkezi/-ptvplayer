@@ -624,7 +624,7 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
         html: formHtml(dav
           ? [['name', 'Ad', 'text', 'Evdeki NAS'], ['url', 'Adres', 'text', 'http://192.168.1.10:5005/video'], ['user', 'Kullanıcı adı (isteğe bağlı)'], ['pass', 'Şifre', 'password']]
           : [['name', 'Ad', 'text', 'Bilgisayarım'], ['host', 'Ana makine adı ya da IP', 'text', '192.168.1.20'], ['user', 'Kullanıcı adı (boşsa misafir)'], ['pass', 'Şifre', 'password']],
-        'Şifre yalnızca bu cihazda saklanır. Bağlantı denenir; başarısızsa kaydedilmez.'),
+        'Şifre bu cihazda ve “TV ile eşitle” ile eşleştirdiğiniz Android TV’de saklanır. Bağlantı denenir; başarısızsa kaydedilmez.'),
         mount: (body) => body.querySelector('[data-save]').addEventListener('click', async (e) => {
           const v = (n) => (body.querySelector(`[name="${n}"]`).value || '').trim();
           const btn = e.currentTarget;

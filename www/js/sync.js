@@ -1,5 +1,6 @@
-// Telefon ↔ TV eşitleme: iki cihazdaki kaynaklar, favoriler, son izlenenler, izleme ilerlemesi ve kategori düzeni
-// karşılıklı birleştirilir. Kaynaklar, son izlenenler ve kategori düzeni yalnız eklenir (var olan değişmez).
+// Telefon ↔ TV eşitleme: iki cihazdaki kaynaklar, favoriler, son izlenenler, izleme ilerlemesi, kategori düzeni ve medya merkezinin
+// ağ paylaşımları (WebDAV, SMB, DLNA) karşılıklı birleştirilir. Kaynaklar, son izlenenler, kategori düzeni ve ağ paylaşımları yalnız
+// eklenir (var olan değişmez). Cihazın kendi klasörleri (telefon hafızası) eşitlenmez: dosyalar o cihazdadır, diğeri okuyamaz.
 // Favoriler ve izleme ilerlemesinde EN YENİ karar kazanır: her favori ekleme zamanını, her silme bir silme izini
 // (kimlik → zaman) taşır; izleme ilerlemesinde zamanı yeni olan kayıt geçerlidir, bitirilen filmin silme izi yayılır.
 // Saf mantık: depo (store) dışarıdan verilir, ağ burada yok.
@@ -13,6 +14,9 @@ const MAX_TOMBS = 500;
 const MAX_RECENTS = 200;
 const MAX_PROGRESS = 300;
 const MAX_SOURCES = 30;
+const MAX_SHARES = 30;
+const SHARES_KEY = 'lib.roots'; // medya merkezi kökleri (library-ui.js ile aynı anahtar)
+const SHARE_TYPES = ['dav', 'smb', 'upnp'];
 
 const str = (v, n = 300) => (typeof v === 'string' ? v.slice(0, n) : '');
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -38,7 +42,37 @@ function cleanSource(s) {
   return o;
 }
 
-// Bu cihazın eşitlenebilir verisi. Yerel (dosyadan eklenen) listeler ve ayarlar girmez.
+// Ağ paylaşımının kimliği: aynı paylaşım iki cihazda ayrı eklenmiş olabilir (tür + adres + kullanıcı)
+export function shareIdentity(r) {
+  if (!isObj(r) || !SHARE_TYPES.includes(r.type)) return '';
+  const where = r.type === 'dav' ? r.url : r.type === 'smb' ? r.host : r.control;
+  if (typeof where !== 'string' || !where.trim()) return '';
+  return r.type + '|' + where.trim().toLowerCase().replace(/\/+$/, '') + '|' + (typeof r.user === 'string' ? r.user.trim() : '');
+}
+
+// Paylaşım kaydını düz değerlerle sınırlar (diğer cihazdan geldiği için güvenilmez sayılır); adresler http(s) olmalı
+function cleanShare(r) {
+  if (!shareIdentity(r) || typeof r.id !== 'string' || !r.id || r.id.length > 64) return null;
+  const o = { id: r.id, type: r.type, name: str(r.name, 200) || r.type.toUpperCase() };
+  if (r.type === 'dav') {
+    if (!/^https?:\/\//i.test(r.url)) return null;
+    o.url = str(r.url, 2000);
+  } else if (r.type === 'smb') {
+    if (!/^[\w.\-:[\]]{1,255}$/.test(String(r.host).trim())) return null;
+    o.host = String(r.host).trim();
+  } else {
+    if (!/^https?:\/\//i.test(r.control)) return null;
+    o.control = str(r.control, 2000);
+  }
+  if (r.type !== 'upnp') {
+    o.user = str(r.user, 200);
+    o.pass = str(r.pass, 500);
+  }
+  return o;
+}
+const sharesOf = (store) => (typeof store.pref === 'function' ? store.pref(SHARES_KEY, []) : []);
+
+// Bu cihazın eşitlenebilir verisi. Yerel (dosyadan eklenen) listeler, cihaz klasörleri ve ayarlar girmez.
 export function makeSnapshot(store, now = Date.now()) {
   const sources = store.sources().filter((s) => !s.local && identityOf(s));
   const data = {};
@@ -48,7 +82,8 @@ export function makeSnapshot(store, now = Date.now()) {
       if (v !== undefined) data[p + '.' + s.id] = v;
     }
   }
-  return { app: SYNC_APP, v: SYNC_VERSION, at: now, sources, data };
+  const shares = (Array.isArray(sharesOf(store)) ? sharesOf(store) : []).map(cleanShare).filter(Boolean).slice(0, MAX_SHARES);
+  return { app: SYNC_APP, v: SYNC_VERSION, at: now, sources, data, shares };
 }
 
 // Gelen veriyi (metin ya da nesne) doğrular: { ok, snap } ya da { ok:false, error }.
@@ -73,7 +108,18 @@ export function parseSnapshot(input) {
       sources.push(c);
     }
   }
-  return { ok: true, snap: { app: SYNC_APP, v: b.v, at: num(b.at), sources, data: isObj(b.data) ? b.data : {} } };
+  // Ağ paylaşımları (eski sürümlerin verisinde yoktur; eski sürüm de bu alanı yok sayar)
+  const shares = [];
+  const shareSeen = new Set();
+  for (const r of Array.isArray(b.shares) ? b.shares.slice(0, MAX_SHARES) : []) {
+    const c = cleanShare(r);
+    const k = c && shareIdentity(c);
+    if (c && !shareSeen.has(k)) {
+      shareSeen.add(k);
+      shares.push(c);
+    }
+  }
+  return { ok: true, snap: { app: SYNC_APP, v: b.v, at: num(b.at), sources, data: isObj(b.data) ? b.data : {}, shares } };
 }
 
 // ---- birleştirme (hepsi yalnız ekler; var olanı değiştirmez) ----
@@ -251,7 +297,27 @@ function mergeCats(local, remote) {
   return { value: out, added, changed };
 }
 
-export const emptyAdded = () => ({ sources: 0, favs: 0, recents: 0, progress: 0, folders: 0, removed: 0 });
+export const emptyAdded = () => ({ sources: 0, favs: 0, recents: 0, progress: 0, folders: 0, shares: 0, removed: 0 });
+
+// Ağ paylaşımları: diğer cihazda olup burada olmayanlar eklenir (var olan paylaşımın adı, şifresi değişmez)
+function mergeShares(store, remote) {
+  if (typeof store.pref !== 'function' || typeof store.setPref !== 'function' || !Array.isArray(remote) || !remote.length) return 0;
+  const local = Array.isArray(store.pref(SHARES_KEY, [])) ? store.pref(SHARES_KEY, []) : [];
+  const idents = new Set(local.map(shareIdentity).filter(Boolean));
+  const ids = new Set(local.map((r) => r && r.id));
+  const fresh = [];
+  for (const r of remote) {
+    const c = cleanShare(r);
+    const k = c && shareIdentity(c);
+    if (!c || idents.has(k)) continue;
+    if (ids.has(c.id)) c.id = 'net' + hashId(k);
+    idents.add(k);
+    ids.add(c.id);
+    fresh.push(c);
+  }
+  if (fresh.length) store.setPref(SHARES_KEY, local.concat(fresh));
+  return fresh.length;
+}
 
 // Diğer cihazın verisini bu cihaza ekler (var olanı değiştirmeden). Eklenenlerin sayısını döndürür.
 export function applySnapshot(store, snap) {
@@ -282,6 +348,7 @@ export function applySnapshot(store, snap) {
     added.sources++;
   }
   if (fresh.length) store.put('sources', local.concat(fresh));
+  added.shares = mergeShares(store, snap.shares);
   for (const [rid, lid] of map) {
     const put = (prefix, m, changed = m.added > 0) => {
       if (changed) store.put(prefix + '.' + lid, m.value);
@@ -317,7 +384,7 @@ export function applySnapshot(store, snap) {
   return added;
 }
 
-export const addedTotal = (a) => a.sources + a.favs + a.recents + a.progress + a.folders + (a.removed || 0);
+export const addedTotal = (a) => a.sources + a.favs + a.recents + a.progress + a.folders + (a.shares || 0) + (a.removed || 0);
 
 const LABELS = [
   ['sources', 'kaynak'],
@@ -325,6 +392,7 @@ const LABELS = [
   ['recents', 'son izlenen'],
   ['progress', 'ilerleme'],
   ['folders', 'klasör'],
+  ['shares', 'ağ paylaşımı'],
   ['removed', 'silme'],
 ];
 

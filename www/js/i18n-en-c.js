@@ -199,7 +199,7 @@ export const EN_C = [
   ["Bilgisayarım", "My computer"],
   ["Ana makine adı ya da IP", "Host name or IP"],
   ["Kullanıcı adı (boşsa misafir)", "Username (guest if empty)"],
-  ["Şifre yalnızca bu cihazda saklanır. Bağlantı denenir; başarısızsa kaydedilmez.", "The password is stored only on this device. A connection is tried; if it fails it isn't saved."],
+  ["Şifre bu cihazda ve “TV ile eşitle” ile eşleştirdiğiniz Android TV’de saklanır. Bağlantı denenir; başarısızsa kaydedilmez.", "The password is stored on this device and on the Android TV you pair with “Sync with TV”. A connection is tried; if it fails it isn't saved."],
   ["Geçerli bir adres girin", "Enter a valid address"],
   ["Ana makine adı ya da IP girin", "Enter a host name or IP"],
   ["Bağlanılıyor…", "Connecting…"],

@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 273,
+    title: 'TV ile eşitle: ağ paylaşımları',
+    items: ['Medya merkezine eklenen ağ paylaşımları (WebDAV, SMB, DLNA) telefon ile Android TV arasında eşitlenir; telefonun kendi klasörleri eşitlenmez (dosyalar telefondadır)'],
+  },
+  {
     id: 272,
     title: 'Medya merkezi: yeni fotoğraf görüntüleyici',
     items: [

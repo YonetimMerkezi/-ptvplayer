@@ -143,8 +143,8 @@ test('iki yönlü: sırayla iki yöne uygulayınca iki cihaz aynı veriye varır
   tv.put('fav.srcM', [fav('m')]);
   const toTv = sync(phone, tv);
   const toPhone = sync(tv, phone);
-  assert.deepEqual(toTv, { sources: 0, favs: 2, recents: 0, progress: 1, folders: 0, removed: 0 });
-  assert.deepEqual(toPhone, { sources: 1, favs: 2, recents: 0, progress: 1, folders: 0, removed: 0 });
+  assert.deepEqual(toTv, { sources: 0, favs: 2, recents: 0, progress: 1, folders: 0, shares: 0, removed: 0 });
+  assert.deepEqual(toPhone, { sources: 1, favs: 2, recents: 0, progress: 1, folders: 0, shares: 0, removed: 0 });
   const ids = (s, sid) => s.favs(sid).map((f) => f.id).sort();
   assert.deepEqual(ids(phone, 'srcP'), ['a', 'b', 'c']);
   assert.deepEqual(ids(tv, 'srcT'), ['a', 'b', 'c']);
@@ -265,4 +265,47 @@ test('silme izleri: bozuk değerler ayıklanır, en yeni 500 iz tutulur, describ
   assert.ok(got.id599 && !got.id0 && got.bad === undefined);
   assert.equal(describeAdded({ sources: 0, favs: 0, recents: 0, progress: 0, folders: 0, removed: 2 }), '2 silme');
   assert.ok(t);
+});
+
+test('ağ paylaşımları: WebDAV/SMB/DLNA iki yönlü eklenir (şifre dahil), cihaz klasörü eşitlenmez, aynı paylaşım yinelenmez', () => {
+  const { phone, tv } = pair();
+  const DAV = { id: 'd1', type: 'dav', name: 'NAS', url: 'http://192.168.1.10:5005/video', user: 'ali', pass: 'gizli' };
+  const SMB = { id: 's1', type: 'smb', name: 'PC', host: '192.168.1.20', user: '', pass: '' };
+  const SAF = { id: 'f1', type: 'saf', name: 'Kamera', uri: 'content://com.android.externalstorage.documents/tree/primary%3ADCIM' };
+  const UPNP = { id: 'u1', type: 'upnp', name: 'Plex', control: 'http://192.168.1.30:32469/upnp/control/content_directory' };
+  phone.setPref('lib.roots', [SAF, DAV, SMB]);
+  tv.setPref('lib.roots', [UPNP, { ...DAV, id: 'baska', name: 'TV adı', url: 'http://192.168.1.10:5005/video/' }]); // aynı paylaşım farklı kimlik/adla
+  const a = sync(phone, tv);
+  assert.equal(a.shares, 1, 'yalnız SMB eklenir: WebDAV TV’de zaten var, cihaz klasörü gitmez');
+  const tvRoots = tv.pref('lib.roots', []);
+  assert.deepEqual(tvRoots.map((r) => r.type), ['upnp', 'dav', 'smb']);
+  assert.equal(tvRoots[1].name, 'TV adı', 'var olan paylaşım değişmez');
+  assert.ok(!tvRoots.some((r) => r.type === 'saf'));
+  const b = sync(tv, phone);
+  assert.equal(b.shares, 1, 'DLNA sunucusu telefona eklenir');
+  assert.deepEqual(phone.pref('lib.roots', []).map((r) => r.id), ['f1', 'd1', 's1', 'u1']);
+  assert.equal(sync(phone, tv).shares, 0, 'ikinci eşitlemede eklenen yok');
+  assert.equal(describeAdded({ ...a }).includes('1 ağ paylaşımı'), true);
+  assert.equal(addedTotal({ sources: 0, favs: 0, recents: 0, progress: 0, folders: 0, shares: 2, removed: 0 }), 2);
+  // şifre karşıya geçer (kendi eşleşmiş cihazı)
+  const yeni = memStore();
+  yeni.put('sources', []);
+  sync(phone, yeni);
+  assert.equal(yeni.pref('lib.roots', []).find((r) => r.type === 'dav').pass, 'gizli');
+});
+
+test('ağ paylaşımları: bozuk ya da tehlikeli kayıtlar alınmaz; eski sürüm verisi (shares yok) sorunsuz', () => {
+  const bad = parseSnapshot({ app: SYNC_APP, v: 1, sources: [], data: {}, shares: [
+    { id: 'x', type: 'dav', url: 'javascript:alert(1)' },
+    { id: 'y', type: 'smb', host: 'a b;rm' },
+    { id: 'z', type: 'saf', uri: 'content://x' },
+    { id: 'ok', type: 'smb', host: '10.0.0.5', user: 'u', pass: 'p', extra: { evil: 1 } },
+  ] });
+  assert.equal(bad.ok, true);
+  assert.deepEqual(bad.snap.shares, [{ id: 'ok', type: 'smb', name: 'SMB', host: '10.0.0.5', user: 'u', pass: 'p' }]);
+  const eski = parseSnapshot({ app: SYNC_APP, v: 1, sources: [], data: {} });
+  assert.deepEqual(eski.snap.shares, []);
+  const st = memStore();
+  st.put('sources', []);
+  assert.equal(applySnapshot(st, eski.snap).shares, 0);
 });

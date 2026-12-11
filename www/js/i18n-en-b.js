@@ -349,7 +349,7 @@ export const EN_B = [
   ["Aktar", "Export"],
   ["TV ile eşitle", "Sync with TV"],
   ["Şimdi eşitle", "Sync now"],
-  ["Aynı Wi‑Fi’deki TV ile kaynak, favori (silmeler dahil), izleme ilerlemesi ve kategori düzenini karşılıklı eşitler. Favori ve ilerlemede en yeni değişiklik geçerli olur", "Two-way syncs sources, favorites (including deletions), watch progress and category layout with the TV on the same Wi‑Fi. For favorites and progress the newest change wins"],
+  ["Aynı Wi‑Fi’deki TV ile kaynak, favori (silmeler dahil), izleme ilerlemesi, kategori düzeni ve medya merkezinin ağ paylaşımlarını karşılıklı eşitler. Favori ve ilerlemede en yeni değişiklik geçerli olur", "Two-way syncs sources, favorites (including deletions), watch progress, category layout and the media center’s network shares with the TV on the same Wi‑Fi. For favorites and progress the newest change wins"],
   ["Eşitle", "Sync"],
   ["Kendiliğinden eşitle", "Sync automatically"],
   ["Uygulama açılınca ve öne gelince, eşleşmiş TV aynı ağdaysa sessizce eşitler", "When the app opens and comes to the foreground, it syncs silently if the paired TV is on the same network"],
