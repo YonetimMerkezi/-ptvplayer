@@ -87,6 +87,7 @@ export function nativePlugin(name, win = globalThis.window) {
     libTags: call('libTags'),
     libImage: call('libImage'),
     libImageInfo: call('libImageInfo'),
+    libServe: call('libServe'),
     libFileAction: call('libFileAction'),
     libPrepareSub: call('libPrepareSub'),
     netDavList: call('netDavList'),

@@ -8101,8 +8101,34 @@ function afterSync() {
   rerenderKeepingList();
 }
 
+// Medya merkezindeki dosyanın TV'nin açabileceği adresi: telefondaki dosya (content://) telefon tarafından yerel ağda yayına açılır
+// (kopyalanmaz, TV okudukça akar); WebDAV/DLNA adresi olduğu gibi gider. SMB yalnız telefonda okunabildiği için gönderilmez.
+async function localCastTargets(item, dev) {
+  const url = String(item.url || '');
+  if (url.startsWith('content://')) {
+    const r = await nativePlugin.libServe({ uri: url, name: item.fileName || item.name || '', to: dev.host });
+    return [{ url: r.url, mime: 'auto' }];
+  }
+  if (/^https?:\/\/(127\.|localhost)/i.test(url)) throw new Error('SMB paylaşımındaki dosyayı TV’de medya merkezinden açın (paylaşım TV ile eşitlenir)');
+  if (/^https?:\/\//i.test(url)) return [{ url, mime: 'auto', headers: item.headers || undefined }];
+  throw new Error('Bu dosya TV’ye gönderilemiyor');
+}
+
 function castItem(item, ep, { startMs = 0, ctx = null, closePlayer = false } = {}) {
   if (!needPro('cast')) return;
+  if (item.localMedia) {
+    // medya merkezi: sıradaki dosyaya telefondan geçiş yok; TV dosyayı telefondan akıtarak oynatır
+    return castUi.sendToTv({
+      item: { ...item, logo: '' },
+      ep: null,
+      targets: [],
+      resolveTargets: (dev) => localCastTargets(item, dev),
+      startMs,
+      onSent: async () => {
+        if (closePlayer && pui.isOpen()) pui.close();
+      },
+    });
+  }
   const targets = targetsOf(item, ep);
   if (!targets.length) return toast('Bu içerik için oynatma adresi bulunamadı');
   if (item.kind !== 'recording') store.pushRecent(sid(), item);

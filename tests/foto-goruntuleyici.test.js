@@ -75,3 +75,17 @@ test('görüntüleyici: parmak hareketleri, araçlar, kumanda ve yerel eklenti b
   const css = oku('www/css/app.css');
   assert.match(css, /\.pv-stage \{[^}]*touch-action: none;/, 'parmak hareketlerini görüntüleyici işler');
 });
+
+test('telefondaki dosya TV’de: dosya kopyalanmaz, telefon yerel ağda Range destekli yayına açar; SMB gönderilmez', () => {
+  const app = oku('www/js/app.js');
+  assert.match(app, /if \(item\.localMedia\) \{[\s\S]*?resolveTargets: \(dev\) => localCastTargets\(item, dev\)/);
+  assert.match(app, /nativePlugin\.libServe\(\{ uri: url, name: item\.fileName \|\| item\.name \|\| '', to: dev\.host \}\)/);
+  assert.match(app, /\^https\?:\\\/\\\/\(127\\\.\|localhost\)/, 'telefonun kendine açtığı SMB adresi TV’ye gitmez');
+  assert.match(oku('www/js/cast-ui.js'), /args = \{ \.\.\.args, targets: await args\.resolveTargets\(dev\) \};/);
+  const j = oku('android/app/src/main/java/com/koruk/iptv/LocalFileServer.java');
+  assert.match(j, /a\.isLoopbackAddress\(\) \|\| a\.isSiteLocalAddress\(\) \|\| a\.isLinkLocalAddress\(\)/, 'yalnız yerel ağ');
+  assert.match(j, /HTTP\/1\.1 206 Partial Content/, 'ileri/geri sarma için Range');
+  assert.match(j, /RND\.nextBytes\(b\);/, 'tahmin edilemez anahtar');
+  assert.match(oku('android/app/src/main/java/com/koruk/iptv/IptvPlayerPlugin.java'), /public void libServe\(final PluginCall call\)/);
+  assert.match(oku('www/js/library-ui.js'), /fileName: row\.name \|\| ''/);
+});

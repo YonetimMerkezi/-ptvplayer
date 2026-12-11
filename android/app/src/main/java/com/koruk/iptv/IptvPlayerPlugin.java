@@ -3616,6 +3616,28 @@ public class IptvPlayerPlugin extends Plugin {
         });
     }
 
+    // Telefondaki dosyayı TV'de oynatmak için yerel ağda yayına açar (dosya kopyalanmaz, TV okudukça akar). Yanıt: {url}.
+    @PluginMethod
+    public void libServe(final PluginCall call) {
+        final String uri = call.getData().optString("uri", "");
+        final String name = call.getData().optString("name", "");
+        final String mime = call.getData().optString("mime", "");
+        final String to = call.getData().optString("to", "");
+        if (!uri.startsWith("content://")) {
+            call.reject("Yalnız cihazdaki dosyalar yayına açılabilir");
+            return;
+        }
+        io.execute(() -> {
+            try {
+                JSObject o = new JSObject();
+                o.put("url", LocalFileServer.share(getContext(), Uri.parse(uri), name, mime, to));
+                call.resolve(o);
+            } catch (Throwable e) {
+                call.reject(String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
     // Fotoğraf bilgisi (görüntüleyicinin Bilgi paneli). Yanıt: {w, h, date, make, model, fnum, exp, iso, focal, flash}.
     @PluginMethod
     public void libImageInfo(final PluginCall call) {

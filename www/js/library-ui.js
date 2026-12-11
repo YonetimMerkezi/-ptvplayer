@@ -191,7 +191,7 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
   async function itemOf(row, ctxRoot, siblings) {
     let url = row.uri || row.url || '';
     if (ctxRoot && ctxRoot.type === 'smb') url = (await plugin.netSmbUrl({ host: ctxRoot.host, path: row.path, user: ctxRoot.user || '', pass: ctxRoot.pass || '' })).url;
-    const item = { id: row.id, name: row.title || cleanName(row.name), kind: 'movie', mime: 'auto', url, localMedia: true, audio: row.kind === 'audio' };
+    const item = { id: row.id, name: row.title || cleanName(row.name), fileName: row.name || '', kind: 'movie', mime: 'auto', url, localMedia: true, audio: row.kind === 'audio' };
     if (row.kind === 'audio') Object.assign(item, { artist: row.artist || '', album: row.album || '' });
     if (row.headers) item.headers = row.headers;
     // Şarkının kapak resmi (varsa) müzik çaların kapağında ve arka planında görünür; gelmesi beklenmez, hazır olunca eklenir.

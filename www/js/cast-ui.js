@@ -243,6 +243,14 @@ export function createCastUI(deps) {
     const dev = await chooseTv();
     if (!dev) return;
     if (dev.remoteOnly) return remoteScreen(dev, { kind: dev.remoteOnly.kind, title: dev.remoteOnly.title }, {}); // TV zaten oynatıyor: yalnız kumanda (oynatma bitince kumanda da kapanır)
+    // Telefondaki dosya: adres TV seçildikten sonra hazırlanır (telefon dosyayı o TV'nin ağında yayına açar)
+    if (args.resolveTargets) {
+      try {
+        args = { ...args, targets: await args.resolveTargets(dev) };
+      } catch (e) {
+        return toast(String((e && e.message) || e || 'Dosya TV’ye açılamadı'), 4500);
+      }
+    }
     const payload = buildCast(args);
     const res = sendResult(await request(dev, '/play', 'POST', JSON.stringify(payload)));
     if (res.unpaired) {

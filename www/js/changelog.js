@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 274,
+    title: 'Medya merkezi: telefondaki dosyalar TV’de',
+    items: ['Telefondaki video ve müziği oynatıcıdaki “TV’de oynat” ile Android TV’de açın: dosya kopyalanmaz, aynı Wi‑Fi üzerinden telefondan akar (telefon açık kalmalı)'],
+  },
+  {
     id: 273,
     title: 'TV ile eşitle: ağ paylaşımları',
     items: ['Medya merkezine eklenen ağ paylaşımları (WebDAV, SMB, DLNA) telefon ile Android TV arasında eşitlenir; telefonun kendi klasörleri eşitlenmez (dosyalar telefondadır)'],
