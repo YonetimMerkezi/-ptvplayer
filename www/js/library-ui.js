@@ -5,6 +5,7 @@ import { cleanName, LOCAL_SRC } from './local-media.js';
 import { pushLayer, popLayer } from './nav.js';
 import * as L from './local-library.js';
 import { mountShowcase, lcHtml, lcSizes } from './showcase.js';
+import { openPhotoViewer } from './photo-viewer.js';
 
 const ROOTS_KEY = 'lib.roots';
 const LOCKS_KEY = 'lib.locks';
@@ -259,88 +260,9 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
     return open(i);
   }
 
-  // ---- fotoğraf galerisi ----
+  // ---- fotoğraf galerisi: yakınlaştırma, döndürme, ekran yönü, bilgi, paylaşma, duvar kâğıdı, slayt (photo-viewer.js) ----
   function viewer(rows, start, srcOf) {
-    let i = start;
-    let timer = 0;
-    const el = document.createElement('div');
-    el.className = 'lb-view';
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'Fotoğraf görüntüleyici');
-    el.innerHTML =
-      '<img class="lb-img" alt=""><div class="lb-vmsg" hidden></div><div class="lb-vcap"></div>' +
-      `<button class="lb-vb lb-vp" data-v="prev" aria-label="Önceki">${icon('chev-l')}</button><button class="lb-vb lb-vn" data-v="next" aria-label="Sonraki">${icon('chev-r')}</button>` +
-      `<button class="lb-vb lb-vx" data-v="close" aria-label="Kapat">${icon('close')}</button><button class="lb-vb lb-vs" data-v="show" aria-label="Slayt gösterisi">${icon('play')}</button>`;
-    document.body.appendChild(el);
-    const img = el.querySelector('.lb-img');
-    const msg = el.querySelector('.lb-vmsg');
-    const id = 'lbv' + Date.now();
-    const stop = () => {
-      clearInterval(timer);
-      timer = 0;
-      el.querySelector('.lb-vs').innerHTML = icon('play');
-    };
-    const close = () => {
-      stop();
-      document.removeEventListener('keydown', onKey, true);
-      el.remove();
-    };
-    async function show() {
-      const r = rows[i];
-      el.querySelector('.lb-vcap').textContent = `${r.title || cleanName(r.name)} · ${i + 1}/${rows.length}`;
-      msg.hidden = true;
-      img.classList.add('loading');
-      try {
-        const src = await srcOf(r);
-        if (rows[i] !== r) return;
-        img.onload = () => img.classList.remove('loading');
-        img.onerror = () => {
-          img.classList.remove('loading');
-          msg.hidden = false;
-          msg.textContent = 'Fotoğraf açılamadı';
-        };
-        img.src = src;
-      } catch (e) {
-        img.classList.remove('loading');
-        msg.hidden = false;
-        msg.textContent = 'Fotoğraf açılamadı';
-      }
-    }
-    const go = (d) => {
-      i = (i + d + rows.length) % rows.length;
-      show();
-    };
-    function onKey(e) {
-      if (e.key === 'ArrowRight') go(1);
-      else if (e.key === 'ArrowLeft') go(-1);
-      else if (e.key === 'Escape' || e.key === 'Backspace') popLayer(id);
-      else return;
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    el.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-v]');
-      if (!b) return;
-      if (b.dataset.v === 'prev') go(-1);
-      else if (b.dataset.v === 'next') go(1);
-      else if (b.dataset.v === 'close') popLayer(id);
-      else if (timer) stop();
-      else {
-        b.innerHTML = icon('pause');
-        timer = setInterval(() => go(1), 5000);
-      }
-    });
-    let x0 = null;
-    el.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
-    el.addEventListener('touchend', (e) => {
-      if (x0 == null) return;
-      const dx = e.changedTouches[0].clientX - x0;
-      x0 = null;
-      if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
-    });
-    document.addEventListener('keydown', onKey, true);
-    pushLayer(id, close);
-    show();
+    return openPhotoViewer({ rows, start, srcOf, plugin, icon, pushLayer, popLayer, toast, thumbOf, store, cleanName });
   }
 
   // ---- ana ekran ----
@@ -797,7 +719,7 @@ export function createLibrary({ plugin, store, openPage, openSheet, toast, icon,
       if (!f) return;
       if (f.kind === 'image') {
         const siblings = idx.filter((x) => x.kind === 'image' && x.dir === f.dir && x.rootId === f.rootId).sort((a, b) => a.name.localeCompare(b.name, 'tr', { numeric: true }));
-        return viewer(siblings, Math.max(0, siblings.findIndex((x) => x.id === f.id)), async (r) => (await plugin.libImage({ uri: r.uri, max: 1800 })).data);
+        return viewer(siblings, Math.max(0, siblings.findIndex((x) => x.id === f.id)), async (r, max = 1800) => (await plugin.libImage({ uri: r.uri, max })).data);
       }
       const same = idx.filter((x) => x.dir === f.dir && x.rootId === f.rootId);
       const pl = L.playlistOf(same, f);

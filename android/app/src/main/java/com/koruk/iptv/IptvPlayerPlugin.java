@@ -3616,6 +3616,71 @@ public class IptvPlayerPlugin extends Plugin {
         });
     }
 
+    // Fotoğraf bilgisi (görüntüleyicinin Bilgi paneli). Yanıt: {w, h, date, make, model, fnum, exp, iso, focal, flash}.
+    @PluginMethod
+    public void libImageInfo(final PluginCall call) {
+        final String uri = call.getData().optString("uri", "");
+        io.execute(() -> {
+            try {
+                call.resolve(new JSObject(MediaLibrary.imageInfo(getContext(), Uri.parse(uri)).toString()));
+            } catch (Throwable e) {
+                call.reject("Bilgi okunamadı: " + String.valueOf(e.getMessage()));
+            }
+        });
+    }
+
+    // Fotoğraf görüntüleyicinin dosya işlemleri. action: share (paylaş), view (başka uygulamada aç),
+    // wallpaper (duvar kâğıdı; target: home | lock | both). Dosyaya okuma izni yalnız açılan uygulamaya verilir.
+    @PluginMethod
+    public void libFileAction(final PluginCall call) {
+        final String uriS = call.getData().optString("uri", "");
+        final String mime = call.getData().optString("mime", "image/*");
+        final String action = call.getData().optString("action", "share");
+        final String target = call.getData().optString("target", "both");
+        if (uriS.isEmpty()) {
+            call.reject("Dosya yok");
+            return;
+        }
+        final Uri uri = Uri.parse(uriS);
+        if ("wallpaper".equals(action)) {
+            io.execute(() -> {
+                try {
+                    android.graphics.Bitmap bmp = MediaLibrary.wallpaperBitmap(getContext(), uri);
+                    android.app.WallpaperManager wm = android.app.WallpaperManager.getInstance(getContext());
+                    int which = "home".equals(target)
+                            ? android.app.WallpaperManager.FLAG_SYSTEM
+                            : "lock".equals(target)
+                                    ? android.app.WallpaperManager.FLAG_LOCK
+                                    : (android.app.WallpaperManager.FLAG_SYSTEM | android.app.WallpaperManager.FLAG_LOCK);
+                    wm.setBitmap(bmp, null, true, which);
+                    call.resolve();
+                } catch (Throwable e) {
+                    call.reject("Duvar kâğıdı ayarlanamadı: " + String.valueOf(e.getMessage()));
+                }
+            });
+            return;
+        }
+        try {
+            Intent it;
+            if ("view".equals(action)) {
+                it = new Intent(Intent.ACTION_VIEW);
+                it.setDataAndType(uri, mime);
+            } else {
+                it = new Intent(Intent.ACTION_SEND);
+                it.setType(mime);
+                it.putExtra(Intent.EXTRA_STREAM, uri);
+                it.setClipData(android.content.ClipData.newRawUri("", uri));
+            }
+            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Intent chooser = Intent.createChooser(it, "view".equals(action) ? "Birlikte aç" : "Paylaş");
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getContext().startActivity(chooser);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+        }
+    }
+
     // Harici altyazıyı oynatıcıya uygun UTF-8 dosyaya çevirir. Yanıt: {uri}.
     @PluginMethod
     public void libPrepareSub(final PluginCall call) {

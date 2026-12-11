@@ -302,10 +302,74 @@ final class MediaLibrary {
     }
 
     /** Galeri için büyük fotoğraf (en uzun kenar max piksel). */
+    // max en çok 4096: görüntüleyicide yakınlaştırınca daha ayrıntılı sürüm istenir (bellek yetmezse çağıran düşük çözünürlükte kalır)
     static String image(Context c, Uri uri, int max) throws Exception {
-        Bitmap b = decodeScaled(c.getContentResolver(), uri, Math.max(480, Math.min(2560, max)));
+        Bitmap b = decodeScaled(c.getContentResolver(), uri, Math.max(480, Math.min(4096, max)));
         if (b == null) throw new Exception("Fotoğraf okunamadı");
         return dataUrl(b, 88);
+    }
+
+    // Duvar kâğıdı için yönü düzeltilmiş (EXIF) ve ekrana yetecek boyuta küçültülmüş görüntü
+    static Bitmap wallpaperBitmap(Context c, Uri uri) throws Exception {
+        Bitmap b = decodeScaled(c.getContentResolver(), uri, 2560);
+        if (b == null) throw new Exception("Fotoğraf okunamadı");
+        return b;
+    }
+
+    /**
+     * Fotoğraf bilgisi (görüntüleyicinin Bilgi paneli): özgün genişlik/yükseklik (EXIF yönüne göre), ve varsa çekim tarihi,
+     * kamera, diyafram, pozlama, ISO, odak uzaklığı ve flaş. Okunamayan alan boş kalır.
+     */
+    static JSONObject imageInfo(Context c, Uri uri) throws Exception {
+        ContentResolver cr = c.getContentResolver();
+        JSONObject o = new JSONObject();
+        BitmapFactory.Options b = new BitmapFactory.Options();
+        b.inJustDecodeBounds = true;
+        InputStream in = cr.openInputStream(uri);
+        if (in == null) throw new Exception("Fotoğraf açılamadı");
+        try {
+            BitmapFactory.decodeStream(in, null, b);
+        } finally {
+            in.close();
+        }
+        int w = Math.max(0, b.outWidth);
+        int h = Math.max(0, b.outHeight);
+        int ori = 1;
+        in = null;
+        try {
+            in = cr.openInputStream(uri);
+            if (in != null) {
+                android.media.ExifInterface x = new android.media.ExifInterface(in);
+                ori = x.getAttributeInt("Orientation", 1);
+                o.put("date", str(x.getAttribute("DateTimeOriginal"), x.getAttribute("DateTime")));
+                o.put("make", str(x.getAttribute("Make"), null));
+                o.put("model", str(x.getAttribute("Model"), null));
+                o.put("fnum", x.getAttributeDouble("FNumber", 0));
+                o.put("exp", x.getAttributeDouble("ExposureTime", 0));
+                o.put("iso", x.getAttributeInt("ISOSpeedRatings", 0));
+                o.put("focal", x.getAttributeDouble("FocalLength", 0));
+                o.put("flash", x.getAttributeInt("Flash", -1));
+            }
+        } catch (Exception ignored) {
+            // EXIF yoksa ya da okunamazsa yalnız boyutlar döner
+        } finally {
+            if (in != null) {
+                try {
+                    in.close();
+                } catch (Exception ignored) {
+                    // yoksay
+                }
+            }
+        }
+        boolean yan = ori == 5 || ori == 6 || ori == 7 || ori == 8; // 90/270 derece: genişlik ve yükseklik yer değiştirir
+        o.put("w", yan ? h : w);
+        o.put("h", yan ? w : h);
+        return o;
+    }
+
+    private static String str(String a, String b) {
+        String v = a != null && !a.trim().isEmpty() ? a : b;
+        return v == null ? "" : v.trim();
     }
 
     /**

@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 272,
+    title: 'Medya merkezi: yeni fotoğraf görüntüleyici',
+    items: [
+      'Yakınlaştırma ve fotoğraf değiştirme hareketle: iki parmakla yakınlaştırma/uzaklaştırma, çift dokunuşla yakınlaştırma, yakınken sürükleme, yana kaydırınca önceki/sonraki',
+      'Fotoğrafı döndürme ve ekran yönü (otomatik, yatay, dikey); telefon dönünce fotoğraf yeniden sığar',
+      'Yeni araçlar: Bilgi (çözünürlük, boyut, çekim tarihi, kamera ve çekim ayarları), Paylaş, Başka uygulamada aç, Duvar kâğıdı yap, slayt süresi ve küçük resim şeridi',
+    ],
+  },
+  {
     id: 271,
     title: 'Çoklu ekranda görüntü geri geldi',
     items: ['Çoklu ekranda ses gelip görüntü gelmemesi düzeltildi: müzik çalarının bir stili kutuların üstüne opak zemin çiziyordu'],

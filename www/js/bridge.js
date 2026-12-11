@@ -86,6 +86,8 @@ export function nativePlugin(name, win = globalThis.window) {
     libThumb: call('libThumb'),
     libTags: call('libTags'),
     libImage: call('libImage'),
+    libImageInfo: call('libImageInfo'),
+    libFileAction: call('libFileAction'),
     libPrepareSub: call('libPrepareSub'),
     netDavList: call('netDavList'),
     netUpnpDiscover: call('netUpnpDiscover'),

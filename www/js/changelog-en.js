@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  272: {
+    title: 'Media center: new photo viewer',
+    items: [
+      'Zoom and switch photos with gestures: pinch to zoom in and out, double-tap to zoom, drag while zoomed, swipe for previous/next',
+      'Rotate photos and choose screen rotation (auto, landscape, portrait); photos refit when the phone turns',
+      'New tools: Info (resolution, size, date taken, camera and shot settings), Share, Open in another app, Set as wallpaper, slide duration and a thumbnail strip',
+    ],
+  },
   271: {
     title: 'Picture is back in multi-view',
     items: ['Fixed multi-view playing sound with no picture: a music player style was painting an opaque background over the tiles'],
