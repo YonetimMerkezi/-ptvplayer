@@ -54,6 +54,9 @@ class F {
   querySelectorAll() {
     return [];
   }
+  get firstChild() {
+    return this.children[0] || (this._ilk = this._ilk || new F('ilk'));
+  }
 }
 globalThis.window = globalThis.window || {};
 globalThis.document = { createElement: (t) => new F(t), getElementById: () => null, querySelectorAll: () => [], documentElement: { style: {} }, body: new F('body') };
@@ -153,11 +156,13 @@ test('Filmler: ızgara görünümü raflı vitrindir; yalnız görünen raflar s
   const yuklenen = cagri.map((c) => c[0]);
   assert.ok(yuklenen.length >= 2 && yuklenen.length <= 5, 'yalnız odak çevresindeki raflar yüklendi: ' + yuklenen.join(','));
   assert.deepEqual(yuklenen.slice(0, 2), ['k0', 'k1'], 'raflar kullanıcının sırasıyla, odaktan başlayarak');
-  assert.match(scr.el.qs['.rf-in'].innerHTML, /rf-k on/, 'ilk rafın ilk afişi odakta');
+  assert.deepEqual(scr.durum(), { raf: 0, afis: 0, cizili: 3 }, 'ilk rafın ilk afişi odakta; yalnız odak çevresindeki raflar çizili');
+  const ilkRaf = scr.el.qs['.rf-in'].children[0];
   assert.equal(scr.onKey('right'), true);
-  assert.match(scr.el.qs['.rf-in'].innerHTML, /rf-k on" data-i="1"/, '▶ rafta bir sonraki afiş');
+  assert.deepEqual(scr.durum(), { raf: 0, afis: 1, cizili: 3 }, '▶ rafta bir sonraki afiş');
+  assert.equal(scr.el.qs['.rf-in'].children[0], ilkRaf, 'odak değişince raf yeniden çizilmez (yalnız sınıf değişir)');
   assert.equal(scr.onKey('down'), true);
-  assert.match(scr.el.qs['.rf-in'].innerHTML, /rf-r on" data-r="1"/, '▼ bir sonraki raf');
+  assert.equal(scr.durum().raf, 1, '▼ bir sonraki raf');
   assert.equal(scr.onKey('up'), true);
   assert.equal(scr.onKey('up'), false, 'en üst rafta ▲: üst menü');
   ctx.reg = Object.assign({}, ctx.reg, { browse: browseScreen });

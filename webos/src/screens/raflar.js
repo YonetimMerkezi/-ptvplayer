@@ -129,6 +129,25 @@ export function rafScreen({ kind }) {
     }
     return h + '</div>';
   }
+  // Raflar DOM'da tutulur: odak değişiminde yalnız iki afişin ve iki rafın sınıfı değişir; raf yalnız içeriği ya da kayması
+  // değişince (yükleme bitti, odak görünür pencereden taştı) yeniden çizilir. Böylece tuş başına yeniden çizim yok denecek kadar azdır.
+  const rafEl = {}; // raf no → { el, imza, odak }
+  const imzasi = (i) => {
+    const x = raflar[i];
+    return (x.hazir ? 'h' + x.items.length : x.hata ? 'x' : 'y') + ':' + (x.hazir ? ilkGorunen(ilk[i] || 0, c[i] || 0, Math.floor(SUTUN), x.items.length) : 0);
+  };
+  function odakYaz(i) {
+    const d = rafEl[i];
+    if (!d) return;
+    const on = i === r ? c[i] || 0 : -1;
+    if (d.odak === on) return;
+    const eski = d.odak >= 0 ? d.el.querySelector('[data-i="' + d.odak + '"]') : null;
+    if (eski) eski.className = 'rf-k';
+    const yeni = on >= 0 ? d.el.querySelector('[data-i="' + on + '"]') : null;
+    if (yeni) yeni.className = 'rf-k on';
+    d.odak = on;
+    d.el.className = 'rf-r' + (i === r ? ' on' : '');
+  }
   function ciz() {
     if (!olcu) olcu = olc();
     if (!raflar.length) return;
@@ -137,10 +156,36 @@ export function rafScreen({ kind }) {
     const kay = r * olcu.rh;
     inEl.style.transform = 'translate(0,' + -kay + 'px)';
     inEl.style.webkitTransform = 'translate(0,' + -kay + 'px)';
-    let h = '';
-    for (let i = Math.max(0, r - 1); i <= Math.min(raflar.length - 1, r + RAF_PAYI); i++) h += rafHtml(i);
-    inEl.innerHTML = h;
+    const bas = Math.max(0, r - 1);
+    const son = Math.min(raflar.length - 1, r + RAF_PAYI);
+    for (const k in rafEl) {
+      const i = Number(k);
+      if (i < bas || i > son) {
+        inEl.removeChild(rafEl[k].el);
+        delete rafEl[k];
+      }
+    }
+    for (let i = bas; i <= son; i++) {
+      const imza = imzasi(i);
+      if (rafEl[i] && rafEl[i].imza === imza) {
+        odakYaz(i);
+        continue;
+      }
+      const g = document.createElement('div');
+      g.innerHTML = rafHtml(i);
+      const yeni = g.firstChild;
+      if (rafEl[i]) inEl.replaceChild(yeni, rafEl[i].el);
+      else inEl.appendChild(yeni);
+      rafEl[i] = { el: yeni, imza, odak: i === r ? c[i] || 0 : -1 };
+    }
   }
+  const tumunuCiz = () => {
+    for (const k in rafEl) {
+      inEl.removeChild(rafEl[k].el);
+      delete rafEl[k];
+    }
+    ciz();
+  };
   const odakIt = () => {
     const x = raflar[r];
     return x && x.hazir ? x.items[c[r] || 0] : null;
@@ -221,6 +266,7 @@ export function rafScreen({ kind }) {
     el: kok,
     name: 'browse',
     araAc: () => open('search', { tur: kind }),
+    durum: () => ({ raf: r, afis: c[r] || 0, cizili: Object.keys(rafEl).length }),
     onShow() {
       olcu = olc();
       // Ayrıntıdan dönünce favori/devam rafları güncellenir
@@ -228,7 +274,7 @@ export function rafScreen({ kind }) {
         const favs = ctx.store.favs(sid).filter((x) => x.kind === kind);
         const fi = raflar.findIndex((x) => x.id === 'favs');
         if (fi >= 0) raflar[fi].items = favs;
-        ciz();
+        tumunuCiz();
         vitrinOdak();
       }
     },
