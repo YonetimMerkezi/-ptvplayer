@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  278: {
+    title: 'Menu on top, new showcase',
+    items: [
+      'On landscape screens (TV, tablet) the menu moved from the left to the top: a centered pill in the same row as the source name and sort/search buttons; main sections are labeled and shorten when space is tight',
+      'With the remote, Up at the top of the content goes to the menu, ◀▶ moves along it, Down returns to where you were',
+      'In the showcase and movie details the image sits on the right and fades into the background to the left; details read clearly on the left',
+    ],
+  },
   277: {
     title: 'webOS: shelf showcase',
     items: [

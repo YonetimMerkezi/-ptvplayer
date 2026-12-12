@@ -5,18 +5,19 @@ import { NUI_ROW_MAX, HERO_ROTATE_MS, HERO_ROTATE_MAX, railItems, moreItems, rai
 
 const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('sol menü: Bugün TV’de TV Rehberi’nin yanında (çocuk modunda da var); Android uygulamasında Radyo, Medya merkezinin Dinle sekmesinde (ayrı öğe yok); tarayıcıda Radyo var; çocuk modunda ikisi de yok, Ayarlar yerine Çıkış', () => {
+test('üst menü: Bugün TV’de TV Rehberi’nin yanında (çocuk modunda da var); Android uygulamasında Radyo, Medya merkezinin Dinle sekmesinde (ayrı öğe yok); tarayıcıda Radyo var; çocuk modunda ikisi de yok, Ayarlar yerine Çıkış', () => {
   const ids = (o) => railItems(o).map((x) => x.id);
   assert.deepEqual(ids({ native: true }), ['home', 'live', 'movies', 'series', 'guide', 'today', 'sport', 'local', 'favs', 'search', 'sources']);
   assert.ok(ids({ native: false }).includes('radio') && !ids({ native: false }).includes('local'));
   assert.ok(ids({ kid: true, native: true }).includes('today'));
-  assert.deepEqual(railItems({}).find((x) => x.id === 'today'), { id: 'today', icon: 'cal', label: 'Bugün TV’de', group: 1 });
+  assert.deepEqual(railItems({}).find((x) => x.id === 'today'), { id: 'today', icon: 'cal', label: 'Bugün TV’de', group: 1, wide: false });
+  assert.deepEqual(railItems({ native: true }).filter((x) => x.wide).map((x) => x.id), ['home', 'live', 'movies', 'series', 'favs'], 'ana bölümler ve Favoriler menüde yazılı');
   const kid = railItems({ kid: true, native: true });
   assert.ok(!kid.some((x) => x.id === 'radio' || x.id === 'local'));
-  assert.deepEqual(kid.find((x) => x.id === 'sources'), { id: 'sources', icon: 'lock', label: 'Çıkış', group: 2 });
+  assert.deepEqual(kid.find((x) => x.id === 'sources'), { id: 'sources', icon: 'lock', label: 'Çıkış', group: 2, wide: false });
 });
 
-test('sol menü: Canlı TV ikinci sırada; üç grup (ana bölümler · medya ve araçlar · kişisel) ayraçla ayrılır', () => {
+test('üst menü: Canlı TV ikinci sırada; üç grup (ana bölümler · medya ve araçlar · kişisel) ayraçla ayrılır', () => {
   const items = railItems({ native: true });
   assert.equal(items[1].id, 'live');
   assert.equal(items[1].label, 'Canlı TV');
@@ -137,43 +138,48 @@ test('bağlantı: ayar varsayılan açık, Pro kapılı; menü kabuğu, ana sayf
   const html = kaynak('www/index.html');
   assert.match(html, /<nav id="rail" aria-label="Ana menü" hidden><\/nav>/);
   const dpad = kaynak('www/js/dpad.js');
-  assert.match(dpad, /satırın başında sol ok sol menüye geçer/);
+  assert.match(dpad, /içeriğin en üstünde yukarı ok menüye çıkar/);
   assert.match(dpad, /#searchbar, #rail/, 'ilk odak menüde değil içerikte');
   const css = kaynak('www/css/app.css');
-  assert.match(css, /#rail:not\(\.fold\):is\(:hover, :focus-within\) \{ z-index: 35; width:/, 'üzerine gelince ve odakla açılır (bölüm seçilince kapalı kalır), sayfaların üstüne biner');
+  assert.match(css, /#rail \{ position: fixed; top: 0; left: 0; right: 0; z-index: 31;/, 'menü üstte tam genişlik satır; alt sayfaların (z 30) üstünde, alt pencerelerin (z 40) altında');
   assert.match(css, /html\.kbd \.rail-it:focus, html\.kbd \.rn-open:focus, html\.kbd \.rn-play:focus \{[^}]*box-shadow: inset/, 'odak halkası içeride, kırpılmaz');
 });
 
-test('menü: her sayfada simge şeridi, odakla vitrinin/sayfanın üstüne binerek açılır; temadan boyanır, ekrana sığar; çalıyor kutusu ve vitrin noktaları bağlı', () => {
+test('menü: yatayda her sayfanın üstünde hap; üst çubukla aynı satırda; temadan boyanır, sığmazsa yazılar kısalır; çalıyor kutusu ve vitrin noktaları bağlı', () => {
   const css = kaynak('www/css/app.css');
   const app = kaynak('www/js/app.js');
   const rail = css.slice(css.indexOf('#rail { display: none; }'), css.indexOf('/* Ana sayfa: üstte vitrin'));
-  assert.doesNotMatch(rail, /rgba\(6, 10, 16/, 'sabit koyu renk yok: arka plan temanın --bg değerinden');
-  assert.match(rail, /#rail \{[^}]*background: transparent;/); // şerit zeminle aynı renkte, yan kenar çizgisi yok
-  assert.ok(!/#rail \{[^}]*border-right/.test(rail));
-  assert.match(rail, /#rail:not\(\.fold\):is\(:hover, :focus-within\) \{[^}]*background: var\(--surface\)/, 'açıkken opak, tema yüzeyi');
-  assert.match(rail, /html\[data-nui\] \{ --rail-w: 3\.9rem; --rail-wx: 13rem; \}/, 'her sayfada dar şerit; genişleyince 13rem');
-  assert.doesNotMatch(rail, /data-rail-mini|rail-fold/, 'daralt/genişlet düğmesi yok: şerit tek davranış');
-  assert.match(rail, /\.rail-it span \{[^}]*opacity: 0;/, 'etiket şeritte gizli');
-  assert.match(rail, /#rail:not\(\.fold\):is\(:hover, :focus-within\) \.rail-it span \{ opacity: 1; \}/);
-  assert.match(rail, /\.rail-it \{[^}]*flex: 0 1 2\.7rem; min-height: 0;/, 'öğeler ekran yüksekliğine sığacak kadar küçülür (Canlı TV kesilmesin)');
-  assert.match(rail, /\.rail-it \.ic \{[^}]*min\(1\.45rem, 4\.8vh\)/, 'simge kısa ekranda yükseklikle ölçülür');
-  assert.match(rail, /@media \(max-height: 460px\)/, 'telefon yatay ekranı için sıkı aralık');
-  assert.match(rail, /\.rail-it\.cur::before \{[^}]*background: var\(--accent\)/, 'seçili öğe tema renginde şerit');
-  assert.match(rail, /html\[data-nui\] \.pg:not\(\.over-player\) \{ left: calc\(var\(--safe-l\) \+ var\(--rail-w\)\)/, 'alt sayfalar şeridin sağından başlar');
-  assert.match(rail, /html\.tv\[data-nui\] \.pg:not\(\.over-player\) \{ left:/);
-  assert.match(rail, /html\.tv\[data-nui-hide\]:not\(\[data-pg\]\) #rail \{ transform: translateX\(-102%\); \}/, 'ana sayfada gizli menü (alt sayfa açıkken geri gelir)');
-  assert.match(rail, /html\.tv\[data-nui-hide\]:not\(\[data-pg\]\) #rail:not\(\.fold\):focus-within \{ transform: none; \}/, 'sol okla içeri kayar');
+  assert.doesNotMatch(rail, /rgba\(6, 10, 16/, 'sabit koyu renk yok: hap temanın yüzey renginden');
+  assert.match(rail, /#rail \{[^}]*background: transparent;[^}]*pointer-events: none;/, 'satırın kendisi saydam; yalnız hap tıklanır');
+  assert.match(rail, /\.rail-nav \{[^}]*border-radius: 999px; background: color-mix\(in srgb, var\(--surface\) 78%, transparent\);[^}]*pointer-events: auto;/);
+  assert.match(rail, /html\[data-nui\] \{ --rail-h: 3\.5rem; --rail-top: var\(--safe-t\); \}/);
+  assert.match(rail, /html\.tv\[data-nui\] \{ --rail-top: 14px; \}/, 'TV\'de üst çubukla aynı hizada');
+  assert.match(rail, /\.rail-it span \{ display: none;[^}]*\}\n\.rail-it\.lb span, \.rail-it\.cur span \{ display: inline; \}/, 'ana bölümler ve bulunulan bölüm yazılı');
+  assert.match(rail, /#rail\.dar \.rail-it\.lb:not\(\.cur\) span \{ display: none; \}/);
+  assert.match(rail, /#rail\.dar2 \.rail-it span \{ display: none; \}/);
+  assert.match(rail, /html\.rail-saatsiz\[data-nui\] #bar-clock \{ display: none; \}/);
+  assert.doesNotMatch(rail, /\.rail-it[^{]*\{[^}]*transition/, 'öğelerde geçiş animasyonu yok');
+  assert.match(rail, /\.rail-it\.cur \{ color: var\(--text\); background: var\(--accent-soft\); \}/, 'bulunulan bölüm tema renginde');
+  assert.match(rail, /html\[data-nui\] \.pg:not\(\.over-player\) \{ padding-top: calc\(var\(--rail-top\) \+ var\(--rail-h\)\); \}/, 'alt sayfalar menünün altından başlar');
+  assert.match(rail, /html\.tv\[data-nui\] \.pg:not\(\.over-player\) \{ padding-top:/);
+  assert.match(rail, /html\[data-nui\]\[data-pg\] #bar \{ visibility: hidden; \}/, 'alt sayfa açıkken bölüm düğmeleri menünün yanında görünmez');
+  assert.match(rail, /html\.tv\[data-nui-hide\]:not\(\[data-pg\]\) #rail \{ transform: translateY\(-110%\); \}/, 'ana sayfada gizli menü (alt sayfa açıkken geri gelir)');
+  assert.match(rail, /html\.tv\[data-nui-hide\]:not\(\[data-pg\]\) #rail:focus-within \{ transform: none; \}/, 'yukarı okla görünür');
   assert.match(rail, /html\.hero-cine #rail \{ opacity: 0; pointer-events: none; \}/, '#app dışında olduğundan sinema kipinde de solar');
   assert.match(rail, /html\.native-playing #rail \{ visibility: hidden; \}/);
   assert.match(rail, /#rail-now \{[^}]*background: var\(--accent-soft\)/);
   assert.match(css, /#hero-dots i\.on \{ width: 22px; background: var\(--accent\); \}/);
   const html = kaynak('www/index.html');
-  assert.ok(html.indexOf('<nav id="rail"') < html.indexOf('<div id="app">'), 'menü #app dışında: genişleyince sayfaların üstüne binebilir');
+  assert.ok(html.indexOf('<nav id="rail"') < html.indexOf('<div id="app">'), 'menü #app dışında: alt sayfaların da üstünde durur');
+  assert.match(app, /'<div class="rail-nav" data-hrow>'/, 'menüde ◀▶ yalnız menüde gezer');
+  assert.match(app, /<button class="rail-it\$\{x\.wide \? ' lb' : ''\}"/);
+  assert.match(app, /function railFit\(saatsiz = false\)/, 'menü üst çubuğun sol ve sağ öğeleri arasına ortalanır');
+  assert.match(app, /if \(tasar\(\) && !saatsiz && \$\('#bar-clock'\)\.offsetWidth\) return railFit\(true\);/, 'önce saat yer açar');
+  assert.match(app, /if \(tasar\(\)\) rail\.classList\.add\('dar'\);\n\s+if \(tasar\(\)\) rail\.classList\.add\('dar2'\);/);
   assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false \};/);
   assert.match(app, /root\.toggleAttribute\('data-nui-hide', on && setting\('newUiHideHome'\) && S\.tab === 'home'\)/);
   assert.match(app, /chkRow\('newUiHideHome', 'Ana sayfada menüyü gizle'/);
-  assert.doesNotMatch(app, /RAIL_MINI_KEY|railMini|data-rail="fold"/);
+  assert.doesNotMatch(app, /RAIL_MINI_KEY|railMini|data-rail="fold"|classList\.add\('fold'\)/);
   assert.match(app, /for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n      if \(b\.dataset\.rail === 'search'\)/, 'menüden bölüme geçmek açık alt sayfaları kapatır');
   assert.match(app, /toggleAttribute\('data-pg', !!document\.querySelector\('#sheets > \.pg:not\(\.over-player\):not\(\.is-closing\)'\)\)/);
   assert.match(app, /player\.on\(syncRailNow\)/);
@@ -183,39 +189,34 @@ test('menü: her sayfada simge şeridi, odakla vitrinin/sayfanın üstüne biner
   assert.match(app, /syncHeroDots\(it\);/);
   assert.match(app, /<div id="hero-dots" aria-hidden="true"><\/div>/);
   const dpad = kaynak('www/js/dpad.js');
-  assert.match(dpad, /satırın başında sol ok sol menüye geçer/);
   assert.match(dpad, /const railOf = \(scope\) =>/, 'menü hem #app hem alt sayfa kapsamından erişilir');
   assert.match(dpad, /if \(railOn && rail\.contains\(target\) && !rail\.contains\(cur\)\) return toRail\(\);/, 'menüye girişte bulunulan bölüm seçilir');
   assert.match(dpad, /alt sayfa açıkken menü şeridindeki odak da yerinde kalır/);
 });
 
-test('menü gezinmesi: bölüm seçilince menü simge şeridine döner ve odak içeriğe geçer; en soldaki öğeden sol ok menüye gider; sağ/sol ok satır değiştirmez', () => {
+test('menü gezinmesi: bölüm seçilince odak içeriğe geçer; içeriğin en üstünde yukarı ok menüye, menüde aşağı ok içerikte kalınan yere; üst satırda menü ile çubuk arasında ◀▶', () => {
   const app = kaynak('www/js/app.js');
   const dpad = kaynak('www/js/dpad.js');
-  const css = kaynak('www/css/app.css');
   const sh = kaynak('www/js/shelves.js');
   const vl = kaynak('www/js/vlist.js');
-  // bölüm seçimi: menü katlanır, kumanda kipinde odak içeriğe geçer
-  assert.match(app, /rail\.classList\.add\('fold'\);\n[^\n]*\n\s+for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n\s+if \(b\.dataset\.rail === 'search'\) return globalSearch\(\);\n\s+railOpen = '';\n\s+railOpenPg = null;\n\s+goTo\(b\.dataset\.rail\);\n[^\n]*railOpen = b\.dataset\.rail;[^\n]*\n\s+if \(dpad\.isKbd\(\)\) dpad\.leaveRail\(\);\n\s+else b\.blur\(\);/, 'bölüm seçilince menü katlanır, odak içeriğe geçer; alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur');
-  // Alt sayfa (TV Rehberi, Spor, Radyo, Medya merkezi) açıkken sol okla menüye dönünce odak başa (Ana sayfa) değil açılan öğeye gelir: menüde .cur o öğede
+  assert.match(app, /for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n\s+if \(b\.dataset\.rail === 'search'\) return globalSearch\(\);\n\s+railOpen = '';\n\s+railOpenPg = null;\n\s+goTo\(b\.dataset\.rail\);\n[^\n]*railOpen = b\.dataset\.rail;[^\n]*\n\s+if \(dpad\.isKbd\(\)\) dpad\.leaveRail\(\);\n\s+else b\.blur\(\);/, 'bölüm seçilince odak içeriğe geçer; alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur');
   assert.match(app, /const cur = railOpen \|\| railActive\(S\.tab\);/);
   assert.match(app, /else if \(!railOpenPg\.isConnected \|\| railOpenPg\.classList\.contains\('is-closing'\)\) \{ railOpen = ''; railOpenPg = null; \}/, 'sayfa kapanınca ana sekmeye döner');
   assert.match(app, /new MutationObserver\(\(\) => \{\n\s+syncPg\(\);\n\s+syncRailCur\(\);\n\s+\}\)\.observe\(\$\('#sheets'\)/, 'sayfa açılıp kapanınca menü işareti güncellenir');
-  assert.match(app, /rail\.addEventListener\('focusin', \(\) => rail\.classList\.remove\('fold'\)\)/, 'menüye dönülünce yeniden açılır');
   assert.match(dpad, /leaveRail\(\) \{\n\s+leaveUntil = Date\.now\(\) \+ 2000;\n\s+schedule\(\);/);
   assert.match(dpad, /if \(leaveUntil > Date\.now\(\) && a && rail && rail\.contains\(a\)\)/, 'menüdeki odak içeriğe taşınır');
   assert.match(dpad, /if \(dir\) leaveUntil = 0;/, 'ok tuşu bekleyen geçişi iptal eder');
-  assert.match(css, /#rail:not\(\.fold\):is\(:hover, :focus-within\) #rail-now/, 'katlanmış menüde çalıyor kutusu da kapalı');
-  // en soldaki öğeden sol ok her zaman menüye
-  assert.match(dpad, /if \(railOn && dir === 'left' && !rail\.contains\(cur\)\) \{\n\s+const peer = list\.some/, 'solunda aynı hizada öğe yoksa menüye geçer');
-  assert.match(sh, /if \(n\.stay && ev\.key === 'ArrowLeft' && railShown\(\)\) return;/, 'satırın başındaki sol ok menü varken yutulmaz');
+  assert.match(dpad, /if \(railOn && dir === 'down' && rail\.contains\(cur\)\) \{/, 'menüde aşağı ok içerikte kalınan yere döner');
+  assert.match(dpad, /if \(!target && railOn && dir === 'up' && !rail\.contains\(cur\)\) return toRail\(\);/, 'içeriğin en üstünde yukarı ok menüye çıkar');
+  assert.match(dpad, /const ustte = \(e\) => railBox\.contains\(e\) \|\| !!\(e\.closest && e\.closest\('#bar'\)\);/, 'üst satır: menü ve aynı satırdaki çubuk tek bölge');
+  assert.doesNotMatch(dpad, /dir === 'left' && !rail\.contains\(cur\)\) \{\n\s+const peer/, 'sol ok artık menüye götürmez');
+  assert.doesNotMatch(sh, /railShown/, 'satırın başındaki sol ok yutulur (odak satırdan kaçmaz)');
   assert.match(vl, /ArrowRight: this\.cols > 1 && col < this\.cols - 1 \? 1 : 0, ArrowLeft: this\.cols > 1 && col > 0 \? -1 : 0/, 'kutu ızgarasında sağ/sol ok satır değiştirmez');
-  // sağ/sol ok satır değiştirmez: alt satıra sarma kuralı yok
   assert.doesNotMatch(dpad, /lower = dir === 'right'/, 'satır sonunda alt/üst satıra sarma yok');
   assert.match(dpad, /Sağ\/sol ok satır değiştirmez/);
 });
 
-test('Güncelle sayfası: düğme devre dışı bırakılmaz (odak sol menüye kaçmasın), aria-disabled ile beklenir', () => {
+test('Güncelle sayfası: düğme devre dışı bırakılmaz (odak menüye kaçmasın), aria-disabled ile beklenir', () => {
   const app = kaynak('www/js/app.js');
   const f = app.slice(app.indexOf('function updateSheet(info) {'), app.indexOf('// ------------------------------------------------------------------ yayın kayıtları (Android)'));
   assert.doesNotMatch(f, /go\.disabled/);
@@ -328,4 +329,15 @@ test('bağlantı: Vizyon bölümü “Şu an sinemalarda” adını ve “uygula
   assert.match(releasesPageHtml([{ ...f, local: false }]), /Bu filmler uygulamada olmayabilir/);
   assert.match(app, /<p class="nw-note">\$\{RELEASE_AVAIL\}<\/p>/, 'yeni arayüz vitrininde de aynı not');
   assert.equal(RELEASE_AVAIL, 'Bu filmler uygulamada olmayabilir');
+});
+
+test('vitrin ve film ayrıntısı (yatay): görsel sağda, sola doğru gölgelenip zemine karışır; ayrıntılar solda, geniş görsel varsa o kullanılır', () => {
+  const css = kaynak('www/css/app.css');
+  const app = kaynak('www/js/app.js');
+  assert.match(css, /@media \(orientation: landscape\) \{ #hero-bg i:not\(\.poster\) \{ left: 28%; -webkit-mask-image: linear-gradient\(90deg, transparent 0,/, 'vitrin görseli sağda, sola saydamlaşır');
+  assert.match(css, /#hero-bg i\.poster \{ left: auto; right: 0;[^}]*mask-image: linear-gradient\(90deg, transparent 0, #000 45%\); \}/, 'yalnız afiş varsa sağ kenarda, sol yanı erir');
+  assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt-pos \{ grid-area: auto; position: absolute; z-index: 0;[^}]*width: 64vw;/, 'film ayrıntısında görsel sağ arka plan; ızgarada sütun açmaz');
+  assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt \{ grid-template-columns: minmax\(0, 1fr\); grid-template-areas: "head" "body"; max-width: min\(62%, 980px\);/);
+  assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt\[data-tr\] \{ grid-template-areas: "trl" "head" "trx" "body";/);
+  assert.match(app, /const bd = \(info && info\.backdrop\) \|\| it\.backdrop \|\| '';\n\s+const posEl = bd \? \$\('\.dt-pos', body\) : null;/, 'film bilgisinde geniş görsel varsa afişin yerini alır');
 });

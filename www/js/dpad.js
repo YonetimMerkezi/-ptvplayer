@@ -283,7 +283,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     return content[0] || list[0] || null;
   }
 
-  // Yeni arayüzün sol menüsü (#rail) uygulama kabuğunun (#app) ve alt sayfaların (.pg) yanında, kapsamın dışında durur; kumanda her ikisinden de menüye girer.
+  // Yeni arayüzün üst menüsü (#rail) uygulama kabuğunun (#app) ve alt sayfaların (.pg) üstünde, kapsamın dışında durur; kumanda her ikisinden de menüye çıkar.
   const railOf = (scope) => {
     const inside = scope.querySelector('#rail');
     if (inside) return inside;
@@ -299,11 +299,13 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const railEl = railOf(scope);
     if (railEl && !scope.contains(railEl)) list = list.concat(candidates(railEl));
     if (!list.length) return false;
-    // Sol menü ile içerik ayrı bölgelerdir: yukarı/aşağı ok menüden içeriğe (ya da içerikten menüye) atlamaz
+    // Üst satır (menü + aynı satırdaki üst çubuk: kaynak, sırala, ara) ile içerik ayrı bölgelerdir: sağ/sol ok üst satırdan içeriğe (ya da içerikten
+    // üst satıra) atlamaz; üst satırda menü ile çubuğun düğmeleri arasında gezilir.
     const railBox = cur && railEl;
-    if (railBox && (dir === 'up' || dir === 'down') && visible(railBox)) {
-      const inRail = railBox.contains(cur);
-      list = list.filter((e) => railBox.contains(e) === inRail);
+    if (railBox && (dir === 'left' || dir === 'right') && visible(railBox)) {
+      const ustte = (e) => railBox.contains(e) || !!(e.closest && e.closest('#bar'));
+      const inTop = ustte(cur);
+      list = list.filter((e) => ustte(e) === inTop);
     }
     if (!cur) {
       const t = memory.get(scope);
@@ -318,10 +320,10 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       const i = pickNext(curRect, rects, dir);
       return i < 0 ? null : arr[i];
     };
-    // Yeni arayüzün sol menüsü (#rail): menüdeyken sağ ok içerikte kaldığın yere döner; içeriğin en solundayken sol ok menüye girer.
+    // Yeni arayüzün üst menüsü (#rail): menüdeyken aşağı ok içerikte kaldığın yere döner; içeriğin en üstünde yukarı ok menüye çıkar.
     const rail = railEl;
     const railOn = !!rail && visible(rail);
-    if (railOn && dir === 'right' && rail.contains(cur)) {
+    if (railOn && dir === 'down' && rail.contains(cur)) {
       const back = memory.get(scope);
       const to = back && back.isConnected && !rail.contains(back) && visible(back) ? back : initialIn(scope);
       if (to && !rail.contains(to)) focusEl(to, scope);
@@ -333,24 +335,12 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       if (on) focusEl(on, scope);
       return true;
     };
-    // Sayfanın en solundaki öğeden (solunda aynı hizada başka öğe yok, kendisini içeren üst öğe de yok) sol ok her zaman menüye geçer:
-    // tam genişlikte satırlar, ızgaranın ilk sütunu, alt satıra sarılan düğmeler ve üst çubuktaki geri oku dahil.
-    if (railOn && dir === 'left' && !rail.contains(cur)) {
-      const peer = list.some((e) => {
-        if (e === cur || rail.contains(e) || e.contains(cur)) return false;
-        const r = rectOf(e);
-        return r.l < curRect.l - 1 && Math.min(r.b, curRect.b) - Math.max(r.t, curRect.t) > 2 && reachable(e, scope);
-      });
-      const outer = list.some((e) => e !== cur && !rail.contains(e) && e.contains(cur));
-      if (!peer && !outer) return toRail();
-    }
     // [data-hrow] (ana ekran şeritleri, çip sıraları): sağ/sol yalnız o satırda gezer; satırın sonunda alt/üst satıra geçmez, odak yerinde kalır.
     if (dir === 'left' || dir === 'right') {
       const hrow = cur.closest('[data-hrow]');
       if (hrow && scope.contains(hrow)) {
         const next = pass(list.filter((e) => e !== cur && !e.contains(cur) && hrow.contains(e)));
         if (next) focusEl(next, scope);
-        else if (railOn && dir === 'left' && !rail.contains(cur)) return toRail(); // satırın başında sol ok sol menüye geçer
         return true;
       }
     }
@@ -376,7 +366,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const notAncestor = (e) => e !== cur && !e.contains(cur);
     target = target || pass(list.filter((e) => notAncestor(e) && reachable(e, scope))) || pass(list.filter(notAncestor)) || pass(list.filter((e) => e !== cur && reachable(e, scope))) || pass(list.filter((e) => e !== cur));
     // Sağ/sol ok satır değiştirmez: hedef yalnız aynı hizadaki (dikeyde çakışan) öğedir; satırın ucunda alt/üst satıra sarılmaz, odak yerinde kalır
-    // (satırın solunda menü varsa yukarıdaki kural menüye geçirir). Alt satırdaki öğelere aşağı/yukarı okla gidilir.
+    // Alt satırdaki öğelere aşağı/yukarı okla gidilir.
     if (dir === 'left' || dir === 'right') {
       const sameRow = (e) => e !== cur && Math.min(rectOf(e).b, curRect.b) - Math.max(rectOf(e).t, curRect.t) > 2;
       if (!target || !sameRow(target)) {
@@ -398,6 +388,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       if (sc && dir === 'up' && target && !sc.contains(target) && sc.scrollTop > 0 && sc.scrollTop <= 48) sc.scrollTop = 0;
       if (sc && (!target || !sc.contains(target) || !beyond(rectOf(target), curRect, dir)) && scrollStep(sc, dir)) return true;
     }
+    if (!target && railOn && dir === 'up' && !rail.contains(cur)) return toRail(); // içeriğin en üstünde yukarı ok menüye çıkar
     if (!target) return false;
     if (railOn && rail.contains(target) && !rail.contains(cur)) return toRail(); // menüye hangi öğeden girilirse girilsin odak bulunulan bölümün öğesine gelir
     focusEl(target, scope);

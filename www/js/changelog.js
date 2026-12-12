@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 278,
+    title: 'Menü üstte, yeni vitrin',
+    items: [
+      'Yatay ekranda (TV, tablet) menü soldan üste taşındı: ortada hap biçiminde, kaynak adı ve sırala/ara düğmeleriyle aynı satırda; ana bölümler yazılı, sığmazsa kısalır',
+      'Kumandada içeriğin en üstünde yukarı ok menüye çıkar, ◀▶ menüde gezer, aşağı ok kaldığın yere döner',
+      'Vitrinde ve film ayrıntısında görsel sağda durur, sola doğru gölgelenip zemine karışır; ayrıntılar solda okunur',
+    ],
+  },
+  {
     id: 277,
     title: 'webOS: raflı vitrin',
     items: [

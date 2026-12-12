@@ -1,12 +1,13 @@
-// Yeni arayüz (Ayarlar › Genel ayarlar › Ana ekran › Yeni arayüz): sol menü + vitrinli ana sayfa. Burada yalnız saf mantık var; DOM işi app.js'tedir.
+// Yeni arayüz (Ayarlar › Genel ayarlar › Ana ekran › Yeni arayüz): üst menü + vitrinli ana sayfa. Burada yalnız saf mantık var; DOM işi app.js'tedir.
 
 export const NUI_ROW_MAX = 12; // ana sayfadaki her satırda en çok bu kadar kutu; fazlası satır sonundaki “Tümünü gör” kutusundadır
 
 export const HERO_ROTATE_MS = 8000; // kumandaya dokunulmadıkça vitrin bu sürede bir sıradaki yapıma geçer
 export const HERO_ROTATE_MAX = 6; // dönüşte en çok bu kadar yapım (vitrindeki sayfa noktaları kadar)
 
-// Sol menü öğeleri: [kimlik, simge, ad, grup]. Kimlik app.js goTo'sunun anladığı adlardır (home → ana sayfa, search → genel arama).
+// Üst menü öğeleri: [kimlik, simge, ad, grup]. Kimlik app.js goTo'sunun anladığı adlardır (home → ana sayfa, search → genel arama).
 // Grup numarası değişince menüde ince bir ayraç çizilir: ana bölümler · medya ve araçlar · kişisel.
+// Ana bölümler ve Favoriler menüde yazılıdır (wide); diğerleri simgedir (adı erişilebilirlik etiketinde ve bulunulan bölümse yazılır).
 const ITEMS = [
   ['home', 'home', 'Ana sayfa', 0],
   ['live', 'tv', 'Canlı TV', 0],
@@ -25,9 +26,10 @@ const ITEMS = [
 // kid: çocuk modu (radyo, medya merkezi yok; Ayarlar yerine çıkış); native: Android uygulaması (Medya merkezi yalnız orada var).
 // Android uygulamasında Radyo ayrı öğe değildir: Medya merkezinin Dinle sekmesindedir (radyo ve müzik bir arada).
 export function railItems({ kid = false, native = false } = {}) {
-  return ITEMS.filter(([id]) => !(id === 'radio' && (kid || native)) && !(id === 'local' && (kid || !native))).map(([id, icon, label, group]) =>
-    id === 'sources' && kid ? { id, icon: 'lock', label: 'Çıkış', group } : { id, icon, label, group }
-  );
+  return ITEMS.filter(([id]) => !(id === 'radio' && (kid || native)) && !(id === 'local' && (kid || !native))).map(([id, icon, label, group]) => {
+    const wide = group === 0 || id === 'favs';
+    return id === 'sources' && kid ? { id, icon: 'lock', label: 'Çıkış', group, wide } : { id, icon, label, group, wide };
+  });
 }
 
 // Dikey telefonda yan menü yoktur, alt çubukta yalnız altı sekme vardır (Ana, Canlı, Film, Dizi, Favoriler, Ayarlar). Geriye kalan sayfalar alt çubuktaki

@@ -3399,6 +3399,13 @@ function openMovie(it) {
       loadVodInfo(S.source, net, it)
         .then((info) => {
           plot.textContent = (info && info.plot) || it.plot || 'Bu kaynak film özeti sağlamıyor.';
+          // Yatay ekranda görsel sağda arka plandır (sola doğru gölgelenir): geniş görsel varsa o kullanılır, yoksa afiş kalır
+          const bd = (info && info.backdrop) || it.backdrop || '';
+          const posEl = bd ? $('.dt-pos', body) : null;
+          if (posEl) {
+            posEl.classList.add('bd');
+            posEl.innerHTML = `<img src="${esc(bd)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('bd');this.remove()">`;
+          }
           if (info) {
             $('#mv-meta', body).innerHTML = chipsOf([it.group, yearOf(info.year), info.genre, info.durationSec && `${Math.round(info.durationSec / 60)} dk`, starsOf(info.rating || it.rating)]);
             $('#mv-facts', body).innerHTML = factsOf([['Yönetmen', info.director], ['Oyuncular', info.cast], ['Ülke', info.country], ['Yayın tarihi', info.year]]);
@@ -4493,11 +4500,11 @@ function renderHome(v) {
   if (nuiOn()) nuiHeroInit(v, heroList([cont, fresh, freshSeries]));
 }
 
-// ---- Yeni arayüz: sol menü (#rail) + vitrinli ana sayfa. Mantık nui.js'te; burada yalnız DOM ve bağlantılar.
-// Menü yatay ekranda (TV, tablet, yan telefon) her sayfada dar simge şeridi olarak görünür (alt sayfalar da şeridin sağından başlar); dikey telefonda alt sekmeler kalır.
-// Üzerine gelince ya da kumandayla sol okla odaklanınca vitrinin ve içeriğin üstüne binerek etiketlerle genişler, içeriği itmez; renkleri temadan gelir, öğeler
-// ekran yüksekliğine sığacak kadar küçülür. TV'de “Ana sayfada menüyü gizle” açıksa ana sayfada şerit de görünmez (vitrin tam genişlikte); sol ok menüyü içeri kaydırır.
-// Müzik ya da radyo çalarken menünün altında “şimdi çalıyor” kutusu görünür.
+// ---- Yeni arayüz: üst menü (#rail) + vitrinli ana sayfa. Mantık nui.js'te; burada yalnız DOM ve bağlantılar.
+// Menü yatay ekranda (TV, tablet, yan telefon) her sayfanın üstünde ortalanmış hap biçiminde görünür (içerik ve alt sayfalar onun altından başlar); dikey telefonda
+// alt sekmeler kalır. Kumandada içeriğin en üstünden yukarı okla menüye çıkılır, ◀▶ menüde gezer, aşağı ok içerikte kalınan yere döner.
+// TV'de “Ana sayfada menüyü gizle” açıksa ana sayfada menü görünmez (vitrin tüm yüksekliği kullanır); yukarı ok menüyü getirir.
+// Müzik ya da radyo çalarken menünün sonunda “şimdi çalıyor” kutusu görünür.
 let railSig = '';
 function syncRail() {
   const rail = $('#rail');
@@ -4520,8 +4527,7 @@ function syncRail() {
       if (n) return n.dataset.rnow === 'play' ? player.toggle() : $('#mm-open').click();
       const b = e.target.closest('[data-rail]');
       if (!b) return;
-      // Bir bölüm seçilince menü simge şeridine döner (fold: üzerinde duran fare/dokunma ve odak onu açık tutmaz), odak sağdaki sayfanın içine geçer
-      rail.classList.add('fold');
+      // Bir bölüm seçilince odak açılan sayfanın içine geçer
       // Üstte alt sayfa (ör. Bugün TV'de, Spor, Ayarlar alt sayfası) açıkken menüden bölüme geçmek önce o sayfaları kapatır
       for (let n = 0; n < 20 && topLayer() && topLayer() !== 'tab'; n++) popLayer();
       if (b.dataset.rail === 'search') return globalSearch();
@@ -4532,8 +4538,6 @@ function syncRail() {
       if (dpad.isKbd()) dpad.leaveRail();
       else b.blur();
     });
-    rail.addEventListener('focusin', () => rail.classList.remove('fold')); // kumandayla (sol ok) ya da dokunuşla menüye dönülünce yeniden açılır
-    rail.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') rail.classList.remove('fold'); });
   }
   const items = railItems({ kid: kidActive(), native: !!nativePlugin });
   const sig = items.map((x) => x.id).join();
@@ -4541,12 +4545,53 @@ function syncRail() {
     // Yalnız öğe kümesi değişince yeniden kurulur: sekme değişince odaktaki menü düğmesi yok olmasın
     railSig = sig;
     rail.innerHTML =
-      items.map((x, i) => `${i && x.group !== items[i - 1].group ? '<i class="rail-sep"></i>' : ''}<button class="rail-it" type="button" data-rail="${x.id}" aria-label="${esc(x.label)}">${icon(x.icon)}<span>${esc(x.label)}</span></button>`).join('') +
-      `<div id="rail-now" hidden><button class="rn-open" type="button" data-rnow="open" aria-label="Müzik çaları aç"><i class="rn-eq"><u></u><u></u><u></u></i><span><b></b><small></small></span></button><button class="rn-play" type="button" data-rnow="play" aria-label="Oynat/Duraklat"></button></div>`;
+      '<div class="rail-nav" data-hrow>' +
+      items.map((x, i) => `${i && x.group !== items[i - 1].group ? '<i class="rail-sep"></i>' : ''}<button class="rail-it${x.wide ? ' lb' : ''}" type="button" data-rail="${x.id}" aria-label="${esc(x.label)}">${icon(x.icon)}<span>${esc(x.label)}</span></button>`).join('') +
+      `<div id="rail-now" hidden><button class="rn-open" type="button" data-rnow="open" aria-label="Müzik çaları aç"><i class="rn-eq"><u></u><u></u><u></u></i><span><b></b><small></small></span></button><button class="rn-play" type="button" data-rnow="play" aria-label="Oynat/Duraklat"></button></div></div>`;
     syncRailNow();
   }
   syncRailCur();
 }
+// Menü üst çubukla aynı satırdadır: kaynak adı (solda) ile düğmelerin (sağda) arasındaki boşluğa ortalanır. Yazılı öğeler sığmazsa yalnız bulunulan
+// bölümün adı (.dar), o da sığmazsa yalnız simgeler (.dar2) görünür; daraltmadan önce çubuktaki saat gizlenir. Çubuktaki düğmeler sekmeye göre görünüp gizlendiğinden çubuk değişince, ekran boyutu değişince ve alt sayfa açılıp kapanınca ölçülür.
+function railFit(saatsiz = false) {
+  const rail = $('#rail');
+  if (!rail || rail.hidden || !rail.offsetHeight) return;
+  document.documentElement.classList.toggle('rail-saatsiz', saatsiz);
+  const nav = $('.rail-nav', rail);
+  const bar = $('#bar');
+  let l = 0;
+  let r = 0;
+  if (bar && bar.offsetHeight && getComputedStyle(bar).visibility !== 'hidden') {
+    const w = document.documentElement.clientWidth;
+    const SOL = ['btn-home', 'btn-source', 'crumb']; // kaynak adı ve başlık solda; saat ve düğmeler sağda
+    for (const el of bar.children) {
+      if (el.hidden || !el.offsetWidth) continue;
+      const b = el.getBoundingClientRect();
+      if (!SOL.includes(el.id)) r = Math.max(r, w - b.left);
+      else if (getComputedStyle(el).flexGrow !== '0') {
+        // Boşluğu dolduran öğe (kategori başlığı): yazısının bittiği yer sayılır
+        for (const c of el.children) if (c.offsetWidth) l = Math.max(l, c.getBoundingClientRect().right);
+      } else l = Math.max(l, b.right);
+    }
+  }
+  rail.style.paddingLeft = l ? l + 10 + 'px' : '';
+  rail.style.paddingRight = r ? r + 10 + 'px' : '';
+  rail.classList.remove('dar', 'dar2');
+  const tasar = () => nav && nav.scrollWidth > nav.clientWidth + 1;
+  if (tasar() && !saatsiz && $('#bar-clock').offsetWidth) return railFit(true); // önce çubuktaki saat kalkar: menünün yazıları sığsın
+  if (tasar()) rail.classList.add('dar');
+  if (tasar()) rail.classList.add('dar2');
+}
+let railFitT = 0;
+const railFitSoon = () => {
+  if (!railFitT) railFitT = requestAnimationFrame(() => { railFitT = 0; railFit(); });
+};
+window.addEventListener('resize', railFitSoon);
+new MutationObserver(railFitSoon).observe($('#bar'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+new MutationObserver(railFitSoon).observe(document.documentElement, { attributes: true, attributeFilter: ['data-pg', 'data-nui'] });
+new MutationObserver(railFitSoon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
 // Menüde “bulunulan bölüm”: açık sekme; menüden bir alt sayfa açıldıysa o sayfa kapanana dek onun öğesi (sol okla menüye dönünce odak başa değil o öğeye gelir)
 let railOpen = '';
 let railOpenPg = null;
@@ -4560,6 +4605,7 @@ function syncRailCur() {
   }
   const cur = railOpen || railActive(S.tab);
   for (const b of rail.querySelectorAll('[data-rail]')) b.classList.toggle('cur', b.dataset.rail === cur);
+  railFitSoon(); // bulunulan bölümün adı yazılı: genişlik değişti
 }
 
 // Menü altındaki “şimdi çalıyor”: yalnız müzik ya da radyo çalarken (ya da duraklatılmışken) görünür; adına basınca çalar açılır.
