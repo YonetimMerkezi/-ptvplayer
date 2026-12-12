@@ -270,8 +270,19 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     if (scope) {
       revealInScrollParents(el, scope);
       revealSection(el, scope);
-      if (!el.closest('#rail')) memory.set(scope, el); // sol menü öğesi kapsamın "kaldığın yer" kaydı olmaz: menüden sağa basınca içerikteki yere dönülür
+      if (!el.closest('#rail')) memory.set(scope, el); // menü öğesi kapsamın "kaldığın yer" kaydı olmaz: menüden aşağı basınca içerikteki yere dönülür
     }
+    railReveal(el);
+  }
+  // Üst menü yazılarıyla ekrana sığmayınca yatay kayar: odaklanan öğe (yanındaki öğeden bir parça da) görünür alana getirilir
+  function railReveal(el) {
+    const nav = el.closest && el.closest('.rail-nav');
+    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
+    const pay = 40;
+    const n = nav.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (r.left < n.left + pay) nav.scrollLeft -= n.left + pay - r.left;
+    else if (r.right > n.right - pay) nav.scrollLeft += r.right - (n.right - pay);
   }
 
   function initialIn(scope) {
@@ -299,11 +310,11 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const railEl = railOf(scope);
     if (railEl && !scope.contains(railEl)) list = list.concat(candidates(railEl));
     if (!list.length) return false;
-    // Üst satır (menü + aynı satırdaki üst çubuk: kaynak, sırala, ara) ile içerik ayrı bölgelerdir: sağ/sol ok üst satırdan içeriğe (ya da içerikten
+    // Üst satır (menü + aynı satırdaki üst çubuk: kaynak, sırala, ara; ana sayfada sağ üst simgeler) ile içerik ayrı bölgelerdir: sağ/sol ok üst satırdan içeriğe (ya da içerikten
     // üst satıra) atlamaz; üst satırda menü ile çubuğun düğmeleri arasında gezilir.
     const railBox = cur && railEl;
     if (railBox && (dir === 'left' || dir === 'right') && visible(railBox)) {
-      const ustte = (e) => railBox.contains(e) || !!(e.closest && e.closest('#bar'));
+      const ustte = (e) => railBox.contains(e) || !!(e.closest && e.closest('#bar, .nui-top'));
       const inTop = ustte(cur);
       list = list.filter((e) => ustte(e) === inTop);
     }

@@ -3089,9 +3089,9 @@ html.kbd .row:not(.cat):focus, html.kbd .list-item:focus { background: color-mix
 /* ===== Yeni arayüz (Ayarlar › Genel ayarlar › Ana ekran › Yeni arayüz): üst menü + vitrinli ana sayfa ===== */
 #rail { display: none; }
 #rail[hidden] { display: none !important; }
-/* Yatay ekranda (TV, tablet, yan telefon) menü her sayfanın üst satırında hap biçiminde durur. Üst çubuk (kaynak adı solda; sırala, ara, yenile sağda) aynı satırdadır:
+/* Yatay ekranda (TV, tablet, yan telefon) menü her sayfanın üst satırında hap biçiminde durur; her öğenin simgesi ve adı yazar. Üst çubuk (kaynak adı solda; sırala, ara, yenile sağda) aynı satırdadır:
    menü ikisinin arasındaki boşluğa ortalanır (app.js › railFit boşluğu ölçer), içerik ve alt sayfalar bu satırın altından başlar.
-   Ana bölümler (Ana sayfa, Canlı TV, Filmler, Diziler, Favoriler) yazılı, diğerleri simgedir; sığmazsa yalnız bulunulan bölümün adı yazar (.dar).
+   Sığmazsa önce çubuktaki saat yer açar, yine sığmazsa menü yatay kayar.
    Renkleri temadan gelir (--surface, --accent, --muted). Geçiş animasyonu yok: zayıf TV kutularında odak tek karede değişir. */
 html[data-nui] { --rail-h: 3.5rem; --rail-top: var(--safe-t); }
 html.tv[data-nui] { --rail-top: 14px; } /* TV'de kabuğun üst boşluğu (html.tv #app) kadar aşağıda: üst çubukla aynı hizada */
@@ -3109,21 +3109,17 @@ html.tv[data-nui] body.on-home #app { padding-top: calc(var(--rail-top) + var(--
 html.tv[data-nui][data-pg] #bar { visibility: hidden; }
 html.tv[data-nui] .pg:not(.over-player) { padding-top: calc(var(--rail-top) + var(--rail-h)); }
 #rail { position: fixed; top: 0; left: 0; right: 0; z-index: 31; align-items: center; justify-content: center; height: calc(var(--rail-top) + var(--rail-h)); padding: var(--rail-top) calc(var(--safe-r) + 12px) 0 calc(var(--safe-l) + 12px); background: transparent; pointer-events: none; }
-.rail-nav { display: flex; align-items: center; gap: 0.15rem; max-width: 100%; padding: 0.3rem; border-radius: 999px; background: color-mix(in srgb, var(--surface) 78%, transparent); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28); pointer-events: auto; overflow: hidden; }
-.rail-it { position: relative; flex: none; display: flex; flex-direction: row; align-items: center; gap: 0.5rem; height: 2.5rem; padding: 0 0.75rem; border-radius: 999px; color: var(--muted); white-space: nowrap; }
+.rail-nav { display: flex; align-items: center; gap: 0.1rem; max-width: 100%; padding: 0.3rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.06); pointer-events: auto; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.rail-nav::-webkit-scrollbar { display: none; }
+#rail.kayar .rail-nav { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); } /* kayan menünün sağ ucu solar: devamı olduğu belli olur */ /* sığmayınca yatay kayar (kumandada odaklanan öğe görünür alana gelir), kaydırma çubuğu görünmez */ /* koyu ekranda da seçilen açık, yarı saydam hap (bulanıklık yok: zayıf TV kutusunda ucuz) */
+.rail-it { position: relative; flex: none; display: flex; flex-direction: row; align-items: center; gap: 0.4rem; height: 2.5rem; padding: 0 0.6rem; border-radius: 999px; color: var(--muted); white-space: nowrap; }
 .rail-it .ic { flex: none; width: 1.3rem; height: 1.3rem; }
-.rail-it span { display: none; font-size: 0.92rem; font-weight: 700; }
-.rail-it.lb span, .rail-it.cur span { display: inline; }
-#rail.dar .rail-it.lb:not(.cur) span { display: none; } /* sığmıyorsa yalnız bulunulan bölümün adı yazar */
-#rail.dar .rail-it { padding: 0 0.6rem; }
+.rail-it span { font-size: 0.88rem; font-weight: 700; } /* her öğenin adı yazar */
 html.rail-saatsiz[data-nui] #bar-clock { display: none; } /* menünün yazıları sığmıyorsa çubuktaki saat yer açar */
-#rail.dar2 .rail-it span { display: none; } /* yine sığmıyorsa yalnız simgeler */
-#rail.dar2 .rail-it { padding: 0 0.5rem; }
-#rail.dar2 .rail-sep { margin: 0 0.1rem; }
 .rail-it.cur { color: var(--text); background: var(--accent-soft); }
 .rail-it.cur .ic { color: var(--accent); }
 .rail-it:hover { color: var(--text); background: var(--ring-bg); }
-.rail-sep { flex: none; display: block; width: 1px; height: 1.4rem; margin: 0 0.3rem; background: var(--line); }
+.rail-sep { flex: none; display: block; width: 1px; height: 1.4rem; margin: 0 0.2rem; background: rgba(255, 255, 255, 0.16); }
 /* Odak halkası öğenin İÇİNDE çizilir (hapın kenarında kırpılmasın) */
 html.kbd .rail-it:focus, html.kbd .rn-open:focus, html.kbd .rn-play:focus { outline: none; color: var(--text); background: var(--ring-bg); box-shadow: inset 0 0 0 3px var(--ring), inset 0 0 0 4px var(--ring-edge); }
 /* Menünün sonunda “şimdi çalıyor” (müzik/radyo çalarken): dalga simgesi, adı ve duraklat düğmesi */
@@ -3134,7 +3130,7 @@ html.kbd .rail-it:focus, html.kbd .rn-open:focus, html.kbd .rn-play:focus { outl
 .rn-open b, .rn-open small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rn-open b { font-size: 0.8rem; line-height: 1.2; }
 .rn-open small { font-size: 0.68rem; line-height: 1.2; color: var(--muted); }
-#rail.dar .rn-open span, #rail.dar2 .rn-open span { display: none; }
+
 .rn-play { flex: none; display: flex; width: 2.1rem; height: 2.1rem; align-items: center; justify-content: center; border-radius: 50%; color: var(--text); }
 .rn-play .ic { width: 1.1rem; height: 1.1rem; }
 .rn-eq { flex: none; display: flex; align-items: flex-end; gap: 2px; width: 1.2rem; height: 1rem; }
@@ -3170,6 +3166,12 @@ html.tv[data-nui-hide]:not([data-pg]) #rail:focus-within { transform: none; }
   .nui-top { position: absolute; top: 6px; right: 14px; z-index: 4; min-height: 0; padding: 0; } /* yatayda vitrinin sağ üstünde yüzer, yer kaplamaz */
 }
 html.tv .nui-top { position: absolute; top: 6px; right: 14px; z-index: 4; min-height: 0; padding: 0; }
+/* Yeni arayüz (yatay): ana sayfanın simgeleri (mikrofon, arama, zil, kumanda) menüyle aynı satırda, sağda durur; vitrinin görselini örtmez. Menü onların solundaki boşluğa ortalanır (railFit) */
+@media (orientation: landscape) and (min-width: 640px) {
+  html[data-nui] .nui-top { position: fixed; top: var(--rail-top); right: calc(var(--safe-r) + 14px); height: var(--rail-h); z-index: 4; min-height: 0; padding: 0; }
+}
+html.tv[data-nui] .nui-top { position: fixed; top: var(--rail-top); right: calc(var(--safe-r) + 26px); height: var(--rail-h); z-index: 4; min-height: 0; padding: 0; }
+html[data-nui] .nui-top .icon-btn { background: rgba(255, 255, 255, 0.1); }
 /* Yatay dokunmatik ekranda vitrin gizlendiğinden satırlar tüm yüksekliği kullanır; vitrinli ana sayfada vitrin görünürse yazı soldaki menüye çarpmaz */
 html[data-nui] .nui-home #hero { padding-left: 4px; }
 

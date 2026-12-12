@@ -7,7 +7,7 @@ export const HERO_ROTATE_MAX = 6; // dönüşte en çok bu kadar yapım (vitrind
 
 // Üst menü öğeleri: [kimlik, simge, ad, grup]. Kimlik app.js goTo'sunun anladığı adlardır (home → ana sayfa, search → genel arama).
 // Grup numarası değişince menüde ince bir ayraç çizilir: ana bölümler · medya ve araçlar · kişisel.
-// Ana bölümler ve Favoriler menüde yazılıdır (wide); diğerleri simgedir (adı erişilebilirlik etiketinde ve bulunulan bölümse yazılır).
+// wide: ana bölümler ve Favoriler (menüde her öğenin adı yazar; bu işaret öğeyi ana bölüm olarak belirtir).
 const ITEMS = [
   ['home', 'home', 'Ana sayfa', 0],
   ['live', 'tv', 'Canlı TV', 0],

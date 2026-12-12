@@ -4552,8 +4552,8 @@ function syncRail() {
   }
   syncRailCur();
 }
-// Menü üst çubukla aynı satırdadır: kaynak adı (solda) ile düğmelerin (sağda) arasındaki boşluğa ortalanır. Yazılı öğeler sığmazsa yalnız bulunulan
-// bölümün adı (.dar), o da sığmazsa yalnız simgeler (.dar2) görünür; daraltmadan önce çubuktaki saat gizlenir. Çubuktaki düğmeler sekmeye göre görünüp gizlendiğinden çubuk değişince, ekran boyutu değişince ve alt sayfa açılıp kapanınca ölçülür.
+// Menü üst çubukla aynı satırdadır: kaynak adı (solda) ile düğmelerin (sağda) arasındaki boşluğa ortalanır. Her öğenin adı yazar; sığmazsa önce
+// çubuktaki saat gizlenir, yine sığmazsa menü yatay kayar (bulunulan bölüm görünür alanda tutulur). Çubuktaki düğmeler sekmeye göre görünüp gizlendiğinden çubuk değişince, ekran boyutu değişince ve alt sayfa açılıp kapanınca ölçülür.
 function railFit(saatsiz = false) {
   const rail = $('#rail');
   if (!rail || rail.hidden || !rail.offsetHeight) return;
@@ -4575,13 +4575,21 @@ function railFit(saatsiz = false) {
       } else l = Math.max(l, b.right);
     }
   }
+  // Ana sayfanın sağ üst simgeleri de bu satırdadır (üst çubuk ana sayfada yok)
+  const nt = $('.nui-top');
+  if (nt && nt.offsetWidth && !document.documentElement.hasAttribute('data-pg') && getComputedStyle(nt).position === 'fixed') r = Math.max(r, document.documentElement.clientWidth - nt.getBoundingClientRect().left);
   rail.style.paddingLeft = l ? l + 10 + 'px' : '';
   rail.style.paddingRight = r ? r + 10 + 'px' : '';
-  rail.classList.remove('dar', 'dar2');
   const tasar = () => nav && nav.scrollWidth > nav.clientWidth + 1;
   if (tasar() && !saatsiz && $('#bar-clock').offsetWidth) return railFit(true); // önce çubuktaki saat kalkar: menünün yazıları sığsın
-  if (tasar()) rail.classList.add('dar');
-  if (tasar()) rail.classList.add('dar2');
+  // Yine sığmazsa menü yatay kayar (sağ ucu solar): bulunulan bölüm görünür alanda tutulur
+  rail.classList.toggle('kayar', tasar());
+  const cur = nav && $('.rail-it.cur', nav);
+  if (cur && tasar()) {
+    const n = nav.getBoundingClientRect();
+    const c = cur.getBoundingClientRect();
+    if (c.left < n.left || c.right > n.right) nav.scrollLeft += c.left - n.left - (n.width - c.width) / 2;
+  }
 }
 let railFitT = 0;
 const railFitSoon = () => {
@@ -4591,6 +4599,7 @@ window.addEventListener('resize', railFitSoon);
 new MutationObserver(railFitSoon).observe($('#bar'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 new MutationObserver(railFitSoon).observe(document.documentElement, { attributes: true, attributeFilter: ['data-pg', 'data-nui'] });
 new MutationObserver(railFitSoon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(railFitSoon).observe($('#view'), { childList: true }); // sayfa yeniden çizilince (ana sayfanın simgeleri de menü satırındadır)
 
 // Menüde “bulunulan bölüm”: açık sekme; menüden bir alt sayfa açıldıysa o sayfa kapanana dek onun öğesi (sol okla menüye dönünce odak başa değil o öğeye gelir)
 let railOpen = '';
