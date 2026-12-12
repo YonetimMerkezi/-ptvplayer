@@ -51,18 +51,31 @@ export function activePlans(list, now = Date.now()) {
   return dropTwinMatchPlans(live);
 }
 
-// Aynı maça iki ayrı yazımla (Çaykur Rizespor / Rize) kurulmuş maç hatırlatıcıları tek görünür; kanalı bilinen kalır.
+// Aynı maça iki kez kurulmuş hatırlatıcı tek plan olur: fikstürden kurulan maç hatırlatıcısı ile yayın akışından kurulan program hatırlatıcısı
+// ("Elazigspor – Mus Spor" / "Elazığspor – Muşspor") ya da iki ayrı yazımla (Çaykur Rizespor / Rize) kurulmuş iki maç hatırlatıcısı.
+// Maç hatırlatıcısı (lig, hafta bilgisi) kalır; kanal yalnız ötekinde biliniyorsa ona eklenir (dokununca yayın açılır); erken olan uyarı saati kalır.
 const planSides = (x) => {
   const parts = String(x.title || '').split(/\s+[–-]\s+/);
   return parts.length === 2 && parts[0] && parts[1] ? { t: x.s, home: { name: parts[0] }, away: { name: parts[1] } } : null;
 };
+export function twinPlans(a, b) {
+  if (!a || !b || a.id === b.id || a.kind !== 'rem' || b.kind !== 'rem' || Math.abs(a.s - b.s) > 30 * 60000) return false;
+  const x = planSides(a);
+  const y = planSides(b);
+  return !!x && !!y && sameMatch(x, y);
+}
+function mergeTwin(a, b) {
+  const [base, other] = b.match && !a.match ? [b, a] : [a, b];
+  const out = { ...base, at: Math.min(base.at, other.at) };
+  if (!base.chId && other.chId) Object.assign(out, { chId: other.chId, chName: other.chName, src: other.src });
+  return out;
+}
 export function dropTwinMatchPlans(list) {
   const out = [];
   for (const x of list) {
-    const a = x.match && x.kind === 'rem' ? planSides(x) : null;
-    const i = a ? out.findIndex((y) => y.match && y.kind === 'rem' && y.id !== x.id && Math.abs(y.s - x.s) <= 30 * 60000 && sameMatch(a, planSides(y) || {})) : -1;
+    const i = x.kind === 'rem' ? out.findIndex((y) => twinPlans(x, y)) : -1;
     if (i < 0) out.push(x);
-    else if (x.chId && !out[i].chId) out[i] = x;
+    else out[i] = mergeTwin(out[i], x);
   }
   return out;
 }
@@ -71,8 +84,14 @@ export function addPlan(list, plan) {
   return activePlans(list.filter((x) => x.id !== plan.id).concat(plan), 0);
 }
 
-export const removePlan = (list, id) => list.filter((x) => x.id !== id);
+// Silinen planın ikizleri de silinir (eski sürümde kaydedilmiş ikinci kopya silinince yeniden görünmesin)
+export function removePlan(list, id) {
+  const p = list.find((x) => x.id === id);
+  return list.filter((x) => x.id !== id && !(p && twinPlans(p, x)));
+}
 export const hasPlan = (list, id) => list.some((x) => x.id === id);
+// Plan ya da aynı maça kurulmuş ikizi (yayın akışında zil işareti ve Hatırlat/Kaldır düğmesi fikstürden kurulmuş hatırlatıcıyı da tanısın)
+export const planOrTwin = (list, plan) => list.find((x) => x.id === plan.id) || list.find((x) => twinPlans(plan, x)) || null;
 
 // Aynı saatte iki kayıt planı çakışır (tek kayıt yuvası var)
 export function recConflict(list, plan) {

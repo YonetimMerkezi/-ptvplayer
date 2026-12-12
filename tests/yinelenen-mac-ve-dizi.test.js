@@ -44,7 +44,8 @@ test('hatırlatıcı: aynı maça iki yazımla kurulmuş maç hatırlatıcısı 
   const now = T - 36e5;
   const plan = (id, title, chId = '') => ({ id, kind: 'rem', match: true, title, s: T, e: T + 3 * 36e5, at: T - 9e5, chId });
   const list = activePlans([plan('a', 'Çaykur Rizespor – Galatasaray'), plan('b', 'Rize – Galatasaray', '7'), plan('c', 'Konyaspor – Kayserispor')], now);
-  assert.deepEqual(list.map((x) => x.id).sort(), ['b', 'c']);
+  assert.deepEqual(list.map((x) => x.id).sort(), ['a', 'c']);
+  assert.equal(list.find((x) => x.id === 'a').chId, '7', 'tek plan kalır, kanal ikizinden eklenir');
 });
 
 test('Bugün TV’de: dizi akışında adı geçen dizi, rehber türsüz ya da “Drama” verse de Dizi listesinde görünür (TRT 1 20.00 Gönül Dağı)', () => {

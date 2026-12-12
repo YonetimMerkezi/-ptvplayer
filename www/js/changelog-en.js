@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  280: {
+    title: 'No double reminders for the same match',
+    items: [
+      'Reminders set for the same match from the fixtures and from the TV guide become one plan, even when the team names are spelled differently; league info stays, the channel is added and opens on tap',
+      'At the same kick-off time, if one team matches, it counts as the same match even when the opponent is spelled differently; reminders already set twice are merged too',
+    ],
+  },
   279: {
     title: 'Connection status and remote list removal',
     items: [

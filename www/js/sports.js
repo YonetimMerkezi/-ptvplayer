@@ -169,6 +169,7 @@ export function teamKeys(name) {
   for (const a of NATION_ALIAS.get(core) || []) strong.add(a);
   const words = core.split(' ').filter((w) => w && !GENERIC.has(w));
   if (words.length) strong.add(words.join(' '));
+  if (words.length > 1 && words[words.length - 1] === 'spor') strong.add(words.join('')); // "Muş Spor" ↔ "Muşspor", "Serik Spor" ↔ "Serikspor": ayrı ya da bitişik yazım aynı takım
   const stem = teamStem(name);
   if (stem) strong.add(stem);
   return {

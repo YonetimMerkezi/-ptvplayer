@@ -10,7 +10,7 @@ import {
   playTargets, buildAltIndex, altsOf, loadSeriesInfo, loadVodInfo, peekVodInfo, loadShortEpg, loadEpg, epgSourceUrls, EpgView,
   loadArchiveEpg, archiveTargets, recordTarget, movieKey, loadConnections,
 } from './catalog.js';
-import { makePlan, activePlans, addPlan, removePlan, hasPlan, recConflict, planId, planWhen, isYouthPlan } from './plan.js';
+import { makePlan, activePlans, addPlan, removePlan, hasPlan, planOrTwin, dropTwinMatchPlans, recConflict, planId, planWhen, isYouthPlan } from './plan.js';
 import { parseXtreamLink, normalizeServer, connText } from './xtream.js';
 import { createNativeEngine, createWebEngine } from './engine.js';
 import { createPlayer } from './player.js';
@@ -2674,7 +2674,7 @@ function syncPlans() {
   const now = Date.now();
   const list = readPlans();
   const saved = store.pref(PLANS_KEY, []);
-  if (Array.isArray(saved) && saved.some(isYouthPlan)) store.setPref(PLANS_KEY, list); // eskiden kurulmuş genç maç hatırlatıcıları kayıttan da silinir; alarmları aşağıdaki eşitlemeyle kalkar
+  if (Array.isArray(saved) && (saved.some(isYouthPlan) || dropTwinMatchPlans(saved).length < saved.length)) store.setPref(PLANS_KEY, list); // genç maç hatırlatıcıları ve aynı maça iki kez kurulmuş hatırlatıcılar kayıttan da silinir // eskiden kurulmuş genç maç hatırlatıcıları kayıttan da silinir; alarmları aşağıdaki eşitlemeyle kalkar
   if (nativePlugin) {
     nativePlugin.planSync({ plans: list.filter((x) => x.at > now) }).catch(() => {});
     return;
@@ -2743,11 +2743,15 @@ async function runFollowing() {
 }
 
 const planIdOf = (kind, it, p) => planId(kind, it.id, p.s, sid());
+// Programın hatırlatıcısı ya da aynı maça fikstürden kurulmuş ikizi
+const remOf = (list, it, p) => planOrTwin(list, makePlan('rem', it, p, { src: sid() }));
+const hasMark = (list, kind, it, p) => (kind === 'rem' ? !!remOf(list, it, p) : hasPlan(list, planIdOf(kind, it, p)));
 
 // Programa hatırlatıcı ya da zamanlı kayıt ekler; planı varsa kaldırır. Dönen değer: plan artık var mı.
 function togglePlan(kind, it, p) {
   const list = readPlans();
-  const id = planIdOf(kind, it, p);
+  const twin = kind === 'rem' ? remOf(list, it, p) : null;
+  const id = twin ? twin.id : planIdOf(kind, it, p);
   if (hasPlan(list, id)) {
     setPlans(removePlan(list, id));
     toast(kind === 'rec' ? 'Zamanlı kayıt kaldırıldı' : 'Hatırlatıcı kaldırıldı', 1800);
@@ -3641,7 +3645,7 @@ async function epgSheet(it) {
     body.innerHTML = `<div class="chips epg-days" role="group" aria-label="Program günü">${tabs}</div><div class="epg-schedule">${dayList.length ? dayList.map((p) => {
       const active = p.s <= now && p.e > now;
       const past = p.e <= now;
-      const mark = hasPlan(plans, planIdOf('rec', it, p)) ? `<span class="epg-mark" title="Kayıt planlı">${icon('rec')}</span>` : hasPlan(plans, planIdOf('rem', it, p)) ? `<span class="epg-mark" title="Hatırlatıcı">${icon('bell')}</span>` : p.archive && past ? `<span class="epg-mark" title="Arşivden izlenebilir">${icon('history')}</span>` : '';
+      const mark = hasPlan(plans, planIdOf('rec', it, p)) ? `<span class="epg-mark" title="Kayıt planlı">${icon('rec')}</span>` : hasMark(plans, 'rem', it, p) ? `<span class="epg-mark" title="Hatırlatıcı">${icon('bell')}</span>` : p.archive && past ? `<span class="epg-mark" title="Arşivden izlenebilir">${icon('history')}</span>` : '';
       return `<div class="prog-row tap ${active ? 'now' : ''}${past ? ' past' : ''}" role="button" tabindex="0" data-s="${p.s}"><time>${fmtClock(p.s)}</time><div><b>${esc(p.t)}</b>${p.d ? `<small>${esc(p.d)}</small>` : ''}</div>${active ? '<span class="epg-live">ŞİMDİ</span>' : ''}${mark}</div>`;
     }).join('') : '<div class="empty">Bu gün için program bilgisi yok.</div>'}</div>`;
   };
@@ -5597,7 +5601,7 @@ function guideProgramSheet(it, p, items, index, { noDay = false, onChange = null
   const canRecord = live && !!engine.rec && p.e > now;
   const isSeries = isSeriesProgram(p);
   const following = isSeriesFollowed(p);
-  const has = (kind) => hasPlan(readPlans(), planIdOf(kind, it, p));
+  const has = (kind) => hasMark(readPlans(), kind, it, p);
   const label = (kind) => (kind === 'rem' ? (has('rem') ? 'Hatırlatıcıyı kaldır' : 'Hatırlat') : has('rec') ? 'Kaydı kaldır' : p.s < now ? 'Şimdi kaydet' : 'Kaydet');
   const btn = (a, ic, kind, cls = 'ghost') => `<button class="btn ${cls}" data-a="${a}">${icon(ic)}<span>${label(kind)}</span></button>`;
   const sh = openSheet({

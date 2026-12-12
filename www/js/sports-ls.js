@@ -649,6 +649,9 @@ const sameFixture = (l, e) => (sameTeam(l.home.name, e.home.name) && sameTeam(l.
 // "Çaykur Rizespor – X" ile "Rize – X" iki ayrı kayıt olarak görünmesin.
 const looseSame = (a, b) => infoOf(a).mark === infoOf(b).mark && looseTeam(a, b);
 const SLOT_MS = 25 * 60000;
+// Aynı başlama saatinde bir takım kesin eşleşiyorsa rakibin yazımı ne olursa olsun aynı maçtır ("Elazığspor – Muşspor" / "Elazigspor – Mus Spor"):
+// bir takım aynı anda iki maç oynayamaz. Takımlardan birinde ya da rakipte kadın/genç/ikinci takım işareti farklıysa eşleşmez.
+const SAME_START_MS = 10 * 60000;
 export function sameMatch(a, b, tolerance = 90 * 60000) {
   if (!a || !b || !a.home || !a.away || !b.home || !b.away) return false;
   const dt = Math.abs(a.t - b.t);
@@ -656,6 +659,11 @@ export function sameMatch(a, b, tolerance = 90 * 60000) {
   if (sameFixture(a, b)) return true;
   if (dt > SLOT_MS) return false;
   const [ah, aa, bh, ba] = [a.home.name, a.away.name, b.home.name, b.away.name];
+  if (dt <= SAME_START_MS) {
+    // öteki tarafların kadın/genç işareti de aynı olmalı: "Boluspor W – Alanyaspor" kadın maçıdır, erkek takımının maçıyla birleşmez
+    const mk = (x, y) => infoOf(x).mark === infoOf(y).mark;
+    if ((sameTeam(ah, bh) && mk(aa, ba)) || (sameTeam(aa, ba) && mk(ah, bh)) || (sameTeam(ah, ba) && mk(aa, bh)) || (sameTeam(aa, bh) && mk(ah, ba))) return true;
+  }
   return (sameTeam(ah, bh) && looseSame(aa, ba)) || (sameTeam(aa, ba) && looseSame(ah, bh)) || (sameTeam(ah, ba) && looseSame(aa, bh)) || (sameTeam(aa, bh) && looseSame(ah, ba));
 }
 

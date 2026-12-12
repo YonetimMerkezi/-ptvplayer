@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 280,
+    title: 'Aynı maça iki hatırlatıcı kurulmaz',
+    items: [
+      'Fikstürden ve TV yayın akışından aynı maça kurulan hatırlatıcılar tek plan olur (ör. “Elazigspor – Mus Spor” ile “Elazığspor – Muşspor”); lig bilgisi kalır, kanal eklenir, dokununca yayın açılır',
+      'Aynı başlama saatinde takımlardan biri eşleşiyorsa rakibin adı farklı yazılsa da aynı maç sayılır; daha önce iki kez kurulmuş hatırlatıcılar da teke iner',
+    ],
+  },
+  {
     id: 279,
     title: 'Bağlantı durumu ve listeyi uzaktan kaldırma',
     items: [

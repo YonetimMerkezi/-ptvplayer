@@ -9,7 +9,7 @@ import { keyOf } from './film-lookup.js';
 import { loadSeriesWeek, dayIndex, isSportsChannel, readFlowCache, refreshFlow, FLOW_FRESH_MS } from './series-flow.js';
 import { istDayStart, IST_MS } from './epg-free.js';
 import { channelsByName } from './sports-tv.js';
-import { makePlan, planId } from './plan.js';
+import { makePlan, planOrTwin } from './plan.js';
 import { loadFilmScheduleCached } from './today-film-source.js';
 
 const HINT_NONE = 'Hiçbiri seçili değil: bütün rehber kanalları gösterilir. Rehberi olan kanallar listelenir.';
@@ -168,20 +168,23 @@ export function openToday(env) {
     return seriesEntries().concat(env.epgBetween(from, from + 3 * 24 * 3600e3).map((h) => ({ id: h.id, channel: (map.get(h.id) || {}).name || '', p: h.p })));
   }
 
-  function reminderIds() {
-    try { return new Set(((env.reminders && env.reminders.list()) || []).filter((x) => x && x.kind === 'rem').map((x) => x.id)); }
-    catch { return new Set(); }
+  function remList() {
+    try { return ((env.reminders && env.reminders.list()) || []).filter((x) => x && x.kind === 'rem'); }
+    catch { return []; }
   }
+  const remPlan = (it, p) => makePlan('rem', it, p, { src: env.sourceId ? env.sourceId() : 'today' });
+  // Programın hatırlatıcısı ya da aynı maça fikstürden kurulmuş ikizi (zil açık görünür, dokununca o kaldırılır)
+  const remOf = (list, it, p) => planOrTwin(list, remPlan(it, p));
 
   function toggleReminder(it, p) {
     if (!env.reminders || !p || !Number.isFinite(p.s) || p.s <= now()) return;
-    const id = planId('rem', it.id, p.s, env.sourceId ? env.sourceId() : 'today');
-    if (reminderIds().has(id)) {
-      env.reminders.remove(id);
+    const cur = remOf(remList(), it, p);
+    if (cur) {
+      env.reminders.remove(cur.id);
       env.toast && env.toast('Hatırlatıcı kaldırıldı', 1800);
     } else {
       if (!needPro('remind')) return;
-      const plan = makePlan('rem', it, p, { src: env.sourceId ? env.sourceId() : 'today' });
+      const plan = remPlan(it, p);
       env.reminders.set(plan);
       env.toast && env.toast('Film hatırlatıcısı kuruldu', 2000);
     }
@@ -400,7 +403,7 @@ export function openToday(env) {
     const live = x.state === 'now';
     const pct = live ? Math.min(100, Math.max(0, Math.round(((now() - p.s) / Math.max(1, p.e - p.s)) * 100))) : 0;
     const bell = x.state === 'next' && !!env.reminders && realCh(x) && Number.isFinite(p.s);
-    const has = bell && reminders.has(planId('rem', it.id, p.s, env.sourceId ? env.sourceId() : 'today'));
+    const has = bell && !!remOf(reminders, it, p);
     const sub = [it.name, p.c ? p.c.split(' / ')[0] : '', live || p.u ? '' : minText(progMins(p))].filter(Boolean).join(' · ');
     return `<div class="td-nr ${x.state}${x.key === selKey ? ' sel' : ''}" role="button" tabindex="0" data-i="${i}" data-k="${esc(x.key)}"><span class="td-nt">${live ? '<b class="td-nlive"><i></i>ŞİMDİ</b>' : ''}<time>${esc(fmtClock(p.s))}</time></span>${logo(it.logo, it.name)}<span class="td-nm"><b>${esc(p.t || 'Program')}</b><small>${esc(sub)}</small>${live ? `<i class="td-np" style="--p:${pct}%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><u></u></i>` : ''}</span><span class="td-ne">${bell ? `<button class="td-nbell${has ? ' on' : ''}" type="button" tabindex="-1" data-bell aria-label="${has ? 'Hatırlatıcıyı kaldır' : 'Hatırlatıcı kur'}">${icon('bell')}</button>` : ''}</span></div>`;
   }
@@ -412,7 +415,7 @@ export function openToday(env) {
     const pct = live ? Math.min(100, Math.max(0, Math.round(((t - p.s) / Math.max(1, p.e - p.s)) * 100))) : 0;
     const real = realCh(x);
     const bell = !live && !past && !!env.reminders && real && Number.isFinite(p.s) && p.s > t;
-    const has = bell && reminderIds().has(planId('rem', it.id, p.s, env.sourceId ? env.sourceId() : 'today'));
+    const has = bell && !!remOf(remList(), it, p);
     const badge = live ? `<b class="td-nbadge live"><i></i>CANLI · ${esc(it.name)}</b>` : `<b class="td-nbadge">${past ? 'BİTTİ' : 'SIRADAKİ'} · ${esc(it.name)}</b>`;
     const genre = p.c ? p.c.split(' / ')[0] : '';
     const meta = (genre ? `<span>${esc(genre)}</span>` : '') + (p.u ? '' : `<span>${minText(progMins(p))}</span>`) +
@@ -485,7 +488,7 @@ export function openToday(env) {
       const pick = tdRows.find((x) => x.state === 'now') || tdRows.find((x) => x.state === 'next') || tdRows[0];
       selKey = pick ? pick.key : '';
     }
-    const reminders = reminderIds();
+    const reminders = remList();
     let i = 0;
     el.innerHTML = shown.map((x) => `<h4 class="td-gh">${esc(x.name)}<small>${x.rows.length}</small></h4>${x.rows.map(() => nrowHtml(tdRows[i], i++, reminders)).join('')}`).join('') +
       (res.truncated ? '<p class="hint td-more">Çok program var; ilk 400 gösteriliyor. Kanalları seçerek daraltın.</p>' : '');
@@ -570,8 +573,7 @@ export function openToday(env) {
   // ⋮ düğmesi: programın seçenekleri (ayrıntı, hatırlatıcı, dizi takibi, kanal süzgeci)
   function moreSheet(it, p) {
     const upcoming = !!env.reminders && Number.isFinite(p.s) && p.s > now();
-    const remId = upcoming ? planId('rem', it.id, p.s, env.sourceId ? env.sourceId() : 'today') : '';
-    const has = upcoming && reminderIds().has(remId);
+    const has = upcoming && !!remOf(remList(), it, p);
     const real = !String(it.id).startsWith('film-source:');
     const sf = env.seriesFollow;
     const series = real && !!sf && sf.is(p);
