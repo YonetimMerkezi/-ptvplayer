@@ -244,11 +244,14 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
 .v-c { margin-top: .6rem; font-size: 1.35rem; color: #9aa6bf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v-h { position: absolute; right: 1.6rem; bottom: 1rem; padding: .3rem 1.2rem; font-size: 1.35rem; color: #e8ecf4; background: rgba(255, 255, 255, .12); border-radius: 1rem; }
 .v-h i { display: inline-block; width: 1rem; height: 1rem; margin-right: .7rem; border-radius: 50%; background: #ef4444; }
-.dt-bg { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center top; opacity: 0; }
-.dt-bg.on { opacity: .55; }
-.dt-bg.pst { background-size: cover; background-position: center 18%; }
-.dt-bg.pst.on { opacity: .55; }
-.dt-sh { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(to right, rgba(10,14,23,.94) 0%, rgba(10,14,23,.78) 55%, rgba(10,14,23,.55) 100%); }
+/* Film/dizi ayrıntısı: görsel sağda, sola doğru koyu zemine kararır (yazılar okunur kalır), altta da yumuşakça kararır.
+   Maske ya da bulanıklık yok: perde tek gradyan katmanı (eski TV'lerde ucuz) */
+.dt-bg { position: absolute; top: 0; left: 30%; right: 0; bottom: 0; background-size: cover; background-position: center top; background-repeat: no-repeat; opacity: 0; }
+.dt-bg.on { opacity: .9; }
+/* Geniş görsel yoksa afiş de sağda durur */
+.dt-bg.pst { left: 30%; background-size: cover; background-position: center 18%; }
+.dt-bg.pst.on { opacity: .9; }
+.dt-sh { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(to right, rgba(10,14,23,1) 0%, rgba(10,14,23,1) 30%, rgba(10,14,23,.82) 40%, rgba(10,14,23,.42) 58%, rgba(10,14,23,.1) 80%, rgba(10,14,23,.18) 100%), linear-gradient(to bottom, rgba(10,14,23,.35) 0%, rgba(10,14,23,0) 22%, rgba(10,14,23,0) 60%, rgba(10,14,23,.85) 100%); }
 
 /* TV rehberi */
 .k-guide .kc { width: 22rem; }
@@ -593,3 +596,27 @@ input.on2, .on2 input { border-color: rgba(255, 255, 255, .35); background: rgba
 .info.on { background: rgba(255, 255, 255, .12); }
 /* Ana düğme vurgu renginin yarı saydam tonunda; odakta hale biraz daha belirgin */
 .f-btn.pri.on, .f-btn.pri.hv { background: rgba(45, 212, 191, .5); box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .55), 0 0 0 .55rem rgba(255, 255, 255, .16); }
+
+/* Filmler/Diziler raflı vitrini: üstte tanıtım (geniş görsel sağda, sola ve aşağı kararır), altında yatay afiş rafları.
+   Eski TV'ler için: bulanıklık, geçiş ve animasyon yok; kaydırma tek dönüşümle, yalnız görünen afişler çizilir */
+.raf .rf-v { position: absolute; top: 5.4rem; left: 2rem; right: 0; height: 17.4rem; }
+.raf .rf-v .vit { height: 100%; }
+.raf .v-tx { top: 1.6rem; width: 52%; }
+.raf .v-t { font-size: 3.4rem; line-height: 4rem; height: 4rem; }
+.raf .v-p { max-height: 6.3rem; }
+.raf .rf-l { position: absolute; top: 23rem; left: 4rem; right: 0; bottom: 0; overflow: hidden; }
+.rf-in { position: absolute; top: 0; left: 0; right: 0; }
+.rf-msg { padding: 2rem 0; font-size: 1.8rem; color: #9aa6bf; }
+.rf-r { position: absolute; left: 0; right: 0; overflow: hidden; }
+.rf-t { font-size: 2rem; font-weight: 600; color: #c9d2e6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: .4rem; }
+.rf-t span { margin-left: 1rem; font-size: 1.4rem; font-weight: 400; color: #7f8aa3; }
+.rf-r.on .rf-t { color: #fff; }
+.rf-b { font-size: 1.6rem; color: #7f8aa3; padding-top: 1rem; }
+.rf-s { position: absolute; left: 0; right: 0; }
+.rf-k { position: absolute; top: 0; bottom: 0; }
+.rf-k .poster { position: absolute; top: .5rem; left: .5rem; right: .9rem; bottom: .5rem; background: #1b2437; border-radius: 1rem; overflow: hidden; }
+.rf-k .poster b { position: absolute; top: 50%; left: 0; right: 0; margin-top: -3rem; text-align: center; font-size: 5rem; line-height: 6rem; color: #364464; font-weight: 600; }
+.rf-k .poster img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.rf-k.on .poster { box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .6), 0 0 0 .55rem rgba(255, 255, 255, .16); }
+.raf .hint { display: none; }
+.raf.ustte .rf-k.on .poster { box-shadow: none; }

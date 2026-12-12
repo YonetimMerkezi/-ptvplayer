@@ -10,6 +10,7 @@ import { VList } from '../vlist.js';
 import { el, esc, px, saat, toast, enYakin } from '../ui.js';
 import * as K from '../log.js';
 import { createVitrin } from '../vitrin.js';
+import { rafScreen } from './raflar.js';
 import { heroName } from '../../../www/js/hero.js';
 import { fragmanOynat } from '../fragman.js';
 import { createMenu } from '../menu.js';
@@ -56,6 +57,8 @@ export function browseScreen({ kind, ilkOdak }) {
   const duzenli = kind === 'live' || kind === 'movie' || kind === 'series';
   // Izgara görünümü: önce kategori kartları, seçilince içerik (vitrin ya da kanal listesi); liste görünümünde kategoriler hep solda
   const acilir = duzenli && ctx.store.setting(gorunumAnahtar(kind), GORUNUM_VARSAYILAN[kind]) === 'izgara';
+  // Filmler ve Diziler'in ızgara görünümü raflı vitrindir (üstte tanıtım, altında yatay kategori rafları)
+  if (acilir && vitrinli) return rafScreen({ kind });
   const kok = el('div', 'screen browse k-' + kind + (acilir ? ' gz' : ''));
   const kbHtml = duzenli ? '<div class="kb"><span class="kb-t">Kategoriler</span>' + hbHtml('kat', ikon.sira, 'Kategori sırası') + hbHtml('klasor', ikon.klasor, 'Klasörler') + hbHtml('liste', ikon.liste, 'Liste görünümü', !acilir) + hbHtml('izgara', ikon.izgara, 'Izgara görünümü', acilir) + '</div>' : '';
   const ibHtml = duzenli ? '<div class="ib"><span class="ib-t"></span><div class="hb hp" data-hb="sirala">' + ikon.sira + '<b></b></div>' + hbHtml('klasore', ikon.klasorEkle, 'Klasöre ekle / çıkar') + '</div>' : '';

@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 277,
+    title: 'webOS: raflı vitrin',
+    items: [
+      'Filmler ve Diziler’in ızgara görünümü raflı vitrin oldu: üstte odaktaki yapımın bilgisi, altında yatay raflar (İzlemeye devam et, Favoriler, kategoriler)',
+      '◀▶ rafta, ▲▼ raflar arasında gezilir; yalnız ekrandaki raflar ve afişler çizilir, kategoriler yaklaştıkça yüklenir',
+      'Film ve dizi ayrıntısında görsel sağda, sola doğru gölgelenir',
+    ],
+  },
+  {
     id: 276,
     title: 'webOS: kategoriler arasında akıcı gezinme',
     items: ['Liste görünümünde kategoriler arasında gezerken sağdaki içerik her adımda yeniden yüklenmez; odak bir kategoride kısa süre durunca açılır, arka plan ön yüklemesi gezinirken bekler'],

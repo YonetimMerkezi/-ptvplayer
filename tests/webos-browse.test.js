@@ -146,39 +146,43 @@ test('kategori hızı: açılan kategorinin komşuları (altta 2, üstte 1) içe
   assert.equal(new Set(yuklenen).size, yuklenen.length, 'aynı kategori iki kez istenmedi');
 });
 
-test('Filmler: önce kategori kartları açılır, kartlarda gezerken içerik yüklenmez; OK ile seçilen kategori hemen açılır (vitrin), Geri kartlara döner; kartlarda Geri üst menüye bırakılır', async () => {
+test('Filmler: ızgara görünümü raflı vitrindir; yalnız görünen raflar sırayla yüklenir, ◀▶ rafta, ▼ raflar arasında gezer, en üstte ▲ üst menüye bırakılır, Yeşil liste görünümüne geçer', async () => {
   const { scr, cagri } = kurHizli('movie');
-  await bekle(300);
-  const kartlar = () => !/\bgizli\b/.test(scr.el.qs['.kc'].className);
-  assert.equal(kartlar(), true, 'kategori kartları görünür');
-  assert.match(scr.el.className, /\bkg\b/, 'vitrin ve arka plan görseli gizli');
-  assert.equal(cagri.length, 0, 'kategori seçilmeden içerik istenmez');
-  // kartlar 4 sütun: ▶ ▶ ▼ ile k6'ya
-  scr.onKey('right');
-  scr.onKey('right');
-  scr.onKey('down');
-  await bekle(400);
-  assert.equal(cagri.length, 0, 'kartlarda gezinirken ağa istek gitmez');
-  assert.equal(scr.onKey('ok'), true);
-  await bekle(40);
-  assert.deepEqual(cagri[0], ['k6', true], 'seçilen kategori ön planda hemen istendi');
-  assert.equal(kartlar(), false, 'vitrine geçildi');
-  assert.doesNotMatch(scr.el.className, /\bkg\b/);
-  assert.equal(scr.el.qs['.ib'].qs['.ib-t'].textContent, 'Kat 6', 'vitrinin üstünde açık kategorinin adı');
-  // Geri: kartlara dönülür, imleç açık kategoride; aynı kategori yeniden açılınca tekrar istenmez
-  scr.onKey('left');
-  assert.equal(scr.onKey('back'), true);
-  assert.equal(kartlar(), true);
-  scr.onKey('ok');
-  await bekle(40);
-  assert.equal(cagri.filter((c) => c[0] === 'k6' && c[1] === true).length, 1);
-  // kartlarda Geri ve üst sıradaki ▲ ekrana ait değil: uygulama üst menüye çıkarır
-  scr.onKey('back');
-  assert.equal(scr.onKey('back'), false);
-  assert.equal(scr.onKey('up'), true, 'imleç ikinci sıradaki k6\'da: ▲ üst sıraya');
-  assert.equal(scr.onKey('up'), true, 'üst sırada ▲: kategori başlık çubuğu (sıra, Liste / Izgara)');
-  assert.equal(kartlar(), true, 'başlık çubuğundayken kartlar görünür kalır');
-  assert.equal(scr.onKey('up'), false, 'başlık çubuğunda ▲: üst menü');
+  assert.match(scr.el.className, /\braf\b/, 'raflı vitrin açıldı');
+  await bekle(200);
+  const yuklenen = cagri.map((c) => c[0]);
+  assert.ok(yuklenen.length >= 2 && yuklenen.length <= 5, 'yalnız odak çevresindeki raflar yüklendi: ' + yuklenen.join(','));
+  assert.deepEqual(yuklenen.slice(0, 2), ['k0', 'k1'], 'raflar kullanıcının sırasıyla, odaktan başlayarak');
+  assert.match(scr.el.qs['.rf-in'].innerHTML, /rf-k on/, 'ilk rafın ilk afişi odakta');
+  assert.equal(scr.onKey('right'), true);
+  assert.match(scr.el.qs['.rf-in'].innerHTML, /rf-k on" data-i="1"/, '▶ rafta bir sonraki afiş');
+  assert.equal(scr.onKey('down'), true);
+  assert.match(scr.el.qs['.rf-in'].innerHTML, /rf-r on" data-r="1"/, '▼ bir sonraki raf');
+  assert.equal(scr.onKey('up'), true);
+  assert.equal(scr.onKey('up'), false, 'en üst rafta ▲: üst menü');
+  ctx.reg = Object.assign({}, ctx.reg, { browse: browseScreen });
+  assert.equal(scr.onKey('green'), true);
+  assert.equal(ctx.store.setting('gorunum:movie'), 'liste', 'Yeşil: liste görünümü kalıcı seçilir');
+  assert.doesNotMatch(top().el.className, /\braf\b/, 'ekran liste görünümüyle yeniden kuruldu');
+});
+
+test('raflar: devam rafı bitmemiş kayıtlardan kurulur (dizide bölüm → dizi, her dizi bir kez); rafta odak afiş görünür kalır', async () => {
+  const { devamOgeleri, raflariKur, ilkGorunen } = await import('../webos/src/screens/raflar.js');
+  const k = [
+    { item: { id: 'm1', kind: 'movie' }, pos: 10, dur: 100000 },
+    { item: { id: 'm2', kind: 'movie' }, pos: 99000, dur: 100000 },
+    { item: { id: 'x', kind: 'episode', seriesId: '7', seriesName: 'Dizi' }, pos: 5, dur: 0 },
+    { item: { id: 'y', kind: 'episode', seriesId: '7', seriesName: 'Dizi' }, pos: 5, dur: 0 },
+    { item: { id: 'c', kind: 'live' }, pos: 0, dur: 0 },
+  ];
+  assert.deepEqual(devamOgeleri(k, 'movie').map((x) => x.id), ['m1']);
+  assert.deepEqual(devamOgeleri(k, 'series').map((x) => [x.id, x.kind, x.name]), [['e7', 'series', 'Dizi']]);
+  const r = raflariKur({ devam: [], favs: [{ id: 'f' }], kategoriler: [{ id: 'k1', name: 'A' }] });
+  assert.deepEqual(r.map((x) => x.id), ['favs', 'k:k1'], 'boş devam rafı gösterilmez');
+  assert.equal(ilkGorunen(0, 3, 8, 50), 0);
+  assert.equal(ilkGorunen(0, 7, 8, 50), 1, 'sağ kenara gelince raf kayar');
+  assert.equal(ilkGorunen(5, 4, 8, 50), 3, 'sola dönünce geri kayar');
+  assert.equal(ilkGorunen(0, 49, 8, 50), 43, 'sonda boşluk kalmaz');
 });
 
 test('yazı boyutu: kök boyut ve [data-fs] kademesi birlikte ayarlanır (sabit yükseklikli kutular en büyük boyutta sıkılaşır)', async () => {

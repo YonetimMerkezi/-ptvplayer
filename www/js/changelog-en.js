@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  277: {
+    title: 'webOS: shelf showcase',
+    items: [
+      'The grid view of Movies and Series is now a shelf showcase: the focused title’s details on top, horizontal shelves below (Continue watching, Favorites, categories)',
+      '◀▶ moves along a shelf, ▲▼ between shelves; only the shelves and posters on screen are drawn, and categories load as they come near',
+      'In movie and series details the image sits on the right and fades to the left',
+    ],
+  },
   276: {
     title: 'webOS: smooth category browsing',
     items: ['In list view, moving between categories no longer reloads the content on the right at every step; it opens once focus rests on a category, and background preloading waits while you move'],

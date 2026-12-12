@@ -171,4 +171,6 @@ export const EN_WEBOS_B = [
   ['Video', 'Video'],
   ['Yayın kalitesi', 'Stream quality'], ['En yüksek', 'Highest'], ['Otomatik (TV seçer)', 'Automatic (TV chooses)'],
   ['En yüksek: HLS listesinden en iyi sürüm seçilir. Yayın takılıyor ya da ileri geri gidiyorsa “Otomatik”i deneyin: TV, bağlantı hızına göre kendisi seçer', 'Highest: the best version is picked from the HLS list. If the stream stutters or jumps back and forth, try “Automatic”: the TV picks by connection speed'],
+  ['İzlemeye devam et', 'Continue watching'], ['Bu rafta yapım yok', 'Nothing on this shelf'], ['Yüklenemedi', 'Could not load'],
+  ['Kategoriler yüklenemedi: ', 'Categories could not be loaded: '],
 ];

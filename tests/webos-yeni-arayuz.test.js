@@ -110,7 +110,7 @@ test('Filmler/Diziler: geniş görsel yoksa afiş ekranın tamamına yayılır; 
   const css = oku('webos/css/tv.css');
   assert.match(css, /\n\.v-bg\.pst \{ background-size: cover; background-position: center 18%; \}/);
   assert.match(css, /\n\.v-bg\.pst \+ \.v-vg \{ background: linear-gradient\(to right, rgba\(10,14,23,\.86\)/);
-  assert.match(css, /\n\.dt-bg\.pst \{ background-size: cover; background-position: center 18%; \}/);
+  assert.match(css, /\n\.dt-bg\.pst \{ left: 30%; background-size: cover; background-position: center 18%; \}/);
   assert.doesNotMatch(css, /pst \{ background-size: auto 100%; background-position: right top; \}/, 'afiş artık sağda tam boy durmuyor');
   // Görsel geçişsiz değişir ve hızlı gezinmede bekletilir (eski TV'de tam ekran yeniden boyama)
   const v = oku('webos/src/vitrin.js');
