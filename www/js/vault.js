@@ -4,7 +4,7 @@ import { seal, unseal, newCode, normalizeCode, sealEntry, buildConfig, codeId, t
 
 export const VAULT_ITERS = 300000;
 export const DAY = 86400e3;
-export const emptyVault = (now = Date.now()) => ({ v: 1, at: now, users: [], blocked: [], grants: [] });
+export const emptyVault = (now = Date.now()) => ({ v: 1, at: now, users: [], blocked: [], grants: [], revoked: [] });
 
 export const sealVault = (vault, pass, opts = {}) => seal(vault, pass, { ...opts, iters: VAULT_ITERS, aad: 'vault' });
 export async function openVault(sealed, pass, opts = {}) {
@@ -15,7 +15,7 @@ export async function openVault(sealed, pass, opts = {}) {
     throw new Error('Parola yanlış ya da kasa bozuk.');
   }
   if (!v || !Array.isArray(v.users)) throw new Error('Kasa biçimi tanınmadı.');
-  return { v: 1, at: Number(v.at) || 0, users: v.users, blocked: Array.isArray(v.blocked) ? v.blocked : [], grants: Array.isArray(v.grants) ? v.grants : [], pt: Array.isArray(v.pt) ? v.pt.filter((x) => typeof x === 'string') : null };
+  return { v: 1, at: Number(v.at) || 0, users: v.users, blocked: Array.isArray(v.blocked) ? v.blocked : [], grants: Array.isArray(v.grants) ? v.grants : [], revoked: Array.isArray(v.revoked) ? v.revoked : [], pt: Array.isArray(v.pt) ? v.pt.filter((x) => typeof x === 'string') : null };
 }
 
 const str = (v, n = 2000) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
@@ -63,6 +63,27 @@ export function addBlocked(vault, id, note = '') {
   return { ...vault, blocked: [...vault.blocked, { id: n, note: str(note, 100) }] };
 }
 
+// ---- liste geri çekme: liste (özetiyle) keep dışındaki bütün cihazlardan kalkar; ad yalnız kasada kalır (config'e özet gider).
+export function addRevoke(vault, { h, name = '', keep = [], now = Date.now() }) {
+  if (!/^[0-9a-f]{24}$/.test(String(h))) throw new Error('Liste tanınamadı.');
+  const k = [...new Set(keep.map(normDevice).filter((d) => /^[0-9a-f]{12}$/.test(d)))];
+  const list = (vault.revoked || []).filter((r) => r.h !== h);
+  return { ...vault, revoked: [...list, { h, name: str(name, 80), keep: k, at: now }] };
+}
+export const removeRevoke = (vault, h) => ({ ...vault, revoked: (vault.revoked || []).filter((r) => r.h !== h) });
+// Kalacak cihaz kimlikleri: virgül, boşluk ya da satırla ayrılmış "A1B2-C3D4-E5F6" yazımları → normal kimlikler (geçersizler bildirilir)
+export function parseDeviceList(text) {
+  const parts = String(text || '').split(/[\s,;]+/).filter(Boolean);
+  const ok = [];
+  const bad = [];
+  for (const p of parts) {
+    const n = normDevice(p);
+    if (/^[0-9a-f]{12}$/.test(n)) ok.push(n);
+    else bad.push(p);
+  }
+  return { ok: [...new Set(ok)], bad };
+}
+
 // ---- hediye üyelik: cihaz kimliğine Standart/Pro + bitiş tarihi. Not yalnız kasada kalır; config'e kimlik, tür ve tarih gider.
 export const grantTierText = (t) => (t === 'pro' ? 'Pro' : 'Standart');
 export const grantStatus = (g, now = Date.now()) => (g.x > now ? 'active' : 'expired');
@@ -104,7 +125,8 @@ export async function buildPublish(vault, { now = Date.now(), subtle, rand } = {
     users.push({ ...u, sealed });
   }
   const gr = (vault.grants || []).filter((g) => grantStatus(g, now) === 'active').map((g) => ({ d: g.id, t: g.tier, u: g.x })); // biten hediye config'e girmez
-  return { config: buildConfig({ entries, blocked: vault.blocked.map((b) => b.id), at: now, pt: vault.pt, gr }), vault: { ...vault, users, at: now } };
+  const rv = (vault.revoked || []).map((r) => ({ h: r.h, a: r.at, k: r.keep || [] }));
+  return { config: buildConfig({ entries, blocked: vault.blocked.map((b) => b.id), at: now, pt: vault.pt, gr, rv }), vault: { ...vault, users, at: now } };
 }
 
 // Davet metni: yeni kullanıcıya gönderilecek ileti.

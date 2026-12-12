@@ -341,7 +341,7 @@ export function applySnapshot(store, snap) {
     let id = r.id;
     if (ids.has(id)) id = 'src' + hashId(k + ':' + Date.now());
     ids.add(id);
-    const s = { ...r, id };
+    const s = { ...r, id, addedAt: Date.now() }; // bu cihaza eklendiği an (geri çekme bunu karşılaştırır)
     fresh.push(s);
     byIdent.set(k, s);
     map.set(r.id, id);

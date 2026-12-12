@@ -150,8 +150,8 @@ export function createStore({ storage = pickStorage(), cache = createCache() } =
     const list = api.sources();
     const s = { ...src, id: src.id || 'src' + hashId(Date.now() + Math.random().toString(36)) };
     const i = list.findIndex((x) => x.id === s.id);
-    if (i >= 0) list[i] = s;
-    else list.push(s);
+    if (i >= 0) list[i] = { ...s, addedAt: s.addedAt || list[i].addedAt };
+    else list.push({ ...s, addedAt: s.addedAt || Date.now() }); // eklenme zamanı: yönetici bir listeyi geri çektikten sonra yeniden eklenen liste kalır
     write('sources', list);
     return s;
   };

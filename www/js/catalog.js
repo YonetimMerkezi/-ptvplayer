@@ -44,6 +44,19 @@ export async function prepareAsync(lists, { onProgress = () => {}, chunk = 4000,
   return todo.length;
 }
 
+// Listenin şu anki bağlantı durumu (Xtream): kaç cihaz izliyor, en çok kaç cihaz izleyebilir. Her çağrıda sunucudan taze alınır.
+// → { active, max } ya da null (M3U, sağlayıcı bilgiyi vermiyor, ağ hatası)
+export async function loadConnections(source, net) {
+  if (!source || source.type !== 'xtream') return null;
+  try {
+    const auth = X.checkAuth(await net.json(X.apiUrl(sourceCfg(source)), { fast: true }));
+    if (!auth.ok || !auth.maxConnections || auth.activeConnections == null) return null;
+    return { active: auth.activeConnections, max: auth.maxConnections };
+  } catch {
+    return null;
+  }
+}
+
 export function emptyCatalog() {
   return { live: [], movies: [], series: [], epgUrls: [], warnings: [], fetchedAt: 0 };
 }

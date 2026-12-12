@@ -852,6 +852,7 @@ html.kbd .pl-more-i:focus { outline: none; background: var(--accent); color: var
 .pl-status.bare { padding: 0; background: none; border-color: transparent; pointer-events: none; } /* yalnız dönen halka */
 #player.busy #pl-play { visibility: hidden; } /* yükleniyor/hata kutusu ortadayken oynat düğmesi yer tutar ama görünmez */
 .pl-status .btn { margin-top: 12px; }
+.pl-status .pl-conn { margin-top: 10px; max-width: 30rem; font-size: 0.875rem; line-height: 1.4; color: #fca5a5; } /* bağlantı sınırı dolu: nedeni */
 .pl-status .rc, .sp-status .rc, .mp-st .rc { margin-top: 10px; font-size: 0.8125rem; color: #cbd5e1; }
 .spinner { width: 34px; height: 34px; border: 3px solid #fff4; border-top-color: #fff; border-radius: 50%; animation: sp 0.8s linear infinite; margin: 0 auto; }
 body.live-mode:not(.live-shift) #pl-rew, body.live-mode #pl-fwd { display: none; }
@@ -916,7 +917,8 @@ body.on-home #btn-search { display: none; }
 .home-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; font-size: 0.8125rem; color: var(--muted); }
 .home-foot button { color: inherit; display: flex; align-items: center; gap: 6px; min-height: 36px; }
 .home-foot .ic { width: 18px; height: 18px; }
-.home-foot .exp-warn { color: var(--danger); font-weight: 700; } /* abonelik bitişine ≤7 gün ya da bitmiş */
+.home-foot .exp-warn { color: var(--danger); font-weight: 700; }
+.src .conn-full { color: var(--danger); font-weight: 700; } /* Listeler: bağlantı sınırı dolu */ /* abonelik bitişine ≤7 gün ya da bitmiş */
 .home-foot span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 /* yatay (telefon yan, tablet, TV): dört büyük kutu tek satırda, kısayollar altında; alt sekmeler yerine geri oku */

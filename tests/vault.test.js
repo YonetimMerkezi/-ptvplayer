@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyVault, newUser, userStatus, extendUser, addBlocked, buildPublish, sealVault, openVault, inviteText, cleanSourceInput, DAY } from '../www/js/vault.js';
+import { emptyVault, newUser, userStatus, extendUser, addBlocked, addRevoke, removeRevoke, parseDeviceList, buildPublish, sealVault, openVault, inviteText, cleanSourceInput, DAY } from '../www/js/vault.js';
 import { createGithub, loadVault, publish, sealToken, openToken } from '../www/js/admin.js';
 import { parseConfig, resolveCode, codeId, normalizeCode } from '../www/js/managed.js';
 
@@ -250,4 +250,18 @@ test('hediye üyelik: yönetici paneli, uygulama ve gizlilik metni birlikte yeri
   const gp = oku('gizlilik-politikasi.md');
   assert.match(gp, /hediye üyelik verirse/);
   assert.match(gp, /complimentary membership/);
+});
+
+test('liste geri çekme: kasada ad ve kalacak cihazlarla saklanır, yapılandırmaya yalnız özet, zaman ve cihazlar gider', async () => {
+  const h = 'ab'.repeat(12);
+  let v = addRevoke(emptyVault(1), { h, name: 'Ana liste', keep: ['A1B2-C3D4-E5F6', 'a1b2c3d4e5f6', 'bozuk'], now: 1000 });
+  assert.deepEqual(v.revoked, [{ h, name: 'Ana liste', keep: ['a1b2c3d4e5f6'], at: 1000 }]);
+  v = addRevoke(v, { h, name: 'Ana liste', keep: [], now: 2000 });
+  assert.equal(v.revoked.length, 1, 'aynı liste yeniden geri çekilince güncellenir');
+  assert.throws(() => addRevoke(v, { h: 'kısa' }), /tanınamadı/);
+  const { config } = await buildPublish(v, { now: 3000 });
+  assert.deepEqual(config.rv, [{ h, a: 2000, k: [] }]);
+  assert.ok(!JSON.stringify(config).includes('Ana liste'), 'liste adı herkese açık dosyaya girmez');
+  assert.deepEqual(removeRevoke(v, h).revoked, []);
+  assert.deepEqual(parseDeviceList('A1B2-C3D4-E5F6, 111111111111\nyanlis'), { ok: ['a1b2c3d4e5f6', '111111111111'], bad: ['yanlis'] });
 });

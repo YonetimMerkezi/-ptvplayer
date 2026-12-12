@@ -173,3 +173,15 @@ test('dosya bilgisi: kare hızı (binde fps) ve sağlayıcının altyazı alanla
   assert.deepEqual(si.seasons[0].episodes[0].altyaziAlanlari, []);
   assert.deepEqual(X.mapVodInfo({ info: {} }).altyaziAlanlari, []);
 });
+
+test('bağlantı durumu: kaç cihaz izliyor / en çok kaç; sınır doluysa işaretlenir; bilgi yoksa null', () => {
+  const a = X.checkAuth({ user_info: { auth: 1, status: 'Active', max_connections: '2', active_cons: '2' } });
+  assert.equal(a.maxConnections, 2);
+  assert.equal(a.activeConnections, 2);
+  assert.equal(X.checkAuth({ user_info: { auth: 1, max_connections: '2' } }).activeConnections, null, 'sağlayıcı vermiyorsa bilinmiyor');
+  assert.equal(X.checkAuth({ user_info: { auth: 1, max_connections: '2', active_cons: 0 } }).activeConnections, 0);
+  assert.deepEqual(X.connText({ active: 2, max: 2 }), { text: '2/2 kullanımda', full: true });
+  assert.deepEqual(X.connText({ active: 1, max: 3 }), { text: '1/3 kullanımda', full: false });
+  assert.equal(X.connText({ active: null, max: 2 }), null);
+  assert.equal(X.connText(null), null);
+});

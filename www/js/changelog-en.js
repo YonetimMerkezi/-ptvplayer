@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  279: {
+    title: 'Connection status and remote list removal',
+    items: [
+      'Settings › Sources shows the list’s connection status (e.g. 2/2 in use) and warns when the limit is full. When a stream won’t open, the player also tells you if the limit is full',
+      'Admin panel › Devices › Withdraw list from devices: the list is removed from every device except the ones you choose, whether it was sent from a phone or typed in; if it is playing, the stream closes',
+      'TVs you sent lists to are listed in the panel and can be blocked with one tap; a blocked device loses all its internet lists. Changes apply within half an hour while the app is open, or when it next opens',
+    ],
+  },
   278: {
     title: 'Menu on top, new showcase',
     items: [

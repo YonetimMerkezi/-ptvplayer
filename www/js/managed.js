@@ -3,12 +3,13 @@
 // anahtarı koddan türer (PBKDF2); kodu bilmeyen kimse ne listeyi ne kullanıcı adını okuyabilir.
 // Saf mantık: ağ (net), depo (store) ve şifreleme (subtle) dışarıdan verilir; tarayıcıda ve Node’da aynı çalışır.
 import { isTransient, retry } from './update.js';
+import { identityOf } from './sync.js';
 
 export const CONFIG_BASES = ['https://raw.githubusercontent.com/YonetimMerkezi/-ptvplayer/data/'];
 export const CONFIG_FILE = 'config.json';
 export const CONFIG_VERSION = 1;
 export const PBKDF2_ITERS = 100000;
-export const CHECK_MS = 6 * 3600e3; // yönetilen kaynaklar en çok 6 saatte bir (açılışta dakikada bir) denetlenir
+export const CHECK_MS = 30 * 60e3; // listeler en çok yarım saatte bir (açılışta dakikada bir) denetlenir: engellenen cihaz ya da geri çekilen liste uzun süre açık kalmasın
 export const LAUNCH_MS = 60e3;
 
 // 32 harf: I, O, 0, 1 yok (okurken karışmasın). 16 karakter = 80 bit.
@@ -109,10 +110,32 @@ export function cleanGrants(list) {
   }
   return out.slice(0, 500);
 }
+// Geri çekilen listeler: { h: liste kimliğinin özeti, a: geri çekilme zamanı, k: listenin kalacağı cihazlar }. Listeyi (adres + kullanıcı) bilen
+// kimse özeti üretebilir; listeyi bilmeyen özetten listeyi bulamaz. a'dan sonra bir cihaza yeniden eklenen liste kalır.
+export function cleanRevokes(list) {
+  const out = [];
+  const seen = new Set();
+  for (const r of Array.isArray(list) ? list : []) {
+    const h = typeof (r && r.h) === 'string' ? r.h : '';
+    const a = Number(r && r.a);
+    if (!/^[0-9a-f]{24}$/.test(h) || !(a > 0) || seen.has(h)) continue;
+    seen.add(h);
+    out.push({ h, a, k: (Array.isArray(r.k) ? r.k : []).map(normDevice).filter((d) => /^[0-9a-f]{12}$/.test(d)).slice(0, 50) });
+  }
+  return out.slice(0, 200);
+}
+// Listenin (Xtream: sunucu + kullanıcı, M3U: adres) geri çekme özeti; dosyadan eklenen listede ''.
+export async function listHash(source, subtle) {
+  const id = identityOf(source);
+  if (!id) return '';
+  const d = await subtleOf(subtle).digest('SHA-256', enc.encode('zevora-rv|' + id));
+  return toHex(new Uint8Array(d)).slice(0, 24);
+}
+
 // pt: Pro olarak işaretlenen tema kimlikleri (yönetici paneli); verilmediyse alan yazılmaz, cihazlar varsayılanı kullanır.
-// gr: hediye üyelikler (cleanGrants).
-export function buildConfig({ entries = {}, blocked = [], at = Date.now(), pt = null, gr = [] } = {}) {
-  return { v: CONFIG_VERSION, at, blocked: [...new Set(blocked.map(normDevice).filter(Boolean))], entries, ...(Array.isArray(pt) ? { pt: pt.filter((x) => typeof x === 'string').slice(0, 64) } : {}), gr: cleanGrants(gr) };
+// gr: hediye üyelikler (cleanGrants). rv: geri çekilen listeler (cleanRevokes).
+export function buildConfig({ entries = {}, blocked = [], at = Date.now(), pt = null, gr = [], rv = [] } = {}) {
+  return { v: CONFIG_VERSION, at, blocked: [...new Set(blocked.map(normDevice).filter(Boolean))], entries, ...(Array.isArray(pt) ? { pt: pt.filter((x) => typeof x === 'string').slice(0, 64) } : {}), gr: cleanGrants(gr), rv: cleanRevokes(rv) };
 }
 // Bu cihaz için geçerli hediye üyelik: { tier, until } | null. Cihaz saati geri alınsa bile yayın zamanından geri gidilmez.
 export function giftFor(cfg, deviceId, now = Date.now()) {
@@ -127,7 +150,7 @@ export function parseConfig(j) {
   for (const [id, e] of Object.entries(j.entries)) {
     if (/^[0-9a-f]{20}$/.test(id) && e && typeof e.s === 'string' && typeof e.i === 'string' && typeof e.c === 'string') entries[id] = { s: e.s, i: e.i, c: e.c, it: e.it };
   }
-  return { at: Number(j.at) > 0 ? Number(j.at) : 0, blocked: (Array.isArray(j.blocked) ? j.blocked : []).map(normDevice).filter(Boolean), entries, pt: Array.isArray(j.pt) ? j.pt.filter((x) => typeof x === 'string').slice(0, 64) : null, gr: cleanGrants(j.gr) };
+  return { at: Number(j.at) > 0 ? Number(j.at) : 0, blocked: (Array.isArray(j.blocked) ? j.blocked : []).map(normDevice).filter(Boolean), entries, pt: Array.isArray(j.pt) ? j.pt.filter((x) => typeof x === 'string').slice(0, 64) : null, gr: cleanGrants(j.gr), rv: cleanRevokes(j.rv) };
 }
 export async function fetchConfig(net, { bases = CONFIG_BASES, sleep } = {}) {
   let last;
@@ -215,6 +238,7 @@ function dropCode(store, norm) {
 
 export const REASON = {
   blocked: 'Bu cihazın erişimi kapatıldı.',
+  revoked: 'Liste bu cihazdan geri çekildi.',
   missing: 'Davet kodunuz artık geçerli değil.',
   expired: 'Davet kodunuzun süresi doldu.',
 };
@@ -238,11 +262,13 @@ export async function redeem({ code, store, net, deviceId, now, subtle, sleep })
   return { name: r.payload.n || '', expires: Number(r.payload.x) || 0, ids: r.sources.map((s) => s.id), ...stats };
 }
 
-// Kayıtlı yönetilen kaynakları config ile eşitler. Ağ hatasında hiçbir şey silinmez.
-// → { skipped:true } | { error } | { changed:boolean, removed:[{reason}], updated, added, active:boolean }
+// Kayıtlı listeleri config ile eşitler: davet kodlu listeler güncellenir; cihaz engellendiyse internetten gelen bütün listeleri (davet kodlu,
+// telefondan aktarılan, elle girilen) kalkar, geri çekilen liste bu cihazda tutulmuyorsa kalkar. Dosyadan eklenen listeler kalır.
+// Ağ hatasında hiçbir şey silinmez.
+// → { skipped:true } | { error } | { changed:boolean, removed:[{reason, names}], updated, added }
 export async function syncManaged({ store, net, deviceId, now, subtle, sleep }) {
   const mine = store.sources().filter((s) => s.managed && s.code);
-  if (!mine.length) return { skipped: true };
+  if (!store.sources().some((s) => identityOf(s))) return { skipped: true };
   let cfg;
   try {
     cfg = await fetchConfig(net, { sleep });
@@ -266,6 +292,25 @@ export async function syncManaged({ store, net, deviceId, now, subtle, sleep }) 
         out.removed.push({ reason: REASON[r.status], names });
       }
     }
+  }
+  const drop = (list, reason) => {
+    if (!list.length) return;
+    for (const x of list) store.removeSource(x.id);
+    out.changed = true;
+    const prev = out.removed.find((x) => x.reason === reason);
+    if (prev) prev.names.push(...list.map((x) => x.name));
+    else out.removed.push({ reason, names: list.map((x) => x.name) });
+  };
+  const dev = normDevice(deviceId);
+  if (dev && cfg.blocked.includes(dev)) drop(store.sources().filter((s) => identityOf(s)), REASON.blocked);
+  else if (cfg.rv && cfg.rv.length) {
+    const gone = [];
+    for (const s of store.sources()) {
+      const h = await listHash(s, subtle);
+      const r = h && cfg.rv.find((x) => x.h === h);
+      if (r && !r.k.includes(dev) && !(Number(s.addedAt) > r.a)) gone.push(s);
+    }
+    drop(gone, REASON.revoked);
   }
   return out;
 }

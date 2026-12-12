@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newCode, normalizeCode, formatCode, codeId, sealEntry, openEntry, buildConfig, parseConfig, fetchConfig, resolveCode, toSources, redeem, syncManaged, deviceId, fmtDeviceId, normDevice } from '../www/js/managed.js';
+import { newCode, normalizeCode, formatCode, codeId, sealEntry, openEntry, buildConfig, parseConfig, fetchConfig, resolveCode, toSources, redeem, syncManaged, deviceId, fmtDeviceId, normDevice, listHash, cleanRevokes } from '../www/js/managed.js';
 
 const noSleep = async () => {};
 const NOW = Date.UTC(2026, 10, 10);
@@ -141,9 +141,12 @@ test('redeem: ekler, tekrar eklemez, hata metinleri', async () => {
   await assert.rejects(() => redeem({ code: a, store: fakeStore(), net: down, now: NOW, sleep: noSleep }), /ulaşılamadı/);
 });
 
-test('syncManaged: yönetilen kaynak yoksa dokunmaz, ağ hatasında silmez', async () => {
-  const store = fakeStore([{ id: 'k1', type: 'm3u', url: 'http://x/y' }]);
-  assert.deepEqual(await syncManaged({ store, net: netOf({}), sleep: noSleep }), { skipped: true });
+test('syncManaged: internetten gelen liste yoksa dokunmaz, ağ hatasında ya da bozuk dosyada silmez', async () => {
+  const store = fakeStore([{ id: 'k1', type: 'm3u', local: true, fileName: 'a.m3u' }]);
+  assert.deepEqual(await syncManaged({ store, net: netOf({}), sleep: noSleep }), { skipped: true }, 'yalnız dosyadan eklenen liste: denetim yok');
+  const elle = fakeStore([{ id: 'k1', type: 'm3u', url: 'http://x/y' }]);
+  assert.ok((await syncManaged({ store: elle, net: netOf({}), sleep: noSleep })).error, 'elle girilen liste de denetlenir; bozuk dosyada hata');
+  assert.equal(elle.src.length, 1, 'silinmez');
   const a = newCode();
   const s2 = fakeStore(toSources(payload(), 'abcdef0123456789abcd', a.replace(/-/g, '')));
   const down = { json: async () => { throw new Error('HTTP 502'); } };
@@ -250,4 +253,43 @@ test('hediye üyelik: config\'te cihaz kimliği + tür + bitiş; yalnız geçerl
   assert.equal(giftFor({ ...cfg, at: NOW + 3 * 86400e3 }, 'a1b2c3d4e5f6', NOW - 100 * 86400e3), null);
   // eski config'te (gr yok) hak yok
   assert.deepEqual(parseConfig({ v: 1, at: NOW, blocked: [], entries: {} }).gr, []);
+});
+
+test('syncManaged: engellenen cihazda internetten gelen bütün listeler (davet kodlu, aktarılan, elle girilen) kalkar; dosyadan eklenen kalır', async () => {
+  const st = fakeStore([{ id: 'el', type: 'xtream', name: 'Benim', server: 'http://s:80', user: 'u', pass: 'p' }, { id: 'tv', type: 'm3u', name: 'Aktarılan', url: 'http://l/x' }, { id: 'dosya', type: 'm3u', local: true, name: 'Dosya' }]);
+  const r = await syncManaged({ store: st, net: netOf(await cfgWith([], { blocked: ['a1b2c3d4e5f6'] })), deviceId: 'A1B2-C3D4-E5F6', now: NOW, sleep: noSleep });
+  assert.deepEqual(st.src.map((s) => s.id), ['dosya']);
+  assert.equal(r.changed, true);
+  assert.match(r.removed[0].reason, /kapatıldı/);
+  assert.deepEqual(r.removed[0].names, ['Benim', 'Aktarılan']);
+  // başka cihaz engelliyse dokunulmaz
+  const st2 = fakeStore([{ id: 'el', type: 'm3u', url: 'http://l/x' }]);
+  const r2 = await syncManaged({ store: st2, net: netOf(await cfgWith([], { blocked: ['ffffffffffff'] })), deviceId: 'a1b2c3d4e5f6', now: NOW, sleep: noSleep });
+  assert.equal(st2.src.length, 1);
+  assert.equal(r2.changed, false);
+});
+
+test('liste geri çekme: özet listeye (sunucu + kullanıcı) bağlıdır; kalacak cihazlar ve geri çekmeden sonra eklenen liste korunur', async () => {
+  const L = { id: 'a', type: 'xtream', name: 'Ana', server: 'http://S.example:8080/', user: 'kul', pass: 'x' };
+  const h = await listHash(L);
+  assert.match(h, /^[0-9a-f]{24}$/);
+  assert.equal(await listHash({ ...L, server: 'http://s.example:8080', pass: 'baska' }), h, 'şifre ve yazım farkı aynı liste');
+  assert.notEqual(await listHash({ ...L, user: 'diger' }), h);
+  assert.equal(await listHash({ type: 'm3u', local: true, name: 'D' }), '', 'dosyadan eklenen listenin özeti yok');
+  const cfg = await cfgWith([], { rv: [{ h, a: NOW, k: ['111111111111'] }] });
+  assert.deepEqual(parseConfig(JSON.parse(JSON.stringify(cfg))).rv, [{ h, a: NOW, k: ['111111111111'] }], 'yapılandırmada taşınır');
+  // eski liste (eklenme zamanı yok ya da geri çekmeden önce) kalkar
+  let st = fakeStore([L, { id: 'b', type: 'm3u', name: 'Başka', url: 'http://l/y' }]);
+  let r = await syncManaged({ store: st, net: netOf(cfg), deviceId: '222222222222', now: NOW, sleep: noSleep });
+  assert.deepEqual(st.src.map((s) => s.id), ['b']);
+  assert.match(r.removed[0].reason, /geri çekildi/);
+  // kalacak cihaz
+  st = fakeStore([L]);
+  await syncManaged({ store: st, net: netOf(cfg), deviceId: '1111-1111-1111', now: NOW, sleep: noSleep });
+  assert.equal(st.src.length, 1);
+  // geri çekmeden sonra yeniden eklenen
+  st = fakeStore([{ ...L, addedAt: NOW + 1000 }]);
+  await syncManaged({ store: st, net: netOf(cfg), deviceId: '222222222222', now: NOW + 2000, sleep: noSleep });
+  assert.equal(st.src.length, 1);
+  assert.deepEqual(cleanRevokes([{ h: 'kısa', a: 1 }, { h, a: 0 }, { h, a: 5, k: ['zz', 'aaaaaaaaaaaa'] }, { h, a: 6 }]), [{ h, a: 5, k: ['aaaaaaaaaaaa'] }], 'bozuk ve yinelenen girişler atılır');
 });

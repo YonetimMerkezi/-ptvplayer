@@ -1,13 +1,14 @@
-// Yönetici paneli arayüzü: kullanıcılar (davet kodları), cihazlar (hediye üyelik, engelli cihazlar), Pro temalar, gelen sorun raporları.
+// Yönetici paneli arayüzü: kullanıcılar (davet kodları), cihazlar (hediye üyelik, liste geri çekme, liste aktarılan TV'ler, engelli cihazlar),
+// Pro temalar, gelen sorun raporları.
 // Mantık admin.js / vault.js / report.js’te; burada yalnızca ekranlar var. Her değişiklik GitHub’a otomatik yayınlanır
 // (Pro tema seçimi hariç: işaretlemeler “Yayınla” ile tek seferde gider).
 import { esc } from './util.js';
 import { $, $$, icon, toast, openPage, openSheet, fmtAgo } from './ui.js';
 import { createGithub, loadVault, publish, sealToken, openToken } from './admin.js';
-import { newUser, userStatus, extendUser, addBlocked, addGrant, extendGrant, removeGrant, grantStatus, grantTierText, inviteText, cleanSourceInput, expiryFrom } from './vault.js';
+import { newUser, userStatus, extendUser, addBlocked, addRevoke, removeRevoke, parseDeviceList, addGrant, extendGrant, removeGrant, grantStatus, grantTierText, inviteText, cleanSourceInput, expiryFrom } from './vault.js';
 import { decodeAll, describeReport, summarize, tierText } from './report.js';
 import { TIERS } from './membership.js';
-import { fmtDeviceId } from './managed.js';
+import { fmtDeviceId, deviceId, listHash } from './managed.js';
 import { THEMES, DEFAULT_THEME, DEFAULT_PRO_THEMES, proThemeIds, previewUrl } from './theme.js';
 
 const MIN_PASS = 8;
@@ -36,6 +37,8 @@ export function openAdmin(env) {
   let ptDraft = null; // yayınlanmamış Pro tema seçimi (null: kasadaki geçerli)
   let statusMsg = '';
   let statusErr = false;
+  const myId = deviceId(store);
+  let myLists = []; // bu cihazdaki internet listeleri ve geri çekme özetleri: [{ s, h }]
 
   const page = openPage({
     title: 'Yönetici',
@@ -95,6 +98,11 @@ export function openAdmin(env) {
         setStatus(statusMsg || (st.sha ? 'Yayında. Değişiklikler cihazlara birkaç dakikada ulaşır.' : 'Henüz yayınlanmadı.'), statusErr);
       }
 
+      // Bu cihazdaki internet listelerinin geri çekme özetleri bir kez hesaplanır (Cihazlar sekmesi açıksa gelince yeniden çizilir)
+      Promise.all(store.sources().filter((x) => !x.local && (x.url || x.server)).map(async (x) => ({ s: x, h: await listHash(x) }))).then((l) => {
+        myLists = l.filter((x) => x.h);
+        if (tab === 'devices' && st && $('#adm-view', root)) renderView();
+      }).catch(() => {});
       function renderView() {
         const v = $('#adm-view', root);
         if (!v) return;
@@ -125,7 +133,31 @@ export function openAdmin(env) {
 <button class="btn" id="gr-add" style="width:100%;margin-bottom:12px">Hediye et</button>
 ${list.map((g) => `<div class="src ${grantStatus(g, now) === 'active' ? 'active' : ''}"><h4>${esc(fmtDeviceId(g.id))}<span class="badge">${grantTierText(g.tier)} · ${grantStatus(g, now) === 'active' ? 'Aktif' : 'Süresi doldu'}</span></h4><p>Bitiş: ${fmtDate(g.x)}${g.note ? ` · ${esc(g.note)}` : ''}</p><div class="btns"><button class="btn sm" data-a="gr-ext" data-id="${esc(g.id)}" data-d="30">+30 gün</button><button class="btn sm" data-a="gr-ext" data-id="${esc(g.id)}" data-d="365">+1 yıl</button><button class="btn sm danger" data-a="gr-del" data-id="${esc(g.id)}">Kaldır</button></div></div>`).join('') || '<p style="color:var(--muted)">Hediye üyelik yok.</p>'}`;
       };
-      const devicesHtml = () => `${grantsHtml()}<div class="sect" style="margin-top:20px">Engelli cihazlar</div><p style="color:var(--muted);font-size:.8rem">Kullanıcı “Genel ayarlar › Cihaz kimliği” ile kimliğini size gönderir. Engellenen cihazdaki davet kodlu listeler bir sonraki denetimde kaldırılır.</p>
+      // Listeyi geri çek: bu cihazdaki bir liste, kalacak cihazlar dışında (telefondan aktarıldığı, elle girildiği) her cihazdan kalkar
+      const revokeHtml = () => {
+        const rv = st.vault.revoked || [];
+        const mine = myLists
+          .map(({ s, h }, i) => {
+            const r = rv.find((x) => x.h === h);
+            return `<div class="list-item"><span class="t">${esc(s.name)}<small>${esc(srcText(s))}${r ? ` · ${fmtDate(r.at)} tarihinde geri çekildi` : ''}</small></span>${r ? `<button class="btn sm ghost" data-a="unrv" data-h="${esc(h)}">Geri çekmeyi kaldır</button>` : `<button class="btn sm danger" data-a="rv" data-i="${i}">Geri çek</button>`}</div>`;
+          })
+          .join('');
+        const others = rv.filter((r) => !myLists.some((x) => x.h === r.h));
+        return `<div class="sect" style="margin-top:20px">Listeyi cihazlardan geri çek</div><p style="color:var(--muted);font-size:.8rem">Seçtiğiniz liste, kalmasını istediğiniz cihazlar dışında, telefondan aktarıldığı ya da elle girildiği bütün cihazlardan kaldırılır; izleniyorsa yayın da kapanır. Uygulama açıksa en geç yarım saatte, kapalıysa açılınca olur. Listenin şifresi değişmez. Geri çekmeden sonra bir cihaza yeniden eklenen liste kalır.</p>
+${mine || '<p style="color:var(--muted)">Bu cihazda internetten eklenmiş liste yok.</p>'}
+${others.map((r) => `<div class="list-item"><span class="t">${esc(r.name || 'Liste')}<small>${fmtDate(r.at)} tarihinde geri çekildi · ${r.keep.length} cihazda kalıyor</small></span><button class="btn sm ghost" data-a="unrv" data-h="${esc(r.h)}">Geri çekmeyi kaldır</button></div>`).join('')}`;
+      };
+      // Bu telefondan "TV ile eşitle" ile liste aktarılan TV'ler: kimliği gelen TV tek dokunuşla engellenir
+      const tvsHtml = () => {
+        const tvs = (store.pref('sync.tvs', []) || []).filter((x) => x && x.name);
+        if (!tvs.length) return '';
+        return `<div class="sect" style="margin-top:20px">Liste aktarılan TV'ler</div><p style="color:var(--muted);font-size:.8rem">Bu telefondan “TV ile eşitle” ile liste aktarılan TV'ler. Engellenen TV'deki bütün listeler kaldırılır.</p>
+${tvs.map((t) => {
+  const blocked = t.id && st.vault.blocked.some((b) => b.id === t.id);
+  return `<div class="list-item"><span class="t">${esc(t.name)}<small>${t.id ? esc(fmtDeviceId(t.id)) : 'Kimlik yok: TV\'deki uygulama güncellenip yeniden eşitlenince görünür'} · son eşitleme ${fmtAgo(t.at)}${t.lists && t.lists.length ? ' · ' + esc(t.lists.join(', ')) : ''}</small></span>${t.id ? (blocked ? '<span class="badge">Engelli</span>' : `<button class="btn sm danger" data-a="tvblock" data-id="${esc(t.id)}" data-n="${esc(t.name)}">Engelle</button>`) : ''}</div>`;
+}).join('')}`;
+      };
+      const devicesHtml = () => `${grantsHtml()}${revokeHtml()}${tvsHtml()}<div class="sect" style="margin-top:20px">Engelli cihazlar</div><p style="color:var(--muted);font-size:.8rem">Kullanıcı “Genel ayarlar › Cihaz kimliği” ile kimliğini size gönderir. Engellenen cihazdaki internetten gelen bütün listeler (davet kodlu, telefondan aktarılan, elle girilen) kaldırılır; uygulama açıksa en geç yarım saatte, kapalıysa açılınca. Cihazdaki dosyalar kalır.</p>
 <label class="field"><span>Cihaz kimliği</span><input id="bl-id" autocapitalize="characters" placeholder="A1B2-C3D4-E5F6"></label>
 <label class="field"><span>Not (isteğe bağlı)</span><input id="bl-note" maxlength="100"></label>
 <p class="err-text" id="adm-err" hidden></p>
@@ -247,6 +279,31 @@ ${[0, 1, 2].map((i) => srcBlock(i, srcs[i])).join('')}
                 err.hidden = false;
                 err.textContent = ex.message;
               }
+            });
+          },
+        });
+      }
+
+      // Geri çekme onayı: kalacak cihazlar (bu cihaz hazır yazılı; kendi diğer cihazlarınızın kimliğini ekleyin)
+      function revokeForm(x) {
+        if (!x) return;
+        const sh = openSheet({
+          title: 'Listeyi geri çek',
+          html: `<p>“${esc(x.s.name)}” aşağıdaki cihazlar dışındaki bütün cihazlardan kaldırılacak.</p>
+<label class="field"><span>Kalacak cihazlar (cihaz kimlikleri; virgülle ya da satır satır)</span><textarea id="rv-keep" rows="3" style="width:100%;padding:10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:10px">${esc(fmtDeviceId(myId))}</textarea><small>Bu cihaz yazılı. Kendi diğer cihazlarınızın kimliği: o cihazda Genel ayarlar › Cihaz kimliği.</small></label>
+<p class="err-text" id="rv-err" hidden></p><div style="display:flex;gap:8px"><button class="btn danger" id="rv-ok">Geri çek</button><button class="btn ghost" id="rv-no">Vazgeç</button></div>`,
+          mount: (b2) => {
+            $('#rv-no', b2).addEventListener('click', () => sh.close());
+            $('#rv-ok', b2).addEventListener('click', () => {
+              const { ok, bad } = parseDeviceList($('#rv-keep', b2).value);
+              const err = $('#rv-err', b2);
+              if (bad.length) {
+                err.hidden = false;
+                err.textContent = 'Tanınmayan kimlik: ' + bad.join(', ') + ' (kimlik 12 harf/rakamdır, ör. A1B2-C3D4-E5F6)';
+                return;
+              }
+              sh.close();
+              commit(addRevoke(st.vault, { h: x.h, name: x.s.name, keep: ok }), 'Liste geri çekildi');
             });
           },
         });
@@ -395,6 +452,9 @@ ${[0, 1, 2].map((i) => srcBlock(i, srcs[i])).join('')}
         if (a === 'gr-ext') return commit(extendGrant(st.vault, b.dataset.id, Number(b.dataset.d)), 'Süre uzatıldı');
         if (a === 'gr-del') return commit(removeGrant(st.vault, b.dataset.id), 'Hediye üyelik kaldırıldı');
         if (a === 'unblock') return commit({ ...st.vault, blocked: st.vault.blocked.filter((x) => x.id !== b.dataset.id) }, 'Engel kaldırıldı');
+        if (a === 'tvblock') return confirmSheet('TV’yi engelle', `“${b.dataset.n}” engellenecek: TV’deki bütün listeler kaldırılır, izleniyorsa yayın kapanır.`, 'Engelle', () => commit(addBlocked(st.vault, b.dataset.id, 'TV: ' + b.dataset.n), 'TV engellendi'));
+        if (a === 'unrv') return commit(removeRevoke(st.vault, b.dataset.h), 'Geri çekme kaldırıldı');
+        if (a === 'rv') return revokeForm(myLists[Number(b.dataset.i)]);
         const u = byCode(b.dataset.c);
         if (!u) return;
         if (a === 'copy') {

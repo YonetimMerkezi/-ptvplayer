@@ -8,10 +8,10 @@ import { loadFreeData, matchFree, mergeEpgData } from './epg-free.js';
 import {
   loadCatalog, catalogToStorable, catalogFromStorable, catalogFromStorableAsync, emptyCatalog, search, groupList, inGroup,
   playTargets, buildAltIndex, altsOf, loadSeriesInfo, loadVodInfo, peekVodInfo, loadShortEpg, loadEpg, epgSourceUrls, EpgView,
-  loadArchiveEpg, archiveTargets, recordTarget, movieKey,
+  loadArchiveEpg, archiveTargets, recordTarget, movieKey, loadConnections,
 } from './catalog.js';
 import { makePlan, activePlans, addPlan, removePlan, hasPlan, recConflict, planId, planWhen, isYouthPlan } from './plan.js';
-import { parseXtreamLink, normalizeServer } from './xtream.js';
+import { parseXtreamLink, normalizeServer, connText } from './xtream.js';
 import { createNativeEngine, createWebEngine } from './engine.js';
 import { createPlayer } from './player.js';
 import { createPlayerUI } from './player-ui.js';
@@ -369,6 +369,8 @@ const pui = createPlayerUI({
     softAudio: { available: () => softAudioAvailable(), on: () => store.pref('set.softAudio', 'off') === 'on', set: (on) => setSoftAudio(on) },
     langPref: () => ({ audio: normalizeAudioLang(store.pref('set.audioLang', 'auto')), sub: normalizeSubLang(store.pref('set.subLang', 'auto')), subIfMissing: setting('subMissing') }),
     autoNext: () => setting('autoNext'),
+    // Yayın açılamayınca: listenin bağlantı sınırı dolu mu (başka cihazlarda izleniyor mu) diye sağlayıcıya sorulur
+    connInfo: () => (S.source ? loadConnections(S.source, net) : Promise.resolve(null)),
     autoOrient: () => setting('autoOrient'),
     intro: () => normalizeIntro(store.pref('set.intro', DEFAULT_INTRO)),
     previewRect,
@@ -3778,7 +3780,7 @@ function renderSources(v) {
         lines.push(`${c.live.length} kanal · ${c.movies.length} film · ${c.series.length} dizi`);
         lines.push(`Son güncelleme: ${fmtAgo(c.fetchedAt)}`);
         if (c.account && c.account.expires) lines.push(`Abonelik bitişi: ${new Date(c.account.expires).toLocaleDateString(loc())}`);
-        if (c.account && c.account.maxConnections) lines.push(`Aynı anda en çok ${c.account.maxConnections} cihaz`);
+        if (c.account && c.account.maxConnections) lines.push(s.type === 'xtream' ? `<span id="src-conn">Aynı anda en çok ${c.account.maxConnections} cihaz · bağlantı durumu alınıyor…</span>` : `Aynı anda en çok ${c.account.maxConnections} cihaz`);
         if (S.epgInfo && S.epgInfo.error) lines.push(`TV rehberi alınamadı: ${esc(S.epgInfo.error)}`);
         else if (S.epg.ready) lines.push(`TV rehberi: ${Object.keys(S.epg.data.map).length} kanal eşleşti`);
         else if (epgSourceUrls(s, c).length) lines.push('TV rehberi henüz yüklenmedi');
@@ -3790,6 +3792,23 @@ function renderSources(v) {
   const grid = `<div class="set-grid"><button class="set-tile" data-set="general">${icon('sliders')}<span>Genel ayarlar</span></button><button class="set-tile" data-set="theme">${icon('palette')}<span>Uygulama teması</span></button><button class="set-tile" data-set="motion">${icon('activity')}<span>Görünüm ve animasyonlar</span></button><button class="set-tile" data-set="player">${icon('play')}<span>Oynatıcı ayarları</span></button><button class="set-tile" data-set="epg">${icon('cal')}<span>TV rehberi (EPG)</span></button><button class="set-tile" data-set="health">${icon('activity')}<span>Yayın kalitesi</span></button><button class="set-tile" data-set="speedtest">${icon('activity')}<span>İnternet hız testi</span></button><button class="set-tile" data-set="plans">${icon('bell')}<span>Planlananlar</span></button><button class="set-tile" data-set="auto">${icon('timer')}<span>Otomasyon</span></button><button class="set-tile" data-set="kid">${icon('lock')}<span>Çocuk profili</span></button><button class="set-tile" data-set="news">${icon('info')}<span>Yenilikler</span></button>${nativePlugin ? `<button class="set-tile" data-set="rec">${icon('rec')}<span>Kayıtlar</span></button><button class="set-tile" data-set="dl">${icon('dl')}<span>İndirilenler</span></button><button class="set-tile" data-set="cast">${icon('cast')}<span>Telefondan oynat</span></button>` : ''}${kidActive() ? '' : `<button class="set-tile" data-set="profiles">${icon('home')}<span>${store.profileId() ? `Profil: ${esc(store.profile().name)}` : 'Profiller'}</span></button>`}${memOn() || store.pref('adm.on', false) ? `<button class="set-tile" data-set="member">${icon('star-on')}<span>Üyelik</span></button>` : ''}${store.pref('adm.on', false) && !isPlay() ? `<button class="set-tile" data-set="admin">${icon('lock')}<span>Yönetici</span></button>` : ''}${isPlay() ? '' : `<button class="set-tile" data-set="update">${icon('refresh')}<span>${upd && upd.status === 'available' ? 'Yeni sürüm var' : 'Güncellemeyi denetle'}</span></button>`}</div>`;
   v.innerHTML = `<div class="page">${grid}<div class="sect">Kaynaklar</div>${cards}<button class="btn" id="src-add">${icon('plus')}Kaynak ekle</button><div class="sect">Diğer</div><button class="btn ghost sm" id="clr-rec">Son izlenenleri temizle</button><a class="btn ghost sm" id="privacy-link" href="https://github.com/YonetimMerkezi/-ptvplayer/blob/main/gizlilik-politikasi.md" target="_blank" rel="noopener">Gizlilik politikası</a><p style="color:var(--muted);font-size:.75rem;margin-top:18px">Zevora IPTV bir yayın hizmeti değildir ve içerik sağlamaz. Yalnızca yasal olarak erişim hakkınız olan kaynakları kullanın.</p><p id="ver-tap" style="color:var(--muted);font-size:.75rem">Sürüm ${esc(VERSION)}</p></div>`;
   v.addEventListener('click', onSourcesClick);
+  paintConnections();
+}
+// Etkin listenin bağlantı durumu (kaç cihaz izliyor / en çok kaç): sayfa açılınca sunucudan taze alınır. Sınır doluysa uyarı renginde yazar.
+function paintConnections() {
+  const src = S.source;
+  if (!$('#src-conn')) return;
+  loadConnections(src, net).then((c) => {
+    const el = $('#src-conn');
+    if (!el || !S.source || S.source.id !== src.id) return;
+    const t = connText(c);
+    if (!t) {
+      el.textContent = `Aynı anda en çok ${S.cat.account.maxConnections} cihaz`;
+      return;
+    }
+    el.textContent = `Bağlantı: ${t.text}` + (t.full ? ' · sınır dolu, başka cihazlarda izleniyor' : '');
+    el.classList.toggle('conn-full', t.full);
+  });
 }
 
 // Sürüm satırına art arda 7 dokunuş yönetici panelini açar/gizler (güvenlik gizlilikten değil, token ve paroladan gelir).
@@ -6781,8 +6800,10 @@ async function refreshRemoteConfig({ launch = false, force = false } = {}) {
 
 // Davet koduyla gelen kaynakları yönetici dosyasıyla eşitler: değişiklikler uygulanır, erişimi biten kaynaklar kaldırılır.
 let mgBusy = false;
+// Listeler yönetici yapılandırmasıyla denetlenir: davet kodlu listeler güncellenir, engellenen cihazda ya da geri çekilen listede liste kalkar
+// (oynuyorsa oynatma da durur). Yalnız internetten gelen liste varken çalışır; açılışta, uygulamaya dönünce ve açık kaldıkça yarım saatte bir.
 async function refreshManaged({ launch = false, force = false } = {}) {
-  if (isPlay() || mgBusy || !store.sources().some((s) => s.managed && s.code)) return;
+  if (isPlay() || mgBusy || !store.sources().some((s) => !s.local && (s.url || s.server))) return;
   if (!force && !shouldAutoCheck(store.pref('mg.at', 0), Date.now(), launch ? LAUNCH_MS : CHECK_MS)) return;
   mgBusy = true;
   try {
@@ -6790,6 +6811,7 @@ async function refreshManaged({ launch = false, force = false } = {}) {
     const r = await syncManaged({ store, net, deviceId: deviceId(store), now: Date.now() });
     if (!r || !r.changed) return;
     const cur = S.source && store.sources().find((s) => s.id === S.source.id);
+    if (!cur && pui.isOpen()) pui.close(); // izlenen liste kaldırıldı: yayın da kapanır (bağlantı sağlayıcıda boşalır)
     if (!cur) {
       const next = store.activeSource();
       if (next) await activate(next.id);
@@ -6810,7 +6832,7 @@ async function refreshManaged({ launch = false, force = false } = {}) {
 function mgNotice(removed) {
   const sh = openSheet({
     title: 'Liste erişimi sona erdi',
-    html: removed.map((x) => `<p>${esc(x.reason)}${x.names && x.names.length ? `<br><small>Kaldırılan: ${esc(x.names.join(', '))}</small>` : ''}</p>`).join('') + '<p>Yeni bir kod için listeyi size veren kişiyle görüşün.</p><button class="btn" id="mg-ok" style="width:100%">Tamam</button>',
+    html: removed.map((x) => `<p>${esc(x.reason)}${x.names && x.names.length ? `<br><small>Kaldırılan: ${esc(x.names.join(', '))}</small>` : ''}</p>`).join('') + '<p>Listeyi yeniden kullanmak için listeyi size veren kişiyle görüşün.</p><button class="btn" id="mg-ok" style="width:100%">Tamam</button>',
     mount: (body) => $('#mg-ok', body).addEventListener('click', () => sh.close()),
   });
 }
@@ -8143,6 +8165,7 @@ const castUi = createCastUI({
   guard: () => backupGuard(),
   busy: () => pui.isOpen(),
   onSynced: () => afterSync(),
+  deviceId: () => deviceId(store),
 });
 
 // Eşitlemeden sonra ekran yeni veriyle tazelenir (kaynak hiç yoktuysa uygulama yenilenir, yedek geri yüklemedeki gibi).
@@ -8716,7 +8739,8 @@ function warmStart(tries = 0) {
   }
   // Açılış denetimleri liste etkinleştikten sonra (en geç 20 sn): ilk ekranın verisiyle yarışmasınlar
   afterBoot(2500).then(() => checkForUpdate({ launch: true })).catch(() => {}); // açılışta yeni sürüm var mı bak; varsa üstte şerit çıkar
-  afterBoot(4000).then(() => refreshManaged({ launch: true })).catch(() => {}); // davet koduyla gelen listeler hâlâ geçerli mi
+  afterBoot(4000).then(() => refreshManaged({ launch: true })).catch(() => {}); // davet koduyla gelen listeler hâlâ geçerli mi, cihaz engellendi mi
+  setInterval(() => refreshManaged().catch(() => {}), 10 * 60e3); // uygulama açık kaldıkça (TV'de saatlerce yayın): geri çekme/engelleme yarım saat içinde uygulanır
   afterBoot(5000).then(() => refreshRemoteConfig({ launch: true })).catch(() => {}); // Pro temaların güncel listesi ve bu cihaza verilmiş hediye üyelik
   setTimeout(() => maybeWhatsNew(), 1800);
   try {

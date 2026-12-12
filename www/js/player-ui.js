@@ -862,8 +862,9 @@ export function createPlayerUI({ engine, player, env }) {
       s.innerHTML = '<div class="spinner"></div>' + (st.reconnect ? `<div class="rc">Yeniden bağlanılıyor… (${st.reconnect})</div>` : '');
     } else if (st.status === 'error') {
       s.hidden = false;
-      s.innerHTML = `<div>${esc(st.error)}</div><button class="btn" id="pl-retry">Yeniden dene</button>`;
+      s.innerHTML = `<div>${esc(st.error)}</div><div class="pl-conn" hidden></div><button class="btn" id="pl-retry">Yeniden dene</button>`;
       showUi(true);
+      if (prev !== 'error' && !st.item.localMedia && !st.item.radio && env.connInfo) connCheck(st);
     } else {
       s.hidden = true;
     }
@@ -890,6 +891,19 @@ export function createPlayerUI({ engine, player, env }) {
     if (st.status === 'ended' && musicNow && !st.item.radio) {
       if (prev !== 'ended') musicGo(1, true); // bitişte bir kez: sıradaki şarkı, karışık seçim ya da tekrar
     } else if (st.status === 'ended' && ctx && ctx.autoNext && autoNextOn() && epKey(st) !== nextDismissed && ctx.index < ctx.items.length - 1) go(1);
+  }
+
+  // Yayın açılamadı: sağlayıcıya bağlantı durumu sorulur; sınır doluysa (liste başka cihazlarda izleniyor) hata kutusunda nedeni yazar
+  function connCheck(st) {
+    const id = st.item.id;
+    env.connInfo().then((c) => {
+      if (!c || !(c.max > 0) || c.active < c.max) return;
+      const cur = player.state();
+      const el = q('#pl-status').querySelector('.pl-conn');
+      if (!el || cur.status !== 'error' || !cur.item || cur.item.id !== id) return;
+      el.textContent = `Bağlantı sınırı dolu (${c.active}/${c.max}): bu liste şu an başka cihazlarda izleniyor. O cihazlarda yayını kapatın ya da listenin şifresini değiştirin.`;
+      el.hidden = false;
+    });
   }
 
   // ---- sonraki bölüm geri sayımı ve intro atla ----

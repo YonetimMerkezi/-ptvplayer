@@ -226,6 +226,9 @@ test('syncResult: başarı, eşleşme kaldırılmış, TV hatası/zaman aşımı
   assert.equal(ok.ok, true);
   assert.deepEqual(ok.added, { favs: 2 });
   assert.deepEqual(ok.snapshot, snap);
+  assert.equal(ok.dev, '', 'eski sürüm TV kimlik göndermez');
+  assert.equal(syncResult({ status: 200, body: JSON.stringify({ ok: true, snapshot: snap, dev: 'a1b2c3d4e5f6' }) }).dev, 'a1b2c3d4e5f6', 'TV cihaz kimliğini gönderir (yönetici panelinde engellenebilsin)');
+  assert.equal(syncResult({ status: 200, body: JSON.stringify({ ok: true, snapshot: snap, dev: '<b>x' }) }).dev, '', 'bozuk kimlik alınmaz');
   assert.equal(syncResult({ status: 200, body: '{"ok":true}' }).ok, false, 'veri yoksa geçersiz');
   assert.equal(syncResult({ status: 200, body: 'bozuk' }).ok, false);
   assert.equal(syncResult({ status: 401, body: '' }).unpaired, true);

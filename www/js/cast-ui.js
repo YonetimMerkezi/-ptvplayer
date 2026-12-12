@@ -9,7 +9,7 @@ import { makeSnapshot, parseSnapshot, applySnapshot, emptyAdded, addedTotal, des
 
 const AUTO_SYNC_MS = 3 * 60 * 1000; // kendiliğinden eşitleme denemeleri arası
 
-// deps: { plugin, store, pad, toast, icon, esc, openSheet, openPage, fmtDuration, isTv(), playCast({item,targets,startAt}), stopCast(), remoteExt()?, remoteCmd(cmd)?, guard()?, busy()?, onSynced() }
+// deps: { plugin, store, pad, toast, icon, esc, openSheet, openPage, fmtDuration, isTv(), playCast({item,targets,startAt}), stopCast(), remoteExt()?, remoteCmd(cmd)?, guard()?, busy()?, onSynced(), deviceId()? }
 // Kumanda ekranının sekmeleri, hızlı geçiş düğmeleri ve fare hızları
 const REMOTE_TABS = [['k', 'Kumanda'], ['f', 'Fare'], ['y', 'Yaz'], ['d', 'Daha']];
 const REMOTE_SHORTCUTS = [['home', 'Ana sayfa'], ['live', 'Canlı TV'], ['movies', 'Filmler'], ['series', 'Diziler'], ['guide', 'Rehber'], ['sport', 'Spor'], ['favs', 'Favoriler'], ['recent', 'Geçmiş'], ['search', 'Ara'], ['sources', 'Ayarlar']];
@@ -272,7 +272,16 @@ export function createCastUI(deps) {
     const parsed = parseSnapshot(res.snapshot);
     const mine = parsed.ok ? applySnapshot(store, parsed.snap) : emptyAdded();
     if (addedTotal(mine) && deps.onSynced) deps.onSynced();
+    rememberTv(dev, res.dev);
     return { ok: true, tv: { ...emptyAdded(), ...res.added }, phone: mine };
+  }
+
+  // Liste aktarılan TV'ler (yönetici paneli › Cihazlar): TV'nin cihaz kimliği, adı, son eşitleme ve aktarılan listeler. Kimlik eski sürümlü TV'de gelmez.
+  function rememberTv(dev, id) {
+    const list = (store.pref('sync.tvs', []) || []).filter((x) => x && (id ? x.id !== id : x.pair !== dev.id));
+    const lists = store.sources().filter((s) => !s.local).map((s) => s.name).slice(0, 10);
+    list.unshift({ id: id || '', pair: dev.id, name: String(dev.name || 'TV').slice(0, 60), at: Date.now(), lists });
+    store.setPref('sync.tvs', list.slice(0, 30));
   }
 
   async function syncWithTv() {
@@ -754,7 +763,7 @@ export function createCastUI(deps) {
             if (deps.onSynced) deps.onSynced();
             toast('Telefonla eşitlendi: ' + describeAdded(added), 5000);
           }
-          reply = { ok: true, body: JSON.stringify({ ok: true, added, snapshot: makeSnapshot(store) }) };
+          reply = { ok: true, body: JSON.stringify({ ok: true, added, snapshot: makeSnapshot(store), dev: deps.deviceId ? deps.deviceId() : '' }) }; // dev: telefon bu TV'yi yönetici panelinde gösterir (listeyi uzaktan kaldırmak için)
         }
       } catch {
         reply = { ok: false, body: JSON.stringify({ error: 'TV eşitlemeyi uygulayamadı' }) };

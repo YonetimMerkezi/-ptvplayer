@@ -65,6 +65,12 @@ export function timeshiftUrl(cfg, streamId, startMs, durationMin, timeZone, ext 
   return `${normalizeServer(cfg.server)}/timeshift/${q(cfg.user)}/${q(cfg.pass)}/${Math.max(1, Math.round(durationMin))}/${archiveStamp(startMs, timeZone)}/${streamId}.${ext}`;
 }
 
+// Bağlantı durumu metni: { active, max } → "1/2 kullanımda", sınır doluysa full: true. Sağlayıcı bilgiyi vermiyorsa null.
+export function connText(c) {
+  if (!c || !(c.max > 0) || c.active == null) return null;
+  return { text: `${c.active}/${c.max} kullanımda`, full: c.active >= c.max };
+}
+
 export function checkAuth(json) {
   const info = json && json.user_info;
   if (!info || typeof info !== 'object') return { ok: false, reason: 'Sunucu geçerli bir Xtream yanıtı vermedi.' };
@@ -78,6 +84,7 @@ export function checkAuth(json) {
     ok: true,
     expires: Number.isFinite(exp) && exp > 0 ? exp * 1000 : null,
     maxConnections: Number(info.max_connections) || null,
+    activeConnections: Number.isFinite(Number(info.active_cons)) && String(info.active_cons) !== '' ? Number(info.active_cons) : null, // şu an açık bağlantı (izleyen cihaz) sayısı
     timezone: String((json.server_info && json.server_info.timezone) || ''),
   };
 }

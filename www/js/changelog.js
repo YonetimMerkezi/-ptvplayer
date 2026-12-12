@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 279,
+    title: 'Bağlantı durumu ve listeyi uzaktan kaldırma',
+    items: [
+      'Ayarlar › Kaynaklar’da listenin bağlantı durumu yazar (ör. 2/2 kullanımda); sınır doluysa uyarı verir. Yayın açılamayınca oynatıcı sınırın dolu olup olmadığını da söyler',
+      'Yönetici paneli › Cihazlar › Listeyi cihazlardan geri çek: liste, seçtiğiniz cihazlar dışında, telefondan aktarıldığı ya da elle girildiği her cihazdan kalkar; izleniyorsa yayın kapanır',
+      'Liste aktarılan TV’ler panelde listelenir, tek dokunuşla engellenir; engellenen cihazdaki bütün internet listeleri kalkar. Değişiklik uygulama açıksa yarım saat içinde, kapalıysa açılınca uygulanır',
+    ],
+  },
+  {
     id: 278,
     title: 'Menü üstte, yeni vitrin',
     items: [
