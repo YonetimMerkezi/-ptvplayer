@@ -2,6 +2,10 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  276: {
+    title: 'webOS: smooth category browsing',
+    items: ['In list view, moving between categories no longer reloads the content on the right at every step; it opens once focus rests on a category, and background preloading waits while you move'],
+  },
   275: {
     title: 'webOS: automatic recovery for channels that won’t play',
     items: ['If a channel’s picture can’t be decoded, the other format (HLS ↔ MPEG-TS) and then the channel’s other versions (HD/SD; HEVC/4K last) are tried automatically; what works is remembered for that channel'],

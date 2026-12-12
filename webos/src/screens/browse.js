@@ -41,6 +41,10 @@ const logoHtml = (u) => (u && !resimOlu(u) ? '<img src="' + esc(u) + '" alt="">'
 const yildiz = (sid, it) => (ctx.store.isFav(sid, it.id) ? '<i class="star">' + ikon.yildiz + '</i>' : '');
 
 // ilkOdak: 'kb' verilirse kategori başlık çubuğunda (görünüm düğmesinde) açılır: görünüm değişince ekran yeniden kurulurken
+// Kategoride odak bu kadar durunca içerik yüklenir (ms): bellekte hazırsa kısa, ağdan gelecekse biraz uzun
+const KAT_BEKLE_HAZIR = 250;
+const KAT_BEKLE_AG = 450;
+
 export function browseScreen({ kind, ilkOdak }) {
   const src = ctx.store.active();
   const sid = src ? src.id : '';
@@ -116,6 +120,7 @@ export function browseScreen({ kind, ilkOdak }) {
   let secilenKat = null;
   let yukSayac = 0;
   let katT = 0;
+  let onNo = 0; // komşu kategorilerin arka plan ön yüklemesi (gezinirken durur)
   let sessiz = false; // geri dönüşte kategori listesi yenilenirken odak olayı içeriği yeniden yüklemesin (liste başa atlıyordu)
   let epgT = 0;
   let epgNo = 0;
@@ -166,10 +171,14 @@ export function browseScreen({ kind, ilkOdak }) {
         if (sessiz) return;
         clearTimeout(katT);
         if (acilir) return; // Filmler/Diziler: kartlarda gezerken içerik yüklenmez; OK ile seçilen kategori açılır
-        // Bellekte hazır kategori beklemeden açılır; ağdan gelecek olan, hızlı gezinirken istek yağmasın diye kısa süre bekletilir
+        // Kategoriler arasında gezerken sağdaki içerik her adımda yeniden çizilmez (eski TV'de takılmanın asıl sebebi buydu):
+        // yalnız başlık değişir, arka plandaki ön yükleme durur; içerik, odak kategoride kısa süre durunca yüklenir.
+        // Bellekte hazır kategori daha kısa bekler; ağdan gelecek olan, basılı tutarken istek yağmasın diye biraz daha bekler.
+        onNo++;
+        if (katBasEl) katBasEl.textContent = c.name || '';
         const hazir = c.klasor || (provider() && provider().hazir && provider().hazir(gercekTur, c.id));
-        if (hazir) katYukle(c);
-        else katT = setTimeout(() => katYukle(c), 160);
+        if (!secilenKat || c.klasor) return katYukle(c); // ekran açılırken ilk kategori ve (küçük, ağsız) klasörler beklemeden açılır
+        katT = setTimeout(() => katYukle(c), hazir ? KAT_BEKLE_HAZIR : KAT_BEKLE_AG);
       },
       onActivate: () => kategoriAc(),
     });
@@ -333,7 +342,6 @@ export function browseScreen({ kind, ilkOdak }) {
 
   // Açık kategorinin altındaki ve üstündeki komşular, ön planı bekletmeden sırayla arka planda önbelleğe alınır:
   // kategoriler arasında gezerken içerik hazır gelir. Aynı anda tek istek; kategori değişince zincir durur.
-  let onNo = 0;
   function komsuOnYukle(c) {
     if (kind === 'favs' || kind === 'recents' || kind === 'guide' || !cats || !provider() || provider().type !== 'xtream' || c.klasor) return;
     const no = ++onNo;

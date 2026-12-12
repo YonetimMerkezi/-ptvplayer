@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 276,
+    title: 'webOS: kategoriler arasında akıcı gezinme',
+    items: ['Liste görünümünde kategoriler arasında gezerken sağdaki içerik her adımda yeniden yüklenmez; odak bir kategoride kısa süre durunca açılır, arka plan ön yüklemesi gezinirken bekler'],
+  },
+  {
     id: 275,
     title: 'webOS: açılmayan kanallarda otomatik kurtarma',
     items: ['Kanalın görüntüsü çözülemezse önce öbür biçim (HLS ↔ MPEG-TS), sonra aynı kanalın öbür sürümleri (HD/SD; HEVC/4K en son) kendiliğinden denenir; çalışan yol kanal için hatırlanır'],

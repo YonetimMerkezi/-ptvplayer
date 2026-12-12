@@ -256,3 +256,11 @@ test('klasörler: kategori başlık çubuğunda Klasörler (yeni klasör, adland
   assert.match(b, /const it = list && list\.items\.length \? list\.cur : null;\s*if \(!it \|\| \(it\.kind !== 'live' && it\.kind !== 'movie' && it\.kind !== 'series'\)\) return toast\('Önce listeden bir öğe seçin'\);\s*menu\.ac\(klasoreEkleMenusu\(it\)\);/);
   assert.match(b, /\{ ad: '＋ Yeni klasör…', calis: \(\) => yeniKlasor\(it\) \}/, 'eklerken yeni klasör de açılabilir');
 });
+
+test('kategori gezinme: sağdaki içerik her adımda çizilmez; odak kategoride durunca yüklenir, ön yükleme gezinirken durur', () => {
+  const b = readFileSync(new URL('../webos/src/screens/browse.js', import.meta.url), 'utf8');
+  assert.match(b, /onNo\+\+;\s*if \(katBasEl\) katBasEl\.textContent = c\.name \|\| '';/);
+  assert.match(b, /katT = setTimeout\(\(\) => katYukle\(c\), hazir \? KAT_BEKLE_HAZIR : KAT_BEKLE_AG\);/);
+  assert.ok(!/if \(hazir\) katYukle\(c\);/.test(b), 'hazır kategori bile her adımda çizilmez');
+  assert.match(b, /if \(!secilenKat \|\| c\.klasor\) return katYukle\(c\);/, 'ilk açılışta ve klasörde bekleme yok');
+});
