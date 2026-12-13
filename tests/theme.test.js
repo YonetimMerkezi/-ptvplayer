@@ -60,7 +60,7 @@ test('çok renkli temalar: hepsi; applyTheme data-multi ve data-vivid yazar, esk
   const multi = THEMES.filter((t) => t.multi);
   assert.equal(multi.length, THEMES.length, 'tek renkli tema kalmamalı');
   const vivid = THEMES.filter((t) => t.vivid).map((t) => t.id);
-  assert.deepEqual(vivid, ['green', 'blue', 'cyan', 'purple', 'orange', 'red', 'midnight', 'ocean', 'graphite', 'rose', 'daylight', 'sand', 'mint', 'lavender', 'paper']);
+  assert.deepEqual(vivid, ['green', 'blue', 'cyan', 'purple', 'orange', 'red', 'midnight', 'ocean', 'graphite', 'rose']);
   for (const t of THEMES.filter((x) => x.vivid)) assert.ok(['glass', 'solid', 'neon'].includes(t.vivid), `${t.id}: bilinmeyen biçim`);
   const doc = { documentElement: { dataset: {} }, querySelector: () => null };
   assert.equal(applyTheme('neon', doc), 'neon');
@@ -184,21 +184,3 @@ test('çok renkli temalarda sayfa içi renk dağılımı: öğeler paletin altı
   assert.doesNotMatch(blok, /color:\s*#fff\b|color:\s*white/i, 'dağılım kurallarında beyaz yazı olmamalı');
 });
 
-
-test('açık temalar: Gün ışığı, Kum, Nane, Lavanta, Kâğıt; applyTheme data-light yazar, koyu temada siler; açık uyarlamalar CSS içinde', () => {
-  const light = THEMES.filter((t) => t.light).map((t) => t.id);
-  assert.deepEqual(light, ['daylight', 'sand', 'mint', 'lavender', 'paper']);
-  const doc = { documentElement: { dataset: {} }, querySelector: () => null };
-  applyTheme('sand', doc);
-  assert.equal(doc.documentElement.dataset.light, '1');
-  applyTheme('green', doc);
-  assert.equal('light' in doc.documentElement.dataset, false);
-  const css = readFileSync(new URL('../www/css/app.css', import.meta.url), 'utf8');
-  for (const id of light) {
-    const own = (css.match(new RegExp(`html\\[data-theme="${id}"\\] \\{([^}]*)\\}`)) || [])[1] || '';
-    assert.match(own, /--text: #[0-3]/, `${id}: koyu yazı`);
-    assert.match(own, /--bg: #[e-f]/, `${id}: açık zemin`);
-  }
-  assert.match(css, /html\[data-light\] \{ --ring: #0b1220;/, 'odak halkası açık zeminde koyu');
-  assert.match(css, /html\[data-light\] #hero-bg::after \{/, 'vitrin gölgesi açık zemine uyarlanır');
-});

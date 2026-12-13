@@ -4,9 +4,6 @@
 Ne zaman çalıştırılır: ana ekran ya da bir temanın renkleri değiştiğinde (www/js/theme.js'e tema eklendiğinde de).
 Çıktı: www/img/themes/<tema-kimliği>.webp  (tests/theme.test.js her temanın görüntüsü var mı diye bakar)
 
-Not (13 Aralık 2026): şu anki kart görselleri yeni arayüzün demo verili ana ekranından alındı:
-  TEMA=<kimlik> CIKTI=/tmp/onz/<kimlik> node play/ekran/cek.mjs tel-ana, sonra alttan 390:640 oranında kırpılıp 585×960 WEBP (kalite 78).
-
 Gerekenler: python3 playwright (+ Chrome), Pillow. Betik www/ klasörünü ve mock/server.mjs'i kendisi başlatır.
 Kullanım:  python3 scripts/theme-previews.py [tema-kimliği ...]   (kimlik verilmezse hepsi)
 """

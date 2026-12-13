@@ -18,13 +18,6 @@ export const THEMES = [
   { id: 'ocean', name: 'Okyanus', swatch: 'linear-gradient(135deg, #14b8a6 0%, #2563eb 50%, #10b981 100%)', bar: '#041923', multi: true, vivid: 'glass' },
   { id: 'graphite', name: 'Grafit', swatch: 'linear-gradient(135deg, #94a3b8 0%, #8b5cf6 50%, #14b8a6 100%)', bar: '#101318', multi: true, vivid: 'solid' },
   { id: 'rose', name: 'Gül kurusu', swatch: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #fb923c 100%)', bar: '#1b0a14', multi: true, vivid: 'neon' },
-  // Açık temalar (light: true): açık zemin, koyu yazı. CSS'te html[data-light] kuralları koyu temaya göre yazılmış beyaz yazı ve
-  // yarı saydam beyaz panelleri açık zemine uyarlar; film/kanal görselleri ve oynatıcı karanlık kalır.
-  { id: 'daylight', name: 'Gün ışığı', swatch: 'linear-gradient(135deg, #e0ecff 0%, #ffffff 50%, #2563eb 100%)', bar: '#eef3fb', multi: true, vivid: 'glass', light: true },
-  { id: 'sand', name: 'Kum', swatch: 'linear-gradient(135deg, #fde7cf 0%, #fffaf3 50%, #c2410c 100%)', bar: '#f6efe4', multi: true, vivid: 'glass', light: true },
-  { id: 'mint', name: 'Nane', swatch: 'linear-gradient(135deg, #c9f2e1 0%, #ffffff 50%, #0f766e 100%)', bar: '#eaf7f1', multi: true, vivid: 'glass', light: true },
-  { id: 'lavender', name: 'Lavanta', swatch: 'linear-gradient(135deg, #e6dcfd 0%, #ffffff 50%, #7c3aed 100%)', bar: '#f2effb', multi: true, vivid: 'glass', light: true },
-  { id: 'paper', name: 'Kâğıt', swatch: 'linear-gradient(135deg, #ffffff 0%, #f1f2f4 55%, #111827 100%)', bar: '#f7f7f8', multi: true, vivid: 'glass', light: true },
 ];
 export const DEFAULT_THEME = 'green';
 
@@ -49,8 +42,6 @@ export function applyTheme(id, doc = globalThis.document) {
     else delete doc.documentElement.dataset.multi;
     if (t.vivid) doc.documentElement.dataset.vivid = t.vivid;
     else delete doc.documentElement.dataset.vivid;
-    if (t.light) doc.documentElement.dataset.light = '1';
-    else delete doc.documentElement.dataset.light;
     const meta = doc.querySelector && doc.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', t.bar);
   }

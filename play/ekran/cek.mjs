@@ -9,7 +9,7 @@ import { startDemo } from './demo-sunucu.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..', 'www');
-const OUT = process.env.CIKTI || path.join(HERE, 'ham');
+const OUT = path.join(HERE, 'ham');
 fs.mkdirSync(OUT, { recursive: true });
 
 const demo = await startDemo(0);
@@ -27,7 +27,7 @@ const APP = `http://127.0.0.1:${srv.address().port}/`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function open({ tv = false, extra = { __theme: process.env.TEMA } } = {}) {
+async function open({ tv = false, extra = {} } = {}) {
   const ctx = await browser.newContext(tv ? { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' } : { viewport: { width: 400, height: 711 }, deviceScaleFactor: 2.7, isMobile: true, hasTouch: true, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   // Spor ekranı: ESPN biçiminde uydurma maçlar (yalnız ilk lig); diğer ligler boş
@@ -42,11 +42,11 @@ async function open({ tv = false, extra = { __theme: process.env.TEMA } } = {}) 
     if (localStorage.getItem('iptv.demo')) return;
     localStorage.setItem('iptv.demo', '1');
     set('pref.seen.changelog', 9999);
-    set('pref.set.theme', extra.__theme || 'neon'); // logoya en yakın tema (lacivert-mor); TEMA ortam değişkeniyle değişir
+    set('pref.set.theme', 'neon'); // logoya en yakın tema (lacivert-mor)
     set('cfg.proThemes', []);
     set('sources', [{ id: 'demo', type: 'xtream', name: 'Evim', server: url, user: 'demo', pass: 'demo', epgUrl: url + '/xmltv.php' }]);
     set('active', 'demo');
-    for (const [k, v] of Object.entries(extra)) if (!k.startsWith('__')) set(k, v);
+    for (const [k, v] of Object.entries(extra)) set(k, v);
   }, { url: demo.url, extra });
   await page.goto(APP + (tv ? '?tv=1' : ''));
   await wait(4500);
