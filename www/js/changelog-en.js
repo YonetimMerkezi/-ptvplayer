@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  286: {
+    title: 'New theme: Polaris',
+    items: [
+      'New theme: Polaris, with northern lights and snowy mountain artwork and a teal accent',
+      'Polaris has a light and a dark mode: Settings > App theme > Dark mode / Light mode',
+    ],
+  },
   285: {
     title: 'Longer plot in the TV showcase',
     items: [

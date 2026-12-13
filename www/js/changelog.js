@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 286,
+    title: 'Yeni tema: Polaris',
+    items: [
+      'Yeni tema: Polaris. Kuzey ışıkları ve karlı dağ görseli, turkuaz vurgu',
+      "Polaris'in açık ve koyu modu var: Ayarlar › Uygulama teması › Koyu mod / Açık mod",
+    ],
+  },
+  {
     id: 285,
     title: 'TV vitrininde daha uzun konu',
     items: [

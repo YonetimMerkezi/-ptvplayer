@@ -37,7 +37,7 @@ export const previewUrl = (id) => `img/themes/${themeById(id).id}.webp`;
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 // Mod: açık/koyu sürümü olan temalarda (modes) seçilen mod; diğer temalarda yok sayılır.
-export const THEME_MODES = [['dark', 'Koyu'], ['light', 'Açık']];
+export const THEME_MODES = [['dark', 'Koyu mod'], ['light', 'Açık mod']];
 export const themeLight = (t, mode) => !!(t && t.modes && mode === 'light');
 // Seçimi sayfaya uygular (kök öğede data-theme, açık modda data-light + tarayıcı çubuğu rengi); geçerli kimliği döndürür.
 export function applyTheme(id, doc = globalThis.document, mode = 'dark') {
