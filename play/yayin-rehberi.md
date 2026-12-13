@@ -4,7 +4,7 @@ Telefondan kullanılacak şekilde sıralandı. Kutulardaki metinleri olduğu gib
 
 ## 1. Başlamadan önce bilmen gerekenler
 
-- **IPTV uygulamaları Play'de sıkı incelenir.** Telif şikâyetiyle kaldırılan örnekler var. Uygulamanın içerik sağlamadığı mağaza metninde ve inceleme notunda açıkça yazılı (aşağıda). Sana ait olmayan kanal adı, logo ya da marka metinde ve ekran görüntülerinde kullanılmadı.
+- **IPTV uygulamaları Play'de sıkı incelenir.** Telif şikâyetiyle kaldırılan örnekler var. Uygulamanın içerik sağlamadığı mağaza metninde ve inceleme notunda açıkça yazılı (aşağıda). Sana ait olmayan kanal adı, logo ya da marka metinde ve ekran görüntülerinde kullanılmadı (ekran görüntülerindeki içerik uydurmadır).
 - **Marka adı:** Uygulamadaki “Netflix gibi / Netflix düzeni” adları “Vitrinli satırlar” ve “Öne çıkanlar önce” olarak değiştirildi; arayüzde ve mağaza metninde üçüncü tarafın marka adı geçmiyor (kanal/kategori adları kullanıcının kendi listesinden gelir).
 - **Üçüncü taraf kaynaklar:** Spor, yayın akışı ve içerik uyarıları bazı sitelerden ve ücretsiz uç noktalardan okunuyor (Google Çeviri'nin resmî olmayan uç noktası dahil). Bunların kullanım şartlarını ayrıca değerlendirmek gerekir; şikâyet gelirse ilgili özellik kapatılabilir.
 - **Depo herkese açık.** İçindeki APK imza anahtarı ve parolası (iptvplayer) herkes tarafından görülebiliyor. Play'de gerçek imza anahtarını Google tutacak; yine de APK imzası için yeni anahtar üretmek APK kullanıcılarının güncellemesini bozacağından ellemedim.
@@ -24,125 +24,152 @@ Telefondan kullanılacak şekilde sıralandı. Kutulardaki metinleri olduğu gib
 
 ## 3. Mağaza girişi
 
-**Uygulama adı** (15/30)
+**Uygulama adı** (11/30)
 ```
 Zevora IPTV
 ```
 
 **Kısa açıklama – Türkçe** (79/80)
 ```
-M3U ve Xtream listeleriniz için canlı TV, film ve dizi oynatıcı. İçerik sunmaz.
+M3U ve Xtream listen için canlı TV, film, dizi ve spor oynatıcı. İçerik sunmaz.
 ```
 
-**Tam açıklama – Türkçe** (1831/4000)
+**Tam açıklama – Türkçe**
 ```
-Zevora IPTV; kendi M3U listenizi ya da Xtream hesabınızı ekleyip canlı TV, film ve dizileri tek yerde izlemenizi sağlayan bir medya oynatıcıdır.
+Zevora IPTV, kendi M3U listeni ya da Xtream hesabını ekleyip canlı TV, film ve dizileri tek yerde, sade ve hızlı bir arayüzle izlemeni sağlayan bir medya oynatıcıdır. Telefonda ve Android TV'de aynı rahatlıkla çalışır.
 
-ÖNEMLİ: Uygulama hiçbir kanal, film, dizi ya da yayın aboneliği sağlamaz ve satmaz. Yalnızca yasal olarak erişim hakkınız olan kaynakları ekleyin.
+ÖNEMLİ: Uygulama hiçbir kanal, film, dizi ya da yayın aboneliği sağlamaz ve satmaz. Yalnızca yasal olarak erişim hakkın olan kaynakları ekle.
 
-NELER YAPAR
-• Canlı TV: kategoriler, arama, favoriler, son izlenenler
-• TV rehberi: şimdi ve sıradaki programlar, program hatırlatıcıları
-• Film ve diziler: yatay satırlar, vitrin, kaldığınız yerden devam, izleme listesi
-• Fragman ve oyuncular: film ekranında ve vitrinde fragman oynatma, fotoğraflı oyuncu ve yönetmen kartları, oyuncunun listenizdeki diğer yapımları
-• Türkçe ve İngilizce arayüz: dili ayarlardan seçin ya da cihaz dilini izletin
-• Ne izlesem: türe göre en fazla 3 öneri, “Şaşırt beni” ile tek film
-• Çoklu ekran: aynı anda birden fazla kanal
-• Kayıt ve indirme: canlı yayını kaydedin, filmleri çevrimdışı izleyin
-• Android TV: kumandayla tam gezinme, telefondaki listeyi QR kodla TV'ye aktarma, telefondan TV'ye gönderme ve yönetme
-• Bugün TV'de, dizi akışı ve spor ekranı: maç saatleri, takım ve dizi takibi
-• Çocuk kilidi, aile profilleri, uygulama şifresi
-• Renkli temalar, yedekleme ve geri yükleme
+ANA SAYFA VE VİTRİN
+• Canlı TV, son eklenen filmler ve diziler tek ekranda
+• Odaklandığın yapımın geniş görseli, puanı ve konusu vitrinde
+• Kaldığın yerden devam et, izleme listen her zaman elinin altında
+
+CANLI TV VE TV REHBERİ
+• Kategoriler, arama, favori kanallar, son izlenenler
+• Her kanalda şimdiki ve sıradaki program
+• Saat saat TV rehberi, arşivli kanallarda geçmiş yayınları izleme
+• “Bugün TV'de”: günün maçları, filmleri ve dizileri tek listede
+• Program hatırlatıcıları; aynı maç için kurulan çift hatırlatıcılar birleşir
+
+FİLM VE DİZİLER
+• Yeni eklenenler, en çok puan alanlar ve türler yatay satırlarda
+• Ayrıntı sayfası: konu, yönetmen, oyuncular, içerik uyarıları
+• Fragman oynatma ve fotoğraflı oyuncu kartları
+• “Ne izlesem?”: türe göre 3 öneri ya da “Şaşırt beni”
+• Diziler sezon sezon, bölüm ilerlemesi ve yeni bölüm takibi
+
+SPOR
+• Fikstür, canlı skor ve puan durumu
+• Maç ayrıntısı: olaylar, kadro ve istatistik
+• Takım takibi ve maç hatırlatıcısı; maçı yayınlayan kanalı bulma
+
+ANDROID TV
+• Kumandayla tam gezinme, üstte sabit menü
+• Büyük, okunaklı arayüz; canlı yayın önizlemesi ve otomatik fragman (gecikmesi ayarlanabilir)
+• Telefondaki listeni QR kodla TV'ye aktar, telefondan TV'ye gönder ve yönet
+
+DAHA FAZLASI
+• Çoklu ekran, canlı yayın kaydı, film ve dizi indirme
+• Radyo ve müzik, medya merkezi, resim içinde resim
+• Profiller, şifreli çocuk profili, uygulama kilidi
+• Renkli temalar, yedekleme ve geri yükleme, otomatik liste yenileme
+• Türkçe ve İngilizce arayüz
 
 ÜYELİK
-İlk 7 gün ücretsiz deneyin. Sonrasında uygulamayı kullanmak için yıllık Standart üyelik gerekir. Yıllık Pro üyelik ek özellikleri açar: çoklu ekran, kayıt, indirme, birden fazla kaynak, yatay satır görünümü, fragman oynatma, oyuncu ayrıntıları, renkli temalar, yedekleme, hatırlatıcılar, spor ayrıntıları, dizi ve takım takibi, TV'den oynatma, listeyi QR kodla TV'ye aktarma, çocuk kilidi ve profiller. Abonelik Google Play üzerinden alınır ve yıllık yenilenir; istediğiniz zaman Google Play'de Abonelikler bölümünden iptal edebilirsiniz.
+İlk 7 gün ücretsiz dene. Sonrasında uygulamayı kullanmak için yıllık Standart üyelik gerekir. Yıllık Pro üyelik ek özellikleri açar: çoklu ekran, kayıt, indirme, birden fazla kaynak, vitrinli satırlar, fragman, oyuncu ayrıntıları, özel temalar, yedekleme, hatırlatıcılar, spor ayrıntıları, dizi ve takım takibi, telefondan TV'ye gönderme, listeyi QR kodla TV'ye aktarma, çocuk kilidi ve profiller. Abonelik Google Play üzerinden alınır ve yıllık yenilenir; istediğin zaman Google Play'de Abonelikler bölümünden iptal edebilirsin.
 
 GİZLİLİK
-Hesap gerekmez. Reklam ve izleme yoktur. Kaynaklarınız, parolalarınız ve izleme geçmişiniz yalnızca cihazınızda kalır.
+Hesap gerekmez. Reklam ve izleme yoktur. Kaynakların, parolaların ve izleme geçmişin yalnızca cihazında kalır.
 ```
 
-**Yenilikler – Türkçe** (293/500)
+**Yenilikler – Türkçe** (≤500)
 ```
-Yeni: uygulama dili Türkçe ya da İngilizce seçilebilir. Fragman oynatma (film ve dizi ekranı, vitrin) ve fotoğraflı oyuncu kartları Pro üyeliğe bağlandı. Telefondaki listeyi QR kodla TV'ye aktarın (Pro). Ne izlesem bölümünde en fazla 3 öneri, “Şaşırt beni” ile tek film. 7 gün ücretsiz deneme.
-```
-
-**English (ek dil, istersen)** – Short description (80/80)
-```
-Player for your own M3U and Xtream sources: live TV, movies, series. No content.
+Yeni görünüm: üstte sabit menü, Android TV'de kumandayla daha akıcı gezinme. Vitrinde konu daha uzun, alttaki satırın başlığı görünür. Otomatik oynatma gecikmesi ayarı. Ses tuşu sessiz fragmanın sesini açar. Spor: kulüp adları ve armaları güncel. Aynı maç için kurulan çift hatırlatıcılar birleşir.
 ```
 
-Full description (1776/4000)
+**English (ek dil)** – Short description (74/80)
 ```
-Zevora IPTV is a media player: add your own M3U playlist or Xtream account and watch live TV, movies and series in one place.
+Player for your own M3U and Xtream lists: live TV, movies, series, sports.
+```
+
+Full description
+```
+Zevora IPTV is a media player: add your own M3U playlist or Xtream account and watch live TV, movies and series in one place, with a clean and fast interface. It works just as well on phones and Android TV.
 
 IMPORTANT: The app does not provide or sell any channels, movies, series or streaming subscriptions. Only add sources you have the legal right to access.
 
-WHAT IT DOES
-• Live TV: categories, search, favourites, recently watched
-• TV guide: now and next programmes, programme reminders
-• Movies and series: horizontal rows, showcase, resume where you left off, watchlist
-• Trailers and cast: trailer playback on the title screen and showcase, cast and director cards with photos, a person's other titles in your list
-• What to watch: up to 3 picks by genre, or one film with “Surprise me”
-• Multi-screen: several channels at once
-• Record and download: record live streams, watch movies offline
-• Android TV: full remote-control navigation, move your phone's list to the TV with a QR code, send from phone to TV and control it
-• Today on TV, series schedule and sports screen: match times, team and series follow
-• Child lock, family profiles, app passcode
-• Colour themes, backup and restore
-• Turkish and English interface: pick the language in settings or follow the device
+HOME AND SHOWCASE
+• Live TV, recently added movies and series on one screen
+• The focused title's wide artwork, rating and plot in the showcase
+• Resume where you left off; your watchlist is always at hand
+
+LIVE TV AND TV GUIDE
+• Categories, search, favourite channels, recently watched
+• Now and next programme on every channel
+• Hour-by-hour TV guide; watch past programmes on channels with archive
+• “Today on TV”: the day's matches, movies and series in one list
+• Programme reminders; duplicate reminders for the same match are merged
+
+MOVIES AND SERIES
+• Recently added, top rated and genres in horizontal rows
+• Detail page: plot, director, cast, content warnings
+• Trailer playback and cast cards with photos
+• “What to watch?”: 3 picks by genre, or “Surprise me”
+• Series by season, episode progress and new episode follow
+
+SPORTS
+• Fixtures, live scores and standings
+• Match details: events, line-ups and statistics
+• Team follow and match reminders; find the channel showing the match
+
+ANDROID TV
+• Full remote-control navigation with a fixed top menu
+• Large, readable interface; live preview and automatic trailers (adjustable delay)
+• Move your phone's list to the TV with a QR code, send from phone to TV and control it
+
+MORE
+• Multi-screen, live recording, movie and series downloads
+• Radio and music, media centre, picture-in-picture
+• Profiles, PIN-protected kids profile, app lock
+• Colour themes, backup and restore, automatic list refresh
+• Turkish and English interface
 
 MEMBERSHIP
-Try it free for 7 days. After that a yearly Standard membership is needed to keep using the app. A yearly Pro membership unlocks extra features: multi-screen, recording, downloads, multiple sources, row layout, trailer playback, cast details, colour themes, backup, reminders, sports details, series and team follow, casting to TV, moving your list to the TV by QR code, child lock and profiles. Subscriptions are bought through Google Play and renew yearly; cancel any time in Google Play under Subscriptions.
+Try it free for 7 days. After that a yearly Standard membership is needed to keep using the app. A yearly Pro membership unlocks extra features: multi-screen, recording, downloads, multiple sources, showcase rows, trailers, cast details, special themes, backup, reminders, sports details, series and team follow, sending from phone to TV, moving your list to the TV by QR code, kids lock and profiles. Subscriptions are bought through Google Play and renew yearly; cancel any time in Google Play under Subscriptions.
 
 PRIVACY
 No account needed. No ads, no tracking. Your sources, passwords and watch history stay on your device.
 ```
 
-What's new (272/500)
+What's new
 ```
-New: the app language can be Turkish or English. Trailer playback (title screen and showcase) and cast cards with photos are now Pro. Move your phone's list to the TV with a QR code (Pro). Up to 3 picks in What to watch, and “Surprise me” gives one film. 7-day free trial.
+New look: fixed top menu and smoother remote navigation on Android TV. Longer plot in the showcase; the next row's title stays visible. Autoplay delay setting. Volume keys unmute a muted trailer. Sports: up-to-date club names and crests. Duplicate reminders for the same match are merged.
 ```
 
-**Kategori:** Video Oynatıcılar ve Düzenleyiciler. **Etiketler:** Medya oynatıcı. **İletişim e-postası:** senin e-postan (zorunlu). **Gizlilik politikası URL'si:**
+**Kategori:** Video Oynatıcılar ve Düzenleyiciler. **Etiketler:** Medya oynatıcı. **İletişim e-postası:** karagozyazilim12@gmail.com (zorunlu). **Gizlilik politikası URL'si:**
 ```
 https://github.com/YonetimMerkezi/-ptvplayer/blob/main/gizlilik-politikasi.md
 ```
 
-**Görseller** (klasör: `play/graphics`; telefondan indirmek için "play" sürüm kaydındaki `play-gorselleri.zip`, klasör düzeniyle aynı):
+### Görseller (13 Aralık 2026, yeni arayüz, logo renkleri)
+
+Klasör `play/graphics`. Telefondan indirmek için GitHub > Releases > “Google Play paketi” (etiket `play`) > `play-gorselleri.zip` (klasör düzeniyle aynı). Hepsi gerçek uygulama ekranıdır; tema “Neon cam” (logoya en yakın lacivert-mor). Çerçeveler logonun renkleriyle hazırlandı: lacivert zemin, camgöbeği → mavi → mor geçiş.
+
 - Uygulama simgesi 512×512: `simge-512.png`
 - Öne çıkan görsel 1024×500: `ozne-cikan-gorsel-1024x500.png`
-- Android TV afişi 1280×720 (zorunlu): `tv-afisi-1280x720.png`
-- Android TV ekran görüntüsü 1920×1080 (en az 1 zorunlu): `tv/tv-1-tv-modu-1920x1080.jpg`
-- Telefon ekran görüntüleri 1080×1920: `telefon/01…14` (başlıklı ve açıklamalı; her biri gerçek uygulama ekranıyla)
+- Android TV afişi 1280×720: `tv-afisi-1280x720.png`
+- Telefon 1080×1920 (Play en fazla 8 alır; önerilen sıra 01–08): `telefon/01-ana-sayfa` · `02-film-vitrini` · `03-canli-tv` · `04-tv-rehberi` · `05-ne-izlesem` · `06-spor` · `07-film-ayrintisi` · `08-bugun-tvde`; yedek: `09-diziler`, `10-ayarlar`
+- Android TV 1920×1080 (en az 1, en çok 8): `tv/tv-1-ana-sayfa` · `tv-2-film-ayrintisi` · `tv-3-canli-tv` · `tv-4-tv-rehberi` · `tv-5-spor` · `tv-6-film-vitrini`
+- 7 ve 10 inç tablet görselleri isteğe bağlıdır; istenirse telefon görselleri de yüklenebilir.
 
-**Yeni görseller (19 Kasım, Canva).** Yeni özellikler için gerçek uygulama ekranlarından (uydurma içerikle; kaynak ekranlar `play/kaynak-ekranlar/`) Canva'da hazırlandı. Canva'nın indirme adresi geliştirme ortamından açılmadığı için dosyalar depoda **yok**: her bağlantıyı aç > Paylaş > İndir > JPG ya da PNG. Telefon görselleri 3:4 (1728×2304) çıkar; Play sınırları içindedir (kenar 320–3840 px, uzun kenar kısanın 2 katını aşmaz). TV görselleri 16:9; indirirken 1920×1080 seç. İndirdiklerini `play/graphics/telefon/15…19` ve `play/graphics/tv/` altına koyarsan CI zip'e katar.
+**Telif:** Görsellerdeki kanal, film, dizi, kişi, takım ve program adları uydurmadır; afişler, kanal logoları ve takım armaları `play/ekran/demo-sunucu.mjs` içinde çizilir. Hiçbir gerçek marka, yapım ya da fotoğraf yoktur. Tek istisna Spor ekranındaki lig sekmeleri (“Süper Lig” gibi): bunlar uygulamanın kendi ekranıdır; inceleme sorun çıkarırsa `06-spor` ve `tv-5-spor` yerine yedekler kullanılır.
 
-| Görsel | Canva bağlantısı |
-|---|---|
-| Telefon · Vitrinde fragman kendiliğinden başlar (Pro) | https://canva.link/suxlai7x0go73dm |
-| Telefon · Film ekranında otomatik fragman (Pro) | https://canva.link/kxxg4vfi95k1ba9 |
-| Telefon · Oyuncu kadrosunu keşfedin (Pro) | https://canva.link/rw1cxpiryfqmvpl |
-| Telefon · Oyuncunun diğer filmleri (Pro) | https://canva.link/wdunnmf1379hc7v |
-| Telefon · QR ile listeyi TV'ye aktarın (Pro) | https://canva.link/yxbwodaugp9dwqg |
-| TV · TV'de vitrinde fragman (Pro) | https://canva.link/l64do98sjr01b9z |
-| TV · Telefondaki listeyi TV'ye taşıyın, QR ve kod (Pro) | https://canva.link/w7p8b2fqpswj42l |
+**Telifi dolmuş gerçek afişler (isteğe bağlı):** Commons'ta “Public domain” işaretli 18 film afişi bulundu: `play/ekran/afis-adaylari.json` (dosya adı, lisans, kaynak sayfası). Resimler `upload.wikimedia.org` adresinden indirilir. Bu adres açılınca afişler `play/ekran/afisler/` klasörüne konur, `afisler.json` (ad, yıl, tür, puan, konu, dosya) yazılır ve görseller yeniden üretilir. Bu filmler o zaman demo kataloğun başına eklenir. Kamu malı olsa da afişte gerçek film adı görünür; Play incelemesinde sorun çıkma ihtimali çizilmiş afişlerden biraz daha yüksektir.
 
-Play telefon için **en fazla 8** görsel alır; geri kalanı site, sosyal medya ve sonraki güncellemeler için saklanır. Önerilen 8 ve sıra (yeni özellikler başta):
+**Yeniden üretmek:** `node play/ekran/cek.mjs` (uygulama ekranlarını demo sunucuyla çeker, `play/ekran/ham/`), ardından `node play/ekran/kompoz.mjs` (çerçeveli mağaza ve sosyal medya görselleri). Uygulama arayüzü değişince iki komutu çalıştırmak yeter.
 
-| Sıra | Görsel | Anlattığı özellik |
-|---|---|---|
-| 1 | Canva · Vitrinde fragman | Vitrinde sessiz otomatik fragman |
-| 2 | Canva · Film ekranında otomatik fragman | Film ekranında fragman |
-| 3 | Canva · Oyuncu kadrosu | Fotoğraflı oyuncu ve yönetmen kartları |
-| 4 | Canva · Oyuncunun diğer filmleri | Oyuncu sayfası, listede olanlar tek dokunuşla açılır |
-| 5 | Canva · QR ile TV'ye aktarma | Telefondaki listeyi TV'ye taşıma |
-| 6 | `01-canli-tv` | Canlı TV, rehber, favoriler |
-| 7 | `02-vitrinli-satirlar` | Filmler ve diziler vitrinli satırlarda |
-| 8 | `12-tv-kumanda-esitleme` | TV kumanda ve TV ile eşitleme |
-
-Android TV ekran görüntüsü: zorunlu 1 adet için mevcut `tv/tv-1-tv-modu-1920x1080.jpg` yeter; Canva'daki iki TV görselini de ekle (en çok 8).
-
-Yedekte kalanlar: `03-dizi-takibi-hatirlatma`, `04-spor-ve-takip`, `05-indirme`, `06-medya-merkezi-muzik`, `07-resim-icinde-resim`, `08-goruntu-cozucu`, `09-kategori-klasor`, `10-profiller-cocuk-kilidi`, `11-baglanti-turleri`, `13-tema-merkezi`, `14-tv-modu`. Görsellerdeki kanal, dizi, takım ve şarkı adları uydurma örnek veridir; marka ya da gerçek içerik yoktur. `07` birleşik çizimdir (PiP penceresini Android sistemi çizer; uygulama ekranının üstüne küçük yayın penceresi konmuştur).
+Eski yeşil temalı görseller (eski arayüz) `play/eski-gorseller/` altında saklandı, artık yüklenmez.
 
 ## 4. Uygulama içeriği formları
 
@@ -161,19 +188,20 @@ Yedekte kalanlar: `03-dizi-takibi-hatirlatma`, `04-spor-ve-takip`, `05-indirme`,
 
 ## 5. Veri güvenliği formu
 
-Önerilen (ihtiyatlı) yanıt: uygulama film/dizi adını kendi eşleştirme hizmetimize gönderir, bu yüzden veri toplanıyor sayılır.
+Önerilen (ihtiyatlı) yanıt. Uygulama film/dizi adlarını eşleştirme için dış hizmetlere gönderir. Ayrıca Google Play sürümü, tek cihaz kuralı için üyelik sunucumuza rastgele bir cihaz kimliği ve aboneliğin geri döndürülemez özetini gönderir (gizlilik politikası, “Üyelik ve ödeme”).
 
 - Uygulama kullanıcı verisi **topluyor veya paylaşıyor mu?** → **Evet, topluyor**
 - **Şifreleme:** veri aktarılırken şifreleniyor → **Evet**
 - **Silme talebi yolu:** **Hayır** (veri kişiye bağlı değil; politikada yazıyor)
-- Tür: **Uygulama etkinliği → Diğer eylemler** (film/dizi adı ve oyuncu adı, eşleştirme ve fotoğraf için; fragman bulmak için başlık arama sorgusu olarak gider)
-  - Toplanıyor: **Evet** · Paylaşılıyor: **Hayır** (adlar, hizmet sağlayıcılara yalnız arama için gider; kullanıcıya bağlanmaz)
-  - Amaç: **Uygulama işlevselliği**
-  - Zorunlu mu: **Evet, zorunlu** (kapatma seçeneği yok)
-  - Kişiye bağlı mı: **Hayır**
-- Diğer tüm türler (konum, kişisel bilgi, finansal bilgi, mesajlar, fotoğraf/video, ses, dosya, takvim, kişiler, web gezinme, cihaz kimliği): **toplanmıyor**
+- **Uygulama etkinliği → Diğer eylemler** (film/dizi ve oyuncu adı; eşleştirme, fotoğraf ve fragman araması için)
+  - Toplanıyor: **Evet** · Paylaşılıyor: **Hayır** · Amaç: **Uygulama işlevselliği** · Zorunlu: **Evet** · Kişiye bağlı: **Hayır**
+- **Cihaz veya diğer kimlikler** (uygulamanın ürettiği rastgele cihaz kimliği; yalnız Google Play sürümünde ve abonelik varken)
+  - Toplanıyor: **Evet** · Paylaşılıyor: **Hayır** · Geçici işleniyor: **Hayır** (kayıt tutulur)
+  - Amaç: **Uygulama işlevselliği** ve **Dolandırıcılık önleme, güvenlik ve uyumluluk** (bir aboneliğin aynı anda bir telefon ve bir TV'de kullanılması)
+  - Zorunlu: **Evet** (abonelik varsa) · Kişiye bağlı: **Hayır** (ad, e-posta, hesap gönderilmez)
+- Diğer tüm türler (konum, kişisel bilgi, finansal bilgi, mesajlar, fotoğraf/video, ses, dosya, takvim, kişiler, web gezinme): **toplanmıyor**
 - Satın alma geçmişi: beyan gerekmez, Google Play yönetiyor.
-- Fragman gömülü bir video oynatıcıyla gösterilir ve oynatıcıyı sağlayan şirketin sunucularından yüklenir; oyuncu fotoğrafları Wikimedia Commons'tan gelir. Bunlar gizlilik politikasında yazılı (Bölüm “Uygulamanın internetten aldığı bilgiler”). Play formu üçüncü taraf paylaşımını sorarsa gömülü oynatıcıyı da değerlendir; karar Play'in kendi tanımına göre senindir.
+- Fragman gömülü bir video oynatıcıyla gösterilir ve oynatıcıyı sağlayan şirketin sunucularından yüklenir; oyuncu fotoğrafları Wikimedia Commons'tan gelir. Bunlar gizlilik politikasında yazılı. Play formu üçüncü taraf paylaşımını sorarsa gömülü oynatıcıyı da değerlendir; karar Play'in kendi tanımına göre senindir.
 
 ## 6. İzin ve hizmet beyanları, inceleme notu
 

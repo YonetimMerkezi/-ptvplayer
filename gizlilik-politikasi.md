@@ -2,7 +2,7 @@
 
 *English version below.*
 
-Son güncelleme: 25 Kasım 2026 · Uygulama: Zevora IPTV (Android: `com.koruk.iptv`, LG webOS TV: `com.koruk.iptv.webos`) · Geliştirici: YonetimMerkezi · E-posta: karagozyazilim12@gmail.com
+Son güncelleme: 13 Aralık 2026 · Uygulama: Zevora IPTV (Android: `com.koruk.iptv`, LG webOS TV: `com.koruk.iptv.webos`) · Geliştirici: YonetimMerkezi · E-posta: karagozyazilim12@gmail.com
 
 Bu politika hem Android hem LG webOS TV uygulamasını kapsar. Android'e özgü bölümler başlıklarında “Android” yazar; LG TV sürümü için “LG webOS TV sürümü” bölümüne bakın.
 
@@ -30,11 +30,14 @@ Uygulamanın özellikleri için aşağıdaki hizmetlere istek gider. İsteklerde
 - **Oyuncu bilgisi:** Oyuncu ve yönetmen adları fotoğraf için Wikidata'ya gönderilir, fotoğraflar Wikimedia Commons'tan yüklenir; oyuncunun diğer yapımları için ad Cinemeta'ya gönderilir. Bu istekler kullanıcıya ya da cihaza bağlanmaz.
 - **İçerik uyarıları:** Film için uyarı bilgisi screenwiseapp.com'dan alınır; film adı bu hizmete gönderilir. İngilizce uyarı metni Türkçeye çevrilmek üzere Google Çeviri'ye (translate.googleapis.com) gönderilir.
 - **TV rehberi ve yayın akışı:** EPG kaynakları (epgshare01, open-epg, Teleonline, jsDelivr) ve yayın akışı sayfaları (tvdebugun, tvyayinakisi, 1001dizi).
-- **Spor:** TheSportsDB, ESPN, LiveScore, sahadan, macrehberi, livesoccertv, sporekrani; bayraklar için flagcdn.
+- **Spor:** TheSportsDB, ESPN, LiveScore, Mackolik, sahadan, macrehberi, livesoccertv, sporekrani; bayraklar için flagcdn; adı ya da arması değişmiş kulüpler için kulübün kendi sitesindeki arma görseli.
+- **Vizyondaki filmler:** Ana sayfadaki sinema satırı için Beyazperde, Paribu Cineverse ve Biletinial'ın vizyon sayfaları okunur (istekte kişisel bilgi yoktur).
+- **Radyo:** Listenizde radyo yoksa ya da siz seçerseniz radio-browser.info topluluk dizini kullanılır.
 - **Diğer:** Film sınıflandırma bilgisi için Kültür ve Turizm Bakanlığı (filmsiniflandirma.ktb.gov.tr); hız testi için Cloudflare (speed.cloudflare.com).
 - **TV'ye aktarma, yayın gönderme:** Telefon ve TV arasındaki aktarım ve ağ cihazı bulma, yalnız yerel ağınızda olur.
 - **QR kod okuma:** Google Play hizmetlerinin kod tarayıcısı kullanılır; kamera görüntüsü uygulamada saklanmaz.
 - **Uygulama ayarı:** Hangi temaların Pro üyelik gerektirdiği, projenin GitHub deposundaki küçük bir ayar dosyasından (raw.githubusercontent.com) okunur. İstekte kimliğiniz bulunmaz.
+- **Yöneticinin verdiği liste kodu (isteğe bağlı):** Yöneticiden aldığınız bir kodla liste eklerseniz uygulama, aynı GitHub deposundaki herkese açık yapılandırma dosyasını yaklaşık yarım saatte bir okur. Liste bilgisi kod çözülünce cihazınıza yazılır. Yönetici bir listeyi geri çekerse ya da cihazınızı engellerse, uygulama bunu bu dosyadan öğrenip ilgili listeyi cihazınızdan kaldırır. Dosyada listenin kendisi yerine yalnız geri dönüşsüz bir özeti ve yöneticinin bildiği cihazlar için rastgele cihaz kimliği (ör. listeyi QR kodla aktardığınız TV) bulunur. İstek dosyayı okumaktan ibarettir; cihazınızdan bir şey gönderilmez.
 
 Google Play dışında dağıtılan APK sürümü ayrıca yeni sürüm denetimi için GitHub'a bağlanır. Google Play sürümünde bu yoktur.
 
@@ -94,7 +97,7 @@ Soru ve talepler için: karagozyazilim12@gmail.com ya da https://github.com/Yone
 
 # Zevora IPTV – Privacy Policy
 
-Last updated: 25 November 2026 · App: Zevora IPTV (Android: `com.koruk.iptv`, LG webOS TV: `com.koruk.iptv.webos`) · Developer: YonetimMerkezi · Email: karagozyazilim12@gmail.com
+Last updated: 13 December 2026 · App: Zevora IPTV (Android: `com.koruk.iptv`, LG webOS TV: `com.koruk.iptv.webos`) · Developer: YonetimMerkezi · Email: karagozyazilim12@gmail.com
 
 This policy covers both the Android app and the LG webOS TV app. Sections specific to Android say “Android” in their heading; for the LG TV version see the “LG webOS TV version” section.
 
@@ -122,11 +125,14 @@ To power its features the app sends requests to the services below. Requests con
 - **Cast information:** Actor and director names are sent to Wikidata to find photos, and the photos are loaded from Wikimedia Commons; the name is sent to Cinemeta to list the person's other titles. These requests are not linked to any user or device.
 - **Content warnings:** Warning information comes from screenwiseapp.com; the film title is sent to this service. English warning text is sent to Google Translate (translate.googleapis.com) to be translated into Turkish.
 - **TV guide and schedules:** EPG sources (epgshare01, open-epg, Teleonline, jsDelivr) and schedule pages (tvdebugun, tvyayinakisi, 1001dizi).
-- **Sports:** TheSportsDB, ESPN, LiveScore, sahadan, macrehberi, livesoccertv, sporekrani; flagcdn for flags.
+- **Sports:** TheSportsDB, ESPN, LiveScore, Mackolik, sahadan, macrehberi, livesoccertv, sporekrani; flagcdn for flags; for clubs whose name or crest changed, the crest image from the club's own website.
+- **Now showing in cinemas:** For the cinema row on the home screen, the now-showing pages of Beyazperde, Paribu Cineverse and Biletinial are read (no personal data in the request).
+- **Radio:** If your list has no radio stations, or if you choose it, the radio-browser.info community directory is used.
 - **Other:** The Turkish Ministry of Culture and Tourism (filmsiniflandirma.ktb.gov.tr) for film classification; Cloudflare (speed.cloudflare.com) for the speed test.
 - **Sending to TV, casting:** Transfers between phone and TV and discovery of network devices happen only on your local network.
 - **QR scanning:** The Google Play services code scanner is used; no camera image is stored by the app.
 - **App setting:** Which themes require a Pro membership is read from a small settings file in the project's GitHub repository (raw.githubusercontent.com). The request contains no identity.
+- **List code from the administrator (optional):** If you add a list with a code from the administrator, the app reads the public configuration file in the same GitHub repository about every half hour. The list details are written to your device when the code is resolved. If the administrator withdraws a list or blocks your device, the app learns this from that file and removes the list from your device. The file holds only an irreversible digest of the list, not the list itself, and, for devices the administrator knows about, a random device ID (e.g. a TV you moved the list to by QR code). The request only reads the file; nothing is sent from your device.
 
 The APK distributed outside Google Play also connects to GitHub to check for new versions. The Google Play version does not.
 
