@@ -9,7 +9,7 @@ import { startDemo } from './demo-sunucu.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..', 'www');
-const OUT = path.join(HERE, 'ham');
+const OUT = process.env.CIKTI || path.join(HERE, 'ham');
 fs.mkdirSync(OUT, { recursive: true });
 
 const demo = await startDemo(0);
@@ -27,7 +27,7 @@ const APP = `http://127.0.0.1:${srv.address().port}/`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--autoplay-policy=no-user-gesture-required'] });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function open({ tv = false, extra = {} } = {}) {
+async function open({ tv = false, extra = { __theme: process.env.TEMA, __mode: process.env.MOD } } = {}) {
   const ctx = await browser.newContext(tv ? { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' } : { viewport: { width: 400, height: 711 }, deviceScaleFactor: 2.7, isMobile: true, hasTouch: true, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   // Spor ekranı: ESPN biçiminde uydurma maçlar (yalnız ilk lig); diğer ligler boş
@@ -42,11 +42,12 @@ async function open({ tv = false, extra = {} } = {}) {
     if (localStorage.getItem('iptv.demo')) return;
     localStorage.setItem('iptv.demo', '1');
     set('pref.seen.changelog', 9999);
-    set('pref.set.theme', 'neon'); // logoya en yakın tema (lacivert-mor)
+    set('pref.set.theme', extra.__theme || 'neon'); // logoya en yakın tema; TEMA ortam değişkeniyle değişir
+    if (extra.__mode) set('pref.set.themeMode', extra.__mode); // MOD: dark | light
     set('cfg.proThemes', []);
     set('sources', [{ id: 'demo', type: 'xtream', name: 'Evim', server: url, user: 'demo', pass: 'demo', epgUrl: url + '/xmltv.php' }]);
     set('active', 'demo');
-    for (const [k, v] of Object.entries(extra)) set(k, v);
+    for (const [k, v] of Object.entries(extra)) if (!k.startsWith('__')) set(k, v);
   }, { url: demo.url, extra });
   await page.goto(APP + (tv ? '?tv=1' : ''));
   await wait(4500);
@@ -90,6 +91,7 @@ const SCENES = {
   'tel-bugun': () => tel('tel-bugun', async (p) => { await telMore(p, 'today'); await wait(2000); }),
   'tel-spor': () => tel('tel-spor', async (p) => { await telMore(p, 'sport'); await wait(4000); }),
   'tel-ne-izlesem': () => tel('tel-ne-izlesem', async (p) => { await wait(2500); await p.evaluate(() => { const e = [...document.querySelectorAll('h2, h3, .home-row-h, b, span')].find((x) => /karar veremedin/i.test(x.textContent)); if (e) { e.scrollIntoView({ block: 'start' }); const sc = e.closest('.home, #view, main') || document.scrollingElement; (function up(n) { let x = e.parentElement; while (x && x.scrollHeight <= x.clientHeight + 4) x = x.parentElement; (x || document.scrollingElement).scrollBy(0, -n); })(70); } }); await wait(1500); }),
+  'tel-tema': () => tel('tel-tema', async (p) => { await click(p, '[data-tab="sources"]'); await wait(2000); await click(p, '[data-set="theme"]'); await wait(2500); }),
   'tel-ayarlar': () => tel('tel-ayarlar', async (p) => { await click(p, '[data-tab="sources"]'); await wait(2500); }),
   // ---- TV (1920 × 1080)
   'tv-ana': () => tv('tv-ana', async () => wait(1500)),

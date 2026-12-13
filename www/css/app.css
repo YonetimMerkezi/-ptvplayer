@@ -30,6 +30,8 @@
   --bar-h: 52px;
 }
 /* ---- tema renkleri (Ayarlar → Genel ayarlar → Tema rengi) ---- */
+html[data-theme="polaris"] { --bg: #061823; --surface: #0b2430; --raised: #10303e; --line: #1d4a5a; --sel: #0e8a94; --text: #eaf8fb; --muted: #a9c7cf; --accent: #3ad6d7; --accent-ink: #03262a; --accent-soft: rgba(58, 214, 215, 0.16); --mini: #1d6f7a; --bg-grad: url(../img/themes/polaris-koyu.svg) center top / 100% 62vh no-repeat, radial-gradient(700px 520px at 100% 100%, rgba(58, 214, 215, 0.12), transparent 62%); --p0: #b6d3da; --p1: #3ad6d7; --p2: #ffb46b; --p3: #9fb4ff; --p4: #6cc4ff; --p5: #3ad6d7; --p6: #ff9ac9; --p7: #ffd36e; --p8: #ff8a9c; }
+html[data-theme="polaris"][data-light] { --bg: #eef7f9; --surface: #ffffff; --raised: #f1f8fa; --line: #cfe3e8; --sel: #0a7a86; --text: #0d2a33; --muted: #4a6871; --accent: #0a7a86; --accent-ink: #ffffff; --accent-soft: rgba(10, 122, 134, 0.12); --mini: #9fd3da; --bg-grad: url(../img/themes/polaris-acik.svg) center top / 100% 62vh no-repeat, radial-gradient(700px 520px at 100% 100%, rgba(10, 122, 134, 0.08), transparent 62%); --p0: #4a6871; --p1: #0a7a86; --p2: #b85a12; --p3: #5b56c9; --p4: #1f6fb8; --p5: #0a7a86; --p6: #b5397a; --p7: #8a6400; --p8: #c22c48; }
 html[data-theme="green"] { --muted: #b4bfd6; --bg: #050f10; --surface: #0b1f1c; --raised: #12302a; --line: #1d4a3e; --sel: #15803d; --accent: #4ade80; --accent-ink: #032312; --accent-soft: rgba(74, 222, 128, 0.18); --mini: #1f7a52; --bg-grad: radial-gradient(620px 520px at 0% 0%, rgba(16,185,129, 0.5), transparent 62%), radial-gradient(620px 520px at 100% 28%, rgba(132,204,22, 0.26), transparent 62%), radial-gradient(700px 560px at 30% 105%, rgba(6,182,212, 0.32), transparent 62%); --p0: #b9d8cb; --p1: #34d399; --p2: #f59e0b; --p3: #a78bfa; --p4: #38bdf8; --p5: #14b8a6; --p6: #f472b6; --p7: #facc15; --p8: #fb7185; }
 html[data-theme="blue"] { --muted: #b4bfd6; --bg: #080d1f; --surface: #111a33; --raised: #1b2546; --line: #26315a; --sel: #0e7490; --accent: #38bdf8; --accent-ink: #04202c; --accent-soft: rgba(56, 189, 248, 0.18); --mini: #2f6fa3; --bg-grad: radial-gradient(620px 520px at 0% 0%, rgba(59,130,246, 0.48), transparent 62%), radial-gradient(620px 520px at 100% 28%, rgba(139,92,246, 0.34), transparent 62%), radial-gradient(700px 560px at 30% 105%, rgba(6,182,212, 0.3), transparent 62%); --p0: #b4c6ee; --p1: #34d399; --p2: #fb923c; --p3: #a78bfa; --p4: #60a5fa; --p5: #22d3ee; --p6: #f472b6; --p7: #fbbf24; --p8: #fb7185; }
 html[data-theme="cyan"] { --muted: #b4bfd6; --bg: #04141a; --surface: #0a222b; --raised: #103340; --line: #17505f; --sel: #0e7490; --accent: #22d3ee; --accent-ink: #02222a; --accent-soft: rgba(34, 211, 238, 0.18); --mini: #178a9c; --bg-grad: radial-gradient(620px 520px at 0% 0%, rgba(6,182,212, 0.5), transparent 62%), radial-gradient(620px 520px at 100% 28%, rgba(16,185,129, 0.28), transparent 62%), radial-gradient(700px 560px at 30% 105%, rgba(59,130,246, 0.34), transparent 62%); --p0: #aee0e6; --p1: #4ade80; --p2: #fb923c; --p3: #818cf8; --p4: #38bdf8; --p5: #22d3ee; --p6: #f472b6; --p7: #facc15; --p8: #fb7185; }
@@ -3788,3 +3790,91 @@ html.kbd .mz .mz-lb:focus { box-shadow: none; background: #2b3855; }
 @keyframes mp-pop { 50% { transform: translateX(var(--sx)) scale(1.06); } }
 html[data-lite] .mz-bg i, html[data-lite] .mz-stage, html[data-lite] .mz-wave svg { animation: none; }
 @media (prefers-reduced-motion: reduce) { .mz-bg i, .mz-stage, .mz-ring, .mz-wave svg, .mz-eq i, .mz-sheet { animation: none; } }
+
+/* ==== Açık tema uyarlamaları (html[data-light]) ====
+   Koyu temalara göre yazılmış sabit beyaz yazılar, yarı saydam beyaz paneller ve koyu cam paneller açık zeminde görünmez olur;
+   burada açık karşılıkları verilir. Görselin, videonun üstündeki yazılar (afiş rozetleri, oynatıcı, fotoğraf görüntüleyici,
+   müzik çalar) koyu kalır. Tema renkleri yukarıdaki html[data-theme] bloklarında. */
+html[data-light] { --ring: #0b1220; --ring-edge: rgba(255, 255, 255, 0.95); --ring-bg: rgba(15, 23, 42, 0.08); --danger: #dc2626; --ok: #059669; --gold: #b45309; --ink-soft: rgba(15, 23, 42, 0.06); --ink-mid: rgba(15, 23, 42, 0.1); color-scheme: light; }
+html[data-light] body { color: var(--text); }
+/* sabit beyaz yazılar → tema yazısı */
+html[data-light] :is(.row.cat.vis .nm, .row.cat.vis.special .nm, .row.cat.vis .chev, .cat-tile.vis b, .hp-rk-t, .hp-rk-st, .hp-rk-p, .tool, .big-btn, .tile, .sp-badge, .pls-head .icon-btn, .dt-plot, .plot, .hero-m, .hero-c, .hero-p) { color: var(--text); }
+html[data-light] :is(.hp-rk-m, .dt-m span, .sp-left .row .num, .sp-status, .sp-time, .pls-rows span) { color: var(--muted); }
+html[data-light] :is(.row.cat.vis .sub, .cat-tile.vis small, .tr-find small) { color: color-mix(in srgb, var(--accent) 75%, var(--text)); }
+html[data-light] .tile .ic { color: var(--accent); }
+html[data-light] .btn.danger { color: #b91c1c; }
+html[data-light] #banner.err { color: #b91c1c; }
+/* yarı saydam beyaz paneller → yarı saydam koyu */
+html[data-light] :is(.dt-m span, .pg-hb, .mp-chip.txt, .mp-n button, .sp-tvx .sp-m.sel, .sp-stabs, .sp-sch, .td-k small, .td-c, .td-r, .sp-m, .sp-cb.none, .sp-flag::before, .st-tb tr.fav td, .sd-em, .sd-mk, .sp-nx .sp-sback, .sp-dl, .td-nx .td-slots .chip small, .td-pa, .td-na, .rail-sep, .lc-bar, .hero-bar, .td-npr i) { background: var(--ink-soft); }
+html[data-light] :is(.td-r.now, .sp-m.on, .sp-stb tr.hi, .td-pr, .sp-cb, .sd-var, .td-np) { background: var(--ink-mid); }
+html[data-light] .pk-bar :is(select, input) { border-color: var(--line); background: var(--surface); color: var(--text); }
+html[data-light] .sp-epg .prog-row { border-color: var(--line); }
+/* koyu cam paneller → beyaz cam */
+html[data-light] :is(.sp-cat, .sp-search, .pg-ico, .brand-pro) { background: rgba(255, 255, 255, 0.72); }
+html[data-light] :is(.home-pill) { background: rgba(255, 255, 255, 0.78); box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08); }
+html[data-light] .nui-top .icon-btn, html[data-light][data-nui] .nui-top .icon-btn { background: rgba(255, 255, 255, 0.72); color: var(--text); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.1); }
+html[data-light] .rail-nav { background: rgba(255, 255, 255, 0.78); box-shadow: 0 6px 22px rgba(15, 23, 42, 0.12), inset 0 0 0 1px rgba(15, 23, 42, 0.06); }
+/* canlı temaların kutuları: koyu cam yerine beyaz cam, gölge yumuşak */
+html[data-light][data-vivid] .tile.mini { background: color-mix(in srgb, var(--accent) 10%, rgba(255, 255, 255, 0.85)); }
+html[data-light][data-vivid] .tile:not(.mini) { box-shadow: 0 8px 22px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+html[data-light][data-vivid=glass] .set-tile, html[data-light][data-multi] .set-tile { background: color-mix(in srgb, var(--tc, var(--accent)) 10%, rgba(255, 255, 255, 0.88)); color: var(--text); box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); }
+html[data-light][data-multi] .set-card { background: color-mix(in srgb, var(--accent) 6%, rgba(255, 255, 255, 0.9)); }
+html[data-light] .tile { box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08); }
+/* vitrin: görselin üstündeki koyu gölge yerine zemin rengine açılan sis; yazılar koyu */
+html[data-light] #hero-bg::after { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 96%, transparent) 0%, color-mix(in srgb, var(--bg) 72%, transparent) 38%, color-mix(in srgb, var(--bg) 12%, transparent) 78%, color-mix(in srgb, var(--bg) 40%, transparent) 100%), linear-gradient(180deg, transparent 55%, var(--bg) 100%); }
+html[data-light] #hero-tr::after { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 92%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 40%, transparent 75%); }
+html[data-light]:not(.tv) #hero-bg::after { background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 25%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 45%, var(--bg) 100%); }
+html[data-light]:not(.tv) #hero-tr::after { background: linear-gradient(180deg, transparent 40%, var(--bg) 100%); }
+html[data-light] .hero-t { text-shadow: 0 1px 12px rgba(255, 255, 255, 0.8); }
+html[data-light]:not(.tv) #hero .hero-b:not(.hero-b-play) { color: var(--text); background: rgba(255, 255, 255, 0.75); }
+html[data-light].tv.hero-on .hero-trb { color: var(--text); background: rgba(255, 255, 255, 0.7); border-color: var(--line); }
+html[data-light] #hero-dots i { background: rgba(15, 23, 42, 0.22); }
+html[data-light] .hero-logo { box-shadow: 0 6px 20px rgba(15, 23, 42, 0.15); }
+/* gölgeler daha hafif */
+html[data-light] .dt-pos { box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22); }
+html[data-light] .swatch i { box-shadow: 0 0 0 2px var(--line), 0 4px 12px rgba(15, 23, 42, 0.15); }
+/* ana sayfa bölümleri, öneri kartları, kategori kutuları */
+@media (orientation: landscape) and (min-width: 640px) { html[data-light] .home-row { background: rgba(255, 255, 255, 0.62); box-shadow: 0 6px 22px rgba(15, 23, 42, 0.06); } html[data-light] .home-pill { background: rgba(255, 255, 255, 0.8); } }
+html[data-light] .home-row.hp-picks { border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 10%, rgba(255, 255, 255, 0.9)), rgba(255, 255, 255, 0.82) 45%, color-mix(in srgb, var(--p5) 10%, rgba(255, 255, 255, 0.9))); box-shadow: 0 6px 22px rgba(15, 23, 42, 0.08); }
+html[data-light] .hp-rk { --rk: #0d9488; background: linear-gradient(135deg, color-mix(in srgb, var(--rk) 10%, #ffffff), #ffffff 60%); }
+html[data-light] .hp-rk.r2 { --rk: #0284c7; }
+html[data-light] .hp-rk.r3 { --rk: #9333ea; }
+html[data-light] .hp-rk .card .poster { box-shadow: calc(var(--hp-h) * -0.04) 0 calc(var(--hp-h) * 0.08) rgba(15, 23, 42, 0.3); }
+html[data-light] .hp-rk-p { background: color-mix(in srgb, var(--rk) 12%, #ffffff); }
+html[data-light] :is(.row.cat.vis, .cat-tile.vis) { --vis-bg: color-mix(in srgb, var(--accent) 12%, #ffffff); }
+
+/* ==== Polaris teması: biçim ayrıntıları ====
+   Kuzey ışıkları ve karlı dağ illüstrasyonu ekranın üstünde (zeminde); yazılar her yerde düz, okunur zeminde. Yazı tipi ve boyutları
+   değişmez. Üst menü yarı saydam (%80) ama okunur, köşeleri yuvarlak; seçili öğe dolu turkuaz hap. Ölçülen en düşük kontrast:
+   koyu 7.8:1, açık 4.7:1 (sınır 4.5:1). */
+html[data-theme="polaris"] .rail-nav { background: rgba(8, 30, 42, 0.8); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(58, 214, 215, 0.25); }
+html[data-theme="polaris"] .rail-it { color: #c4dde3; }
+html[data-theme="polaris"] .rail-it.cur, html[data-theme="polaris"] .rail-it.cur .ic { background: var(--accent); color: var(--accent-ink); }
+html[data-theme="polaris"] .rail-it.cur .ic { background: none; }
+html[data-theme="polaris"] .rail-sep { background: rgba(169, 199, 207, 0.28); }
+html[data-theme="polaris"] .nui-top .icon-btn, html[data-theme="polaris"][data-nui] .nui-top .icon-btn { background: rgba(8, 30, 42, 0.8); box-shadow: inset 0 0 0 1px rgba(58, 214, 215, 0.22); }
+html[data-theme="polaris"] #tabs { background: #071d29; border-top-color: rgba(58, 214, 215, 0.2); }
+html[data-theme="polaris"] .card .poster { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
+@media (orientation: landscape) and (min-width: 640px) { html[data-theme="polaris"] .home-row { background: rgba(8, 30, 42, 0.84); box-shadow: inset 0 0 0 1px rgba(58, 214, 215, 0.12); } }
+html[data-theme="polaris"] .home-row.hp-picks { border-color: rgba(58, 214, 215, 0.3); background: linear-gradient(160deg, rgba(58, 214, 215, 0.1), rgba(8, 30, 42, 0.92) 45%, rgba(108, 196, 255, 0.1)); }
+/* açık mod */
+html[data-theme="polaris"][data-light] .rail-nav { background: rgba(255, 255, 255, 0.8); box-shadow: 0 8px 24px rgba(13, 42, 51, 0.12), inset 0 0 0 1px rgba(13, 42, 51, 0.08); }
+html[data-theme="polaris"][data-light] .rail-it { color: #3d5c66; }
+html[data-theme="polaris"][data-light] .rail-sep { background: rgba(13, 42, 51, 0.15); }
+html[data-theme="polaris"][data-light] .nui-top .icon-btn, html[data-theme="polaris"][data-light][data-nui] .nui-top .icon-btn { background: rgba(255, 255, 255, 0.85); color: var(--text); box-shadow: 0 2px 10px rgba(13, 42, 51, 0.1); }
+html[data-theme="polaris"][data-light] #tabs { background: #ffffff; border-top-color: var(--line); }
+html[data-theme="polaris"][data-light] .card .poster { box-shadow: 0 6px 16px rgba(13, 42, 51, 0.18); }
+@media (orientation: landscape) and (min-width: 640px) { html[data-theme="polaris"][data-light] .home-row { background: rgba(255, 255, 255, 0.82); box-shadow: 0 6px 20px rgba(13, 42, 51, 0.08); } }
+html[data-theme="polaris"][data-light] .home-row.hp-picks { border-color: rgba(10, 122, 134, 0.3); background: linear-gradient(160deg, rgba(10, 122, 134, 0.07), rgba(255, 255, 255, 0.92) 45%, rgba(31, 111, 184, 0.07)); }
+/* tema sayfasındaki mod seçimi */
+.theme-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.theme-mode > span { font-weight: 700; margin-right: 4px; }
+.theme-mode small { flex-basis: 100%; color: var(--muted); }
+
+.theme-mode[hidden] { display: none; }
+/* odaktaki seçili menü öğesi: kumanda odağı yazıyı soluklaştırmasın (dolu hap üstünde koyu/açık mürekkep) */
+html.kbd[data-theme="polaris"] .rail-it.cur:focus { background: var(--accent); color: var(--accent-ink); }
+html.kbd[data-theme="polaris"] .rail-it.cur:focus .ic { color: var(--accent-ink); }
+/* açık modda vitrin görselinin üstündeki saat ve araç düğmeleri: görsel koyu da olsa okunsun diye açık hap */
+html[data-light].hero-on #bar :is(.bar-clock, .icon-btn) { color: var(--text); background: rgba(255, 255, 255, 0.82); }
+html[data-light].hero-on #bar .bar-clock { padding: 3px 10px; border-radius: 999px; }

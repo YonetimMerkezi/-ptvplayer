@@ -26,7 +26,7 @@ test('her temanın renkleri CSS\'te tanımlı; tüm temalar çok renkli (gradyan
     for (const k of ['--bg', '--surface', '--raised', '--line', '--sel', '--bg-grad', '--accent', '--accent-ink', '--accent-soft', '--mini']) {
       assert.ok(block.includes(k + ':'), `${t.id}: ${k} eksik`);
     }
-    assert.equal(t.multi, true, `${t.id}: tek renkli tema kalmamalı`);
+    if (!t.modes) assert.equal(t.multi, true, `${t.id}: tek renkli tema kalmamalı`); // illüstrasyonlu, iki modlu temalar (Polaris) tek vurguludur
     assert.match(t.swatch, /gradient\(/, `${t.id}: önizleme yuvarlağı gradyan olmalı`);
     for (let i = 0; i <= 8; i++) assert.ok((own || '').includes(`--p${i}:`), `${t.id}: --p${i} eksik`);
     // canlı arka plan: en az üç renkli ışıltı (tek renkli zemin değil)
@@ -57,7 +57,7 @@ test('ayar kutuları (.set-tile) renklerini temadan alır, sabit renk yok', () =
 });
 
 test('çok renkli temalar: hepsi; applyTheme data-multi ve data-vivid yazar, eski biçimli temada vivid silinir', () => {
-  const multi = THEMES.filter((t) => t.multi);
+  const multi = THEMES.filter((t) => t.multi || t.modes);
   assert.equal(multi.length, THEMES.length, 'tek renkli tema kalmamalı');
   const vivid = THEMES.filter((t) => t.vivid).map((t) => t.id);
   assert.deepEqual(vivid, ['green', 'blue', 'cyan', 'purple', 'orange', 'red', 'midnight', 'ocean', 'graphite', 'rose']);
@@ -184,3 +184,24 @@ test('çok renkli temalarda sayfa içi renk dağılımı: öğeler paletin altı
   assert.doesNotMatch(blok, /color:\s*#fff\b|color:\s*white/i, 'dağılım kurallarında beyaz yazı olmamalı');
 });
 
+
+test('Polaris: açık ve koyu modu var; açık modda data-light ve açık çubuk rengi; illüstrasyonlar dosyada; üst menü yarı saydam ve okunur', () => {
+  const t = themeById('polaris');
+  assert.equal(t.modes, true);
+  const attrs = {};
+  const doc = { documentElement: { dataset: {} }, querySelector: () => ({ setAttribute: (k, v) => (attrs[k] = v) }) };
+  applyTheme('polaris', doc, 'light');
+  assert.equal(doc.documentElement.dataset.light, '1');
+  assert.equal(attrs.content, t.barLight);
+  applyTheme('polaris', doc, 'dark');
+  assert.equal('light' in doc.documentElement.dataset, false);
+  applyTheme('blue', doc, 'light');
+  assert.equal('light' in doc.documentElement.dataset, false, 'iki sürümü olmayan temada mod yok sayılır');
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  for (const f of ['polaris-koyu.svg', 'polaris-acik.svg']) assert.ok(existsSync(join(root, 'www/img/themes', f)), f);
+  assert.match(css, /html\[data-theme="polaris"\]\[data-light\] \{[^}]*--text: #0d2a33/);
+  assert.match(css, /html\[data-theme="polaris"\] \.rail-nav \{ background: rgba\(8, 30, 42, 0\.8\)/);
+  const app = readFileSync(join(root, 'www/js/app.js'), 'utf8');
+  assert.match(app, /data-theme-mode="\$\{k\}"/, 'tema sayfasında mod seçimi');
+  assert.match(app, /store\.setPref\('set\.themeMode', b\.dataset\.themeMode\)/);
+});

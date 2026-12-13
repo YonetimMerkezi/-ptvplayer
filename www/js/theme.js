@@ -4,6 +4,9 @@ export const THEMES = [
   // Canlı temalar: her biri çok renklidir (CSS'te html[data-multi] kuralları + --p0…--p8 paleti). vivid = ana kutuların biçimi:
   // 'glass' (renk tonlu cam), 'solid' (dolu gradyan), 'neon' (gradyan çerçeve). swatch seçicideki yuvarlağın arka planıdır.
   { id: 'green', name: 'Yeşil', swatch: 'linear-gradient(135deg, #34d399 0%, #a3e635 50%, #22d3ee 100%)', bar: '#071a17', multi: true, vivid: 'glass' },
+  // Polaris: kuzey ışıkları ve karlı dağ illüstrasyonu (img/themes/polaris-*.svg), turkuaz tek vurgu. modes: açık ve koyu sürümü var
+  // (Ayarlar › Uygulama teması › Mod); açıkta html[data-light] uyarlamaları da uygulanır.
+  { id: 'polaris', name: 'Polaris', swatch: 'linear-gradient(135deg, #6bffbf 0%, #3ad6d7 45%, #0b2430 100%)', bar: '#061823', barLight: '#eef7f9', modes: true },
   { id: 'blue', name: 'Mavi', swatch: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #22d3ee 100%)', bar: '#0b1226', multi: true, vivid: 'neon' },
   { id: 'cyan', name: 'Turkuaz', swatch: 'linear-gradient(135deg, #06b6d4 0%, #10b981 50%, #3b82f6 100%)', bar: '#06191f', multi: true, vivid: 'solid' },
   { id: 'purple', name: 'Mor', swatch: 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 50%, #3b82f6 100%)', bar: '#130d2b', multi: true, vivid: 'glass' },
@@ -33,17 +36,23 @@ export const previewUrl = (id) => `img/themes/${themeById(id).id}.webp`;
 
 export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
-// Seçimi sayfaya uygular (kök öğede data-theme + tarayıcı çubuğu rengi); geçerli kimliği döndürür.
-export function applyTheme(id, doc = globalThis.document) {
+// Mod: açık/koyu sürümü olan temalarda (modes) seçilen mod; diğer temalarda yok sayılır.
+export const THEME_MODES = [['dark', 'Koyu'], ['light', 'Açık']];
+export const themeLight = (t, mode) => !!(t && t.modes && mode === 'light');
+// Seçimi sayfaya uygular (kök öğede data-theme, açık modda data-light + tarayıcı çubuğu rengi); geçerli kimliği döndürür.
+export function applyTheme(id, doc = globalThis.document, mode = 'dark') {
   const t = themeById(id);
+  const light = themeLight(t, mode);
   if (doc && doc.documentElement) {
     doc.documentElement.dataset.theme = t.id;
     if (t.multi) doc.documentElement.dataset.multi = '1';
     else delete doc.documentElement.dataset.multi;
     if (t.vivid) doc.documentElement.dataset.vivid = t.vivid;
     else delete doc.documentElement.dataset.vivid;
+    if (light) doc.documentElement.dataset.light = '1';
+    else delete doc.documentElement.dataset.light;
     const meta = doc.querySelector && doc.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', t.bar);
+    if (meta) meta.setAttribute('content', light ? t.barLight || t.bar : t.bar);
   }
   return t.id;
 }

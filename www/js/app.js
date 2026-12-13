@@ -32,7 +32,7 @@ import { nativePlugin as getNativePlugin } from './bridge.js';
 import { $, $$, icon, toast, logo, openSheet, openPage, fmtAgo } from './ui.js';
 import { marquee } from './marquee.js';
 import { holeClip } from './hole.js';
-import { THEMES, DEFAULT_THEME, applyTheme, cleanProThemes, isProTheme, previewUrl } from './theme.js';
+import { THEMES, THEME_MODES, DEFAULT_THEME, applyTheme, cleanProThemes, isProTheme, previewUrl } from './theme.js';
 import { initDpad } from './dpad.js';
 import { createHero, heroModel, heroCellW } from './hero.js';
 import { Shelves, shelfSizes, ROW_CAPS, SHELF_CAP, normalizeRowCap } from './shelves.js';
@@ -251,7 +251,7 @@ async function syncBilling() {
     const next = await oneDevice(nextEnt({ ids, current: cur }), ids, tokens);
     if (next || cur) store.setPref('mem.ent', next);
     if ((next && next.tier) !== (cur && cur.tier)) {
-      applyTheme(themeAllowed(store.pref('set.theme', DEFAULT_THEME)));
+      applyThemePref();
       renderTab();
     }
   } finally {
@@ -266,7 +266,11 @@ async function syncBilling() {
 const proThemeList = () => store.pref('cfg.proThemes', null);
 const themeLocked = (id) => isProTheme(id, proThemeList()) && !proOk('themes');
 const themeAllowed = (id) => (themeLocked(id) ? DEFAULT_THEME : id);
-applyTheme(themeAllowed(store.pref('set.theme', DEFAULT_THEME)));
+// Kayıtlı tema ve mod (açık/koyu; yalnız iki sürümü olan temalarda) uygulanır
+function applyThemePref() {
+  return applyTheme(themeAllowed(store.pref('set.theme', DEFAULT_THEME)), undefined, store.pref('set.themeMode', 'dark'));
+}
+applyThemePref();
 // Hafif mod (animasyon/gölge/bulanıklık kapalı) ve devam çubuklarını gizleme: kök öğede işaret, CSS uygular.
 const applyLiteMode = () => applyLite(store.pref('set.lite', DEFAULT_LITE), document, navigator);
 const applyViewPrefs = () => {
@@ -6521,14 +6525,32 @@ function themeSheet() {
     cls: 'theme-picker-page',
     html: `
       <p class="theme-picker-intro">Dokunduğunuz tema hemen uygulanır.</p>
+      <div class="theme-mode" id="theme-mode" role="group" aria-label="Mod"><span>Mod</span>${THEME_MODES.map(([k, l]) => `<button class="chip" type="button" data-theme-mode="${k}">${l}</button>`).join('')}<small>Açık ve koyu sürümü olan temalarda</small></div>
       <div class="theme-choice-grid" id="theme-choice-grid">${THEMES.map(card).join('')}</div>`,
     mount: (body) => {
+      // Mod seçimi yalnız iki sürümü olan temada görünür; seçim hemen uygulanır ve kaydedilir
+      const modeBox = $('#theme-mode', body);
+      const syncMode = () => {
+        const t = THEMES.find((x) => x.id === selected);
+        modeBox.hidden = !(t && t.modes);
+        const m = store.pref('set.themeMode', 'dark');
+        modeBox.querySelectorAll('[data-theme-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.themeMode === m); b.setAttribute('aria-pressed', String(b.dataset.themeMode === m)); });
+      };
+      syncMode();
+      modeBox.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-theme-mode]');
+        if (!b) return;
+        store.setPref('set.themeMode', b.dataset.themeMode);
+        applyThemePref();
+        syncMode();
+      });
       $('#theme-choice-grid', body).addEventListener('click', (e) => {
         const el = e.target.closest('[data-theme-choice]');
         if (!el || el.dataset.themeChoice === selected) return;
         if (isProTheme(el.dataset.themeChoice, proThemeList()) && !needPro('themes')) return;
-        selected = applyTheme(el.dataset.themeChoice);
+        selected = applyTheme(el.dataset.themeChoice, undefined, store.pref('set.themeMode', 'dark'));
         store.setPref('set.theme', selected);
+        syncMode();
         body.querySelectorAll('.theme-choice').forEach((x) => {
           const active = x.dataset.themeChoice === selected;
           x.classList.toggle('on', active);
@@ -6776,7 +6798,7 @@ async function refreshRemoteConfig({ launch = false, force = false } = {}) {
       changed = giftChanged = true;
       if (gift && (!had || had.tier !== gift.tier)) toast(`Hediye üyelik etkin: ${TIERS[gift.tier]} (${memState().daysLeft} gün)`, 4000);
     }
-    if (changed) applyTheme(themeAllowed(store.pref('set.theme', DEFAULT_THEME)));
+    if (changed) applyThemePref();
     if (giftChanged) renderTab();
     return giftChanged;
   } catch {
@@ -7994,7 +8016,7 @@ function memberSheet(feature = '') {
         pv.addEventListener('change', () => {
           store.setPref('mem.preview', normalizePreview(pv.value));
           sh.close();
-          applyTheme(themeAllowed(store.pref('set.theme', DEFAULT_THEME)));
+          applyThemePref();
           renderTab();
           toast(memOn() ? `Üyelik önizlemesi: ${PREVIEWS.find(([k]) => k === memPreview())[1]}` : 'Üyelik önizlemesi kapandı');
         });
