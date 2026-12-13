@@ -2,14 +2,6 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
-  287: {
-    title: 'New themes, each with its own design',
-    items: [
-      'Themes redesigned: Zevora, Cinema, Neon arcade, Stadium, Newspaper, Candy, Nordic and Sunrise',
-      'Each theme has its own typeface, corners, cards, buttons, section titles, background texture and focus ring',
-      'If you used an old theme, you move to the closest new one',
-    ],
-  },
   286: {
     title: 'Light themes',
     items: [

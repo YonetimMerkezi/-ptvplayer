@@ -154,7 +154,7 @@ https://github.com/YonetimMerkezi/-ptvplayer/blob/main/gizlilik-politikasi.md
 
 ### Görseller (13 Aralık 2026, yeni arayüz, logo renkleri)
 
-Klasör `play/graphics`. Telefondan indirmek için GitHub > Releases > “Google Play paketi” (etiket `play`) > `play-gorselleri.zip` (klasör düzeniyle aynı). Hepsi gerçek uygulama ekranıdır; tema “Neon cam” (logoya en yakın lacivert-mor; 13 Aralık akşamı temalar yenilendi, yeni marka teması “Zevora”: görseller yeniden üretilmeli). Çerçeveler logonun renkleriyle hazırlandı: lacivert zemin, camgöbeği → mavi → mor geçiş.
+Klasör `play/graphics`. Telefondan indirmek için GitHub > Releases > “Google Play paketi” (etiket `play`) > `play-gorselleri.zip` (klasör düzeniyle aynı). Hepsi gerçek uygulama ekranıdır; tema “Neon cam” (logoya en yakın lacivert-mor). Çerçeveler logonun renkleriyle hazırlandı: lacivert zemin, camgöbeği → mavi → mor geçiş.
 
 - Uygulama simgesi 512×512: `simge-512.png`
 - Öne çıkan görsel 1024×500: `ozne-cikan-gorsel-1024x500.png`

@@ -42,7 +42,7 @@ async function open({ tv = false, extra = { __theme: process.env.TEMA } } = {}) 
     if (localStorage.getItem('iptv.demo')) return;
     localStorage.setItem('iptv.demo', '1');
     set('pref.seen.changelog', 9999);
-    set('pref.set.theme', extra.__theme || 'zevora'); // marka teması (logo renkleri); TEMA ortam değişkeniyle değişir
+    set('pref.set.theme', extra.__theme || 'neon'); // logoya en yakın tema (lacivert-mor); TEMA ortam değişkeniyle değişir
     set('cfg.proThemes', []);
     set('sources', [{ id: 'demo', type: 'xtream', name: 'Evim', server: url, user: 'demo', pass: 'demo', epgUrl: url + '/xmltv.php' }]);
     set('active', 'demo');
@@ -90,7 +90,6 @@ const SCENES = {
   'tel-bugun': () => tel('tel-bugun', async (p) => { await telMore(p, 'today'); await wait(2000); }),
   'tel-spor': () => tel('tel-spor', async (p) => { await telMore(p, 'sport'); await wait(4000); }),
   'tel-ne-izlesem': () => tel('tel-ne-izlesem', async (p) => { await wait(2500); await p.evaluate(() => { const e = [...document.querySelectorAll('h2, h3, .home-row-h, b, span')].find((x) => /karar veremedin/i.test(x.textContent)); if (e) { e.scrollIntoView({ block: 'start' }); const sc = e.closest('.home, #view, main') || document.scrollingElement; (function up(n) { let x = e.parentElement; while (x && x.scrollHeight <= x.clientHeight + 4) x = x.parentElement; (x || document.scrollingElement).scrollBy(0, -n); })(70); } }); await wait(1500); }),
-  'tel-eski-ana': () => tel('tel-eski-ana', async (p) => { await p.evaluate(() => { localStorage.setItem('iptv.pref.set.newUi', 'false'); }); await p.reload(); await wait(4500); }),
   'tel-ayarlar': () => tel('tel-ayarlar', async (p) => { await click(p, '[data-tab="sources"]'); await wait(2500); }),
   // ---- TV (1920 × 1080)
   'tv-ana': () => tv('tv-ana', async () => wait(1500)),

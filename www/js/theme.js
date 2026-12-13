@@ -1,22 +1,32 @@
 // Tema renkleri: Ayarlar → Genel ayarlar → Tema rengi. Renkler CSS'te (html[data-theme]) tanımlıdır;
 // burada yalnız seçenek listesi, seçimin uygulanması ve tarayıcı çubuğu rengi bulunur.
-// Her tema kendi tasarım dilidir: renklerin yanında yazı tipi, köşeler, kart ve panel biçimi, zemin dokusu, düğmeler, bölüm başlıkları ve
-// odak halkası temaya özgüdür (CSS: “Tema tasarım dilleri” bölümü, html[data-theme="…"]). Yazı tipleri www/fonts (OFL), css/fonts.css.
-// multi: sayfa/satır başına renkli palet (--p0…--p8); tek vurgulu temalarda kapalı. vivid: eski ana ekran kutularının biçimi.
-// light: açık zemin (html[data-light] uyarlamaları da uygulanır).
 export const THEMES = [
-  { id: 'zevora', name: 'Zevora', swatch: 'linear-gradient(135deg, #19e6ff 0%, #3d7bff 45%, #8b4dff 75%, #d64dff 100%)', bar: '#04061f', multi: true, vivid: 'glass' },
-  { id: 'cinema', name: 'Sinema salonu', swatch: 'radial-gradient(circle at 50% 30%, #f3d27a 0%, #b8862b 38%, #5a0e12 70%, #0b0707 100%)', bar: '#070505', pro: true },
-  { id: 'arcade', name: 'Neon arcade', swatch: 'linear-gradient(135deg, #22f0ff 0%, #ff2bd6 55%, #12002a 100%)', bar: '#07011a', multi: true, vivid: 'neon', pro: true },
-  { id: 'stadium', name: 'Stadyum', swatch: 'repeating-linear-gradient(90deg, #0f5a2a 0 8px, #0b4a22 8px 16px)', bar: '#04140b', multi: true, pro: true },
-  { id: 'gazette', name: 'Gazete', swatch: 'linear-gradient(135deg, #f4efe4 0%, #f4efe4 55%, #161412 55%, #161412 75%, #a4161a 75%)', bar: '#f4efe4', light: true, pro: true },
-  { id: 'candy', name: 'Şeker', swatch: 'conic-gradient(#ff7ab8, #ffd35c, #7be0c3, #7cc4ff, #c39bff, #ff7ab8)', bar: '#fff2f8', multi: true, light: true, pro: true },
-  { id: 'nordic', name: 'İskandinav', swatch: 'linear-gradient(135deg, #f3f2ef 0%, #f3f2ef 60%, #4a6b5d 60%)', bar: '#f3f2ef', light: true },
-  { id: 'sunrise', name: 'Gün doğumu', swatch: 'linear-gradient(160deg, #ffb38a 0%, #ff7aa2 50%, #c9a7ff 100%)', bar: '#ffe4d6', multi: true, light: true, pro: true },
+  // Canlı temalar: her biri çok renklidir (CSS'te html[data-multi] kuralları + --p0…--p8 paleti). vivid = ana kutuların biçimi:
+  // 'glass' (renk tonlu cam), 'solid' (dolu gradyan), 'neon' (gradyan çerçeve). swatch seçicideki yuvarlağın arka planıdır.
+  { id: 'green', name: 'Yeşil', swatch: 'linear-gradient(135deg, #34d399 0%, #a3e635 50%, #22d3ee 100%)', bar: '#071a17', multi: true, vivid: 'glass' },
+  { id: 'blue', name: 'Mavi', swatch: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #22d3ee 100%)', bar: '#0b1226', multi: true, vivid: 'neon' },
+  { id: 'cyan', name: 'Turkuaz', swatch: 'linear-gradient(135deg, #06b6d4 0%, #10b981 50%, #3b82f6 100%)', bar: '#06191f', multi: true, vivid: 'solid' },
+  { id: 'purple', name: 'Mor', swatch: 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 50%, #3b82f6 100%)', bar: '#130d2b', multi: true, vivid: 'glass' },
+  { id: 'orange', name: 'Turuncu', swatch: 'linear-gradient(135deg, #f97316 0%, #f43f5e 50%, #f59e0b 100%)', bar: '#1a0f06', multi: true, vivid: 'solid' },
+  { id: 'red', name: 'Kırmızı', swatch: 'linear-gradient(135deg, #f43f5e 0%, #f97316 50%, #a855f7 100%)', bar: '#1c0a0f', multi: true, vivid: 'glass' },
+  // Eski çok renkli temalar: her ana kutu ve simge kendi renginde (kutu stilleri CSS'te temaya özel).
+  { id: 'cards', name: 'Renkli kartlar', swatch: 'conic-gradient(#4ade80, #38bdf8, #a78bfa, #fb7185, #fb923c, #4ade80)', bar: '#0b0f1b', multi: true, pro: true },
+  { id: 'solid', name: 'Dolu renk', swatch: 'linear-gradient(135deg, #16a34a 0%, #ea580c 34%, #7c3aed 67%, #0284c7 100%)', bar: '#0a0e19', multi: true, pro: true },
+  { id: 'neon', name: 'Neon cam', swatch: 'linear-gradient(135deg, #a855f7 0%, #38bdf8 50%, #ec4899 100%)', bar: '#070816', multi: true, pro: true },
+  { id: 'sunset', name: 'Gün batımı', swatch: 'linear-gradient(160deg, #6b21a8 0%, #be185d 50%, #ea580c 100%)', bar: '#3a0f4a', multi: true, pro: true },
+  { id: 'midnight', name: 'Gece yarısı', swatch: 'linear-gradient(135deg, #6366f1 0%, #0ea5e9 50%, #ec4899 100%)', bar: '#080d19', multi: true, vivid: 'neon' },
+  { id: 'ocean', name: 'Okyanus', swatch: 'linear-gradient(135deg, #14b8a6 0%, #2563eb 50%, #10b981 100%)', bar: '#041923', multi: true, vivid: 'glass' },
+  { id: 'graphite', name: 'Grafit', swatch: 'linear-gradient(135deg, #94a3b8 0%, #8b5cf6 50%, #14b8a6 100%)', bar: '#101318', multi: true, vivid: 'solid' },
+  { id: 'rose', name: 'Gül kurusu', swatch: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #fb923c 100%)', bar: '#1b0a14', multi: true, vivid: 'neon' },
+  // Açık temalar (light: true): açık zemin, koyu yazı. CSS'te html[data-light] kuralları koyu temaya göre yazılmış beyaz yazı ve
+  // yarı saydam beyaz panelleri açık zemine uyarlar; film/kanal görselleri ve oynatıcı karanlık kalır.
+  { id: 'daylight', name: 'Gün ışığı', swatch: 'linear-gradient(135deg, #e0ecff 0%, #ffffff 50%, #2563eb 100%)', bar: '#eef3fb', multi: true, vivid: 'glass', light: true },
+  { id: 'sand', name: 'Kum', swatch: 'linear-gradient(135deg, #fde7cf 0%, #fffaf3 50%, #c2410c 100%)', bar: '#f6efe4', multi: true, vivid: 'glass', light: true },
+  { id: 'mint', name: 'Nane', swatch: 'linear-gradient(135deg, #c9f2e1 0%, #ffffff 50%, #0f766e 100%)', bar: '#eaf7f1', multi: true, vivid: 'glass', light: true },
+  { id: 'lavender', name: 'Lavanta', swatch: 'linear-gradient(135deg, #e6dcfd 0%, #ffffff 50%, #7c3aed 100%)', bar: '#f2effb', multi: true, vivid: 'glass', light: true },
+  { id: 'paper', name: 'Kâğıt', swatch: 'linear-gradient(135deg, #ffffff 0%, #f1f2f4 55%, #111827 100%)', bar: '#f7f7f8', multi: true, vivid: 'glass', light: true },
 ];
-export const DEFAULT_THEME = 'zevora';
-// Kaldırılan eski temalar (Aralık 2026 öncesi): kayıtlı seçim en yakın yeni temaya taşınır.
-export const LEGACY_THEMES = { green: 'zevora', blue: 'zevora', cyan: 'zevora', ocean: 'zevora', neon: 'zevora', purple: 'arcade', cards: 'arcade', solid: 'arcade', midnight: 'arcade', red: 'cinema', orange: 'cinema', graphite: 'cinema', sunset: 'sunrise', rose: 'sunrise', daylight: 'nordic', mint: 'nordic', sand: 'gazette', paper: 'gazette', lavender: 'candy' };
+export const DEFAULT_THEME = 'green';
 
 // Pro temalar: yönetici panelinde (Temalar sekmesi) işaretlenir ve yapılandırma dosyasıyla cihazlara gelir.
 // Hiç işaretleme yapılmamışsa eski çok renkli temalar (pro: true) Pro'dur; canlı hale gelen eski tek renkli temalar ücretsiz kalır. Varsayılan tema hiçbir zaman Pro olamaz (kilitli açılış teması olmaz).
@@ -24,11 +34,11 @@ export const DEFAULT_PRO_THEMES = THEMES.filter((t) => t.pro).map((t) => t.id);
 export const cleanProThemes = (ids) =>
   Array.isArray(ids) ? [...new Set(ids.filter((id) => typeof id === 'string' && id !== DEFAULT_THEME && THEMES.some((t) => t.id === id)))] : null;
 export const proThemeIds = (override) => cleanProThemes(override) || DEFAULT_PRO_THEMES;
-export const isProTheme = (id, override) => proThemeIds(override).includes(LEGACY_THEMES[id] || id);
+export const isProTheme = (id, override) => proThemeIds(override).includes(id);
 // Kartlardaki gerçek ana ekran görüntüsü (scripts/theme-previews.py üretir).
 export const previewUrl = (id) => `img/themes/${themeById(id).id}.webp`;
 
-export const themeById = (id) => THEMES.find((t) => t.id === (LEGACY_THEMES[id] || id)) || THEMES[0];
+export const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 
 // Seçimi sayfaya uygular (kök öğede data-theme + tarayıcı çubuğu rengi); geçerli kimliği döndürür.
 export function applyTheme(id, doc = globalThis.document) {
