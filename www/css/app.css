@@ -30,6 +30,7 @@
   --bar-h: 52px;
 }
 /* ---- tema renkleri (Ayarlar → Genel ayarlar → Tema rengi) ---- */
+html[data-theme="zevora"] { --muted: #b4bdeb; --bg: #050826; --surface: #0d1340; --raised: #151d52; --line: #26306e; --sel: #2563eb; --text: #f2f4ff; --accent: #2bd9ff; --accent-ink: #03132b; --accent-soft: rgba(43, 217, 255, 0.16); --mini: #2a4fb8; --bg-grad: radial-gradient(620px 520px at 0% 0%, rgba(43, 217, 255, 0.26), transparent 62%), radial-gradient(620px 520px at 100% 28%, rgba(139, 77, 255, 0.36), transparent 62%), radial-gradient(700px 560px at 30% 105%, rgba(214, 77, 255, 0.22), transparent 62%); --p0: #c3cbf0; --p1: #2bd9ff; --p2: #ffb36b; --p3: #b9a1ff; --p4: #7fa6ff; --p5: #4fe3cf; --p6: #ff8ad8; --p7: #ffd36e; --p8: #ff8a9c; }
 html[data-theme="green"] { --muted: #b4bfd6; --bg: #050f10; --surface: #0b1f1c; --raised: #12302a; --line: #1d4a3e; --sel: #15803d; --accent: #4ade80; --accent-ink: #032312; --accent-soft: rgba(74, 222, 128, 0.18); --mini: #1f7a52; --bg-grad: radial-gradient(620px 520px at 0% 0%, rgba(16,185,129, 0.5), transparent 62%), radial-gradient(620px 520px at 100% 28%, rgba(132,204,22, 0.26), transparent 62%), radial-gradient(700px 560px at 30% 105%, rgba(6,182,212, 0.32), transparent 62%); --p0: #b9d8cb; --p1: #34d399; --p2: #f59e0b; --p3: #a78bfa; --p4: #38bdf8; --p5: #14b8a6; --p6: #f472b6; --p7: #facc15; --p8: #fb7185; }
 html[data-theme="blue"] { --muted: #b4bfd6; --bg: #080d1f; --surface: #111a33; --raised: #1b2546; --line: #26315a; --sel: #0e7490; --accent: #38bdf8; --accent-ink: #04202c; --accent-soft: rgba(56, 189, 248, 0.18); --mini: #2f6fa3; --bg-grad: radial-gradient(620px 520px at 0% 0%, rgba(59,130,246, 0.48), transparent 62%), radial-gradient(620px 520px at 100% 28%, rgba(139,92,246, 0.34), transparent 62%), radial-gradient(700px 560px at 30% 105%, rgba(6,182,212, 0.3), transparent 62%); --p0: #b4c6ee; --p1: #34d399; --p2: #fb923c; --p3: #a78bfa; --p4: #60a5fa; --p5: #22d3ee; --p6: #f472b6; --p7: #fbbf24; --p8: #fb7185; }
 html[data-theme="cyan"] { --muted: #b4bfd6; --bg: #04141a; --surface: #0a222b; --raised: #103340; --line: #17505f; --sel: #0e7490; --accent: #22d3ee; --accent-ink: #02222a; --accent-soft: rgba(34, 211, 238, 0.18); --mini: #178a9c; --bg-grad: radial-gradient(620px 520px at 0% 0%, rgba(6,182,212, 0.5), transparent 62%), radial-gradient(620px 520px at 100% 28%, rgba(16,185,129, 0.28), transparent 62%), radial-gradient(700px 560px at 30% 105%, rgba(59,130,246, 0.34), transparent 62%); --p0: #aee0e6; --p1: #4ade80; --p2: #fb923c; --p3: #818cf8; --p4: #38bdf8; --p5: #22d3ee; --p6: #f472b6; --p7: #facc15; --p8: #fb7185; }
@@ -3788,3 +3789,20 @@ html.kbd .mz .mz-lb:focus { box-shadow: none; background: #2b3855; }
 @keyframes mp-pop { 50% { transform: translateX(var(--sx)) scale(1.06); } }
 html[data-lite] .mz-bg i, html[data-lite] .mz-stage, html[data-lite] .mz-wave svg { animation: none; }
 @media (prefers-reduced-motion: reduce) { .mz-bg i, .mz-stage, .mz-ring, .mz-wave svg, .mz-eq i, .mz-sheet { animation: none; } }
+
+/* ==== Zevora teması: biçim ayrıntıları ====
+   Kurallar: üst menü yarı saydam ama okunur (%80 koyu dolgu), köşeleri yuvarlak; paneller arkadaki görsel yazıyı bozmayacak kadar koyu; kart, kanal ve film adlarının yazı tipi/boyutu değişmez;
+   yazı/zemin kontrastı en az 4.5:1 (ölçülen en düşük: 6.1). Montserrat yalnız vitrin ve ayrıntı başlığında, taşmasın diye biraz küçük. */
+html[data-theme="zevora"] :is(.hero-t, .dt-t) { font-family: 'Montserrat Variable', system-ui, sans-serif; font-weight: 800; letter-spacing: -0.015em; }
+html[data-theme="zevora"] .hero-t { font-size: 1.95em; }
+html[data-theme="zevora"] .dt-t { font-size: 1.4rem; }
+html[data-theme="zevora"] .rail-nav { background: rgba(10, 15, 51, 0.8); border-radius: 20px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(43, 217, 255, 0.24); } /* yarı saydam (arkası hafif görünür) ama yazılar okunur; köşeler yuvarlak */
+html[data-theme="zevora"] .rail-it { color: #c9d0f2; }
+html[data-theme="zevora"] .rail-it.cur { color: #ffffff; background: rgba(43, 217, 255, 0.18); }
+html[data-theme="zevora"] .rail-sep { background: rgba(180, 189, 235, 0.28); }
+html[data-theme="zevora"] .nui-top .icon-btn, html[data-theme="zevora"][data-nui] .nui-top .icon-btn { background: #0d1340; box-shadow: inset 0 0 0 1px rgba(43, 217, 255, 0.22); }
+html[data-theme="zevora"] #tabs { background: #070b2e; border-top-color: rgba(43, 217, 255, 0.2); }
+html[data-theme="zevora"] :is(.btn:not(.ghost):not(.danger)), html[data-theme="zevora"]:not(.tv) #hero .hero-b-play { background: linear-gradient(90deg, #2bd9ff, #6f8dff); color: #03132b; }
+html[data-theme="zevora"] .card .poster { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+@media (orientation: landscape) and (min-width: 640px) { html[data-theme="zevora"] .home-row { background: rgba(11, 16, 54, 0.86); box-shadow: inset 0 0 0 1px rgba(43, 217, 255, 0.12); } }
+html[data-theme="zevora"] .home-row.hp-picks { border-color: rgba(43, 217, 255, 0.32); background: linear-gradient(160deg, rgba(43, 217, 255, 0.08), rgba(11, 16, 54, 0.9) 45%, rgba(139, 77, 255, 0.14)); }

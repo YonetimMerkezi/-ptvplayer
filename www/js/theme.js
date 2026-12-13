@@ -4,6 +4,8 @@ export const THEMES = [
   // Canlı temalar: her biri çok renklidir (CSS'te html[data-multi] kuralları + --p0…--p8 paleti). vivid = ana kutuların biçimi:
   // 'glass' (renk tonlu cam), 'solid' (dolu gradyan), 'neon' (gradyan çerçeve). swatch seçicideki yuvarlağın arka planıdır.
   { id: 'green', name: 'Yeşil', swatch: 'linear-gradient(135deg, #34d399 0%, #a3e635 50%, #22d3ee 100%)', bar: '#071a17', multi: true, vivid: 'glass' },
+  // Marka teması: logonun lacivert zemini, camgöbeği → mavi → mor; opak üst menü, Montserrat başlıklar (yalnız vitrin ve ayrıntı başlığı).
+  { id: 'zevora', name: 'Zevora', swatch: 'linear-gradient(135deg, #2bd9ff 0%, #6f8dff 50%, #b06bff 100%)', bar: '#050826', multi: true, vivid: 'glass' },
   { id: 'blue', name: 'Mavi', swatch: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #22d3ee 100%)', bar: '#0b1226', multi: true, vivid: 'neon' },
   { id: 'cyan', name: 'Turkuaz', swatch: 'linear-gradient(135deg, #06b6d4 0%, #10b981 50%, #3b82f6 100%)', bar: '#06191f', multi: true, vivid: 'solid' },
   { id: 'purple', name: 'Mor', swatch: 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 50%, #3b82f6 100%)', bar: '#130d2b', multi: true, vivid: 'glass' },

@@ -60,7 +60,7 @@ test('çok renkli temalar: hepsi; applyTheme data-multi ve data-vivid yazar, esk
   const multi = THEMES.filter((t) => t.multi);
   assert.equal(multi.length, THEMES.length, 'tek renkli tema kalmamalı');
   const vivid = THEMES.filter((t) => t.vivid).map((t) => t.id);
-  assert.deepEqual(vivid, ['green', 'blue', 'cyan', 'purple', 'orange', 'red', 'midnight', 'ocean', 'graphite', 'rose']);
+  assert.deepEqual(vivid, ['green', 'zevora', 'blue', 'cyan', 'purple', 'orange', 'red', 'midnight', 'ocean', 'graphite', 'rose']);
   for (const t of THEMES.filter((x) => x.vivid)) assert.ok(['glass', 'solid', 'neon'].includes(t.vivid), `${t.id}: bilinmeyen biçim`);
   const doc = { documentElement: { dataset: {} }, querySelector: () => null };
   assert.equal(applyTheme('neon', doc), 'neon');
@@ -184,3 +184,11 @@ test('çok renkli temalarda sayfa içi renk dağılımı: öğeler paletin altı
   assert.doesNotMatch(blok, /color:\s*#fff\b|color:\s*white/i, 'dağılım kurallarında beyaz yazı olmamalı');
 });
 
+
+test('Zevora teması: üst menü yarı saydam ama okunur ve yuvarlak; başlık yazı tipi yalnız vitrin/ayrıntı başlığında; yazı tipi dosyası var', () => {
+  assert.match(css, /html\[data-theme="zevora"\] \.rail-nav \{ background: rgba\(10, 15, 51, 0\.8\); border-radius: 20px;/);
+  assert.match(css, /html\[data-theme="zevora"\] :is\(\.hero-t, \.dt-t\) \{ font-family: 'Montserrat Variable'/);
+  assert.doesNotMatch(css, /html\[data-theme="zevora"\][^{]*:is\([^)]*\.(cap|lc-cap)/, 'kart ve kanal adlarının yazısı değişmez');
+  const fonts = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../www/css/fonts.css'), 'utf8');
+  for (const f of [...fonts.matchAll(/url\(\.\.\/fonts\/([^)]+)\)/g)].map((m) => m[1])) assert.ok(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../www/fonts', f)), f);
+});
