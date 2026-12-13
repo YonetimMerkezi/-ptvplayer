@@ -6,6 +6,9 @@ export const CHANGELOG_EN = {
     title: 'Showcase autoplay starts later',
     items: [
       'On Home, Live TV, Movies and Series, resting on an item starts the channel after 2 s and the trailer after 3 s, so browsing stays smooth',
+      'Change it in Settings › General › Live TV › Autoplay delay: Short, Medium, Long, Very long',
+      'The top menu stays in the same place and size on every page with all items visible; the bar and home icons sit below it',
+      'The TV showcase is shorter: the next row title shows below each row and the pick section fits whole',
     ],
   },
   281: {

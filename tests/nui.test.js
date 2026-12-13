@@ -146,7 +146,7 @@ test('bağlantı: ayar varsayılan açık, Pro kapılı; menü kabuğu, ana sayf
   assert.match(css, /html\.kbd \.rail-it:focus, html\.kbd \.rn-open:focus, html\.kbd \.rn-play:focus \{[^}]*box-shadow: inset/, 'odak halkası içeride, kırpılmaz');
 });
 
-test('menü: yatayda her sayfanın üstünde hap (simge üstte, kısa ad altta; ana sayfada solda logo); üst çubukla aynı satırda; sığmazsa yatay kayar; çalıyor kutusu ve vitrin noktaları bağlı', () => {
+test('menü: yatayda her sayfanın üstünde, hep aynı yerde ve boyda hap (simge üstte, kısa ad altta; ana sayfada solda logo); çubuk ve simgeler altında; sığmazsa yatay kayar; çalıyor kutusu ve vitrin noktaları bağlı', () => {
   const css = kaynak('www/css/app.css');
   const app = kaynak('www/js/app.js');
   const rail = css.slice(css.indexOf('#rail { display: none; }'), css.indexOf('/* Ana sayfa: üstte vitrin'));
@@ -158,20 +158,15 @@ test('menü: yatayda her sayfanın üstünde hap (simge üstte, kısa ad altta; 
   assert.match(rail, /html\[data-pg\] \.rail-logo \{ display: none; \}/);
   assert.doesNotMatch(rail, /\.rail-nav \{[^}]*backdrop-filter/, 'bulanıklık yok (zayıf TV kutusu)');
   const css2 = kaynak('www/css/app.css');
-  assert.match(css2, /html\.tv\[data-nui\] \.nui-top \{ position: fixed; top: var\(--rail-top\);[^}]*height: var\(--rail-h\);/, 'ana sayfa simgeleri menü satırında, vitrini örtmez');
-  assert.match(app, /if \(nt && nt\.offsetWidth && !document\.documentElement\.hasAttribute\('data-pg'\) && getComputedStyle\(nt\)\.position === 'fixed'\)/, 'menü simgelerin solundaki boşluğa ortalanır');
-  assert.match(kaynak('www/js/dpad.js'), /e\.closest\('#bar, \.nui-top'\)/, 'simgeler üst satır bölgesinde');
   assert.match(rail, /html\[data-nui\] \{ --rail-h: 3\.9rem; --rail-top: var\(--safe-t\); \}/);
   assert.match(rail, /html\.tv\[data-nui\] \{ --rail-top: 14px; \}/, 'TV\'de üst çubukla aynı hizada');
   assert.match(rail, /\.rail-it span \{ font-size: 0\.7rem; line-height: 1\.1; font-weight: 700; \}/, 'her öğenin adı yazar');
   assert.doesNotMatch(rail, /\.rail-it[^{]*span \{[^}]*display: none/, 'adlar hiçbir durumda gizlenmez');
   assert.match(rail, /\.rail-nav \{[^}]*overflow-x: auto;[^}]*scrollbar-width: none; \}/, 'sığmayınca menü yatay kayar');
-  assert.match(rail, /html\.rail-saatsiz\[data-nui\] #bar-clock \{ display: none; \}/);
   assert.doesNotMatch(rail, /\.rail-it[^{]*\{[^}]*transition/, 'öğelerde geçiş animasyonu yok');
   assert.match(rail, /\.rail-it\.cur \{ color: var\(--text\); background: var\(--accent-soft\); \}/, 'bulunulan bölüm tema renginde');
   assert.match(rail, /html\[data-nui\] \.pg:not\(\.over-player\) \{ padding-top: calc\(var\(--rail-top\) \+ var\(--rail-h\)\); \}/, 'alt sayfalar menünün altından başlar');
   assert.match(rail, /html\.tv\[data-nui\] \.pg:not\(\.over-player\) \{ padding-top:/);
-  assert.match(rail, /html\[data-nui\]\[data-pg\] #bar \{ visibility: hidden; \}/, 'alt sayfa açıkken bölüm düğmeleri menünün yanında görünmez');
   assert.match(rail, /html\.tv\[data-nui-hide\]:not\(\[data-pg\]\) #rail \{ transform: translateY\(-110%\); \}/, 'ana sayfada gizli menü (alt sayfa açıkken geri gelir)');
   assert.match(rail, /html\.tv\[data-nui-hide\]:not\(\[data-pg\]\) #rail:focus-within \{ transform: none; \}/, 'yukarı okla görünür');
   assert.match(rail, /html\.hero-cine #rail \{ opacity: 0; pointer-events: none; \}/, '#app dışında olduğundan sinema kipinde de solar');
@@ -183,10 +178,10 @@ test('menü: yatayda her sayfanın üstünde hap (simge üstte, kısa ad altta; 
   assert.match(app, /'<div class="rail-nav" data-hrow>'/, 'menüde ◀▶ yalnız menüde gezer');
   assert.match(app, /<button class="rail-it\$\{x\.wide \? ' lb' : ''\}" type="button" data-rail="\$\{x\.id\}" aria-label="\$\{esc\(x\.label\)\}">\$\{icon\(x\.icon\)\}<span>\$\{esc\(x\.short\)\}<\/span>/, 'tam ad erişilebilirlik etiketinde, kısa ad görünür');
   assert.match(app, /'<div class="rail-logo brand-logo" aria-hidden="true"><i class="brand-z"><\/i><\/div>'/);
-  assert.match(app, /const logo = \$\('\.rail-logo', rail\);\n\s+if \(logo && logo\.offsetWidth\) l = Math\.max\(l, logo\.getBoundingClientRect\(\)\.right\);/, 'menü logonun sağındaki boşluğa ortalanır');
-  assert.match(app, /function railFit\(saatsiz = false\)/, 'menü üst çubuğun sol ve sağ öğeleri arasına ortalanır');
-  assert.match(app, /if \(tasar\(\) && !saatsiz && \$\('#bar-clock'\)\.offsetWidth\) return railFit\(true\);/, 'önce saat yer açar');
-  assert.match(app, /const cur = nav && \$\('\.rail-it\.cur', nav\);\n\s+if \(cur && tasar\(\)\)/, 'kayan menüde bulunulan bölüm görünür alanda');
+  assert.match(app, /const cur = nav && \$\('\.rail-it\.cur', nav\);\n\s+if \(cur && tasar\)/, 'kayan menüde bulunulan bölüm görünür alanda');
+  assert.doesNotMatch(app, /rail\.style\.padding(Left|Right)/, 'menü üst çubuğa ya da simgelere göre kaymaz, daralmaz');
+  assert.match(rail, /html\[data-nui\] #app \{ padding-top: calc\(var\(--rail-top\) \+ var\(--rail-h\)\); \}/, 'içerik (üst çubuk dahil) menünün altından başlar');
+  assert.match(rail, /html\.tv\[data-nui\] #app \{ padding-top: calc\(var\(--rail-top\) \+ var\(--rail-h\)\); \}/);
   assert.match(kaynak('www/js/dpad.js'), /function railReveal\(el\) \{/, 'kumandada odaklanan menü öğesi görünür alana gelir');
   assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false \};/);
   assert.match(app, /root\.toggleAttribute\('data-nui-hide', on && setting\('newUiHideHome'\) && S\.tab === 'home'\)/);
@@ -206,7 +201,7 @@ test('menü: yatayda her sayfanın üstünde hap (simge üstte, kısa ad altta; 
   assert.match(dpad, /alt sayfa açıkken menü şeridindeki odak da yerinde kalır/);
 });
 
-test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikteyken Geri ve en üstte yukarı ok menüye, menüde aşağı ok içerikte kalınan yere; üst satırda menü ile çubuk arasında ◀▶', () => {
+test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikteyken Geri ve en üstte yukarı ok menüye, menüde aşağı ok içerikte kalınan yere', () => {
   const app = kaynak('www/js/app.js');
   const dpad = kaynak('www/js/dpad.js');
   const sh = kaynak('www/js/shelves.js');
@@ -224,7 +219,7 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /web\.evaluateJavascript\("\(window\.zevoraBack&&window\.zevoraBack\(\)\)\?1:0", \(v\) -> \{\n\s+if \(!"1"\.equals\(v\)\) defaultBack\(web\);/, 'Android geri tuşu önce sayfaya sorar');
   assert.match(dpad, /if \(railOn && dir === 'down' && rail\.contains\(cur\)\) \{/, 'menüde aşağı ok içerikte kalınan yere döner');
   assert.match(dpad, /if \(!target && railOn && dir === 'up' && !rail\.contains\(cur\)\) return toRail\(\);/, 'içeriğin en üstünde yukarı ok menüye çıkar');
-  assert.match(dpad, /const ustte = \(e\) => railBox\.contains\(e\) \|\| !!\(e\.closest && e\.closest\('#bar, \.nui-top'\)\);/, 'üst satır: menü, aynı satırdaki çubuk ve ana sayfa simgeleri tek bölge');
+  assert.match(dpad, /const inRail = railBox\.contains\(cur\);\n\s+list = list\.filter\(\(e\) => railBox\.contains\(e\) === inRail\);/, 'sağ/sol ok menüden içeriğe atlamaz');
   assert.doesNotMatch(dpad, /dir === 'left' && !rail\.contains\(cur\)\) \{\n\s+const peer/, 'sol ok artık menüye götürmez');
   assert.doesNotMatch(sh, /railShown/, 'satırın başındaki sol ok yutulur (odak satırdan kaçmaz)');
   assert.match(vl, /ArrowRight: this\.cols > 1 && col < this\.cols - 1 \? 1 : 0, ArrowLeft: this\.cols > 1 && col > 0 \? -1 : 0/, 'kutu ızgarasında sağ/sol ok satır değiştirmez');
@@ -369,4 +364,13 @@ test('TV (üst menülü): TV Rehberi, Bugün TV’de ve Medya merkezinde başlı
   assert.match(css, /html\.tv\[data-nui\] \.lb-nui \.sc-hero \{ display: none; \}/, 'Medya merkezinde raflar alta kesilmez');
   assert.match(app, /<div class="dt-pp" id="mv-people"><\/div><\/div><\/div><section class="mv-similar" id="mv-similar" hidden>/, 'öneriler ayrıntı sütununun dışında');
   assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.mv-similar \{ position: relative; z-index: 1; \}/);
+});
+
+test('TV (üst menülü): vitrin alçalır, satırın altında sonraki satırın başlığı görünür; öneri bölümü bütün olarak sığar', () => {
+  const css = kaynak('www/css/app.css');
+  assert.match(css, /html\.tv\[data-nui\]\.hero-on #hero \{ height: max\(28vh, 152px\); \}/);
+  assert.match(css, /html\.tv\[data-nui\]\.hero-on \.hero-p \{ -webkit-line-clamp: 1; \}/);
+  assert.match(css, /html\.tv\[data-nui\] #bar \{ padding-top: 0; min-height: 40px; \}/);
+  assert.match(css, /html\.tv\[data-nui\] \.hp-rk-s \{ --hp-h: clamp\(96px, 21vh, 200px\); \}/);
+  assert.match(css, /html\.tv\[data-nui\] \.hp-sur-plot \{[^}]*-webkit-line-clamp: 3; \}/);
 });

@@ -90,7 +90,7 @@ import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
 import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, moreItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroFollowsFocus, heroFocusKind } from './nui.js';
 import { createHeroStage } from './hero-stage.js';
-import { createHeroLive } from './hero-live.js';
+import { createHeroLive, AUTO_DELAYS, DEFAULT_AUTO_DELAY, normalizeAutoDelay, autoDelayOf } from './hero-live.js';
 import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml, releaseCardHtml, RELEASE_AVAIL, releaseRows, releaseHeroHtml, releaseNotes } from './title-ui.js';
 import { searchActors } from './people-search.js';
 import { LOCAL_SRC, buildPlaylist } from './local-media.js';
@@ -1408,7 +1408,9 @@ const heroPvSlotOk = () => {
   return !!el && el.offsetWidth > 0 && el.offsetHeight > 0;
 };
 const heroPvOn = (it) => !!S.pv && !!it && S.pv.id === it.id && pui.isPreviewing();
+const autoDelay = () => autoDelayOf(store.pref('set.autoDelay', DEFAULT_AUTO_DELAY)); // Ayarlar › Otomatik oynatma gecikmesi
 const heroPvCtl = createHeroLive({
+  delay: () => autoDelay().live,
   can: (it) => !!it && it.kind === 'live' && heroPvAllowed() && !heroPvBlocked() && heroPvSlotOk(),
   active: heroPvOn,
   start: heroPvStart,
@@ -1741,6 +1743,8 @@ $('#hero-snd-float')?.addEventListener('click', (e) => {
   toggleHeroSound();
 });
 const heroTrailer = createHeroTrailer({
+  dwell: () => autoDelay().trailer,
+  prefetch: () => Math.round(autoDelay().trailer / 3),
   enabled: (it) => heroTrailerOn() && !(it && it.kind === 'live'), // canlı kanalın fragmanı olmaz (yayın penceresi var)
   allowed: (it) => heroTrailerCan() && proOk('trailer') && !(it && it.kind === 'live'),
   notFound: () => { toast('Bu yapım için fragman bulunamadı', 2600); syncHeroTrailerBtn(); },
@@ -4575,42 +4579,16 @@ function syncRail() {
   }
   syncRailCur();
 }
-// Menü üst çubukla aynı satırdadır: kaynak adı (solda) ile düğmelerin (sağda) arasındaki boşluğa ortalanır. Her öğenin adı yazar; sığmazsa önce
-// çubuktaki saat gizlenir, yine sığmazsa menü yatay kayar (bulunulan bölüm görünür alanda tutulur). Çubuktaki düğmeler sekmeye göre görünüp gizlendiğinden çubuk değişince, ekran boyutu değişince ve alt sayfa açılıp kapanınca ölçülür.
-function railFit(saatsiz = false) {
+// Menü her sayfada aynı yerde ve aynı boydadır: kendi satırında ortalanır, üst çubuk ve ana sayfa simgeleri onun altındadır (menüyü daraltmaz).
+// Ekran çok darsa menü yatay kayar (sağ ucu solar); bulunulan bölüm görünür alanda tutulur. Ekran boyutu ya da bölüm değişince ölçülür.
+function railFit() {
   const rail = $('#rail');
   if (!rail || rail.hidden || !rail.offsetHeight) return;
-  document.documentElement.classList.toggle('rail-saatsiz', saatsiz);
   const nav = $('.rail-nav', rail);
-  const bar = $('#bar');
-  let l = 0;
-  let r = 0;
-  if (bar && bar.offsetHeight && getComputedStyle(bar).visibility !== 'hidden') {
-    const w = document.documentElement.clientWidth;
-    const SOL = ['btn-home', 'btn-source', 'crumb']; // kaynak adı ve başlık solda; saat ve düğmeler sağda
-    for (const el of bar.children) {
-      if (el.hidden || !el.offsetWidth) continue;
-      const b = el.getBoundingClientRect();
-      if (!SOL.includes(el.id)) r = Math.max(r, w - b.left);
-      else if (getComputedStyle(el).flexGrow !== '0') {
-        // Boşluğu dolduran öğe (kategori başlığı): yazısının bittiği yer sayılır
-        for (const c of el.children) if (c.offsetWidth) l = Math.max(l, c.getBoundingClientRect().right);
-      } else l = Math.max(l, b.right);
-    }
-  }
-  const logo = $('.rail-logo', rail);
-  if (logo && logo.offsetWidth) l = Math.max(l, logo.getBoundingClientRect().right);
-  // Ana sayfanın sağ üst simgeleri de bu satırdadır (üst çubuk ana sayfada yok)
-  const nt = $('.nui-top');
-  if (nt && nt.offsetWidth && !document.documentElement.hasAttribute('data-pg') && getComputedStyle(nt).position === 'fixed') r = Math.max(r, document.documentElement.clientWidth - nt.getBoundingClientRect().left);
-  rail.style.paddingLeft = l ? l + 10 + 'px' : '';
-  rail.style.paddingRight = r ? r + 10 + 'px' : '';
-  const tasar = () => nav && nav.scrollWidth > nav.clientWidth + 1;
-  if (tasar() && !saatsiz && $('#bar-clock').offsetWidth) return railFit(true); // önce çubuktaki saat kalkar: menünün yazıları sığsın
-  // Yine sığmazsa menü yatay kayar (sağ ucu solar): bulunulan bölüm görünür alanda tutulur
-  rail.classList.toggle('kayar', tasar());
+  const tasar = !!nav && nav.scrollWidth > nav.clientWidth + 1;
+  rail.classList.toggle('kayar', tasar);
   const cur = nav && $('.rail-it.cur', nav);
-  if (cur && tasar()) {
+  if (cur && tasar) {
     const n = nav.getBoundingClientRect();
     const c = cur.getBoundingClientRect();
     if (c.left < n.left || c.right > n.right) nav.scrollLeft += c.left - n.left - (n.width - c.width) / 2;
@@ -4621,10 +4599,6 @@ const railFitSoon = () => {
   if (!railFitT) railFitT = requestAnimationFrame(() => { railFitT = 0; railFit(); });
 };
 window.addEventListener('resize', railFitSoon);
-new MutationObserver(railFitSoon).observe($('#bar'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
-new MutationObserver(railFitSoon).observe(document.documentElement, { attributes: true, attributeFilter: ['data-pg', 'data-nui'] });
-new MutationObserver(railFitSoon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-new MutationObserver(railFitSoon).observe($('#view'), { childList: true }); // sayfa yeniden çizilince (ana sayfanın simgeleri de menü satırındadır)
 
 // Menüde “bulunulan bölüm”: açık sekme; menüden bir alt sayfa açıldıysa o sayfa kapanana dek onun öğesi (sol okla menüye dönünce odak başa değil o öğeye gelir)
 let railOpen = '';
@@ -6569,6 +6543,7 @@ function generalSheet() {
         chkRow('epgRows', 'Program bilgisi', 'Kanal listesinde şu an yayındaki program ve ilerleme çubuğu'),
         chkRow('numbers', 'Kanal numaraları', 'Yatay ekrandaki Canlı TV listesinde'),
         chkRow('autoPreview', 'Önizleme oynat', 'Yatay ekranda kanala dokununca küçük pencerede açılır; TV kipinde Canlı TV vitrininde odaktaki kanalın yayını oynar; kapalıyken doğrudan tam ekran'),
+        selRow('g-adelay', 'Otomatik oynatma gecikmesi', 'TV vitrininde bir öğenin üzerinde ne kadar durunca kanal yayını ve fragman kendiliğinden başlasın. Kısa: hızlı açılır; uzun: kumandayla gezerken kutu yorulmaz, kasma olmaz', optionsHtml(AUTO_DELAYS.map(([k, l]) => [k, l]), normalizeAutoDelay(store.pref('set.autoDelay', DEFAULT_AUTO_DELAY)))),
       ]) +
       setCard('Film ve diziler', 'movie', [
         selRow('g-mv', 'Film ve dizi ekranı', 'Otomatik: Vitrinli satırlar (telefonda dikeyken ve TV’de). Vitrinli satırlar: yatay kayan kategoriler, üstte odaktaki yapımın vitrini', optionsHtml(MV_VIEWS, MV_VIEWS.some(([k]) => k === store.pref('set.mvView', 'auto')) ? store.pref('set.mvView', 'auto') : 'auto'), true),
@@ -6628,6 +6603,7 @@ function generalSheet() {
           toast('Son izlenenler temizlendi');
         }
       });
+      $('#g-adelay', body).addEventListener('change', (e) => store.setPref('set.autoDelay', normalizeAutoDelay(e.target.value))); // bir sonraki odakta geçerli
       $('#g-cap', body).addEventListener('change', (e) => {
         store.setPref('set.caption', applyCaption(e.target.value, document));
         renderTab(); // ızgara hücre yüksekliği değişti: liste yeniden kurulur

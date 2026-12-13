@@ -36,6 +36,8 @@ function rig(opts = {}) {
     stop: () => log.push('stop'),
     setCine: (v) => log.push('cine:' + v),
     enabled: opts.enabled,
+    ...(opts.dwell ? { dwell: opts.dwell } : {}),
+    ...(opts.prefetch ? { prefetch: opts.prefetch } : {}),
   });
   return { c, log, ht };
 }
@@ -549,3 +551,16 @@ test('telefonda ana sayfa: vitrin sayfayla kayar, ekrandan çıkınca fragman du
   assert.match(app, /allowed: \(it\) => heroTrailerCan\(\) && proOk\('trailer'\)/, 'düğmeyle başlatma phoneHome engelinden etkilenmez');
 });
 
+
+test('vitrin fragmanı: bekleme süreleri ayardan okuyan işlev olabilir (her odakta yeniden okunur)', async () => {
+  const { c, log, ht } = rig({ dwell: () => 5000, prefetch: () => 1700 });
+  ht.focus(A);
+  await c.advance(1699);
+  assert.deepEqual(log, []);
+  await c.advance(1);
+  assert.deepEqual(log, ['resolve:a']);
+  await c.advance(5000 - 1700 - 1);
+  assert.deepEqual(log, ['resolve:a']);
+  await c.advance(1);
+  assert.deepEqual(log, ['resolve:a', 'start:vida:a']);
+});

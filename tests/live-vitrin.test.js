@@ -147,7 +147,7 @@ test('Canlı TV vitrini yumuşak: panel dolgusu yok (zeminle aynı), yayın penc
 test('Canlı TV vitrininde yayın: yuva, önizleme dikdörtgeni, ayar, durma/sürme ve tam ekran bağları', () => {
   const app = kaynak('www/js/app.js');
   const css = kaynak('www/css/app.css');
-  assert.match(app, /import \{ createHeroLive \} from '\.\/hero-live\.js';/);
+  assert.match(app, /import \{ createHeroLive, AUTO_DELAYS, DEFAULT_AUTO_DELAY, normalizeAutoDelay, autoDelayOf \} from '\.\/hero-live\.js';/);
   // yuva vitrin işaretlemesinin ilk öğesi; html sınıfı yuva sınıfından ayrı (".hero-pv" kuralı <html>'e de uyardı: sayfa kayboluyordu)
   assert.match(app, /<div class="hero-pv" id="hero-pv" aria-hidden="true"><div class="hero-pv-s"><\/div><\/div>`/);
   assert.match(app, /classList\.toggle\('hero-pvon', heroPvAllowed\(\)\)/);

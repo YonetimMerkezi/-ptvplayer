@@ -6,6 +6,9 @@ export const CHANGELOG = [
     title: 'Vitrinde otomatik oynatma daha geç başlar',
     items: [
       'Ana sayfa, Canlı TV, Filmler ve Dizilerde bir öğenin üzerinde durunca yayın 2 sn, fragman 3 sn sonra başlar; gezinirken kasma olmaz',
+      'Süre Ayarlar › Genel ayarlar › Canlı TV › Otomatik oynatma gecikmesi’nden değişir: Kısa, Orta, Uzun, Çok uzun',
+      'Üst menü her sayfada aynı yerde ve boyda, bütün öğeleri görünür; üst çubuk ve ana sayfa simgeleri altında',
+      'TV vitrini alçaldı: satırların altında sonraki satırın başlığı görünür, “Ne izleyeceğine karar veremedin mi?” bütün olarak sığar',
     ],
   },
   {

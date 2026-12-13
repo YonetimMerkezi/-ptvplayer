@@ -4,6 +4,18 @@
 // start(it): önizlemeyi başlatır. stop(): oynayan önizlemeyi kapatır (yoksa bir şey yapmaz).
 export const DELAY_MS = 2000; // odakta 2 sn durunca: gezinirken her kanala bağlanmaya çalışıp kasmasın
 
+// Ayarlar › Genel ayarlar › Otomatik oynatma gecikmesi: odakta ne kadar durunca kanal yayını (live) ve fragman (trailer) başlasın (ms).
+// Fragman araması (prefetch) gecikmenin üçte birinde başlar: ağ, oynatma başlamadan hazır olur.
+export const AUTO_DELAYS = [
+  ['short', 'Kısa (kanal 1 sn, fragman 2 sn)', { live: 1000, trailer: 2000 }],
+  ['normal', 'Orta (kanal 2 sn, fragman 3 sn)', { live: 2000, trailer: 3000 }],
+  ['long', 'Uzun (kanal 3 sn, fragman 5 sn)', { live: 3000, trailer: 5000 }],
+  ['xlong', 'Çok uzun (kanal 5 sn, fragman 8 sn)', { live: 5000, trailer: 8000 }],
+];
+export const DEFAULT_AUTO_DELAY = 'normal';
+export const normalizeAutoDelay = (v) => (AUTO_DELAYS.some(([k]) => k === v) ? v : DEFAULT_AUTO_DELAY);
+export const autoDelayOf = (v) => AUTO_DELAYS.find(([k]) => k === normalizeAutoDelay(v))[2];
+
 export function createHeroLive({ delay = DELAY_MS, can, start, stop, active = () => false, setTimer = setTimeout, clearTimer = clearTimeout }) {
   let timer = 0;
   let want = null; // odaktaki kanal (engel kalkınca buna dönülür)
@@ -17,7 +29,7 @@ export function createHeroLive({ delay = DELAY_MS, can, start, stop, active = ()
     timer = setTimer(() => {
       timer = 0;
       if (want && can(want) && !active(want)) start(want);
-    }, delay);
+    }, typeof delay === 'function' ? delay() : delay); // delay: sayı ya da ayardan okuyan işlev
   };
   return {
     // Odak yeni bir kanala geldi. Oynatılamıyorsa (ayar kapalı, çocuk modu…) açık önizleme de kapanır.

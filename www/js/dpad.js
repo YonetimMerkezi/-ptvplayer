@@ -312,13 +312,11 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const railEl = railOf(scope);
     if (railEl && !scope.contains(railEl)) list = list.concat(candidates(railEl));
     if (!list.length) return false;
-    // Üst satır (menü + aynı satırdaki üst çubuk: kaynak, sırala, ara; ana sayfada sağ üst simgeler) ile içerik ayrı bölgelerdir: sağ/sol ok üst satırdan içeriğe (ya da içerikten
-    // üst satıra) atlamaz; üst satırda menü ile çubuğun düğmeleri arasında gezilir.
+    // Üst menü ile içerik ayrı bölgelerdir: sağ/sol ok menüden içeriğe (ya da içerikten menüye) atlamaz
     const railBox = cur && railEl;
     if (railBox && (dir === 'left' || dir === 'right') && visible(railBox)) {
-      const ustte = (e) => railBox.contains(e) || !!(e.closest && e.closest('#bar, .nui-top'));
-      const inTop = ustte(cur);
-      list = list.filter((e) => ustte(e) === inTop);
+      const inRail = railBox.contains(cur);
+      list = list.filter((e) => railBox.contains(e) === inRail);
     }
     if (!cur) {
       const t = memory.get(scope);

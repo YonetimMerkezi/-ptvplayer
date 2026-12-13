@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHeroLive, DELAY_MS } from '../www/js/hero-live.js';
+import { createHeroLive, DELAY_MS, AUTO_DELAYS, autoDelayOf, normalizeAutoDelay } from '../www/js/hero-live.js';
 
 function setup(over = {}) {
   const log = [];
@@ -128,4 +128,24 @@ test('bekleme dolduğunda koşul değiştiyse (tam ekran açıldı) başlatılma
 
 test('canlı önizleme gezinirken kasmasın diye odakta 2 sn durunca başlar', () => {
   assert.equal(DELAY_MS, 2000);
+});
+
+test('Otomatik oynatma gecikmesi ayarı: dört seçenek, varsayılan Orta (kanal 2 sn, fragman 3 sn); süre her odakta ayardan yeniden okunur', () => {
+  assert.deepEqual(AUTO_DELAYS.map(([k]) => k), ['short', 'normal', 'long', 'xlong']);
+  assert.deepEqual(autoDelayOf(undefined), { live: 2000, trailer: 3000 });
+  assert.deepEqual(autoDelayOf('long'), { live: 3000, trailer: 5000 });
+  assert.equal(normalizeAutoDelay('saçma'), 'normal');
+  let d = 1000;
+  const { hl, log, tick } = setup({ delay: () => d });
+  hl.focus(ch('a'));
+  tick(999);
+  assert.deepEqual(log, []);
+  tick(1);
+  assert.deepEqual(log, ['start a']);
+  d = 5000; // ayar değişti
+  hl.focus(ch('b'));
+  tick(4999);
+  assert.deepEqual(log, ['start a']);
+  tick(1);
+  assert.deepEqual(log, ['start a', 'start b']);
 });
