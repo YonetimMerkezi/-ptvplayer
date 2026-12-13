@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  287: {
+    title: '10 new themes in the theme centre',
+    items: [
+      'New themes: Aurel, Titania, Noirfilm, Arena, Aurora, Vesta, Orion, Cinema X, Nexus and Lumina',
+      'Like Polaris, each has a light and a dark mode: Settings > App theme > Dark mode / Light mode',
+      'Each theme has its own background artwork, heading font, button and menu style; the top menu is semi-transparent with rounded corners',
+    ],
+  },
   286: {
     title: 'New theme: Polaris',
     items: [

@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 287,
+    title: '10 yeni tema: tema merkezi büyüdü',
+    items: [
+      'Yeni temalar: Aurel, Titania, Noirfilm, Arena, Aurora, Vesta, Orion, Cinema X, Nexus ve Lumina',
+      'Hepsinin Polaris gibi açık ve koyu modu var: Ayarlar › Uygulama teması › Koyu mod / Açık mod',
+      'Her temanın kendi zemin çizimi, başlık yazı tipi, düğme ve menü biçimi var; üst menü yarı saydam ve yuvarlak köşeli',
+    ],
+  },
+  {
     id: 286,
     title: 'Yeni tema: Polaris',
     items: [

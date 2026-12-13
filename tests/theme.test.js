@@ -205,3 +205,43 @@ test('Polaris: açık ve koyu modu var; açık modda data-light ve açık çubuk
   assert.match(app, /data-theme-mode="\$\{k\}"/, 'tema sayfasında mod seçimi');
   assert.match(app, /store\.setPref\('set\.themeMode', b\.dataset\.themeMode\)/);
 });
+
+test('tasarım temaları (Aurel … Lumina): iki modlu; renkler koyu ve açıkta tanımlı, yazı ve vurgu kontrastı en az 4.5:1; çizim ve yazı tipi dosyaları var; üst menü yarı saydam ve yuvarlak', () => {
+  const ids = ['aurel', 'titania', 'noirfilm', 'arena', 'aurora', 'vesta', 'orion', 'cinemax', 'nexus', 'lumina'];
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const lum = (h) => {
+    const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const vars = (sel) => {
+    const m = css.match(new RegExp(sel.replace(/[[\]()".]/g, '\\$&') + ' \\{([^}]*)\\}'));
+    assert.ok(m, `${sel} yok`);
+    return Object.fromEntries([...m[1].matchAll(/--([a-z-]+): (#[0-9a-f]{6})\b/g)].map((x) => [x[1], x[2]]));
+  };
+  const ix = THEMES.findIndex((t) => t.id === 'polaris');
+  assert.deepEqual(THEMES.slice(ix + 1, ix + 1 + ids.length).map((t) => t.id), ids, 'Polaris’in hemen arkasında, bu sırayla');
+  for (const id of ids) {
+    const t = themeById(id);
+    assert.equal(t.id, id);
+    assert.equal(t.modes, true, `${id}: açık/koyu modu var`);
+    assert.match(t.barLight, /^#[0-9a-f]{6}$/);
+    for (const sel of [`html[data-theme="${id}"]`, `html[data-theme="${id}"][data-light]`]) {
+      const v = vars(sel);
+      for (const s of ['bg', 'surface', 'raised']) {
+        assert.ok(ratio(v.text, v[s]) >= 6, `${sel}: yazı/${s}`);
+        assert.ok(ratio(v.muted, v[s]) >= 4.5, `${sel}: soluk yazı/${s}`);
+        assert.ok(ratio(v.accent, v[s]) >= 4.5, `${sel}: vurgu/${s}`);
+      }
+      assert.ok(ratio(v['accent-ink'], v.accent) >= 4.5, `${sel}: vurgu üstündeki yazı`);
+    }
+    assert.match(css, new RegExp(`html\\[data-theme="${id}"\\] \\.rail-nav \\{ background: rgba\\([^)]*, 0\\.8\\)`), `${id}: üst menü %80 saydam`);
+    const own = css.split('\n').filter((l) => l.includes(`[data-theme="${id}"]`)).join('\n');
+    assert.doesNotMatch(own, /border-radius: 0(px)?;/, `${id}: köşeli öğe olmamalı`);
+    assert.doesNotMatch(own, /(backdrop-)?filter:/, `${id}: ağır süzgeç yok`);
+    for (const [, f] of own.matchAll(/url\(\.\.\/img\/themes\/([^)]+)\)/g)) assert.ok(existsSync(join(root, 'www/img/themes', f)), f);
+    assert.ok(existsSync(join(root, 'www', previewUrl(id))), `${id}: tema kartı görüntüsü`);
+  }
+  for (const [, f] of css.matchAll(/url\(\.\.\/fonts\/([^)]+)\)/g)) assert.ok(existsSync(join(root, 'www/fonts', f)), f);
+  assert.ok(existsSync(join(root, 'www/fonts/LICENSES')), 'yazı tipi lisansları');
+});

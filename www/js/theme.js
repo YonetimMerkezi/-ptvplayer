@@ -7,6 +7,17 @@ export const THEMES = [
   // Polaris: kuzey ışıkları ve karlı dağ illüstrasyonu (img/themes/polaris-*.svg), turkuaz tek vurgu. modes: açık ve koyu sürümü var
   // (Ayarlar › Uygulama teması › Mod); açıkta html[data-light] uyarlamaları da uygulanır.
   { id: 'polaris', name: 'Polaris', swatch: 'linear-gradient(135deg, #6bffbf 0%, #3ad6d7 45%, #0b2430 100%)', bar: '#061823', barLight: '#eef7f9', modes: true },
+  // Tasarım temaları (Polaris gibi iki modlu): her birinin kendi zemin çizimi, başlık yazı tipi ve düğme/menü biçimi var (app.css).
+  { id: 'aurel', name: 'Aurel', swatch: 'linear-gradient(135deg, #e8775f 0%, #287c78 55%, #111a20 100%)', bar: '#111a20', barLight: '#f5f2ec', modes: true },
+  { id: 'titania', name: 'Titania', swatch: 'linear-gradient(135deg, #f1d69b 0%, #d9a441 45%, #0b0d10 100%)', bar: '#0b0d10', barLight: '#f4efe5', modes: true },
+  { id: 'noirfilm', name: 'Noirfilm', swatch: 'linear-gradient(135deg, #f4efe6 0%, #c62828 50%, #0c0c0e 100%)', bar: '#0c0c0e', barLight: '#f4efe6', modes: true },
+  { id: 'arena', name: 'Arena', swatch: 'linear-gradient(135deg, #9bea24 0%, #245b25 55%, #08110c 100%)', bar: '#08110c', barLight: '#f1f5ec', modes: true },
+  { id: 'aurora', name: 'Aurora', swatch: 'linear-gradient(135deg, #8b35d6 0%, #2389e8 50%, #37c9d0 100%)', bar: '#101126', barLight: '#f3f0fc', modes: true },
+  { id: 'vesta', name: 'Vesta', swatch: 'linear-gradient(135deg, #d94bff 0%, #8b4dff 45%, #28b9f5 100%)', bar: '#080d20', barLight: '#f2f1fa', modes: true },
+  { id: 'orion', name: 'Orion', swatch: 'linear-gradient(135deg, #f0a266 0%, #b86b3d 50%, #30241d 100%)', bar: '#20201e', barLight: '#f5ebdd', modes: true },
+  { id: 'cinemax', name: 'Cinema X', swatch: 'linear-gradient(135deg, #d6b16a 0%, #b51f2e 50%, #090909 100%)', bar: '#090909', barLight: '#f5f0e7', modes: true },
+  { id: 'nexus', name: 'Nexus', swatch: 'linear-gradient(135deg, #22e6e0 0%, #00c8ff 40%, #1265e8 100%)', bar: '#07121f', barLight: '#edf5fa', modes: true },
+  { id: 'lumina', name: 'Lumina', swatch: 'linear-gradient(135deg, #b7d77d 0%, #f2d38c 50%, #f4d6d1 100%)', bar: '#1a2a1d', barLight: '#fff7e9', modes: true },
   { id: 'blue', name: 'Mavi', swatch: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #22d3ee 100%)', bar: '#0b1226', multi: true, vivid: 'neon' },
   { id: 'cyan', name: 'Turkuaz', swatch: 'linear-gradient(135deg, #06b6d4 0%, #10b981 50%, #3b82f6 100%)', bar: '#06191f', multi: true, vivid: 'solid' },
   { id: 'purple', name: 'Mor', swatch: 'linear-gradient(135deg, #8b5cf6 0%, #d946ef 50%, #3b82f6 100%)', bar: '#130d2b', multi: true, vivid: 'glass' },
