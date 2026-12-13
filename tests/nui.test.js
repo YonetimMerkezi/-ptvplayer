@@ -224,7 +224,7 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   assert.match(dpad, /if \(tools\.length && dir === 'right' && rail\.contains\(cur\)\) \{[\s\S]{0,160}focusEl\(tools\[0\], scope\)/, 'menünün son öğesinde sağ ok mikrofon/arama/kumanda/bildirim düğmelerine geçer');
   assert.match(dpad, /dir === 'left' && cur === tools\[0\]\)/, 'ilk araçta sol ok menüye döner');
   assert.match(dpad, /nx\.getBoundingClientRect\(\)\.top \+ 40 <= c\.bottom/, 'sonraki sıranın başlığı görünmüyorsa bölüm üste hizalanır');
-  assert.match(css, /html\.tv\[data-nui\] \.home-row-s \{ --hp-h: clamp\(110px, 24vh, 220px\); \}/, 'TV anasayfa sırası alttaki başlığa yer bırakır');
+  assert.match(css, /html\.tv\[data-nui\] \.home-row-s \{ --hp-h: clamp\(106px, 23vh, 212px\); \}/, 'TV anasayfa sırası alttaki başlığa yer bırakır');
   assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /setMediaPlaybackRequiresUserGesture\(false\)/, 'ses tuşu sessiz fragmanın sesini açabilir (dokunuş şartı yok)');
   assert.match(app, /querySelector\('\.tr-unmute:not\(\[hidden\]\)'\)/, 'ayrıntı fragmanında da ses tuşu sesi açar');
   assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt-pos \{ grid-area: auto; position: fixed;[^}]*align-self: stretch;/, 'film ayrıntısı görseli ekranın sağını üstten alta kaplar (sağ alt boş kalmaz)');
@@ -378,8 +378,10 @@ test('TV (üst menülü): TV Rehberi, Bugün TV’de ve Medya merkezinde başlı
 
 test('TV (üst menülü): vitrin alçalır, satırın altında sonraki satırın başlığı görünür; öneri bölümü bütün olarak sığar', () => {
   const css = kaynak('www/css/app.css');
-  assert.match(css, /html\.tv\[data-nui\]\.hero-on #hero \{ height: max\(28vh, 152px\); \}/);
-  assert.match(css, /html\.tv\[data-nui\]\.hero-on \.hero-p \{ -webkit-line-clamp: 1; \}/);
+  assert.match(css, /html\.tv\[data-nui\]\.hero-on #hero \{ height: max\(33vh, 178px\); \}/);
+  assert.match(css, /html\.tv\[data-nui\]\.hero-on \.hero-p \{ margin-top: 0\.3em; line-height: 1\.35; -webkit-line-clamp: 3; \}/, 'vitrinde konu 3 satır');
+  assert.match(css, /html\.tv\[data-nui\]\.hero-on \.hero-m:empty \{ display: none; \}/, 'boş künye satırı yer kaplamaz');
+  assert.match(css, /html\.tv\[data-nui\]\.hero-home \.hero-p \{ -webkit-line-clamp: 2; \}/, 'ana sayfada konu 2 satır (alttaki satırlar sığar)');
   assert.match(css, /html\.tv\[data-nui\] #bar \{ padding-top: 0; min-height: 40px; \}/);
   assert.match(css, /html\.tv\[data-nui\] \.hp-rk-s \{ --hp-h: clamp\(96px, 21vh, 200px\); \}/);
   assert.match(css, /html\.tv\[data-nui\] \.hp-sur-plot \{[^}]*-webkit-line-clamp: 3; \}/);

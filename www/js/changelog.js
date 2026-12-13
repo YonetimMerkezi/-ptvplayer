@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 285,
+    title: 'TV vitrininde daha uzun konu',
+    items: [
+      'TV vitrininde konu Filmler ve Dizilerde 3, ana sayfada 2 satıra kadar okunur',
+    ],
+  },
+  {
     id: 284,
     title: 'Spor arması, film ayrıntısı ve öneri bölümü',
     items: [

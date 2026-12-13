@@ -598,9 +598,17 @@ html.tv.hero-on .hero-p { -webkit-line-clamp: 2; }
 /* Vitrin düğmeleri kesilmesin: içerik (başlık, künye, 2 satır özet, düğme) sığacak yükseklik; kesilen düğmeye kumanda odağı da geçmiyordu */
 html.tv.hero-on #hero { height: max(34vh, 176px); }
 html.tv.hero-on .hero-t { -webkit-line-clamp: 1; }
-/* Üst menülü TV arayüzü: menü satırı da yer kapladığından vitrin alçalır (özet tek satır); altındaki satır kesilmeden sığar, bir sonraki satırın başlığı da görünür */
-html.tv[data-nui].hero-on #hero { height: max(28vh, 152px); }
-html.tv[data-nui].hero-on .hero-p { -webkit-line-clamp: 1; }
+/* Üst menülü TV arayüzü: konu 3 satıra kadar okunur. Yer için boşluklar sıkılaştırılır, bilgisi olmayan künye satırı yer kaplamaz; vitrin biraz yükselir.
+   Alttaki satırın başlığı kesilirse odak o satıra inince sayfa kendiliğinden kayar (dpad.js revealSection). */
+html.tv[data-nui].hero-on #hero { height: max(33vh, 178px); }
+html.tv[data-nui].hero-on .hero-t { margin-bottom: 0.25em; }
+html.tv[data-nui].hero-on .hero-m { margin-bottom: 0.3em; }
+html.tv[data-nui].hero-on .hero-m:empty { display: none; }
+html.tv[data-nui].hero-on .hero-p { margin-top: 0.3em; line-height: 1.35; -webkit-line-clamp: 3; }
+html.tv[data-nui].hero-on .hero-trb { margin-top: 0.5em; }
+/* Ana sayfada vitrinin altında satırlar ve sonraki satırın başlığı da sığmalı: konu 2 satır, vitrin daha alçak */
+html.tv[data-nui].hero-home #hero { height: max(29.5vh, 160px); }
+html.tv[data-nui].hero-home .hero-p { -webkit-line-clamp: 2; }
 /* Fragman oynarken vitrinin en üstünde bilgi satırı */
 /* TV: fragman oynarken ekranın üstünde ortada duran bilgi; #app'in dışında olduğundan sinema kipinde (arayüz solarken) de görünür kalır */
 #hero-live { display: none; }
@@ -3573,7 +3581,7 @@ html.tv[data-nui] .lb-hub button { min-height: 34px; }
 html.tv[data-nui] .lb-nui .sc-hero { display: none; }
 /* Ana sayfa “Ne izleyeceğine karar veremedin mi?” (TV): sıralı kartlar ve “Şaşırt beni” kartı vitrinin altındaki alana bütün olarak sığar */
 /* Ana sayfa satırları (TV): kartlar alçalır, odaktaki satırın altında sonraki satırın başlığı da görünür (kaydırma: dpad.js › revealSection) */
-html.tv[data-nui] .home-row-s { --hp-h: clamp(110px, 24vh, 220px); }
+html.tv[data-nui] .home-row-s { --hp-h: clamp(106px, 23vh, 212px); }
 html.tv[data-nui] .hp-rk-s { --hp-h: clamp(96px, 21vh, 200px); }
 html.tv[data-nui] .home-row-s.hp-sur-p { --hp-h: clamp(120px, 24vh, 260px); }
 html.tv[data-nui] .hp-sur-d { gap: 4px; }

@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  285: {
+    title: 'Longer plot in the TV showcase',
+    items: [
+      'The TV showcase plot shows up to 3 lines on Movies and Series and 2 lines on Home',
+    ],
+  },
   284: {
     title: 'Sports crest, movie details and pick section',
     items: [
