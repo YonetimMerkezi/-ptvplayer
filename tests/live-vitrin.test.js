@@ -130,18 +130,30 @@ test('Favoriler (yeni arayüz): Canlı/Film/Dizi satırları, karışık vitrin 
   assert.match(app, /heroSync\('movie', 'items', false\); \/\/ klasik liste: vitrin kapalı/);
 });
 
-test('Canlı TV vitrini yumuşak: panel dolgusu yok (zeminle aynı), yayın penceresi çerçevesiz ve yuvarlak, rozetler yuvarlak; yerel delik de aynı yarıçapla açılır', () => {
+test('Canlı TV vitrini yumuşak: panel dolgusu yok (zeminle aynı), yayın Filmler’deki fragman gibi ekranın arkasını kaplar ve kenarları gölgelenir, rozetler yuvarlak', () => {
   const css = kaynak('www/css/app.css');
   const app = kaynak('www/js/app.js');
   assert.ok(!/html\.hero-ch #hero \{[^}]*background/.test(css), 'vitrin paneli zemin renginden farklı dolgu taşımaz');
   assert.ok(!/#rail \{[^}]*border-right/.test(css.replace(/#rail:not\([^}]*\}/g, '')), 'sol menüde kenar çizgisi yok');
   assert.match(css, /#rail \{ position: fixed;[^}]*background: transparent;/);
-  assert.match(css, /html\.hero-ch\.hero-pvon \.hero-pv \{[^}]*border-radius: var\(--pv-r\);/);
-  assert.ok(!/\.hero-pv \{[^}]*outline:/.test(css), 'yayın penceresinde ince çerçeve yok');
-  assert.match(css, /html\.hero-ch\.hero-pvon #player\.preview \{ border-radius: var\(--pv-r\); overflow: hidden; \}/);
+  // yükleniyor/hata yazısının yeri vitrinin sağı; aspect-ratio yok (eski TV WebView'inde yükseklik 0 kalıp yayın hiç başlamıyordu)
+  const pv = css.match(/html\.hero-ch\.hero-pvon \.hero-pv \{([^}]*)\}/)[1];
+  assert.match(pv, /top: 0; right: 0; bottom: 0; width: 38%;/);
+  assert.ok(!/aspect-ratio/.test(pv), 'yuvada aspect-ratio yok');
+  assert.ok(!/\.hero-pv \{[^}]*outline:/.test(css), 'yayın yerinde ince çerçeve yok');
+  // gölge fragmanınkiyle aynı: solda ve altta koyulaşır; yerelde #bgfill, web oynatıcıda ::after; açık modda zemin rengine açılır
+  const trailer = css.match(/#hero-tr::after \{[^}]*background: ([^;]*);/)[1];
+  assert.ok(css.includes(`html.native-preview.hero-pvfull #bgfill, html.hero-pvfull:not(.native-preview) #player.preview::after { background: ${trailer}; }`));
+  assert.match(css, /html\[data-light\]\.native-preview\.hero-pvfull #bgfill, [^{]*\{ background: linear-gradient\(90deg, rgba\(255, 255, 255, 0\.9\)/);
+  assert.match(css, /html\.hero-pvfull:not\(\.native-preview\) #player\.preview \{ z-index: 0; \}/, 'web oynatıcı arayüzün arkasında');
+  assert.ok(!/--pv-r/.test(css), 'eski pencere yarıçapı kalmadı');
   assert.match(css, /b\.hero-live \{[^}]*border-radius: 999px;/);
   assert.match(css, /\.hero-r \{[^}]*border-radius: 999px;/);
-  assert.match(app, /return \{ x: Math\.round\(r\.left\), y: Math\.round\(r\.top\), w: Math\.round\(r\.width\), h: Math\.round\(r\.height\), r: parseFloat\(getComputedStyle\(hp\)\.borderTopLeftRadius\) \|\| 0 \};/);
+  // yayın tüm ekranı kaplar; delik açılmaz, #bgfill yayın oynayınca gölgeye döner (önce siyah yüzey görünmez), hatada ve kapanınca zemin geri gelir
+  assert.match(app, /if \(heroPvFull\(\)\) return \{ x: 0, y: 0, w: Math\.round\(window\.innerWidth\), h: Math\.round\(window\.innerHeight\) \};/);
+  assert.match(app, /const heroPvFull = \(\) => heroPvMode\(\) && pui\.isPreviewing\(\) && !S\.miniplayer && !M\.on && !!\$\('#hero-pv'\);/);
+  assert.match(app, /\$\('#bgfill'\)\.style\.clipPath = holeClip\(full \? \[\] : holeRects\(\)\);/);
+  assert.match(app, /if \(!heroPvFull\(\) \|\| st\.status === 'error' \|\| st\.status === 'idle'\) html\.classList\.remove\('hero-pvfull'\);\n\s*else if \(st\.status === 'playing'\) html\.classList\.add\('hero-pvfull'\);/);
 });
 
 test('Canlı TV vitrininde yayın: yuva, önizleme dikdörtgeni, ayar, durma/sürme ve tam ekran bağları', () => {
@@ -151,15 +163,15 @@ test('Canlı TV vitrininde yayın: yuva, önizleme dikdörtgeni, ayar, durma/sü
   // yuva vitrin işaretlemesinin ilk öğesi; html sınıfı yuva sınıfından ayrı (".hero-pv" kuralı <html>'e de uyardı: sayfa kayboluyordu)
   assert.match(app, /<div class="hero-pv" id="hero-pv" aria-hidden="true"><div class="hero-pv-s"><\/div><\/div>`/);
   assert.match(app, /classList\.toggle\('hero-pvon', heroPvAllowed\(\)\)/);
-  assert.match(app, /classList\.remove\('hero-rows', 'hero-home', 'hero-ch', 'hero-pvon'\)/);
+  assert.match(app, /classList\.remove\('hero-rows', 'hero-home', 'hero-ch', 'hero-pvon', 'hero-pvfull'\)/);
   assert.ok(!/classList\.(toggle|add|remove)\([^)]*'hero-pv'[,)]/.test(app), 'html üzerinde "hero-pv" sınıfı kullanılmaz');
   // yalnız yeni arayüz + TV kipi + ayar açık + çocuk modu değil; bölmeli ekran açıkken yok
   // Canlı TV sekmesinde ve yeni arayüz ana sayfasında (vitrin açıkken) çalışır
   assert.match(app, /const heroPvMode = \(\) => \(\(S\.tab === 'live' && liveVitrin\('live'\)\) \|\| \(S\.tab === 'home' && nuiOn\(\) && document\.documentElement\.classList\.contains\('hero-home'\)\)\) && isTvUi\(\) && !splitOn\(\);/);
   assert.match(app, /const heroPvAllowed = \(\) => heroPvMode\(\) && !!S\.source && setting\('autoPreview'\) && !kidActive\(\);/);
-  // önizleme penceresi vitrindeki yuvadır (bölmeli ekranın yuvasından sonra, küçük oynatıcıdan önce)
+  // vitrin yayını tüm ekran (bölmeli ekranın yuvasından sonra, küçük oynatıcıdan önce; küçük oynatıcı açıksa kendi yerinde)
   const pr = app.slice(app.indexOf('function previewRect()'), app.indexOf('function updateMiniPlayerOverlay'));
-  assert.ok(pr.indexOf("$('#sp-slot')") < pr.indexOf("heroPvMode() ? $('#hero-pv')") && pr.indexOf("heroPvMode() ? $('#hero-pv')") < pr.indexOf('if (S.miniplayer)'));
+  assert.ok(pr.indexOf("$('#sp-slot')") < pr.indexOf('if (heroPvFull())') && pr.indexOf('if (heroPvFull())') < pr.indexOf('if (S.miniplayer)'));
   // odak değişince boyama yayını zamanlar; vitrin kapanınca durur; tam ekrandan dönünce sürer
   assert.match(app, /heroPvCtl\.focus\(it\);/);
   assert.match(app, /heroPvCtl\.stop\(\); \/\/ kanal vitrini kapandı/);
@@ -173,10 +185,9 @@ test('Canlı TV vitrininde yayın: yuva, önizleme dikdörtgeni, ayar, durma/sü
   assert.equal((app.match(/playLiveVitrin\(/g) || []).length, 6, 'tanım + satırdaki kutu + ızgaradaki kutu + vitrin dokunuşu + ana sayfa kutusu + ana sayfa vitrin dokunuşu');
   // tam ekrandan dönünce (önizleme geri gelir) odaktaki kanal esastır
   assert.match(app, /if \(heroPvMode\(\)\) return heroPvCtl\.focus\(heroPvCtl\.current\(\)\);/);
-  // CSS: yalnız hero-pvon iken yuva görünür; yerel görünümde (yayın sayfanın arkasında) yuvanın dolgusu yok
+  // CSS: yalnız hero-pvon iken yuva görünür; yuvanın dolgusu yok (yayın tüm ekranın arkasında, yuva yalnız durum yazısının yeri)
   assert.match(css, /^\.hero-pv \{ display: none; \}/m);
-  assert.match(css, /html\.hero-ch\.hero-pvon \.hero-pv \{ display: block; position: absolute;[^}]*aspect-ratio: 16 \/ 9;/);
-  assert.match(css, /html\.native-preview \.hero-pv \{ background: transparent; \}/);
+  assert.match(css, /html\.hero-ch\.hero-pvon \.hero-pv \{ display: block; position: absolute; top: 0; right: 0; bottom: 0; width: 38%; pointer-events: none; \}/);
   // ayar açıklaması yeni davranışı söyler (ve İngilizcesi var)
   assert.match(app, /TV kipinde Canlı TV vitrininde odaktaki kanalın yayını oynar/);
   assert.match(kaynak('www/js/i18n-en-b.js'), /TV kipinde Canlı TV vitrininde odaktaki kanalın yayını oynar; kapalıyken doğrudan tam ekran", "In landscape/);

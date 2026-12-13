@@ -1392,13 +1392,13 @@ function paintLiveHero(box, it) {
     // Telefonda (dokunmatik) vitrinin altında düğmeler; TV'de CSS gizler, kumanda kutuya odaklanır
     `<div class="hero-btns"><button class="hero-b hero-b-play" data-hero="play">${icon('play')}<span>İzle</span></button><button class="hero-b" data-hero="epg">${icon('list')}<span>Rehber</span></button><button class="hero-b" data-hero="fav">${icon(isFav(it) ? 'star-on' : 'star')}<span>${isFav(it) ? 'Favoride' : 'Favori'}</span></button></div>`;
   paintHeroBg([]);
-  heroPvCtl.focus(it); // TV: odakta kısa bir süre bekleyince kanalın yayını vitrindeki pencerede başlar
-  if (heroPvMode() && pui.isPreviewing()) layoutPreview(); // vitrin yeniden çizildi: pencere aynı yerde yeniden ölçülür
+  heroPvCtl.focus(it); // TV: odakta kısa bir süre bekleyince kanalın yayını vitrinin arkasında başlar
+  if (heroPvMode() && pui.isPreviewing()) layoutPreview(); // vitrin yeniden çizildi: yayın yeri ve gölge yeniden ayarlanır
   heroPvStatus(player.state());
 }
 
-// ---- Canlı TV vitrininde yayın (yeni arayüz, TV kipi): odaktaki kanalın yayını vitrinin sağındaki pencerede oynar (fragman yerine).
-// hero-live.js zamanlar; pencere, bölmeli ekranın önizleme altyapısıdır (Android'de yerel görünüm, video deliği; webOS'ta <video>).
+// ---- Canlı TV vitrininde yayın (yeni arayüz, TV kipi): odaktaki kanalın yayını Filmler'deki fragman gibi ekranın arkasını kaplar,
+// kenarları zemine gölgelenir (fragman yerine). hero-live.js zamanlar; önizleme altyapısı bölmeli ekranınkidir (Android'de yerel görünüm).
 // Ayar: "Önizleme oynat". Sayfa/pencere/tam ekran açıkken ve uygulama arka plandayken durur; tam ekrandan dönünce odaktaki kanalla sürer.
 // Canlı TV sekmesinde ve (yeni arayüz) ana sayfada, vitrin bir canlı kanalı gösteriyorken yayın vitrindeki pencerede oynar
 const heroPvMode = () => ((S.tab === 'live' && liveVitrin('live')) || (S.tab === 'home' && nuiOn() && document.documentElement.classList.contains('hero-home'))) && isTvUi() && !splitOn();
@@ -1412,6 +1412,8 @@ const heroPvSlotOk = () => {
   return !!el && el.offsetWidth > 0 && el.offsetHeight > 0;
 };
 const heroPvOn = (it) => !!S.pv && !!it && S.pv.id === it.id && pui.isPreviewing();
+// Vitrin yayını ekranın arkasını kaplıyor mu (küçük oynatıcı ve çoklu ekran kendi yerinde oynar)
+const heroPvFull = () => heroPvMode() && pui.isPreviewing() && !S.miniplayer && !M.on && !!$('#hero-pv');
 const autoDelay = () => autoDelayOf(store.pref('set.autoDelay', DEFAULT_AUTO_DELAY)); // Ayarlar › Otomatik oynatma gecikmesi
 const heroPvCtl = createHeroLive({
   delay: () => autoDelay().live,
@@ -1437,6 +1439,11 @@ function heroPvStop() {
   heroPvStatus({ status: 'idle' });
 }
 function heroPvStatus(st) {
+  // Yayın gerçekten oynayınca zemin gölgeye döner (önce siyah video yüzeyi görünmez); hata ya da kapanınca zemin geri gelir.
+  // Kanal değişirken (yükleniyor) gölge kalır: eski yayın yenisi başlayana dek sürer, ekran yanıp sönmez.
+  const html = document.documentElement;
+  if (!heroPvFull() || st.status === 'error' || st.status === 'idle') html.classList.remove('hero-pvfull');
+  else if (st.status === 'playing') html.classList.add('hero-pvfull');
   const el = $('#hero-pv .hero-pv-s');
   if (!el) return;
   if (!pui.isPreviewing()) el.innerHTML = '';
@@ -1554,7 +1561,7 @@ function heroOff() {
   heroTrailer.cancel();
   hero.stop();
   paintHeroBg([]);
-  document.documentElement.classList.remove('hero-rows', 'hero-home', 'hero-ch', 'hero-pvon'); // yeni arayüz ana sayfası da kapanır
+  document.documentElement.classList.remove('hero-rows', 'hero-home', 'hero-ch', 'hero-pvon', 'hero-pvfull'); // yeni arayüz ana sayfası da kapanır
   heroPvCtl.stop(); // kanal vitrini kapandı: vitrindeki yayın da durur
 }
 
@@ -4936,11 +4943,8 @@ function previewRect() {
     const r = el.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
   }
-  const hp = heroPvMode() ? $('#hero-pv') : null; // Canlı TV vitrini (yeni arayüz): yayın vitrinin sağındaki pencerede
-  if (hp) {
-    const r = hp.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: parseFloat(getComputedStyle(hp).borderTopLeftRadius) || 0 };
-  }
+  // Canlı TV vitrini (yeni arayüz): yayın Filmler'deki fragman gibi ekranın arkasını kaplar; kenarları #bgfill gölgeler (heroPvFull)
+  if (heroPvFull()) return { x: 0, y: 0, w: Math.round(window.innerWidth), h: Math.round(window.innerHeight) };
   if (S.miniplayer) {
     const w = Math.min(220, Math.round(window.innerWidth * 0.43));
     const h = Math.round(w * 9 / 16);
@@ -4966,8 +4970,10 @@ function holeRects() {
 }
 
 function syncHole() {
-  const rects = holeRects();
-  $('#bgfill').style.clipPath = holeClip(rects);
+  // Vitrin yayını tam ekranın arkasında: delik açılmaz; #bgfill yayın oynayana dek zemini örter, sonra gölgeye döner (hero-pvfull)
+  const full = heroPvFull();
+  if (!full) document.documentElement.classList.remove('hero-pvfull');
+  $('#bgfill').style.clipPath = holeClip(full ? [] : holeRects());
 
   // Küçük oynatıcı, yerel Android video yüzeyinin WebView arkasında çizilmesini kullanır.
   // Yalnız #bgfill'i kesmek yetmez: #app içindeki film kartları ve gezinme çubuğu da

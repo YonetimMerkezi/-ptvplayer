@@ -200,13 +200,13 @@ test('Polaris: açık ve koyu modu var; açık modda data-light ve açık çubuk
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   for (const f of ['polaris-koyu.svg', 'polaris-acik.svg']) assert.ok(existsSync(join(root, 'www/img/themes', f)), f);
   assert.match(css, /html\[data-theme="polaris"\]\[data-light\] \{[^}]*--text: #0d2a33/);
-  assert.match(css, /html\[data-theme="polaris"\] \.rail-nav \{ background: rgba\(8, 30, 42, 0\.8\)/);
+  assert.match(css, /html\[data-theme="polaris"\] \.rail-nav \{ background: rgba\(8, 30, 42, 0\.5\)/);
   const app = readFileSync(join(root, 'www/js/app.js'), 'utf8');
   assert.match(app, /data-theme-mode="\$\{k\}"/, 'tema sayfasında mod seçimi');
   assert.match(app, /store\.setPref\('set\.themeMode', b\.dataset\.themeMode\)/);
 });
 
-test('tasarım temaları (Aurel … Lumina): iki modlu; renkler koyu ve açıkta tanımlı, yazı ve vurgu kontrastı en az 4.5:1; çizim ve yazı tipi dosyaları var; üst menü yarı saydam ve yuvarlak', () => {
+test('tasarım temaları (Aurel … Lumina): iki modlu; renkler koyu ve açıkta tanımlı, yazı ve vurgu kontrastı en az 4.5:1; çizim ve yazı tipi dosyaları var; üst menü ve satır panelleri yarı saydam, köşeler yuvarlak', () => {
   const ids = ['aurel', 'titania', 'noirfilm', 'arena', 'aurora', 'vesta', 'orion', 'cinemax', 'nexus', 'lumina'];
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const lum = (h) => {
@@ -235,7 +235,11 @@ test('tasarım temaları (Aurel … Lumina): iki modlu; renkler koyu ve açıkta
       }
       assert.ok(ratio(v['accent-ink'], v.accent) >= 4.5, `${sel}: vurgu üstündeki yazı`);
     }
-    assert.match(css, new RegExp(`html\\[data-theme="${id}"\\] \\.rail-nav \\{ background: rgba\\([^)]*, 0\\.8\\)`), `${id}: üst menü %80 saydam`);
+    // üst menü ve satır panelleri yarı saydam (çok opak bulunmuştu): koyuda dolgu en çok %60, satır paneli en çok %50
+    const menu = css.match(new RegExp(`html\\[data-theme="${id}"\\] \\.rail-nav \\{ background: rgba\\([^)]*, (0\\.\\d+)\\)`));
+    assert.ok(menu && Number(menu[1]) >= 0.4 && Number(menu[1]) <= 0.6, `${id}: üst menü yarı saydam`);
+    const row = css.match(new RegExp(`html\\[data-theme="${id}"\\] \\.home-row \\{ background: rgba\\([^)]*, (0\\.\\d+)\\)`));
+    assert.ok(row && Number(row[1]) <= 0.5, `${id}: satır paneli hafif`);
     const own = css.split('\n').filter((l) => l.includes(`[data-theme="${id}"]`)).join('\n');
     assert.doesNotMatch(own, /border-radius: 0(px)?;/, `${id}: köşeli öğe olmamalı`);
     assert.doesNotMatch(own, /(backdrop-)?filter:/, `${id}: ağır süzgeç yok`);
@@ -244,4 +248,13 @@ test('tasarım temaları (Aurel … Lumina): iki modlu; renkler koyu ve açıkta
   }
   for (const [, f] of css.matchAll(/url\(\.\.\/fonts\/([^)]+)\)/g)) assert.ok(existsSync(join(root, 'www/fonts', f)), f);
   assert.ok(existsSync(join(root, 'www/fonts/LICENSES')), 'yazı tipi lisansları');
+});
+
+test('yatay ekran ve TV: vitrin görseli temanın zeminini örtmez (tam ekran siyah perde yok, görsel kendi kenarında solar, gölge görselin içinde)', () => {
+  const land = css.slice(css.indexOf('/* Yatay ekran ve TV: geniş görsel'), css.indexOf('/* TV vitrininde fragman'));
+  assert.match(land, /html #hero-bg::after \{ background: none; \}/);
+  assert.match(land, /#hero-bg i:not\(\.poster\), #hero-bg canvas\.glow \{ -webkit-mask-image: [^;]*, linear-gradient\(180deg[^;]*; -webkit-mask-composite: source-in; mask-image: [^;]*; mask-composite: intersect; \}/);
+  assert.match(land, /#hero-bg i::after \{ content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0;/);
+  assert.match(land, /html\[data-light\] #hero-bg i::after \{ background: linear-gradient\(90deg, rgba\(255, 255, 255,/);
+  assert.ok(!/html\[data-light\] #hero-bg::after/.test(css), 'açık modda TV için zemin rengi perdesi kalmadı');
 });

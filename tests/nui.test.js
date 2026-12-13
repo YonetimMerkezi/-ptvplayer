@@ -355,7 +355,9 @@ test('bağlantı: Vizyon bölümü “Şu an sinemalarda” adını ve “uygula
 test('vitrin ve film ayrıntısı (yatay): görsel sağda, sola doğru gölgelenip zemine karışır; ayrıntılar solda, geniş görsel varsa o kullanılır', () => {
   const css = kaynak('www/css/app.css');
   const app = kaynak('www/js/app.js');
-  assert.match(css, /@media \(orientation: landscape\) \{ #hero-bg i:not\(\.poster\) \{ left: 28%; -webkit-mask-image: linear-gradient\(90deg, transparent 0,/, 'vitrin görseli sağda, sola saydamlaşır');
+  // görsel sağda (left 28%), sola ve aşağı doğru kendisi saydamlaşır (iki maske kesişir): arkada temanın zemini görünür
+  assert.match(css, /@media \(orientation: landscape\) \{\n  #hero-bg i:not\(\.poster\), #hero-bg canvas\.glow \{ -webkit-mask-image: linear-gradient\(90deg, transparent 0,/, 'vitrin görseli sağda, sola saydamlaşır');
+  assert.match(css, /\n  #hero-bg i:not\(\.poster\) \{ left: 28%; \}/);
   assert.match(css, /#hero-bg i\.poster \{ left: auto; right: 0;[^}]*mask-image: linear-gradient\(90deg, transparent 0, #000 45%\); \}/, 'yalnız afiş varsa sağ kenarda, sol yanı erir');
   assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt-pos \{ grid-area: auto; position: fixed; z-index: 0;[^}]*width: 64vw;/, 'film ayrıntısında görsel sağ arka plan; ızgarada sütun açmaz');
   assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt \{ grid-template-columns: minmax\(0, 1fr\); grid-template-areas: "head" "body"; max-width: min\(62%, 980px\);/);

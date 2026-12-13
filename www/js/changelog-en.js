@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  288: {
+    title: 'Live TV showcase playback and theme background',
+    items: [
+      'In the Live TV showcase the focused channel now plays behind the whole screen with shaded edges, like trailers in Movies; on some TV boxes it did not start at all, now fixed',
+      'On TV the showcase image fades out at its own edges in the top right: the theme background and artwork show in both the new and the classic interface',
+      'In the new themes the top menu and category rows are more transparent',
+    ],
+  },
   287: {
     title: '10 new themes in the theme centre',
     items: [

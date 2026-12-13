@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 288,
+    title: 'Canlı TV vitrininde yayın ve tema zemini',
+    items: [
+      'Canlı TV vitrininde odaktaki kanalın yayını Filmler’deki fragman gibi ekranın arkasını kaplar, kenarları gölgelenir; bazı TV kutularında yayının hiç başlamaması düzeldi',
+      'TV’de vitrin görseli sağ üstte kendi kenarında solar: yeni ve eski arayüzde temanın zemini ve çizimi görünür',
+      'Yeni temalarda üst menü ve kategori satırlarının zemini daha saydam',
+    ],
+  },
+  {
     id: 287,
     title: '10 yeni tema: tema merkezi büyüdü',
     items: [
