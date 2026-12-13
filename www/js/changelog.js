@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 282,
+    title: 'Vitrinde otomatik oynatma daha geç başlar',
+    items: [
+      'Ana sayfa, Canlı TV, Filmler ve Dizilerde bir öğenin üzerinde durunca yayın 2 sn, fragman 3 sn sonra başlar; gezinirken kasma olmaz',
+    ],
+  },
+  {
     id: 281,
     title: 'TV: üst menü ve sayfa düzeni',
     items: [

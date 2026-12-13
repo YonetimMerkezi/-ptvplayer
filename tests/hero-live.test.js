@@ -125,3 +125,7 @@ test('bekleme dolduğunda koşul değiştiyse (tam ekran açıldı) başlatılma
   tick(DELAY_MS * 2);
   assert.deepEqual(log, []);
 });
+
+test('canlı önizleme gezinirken kasmasın diye odakta 2 sn durunca başlar', () => {
+  assert.equal(DELAY_MS, 2000);
+});

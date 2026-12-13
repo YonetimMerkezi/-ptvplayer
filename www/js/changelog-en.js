@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  282: {
+    title: 'Showcase autoplay starts later',
+    items: [
+      'On Home, Live TV, Movies and Series, resting on an item starts the channel after 2 s and the trailer after 3 s, so browsing stays smooth',
+    ],
+  },
   281: {
     title: 'TV: top menu and page layout',
     items: [

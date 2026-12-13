@@ -6,8 +6,8 @@
 // setCine(bool): bilgileri gizler/gösterir. enabled(it): bu yapım için KENDİLİĞİNDEN çalışsın mı (ayar açıkken). timers: sınama için sahte zamanlayıcı.
 // idle: dokunuş/tuştan sonra bilgi yeniden kaybolana dek bekleme (sayı ya da sayı döndüren işlev; verilmezse cine ile aynı).
 // play(it): "Fragmanı oynat" düğmesi; beklemeden ve otomatik oynatma ayarından bağımsız başlar (allowed(it) izin vermeli); fragman yoksa notFound(it) çağrılır.
-export const DWELL_MS = 1500;
-export const PREFETCH_MS = 400;
+export const DWELL_MS = 3000; // odakta 3 sn durunca fragman oynar: gezinirken oynatıcı kurulup kasmasın
+export const PREFETCH_MS = 1000; // fragman araması da yapımda 1 sn durunca başlar (hızlı gezerken ağ ve işlemci boş kalır)
 export const CINE_MS = 4000;
 
 export function createHeroTrailer({ dwell = DWELL_MS, prefetch = PREFETCH_MS, cine = CINE_MS, idle = null, resolve, start, stop, setCine, enabled = () => true, allowed = enabled, notFound = () => {}, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) } }) {

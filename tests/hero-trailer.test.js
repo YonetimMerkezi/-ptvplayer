@@ -54,7 +54,7 @@ test('vitrin fragmanı: kimlik PREFETCH_MS sonra önden çözülür, DWELL_MS do
   await c.advance(1);
   assert.deepEqual(log, ['resolve:a', 'start:vida:a']);
   assert.equal(ht.state, 'loading');
-  assert.ok(DWELL_MS <= 2000 && CINE_MS === 4000, 'hızlı başlar; bilgi 4 sn sonra kaybolur');
+  assert.ok(DWELL_MS === 3000 && PREFETCH_MS === 1000 && CINE_MS === 4000, 'gezinirken kasmasın diye 3 sn durunca başlar (arama 1 sn sonra); bilgi 4 sn sonra kaybolur');
 });
 
 test('vitrin fragmanı: odak değişince bekleyen başlatma iptal olur; aynı yapımın yeniden boyanması süreni kesmez', async () => {

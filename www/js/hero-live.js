@@ -2,7 +2,7 @@
 // Odak bir kanala gelince DELAY_MS beklenir (hızlı gezerken her kanala bağlanılmaz); eski yayın yenisi başlayana dek sürer (siyah ekran yanıp sönmez).
 // can(it): şimdi oynatılabilir mi (ayar açık, vitrin görünür, sayfa/pencere/tam ekran yok…). active(it): yayın zaten bu kanalda mı.
 // start(it): önizlemeyi başlatır. stop(): oynayan önizlemeyi kapatır (yoksa bir şey yapmaz).
-export const DELAY_MS = 800;
+export const DELAY_MS = 2000; // odakta 2 sn durunca: gezinirken her kanala bağlanmaya çalışıp kasmasın
 
 export function createHeroLive({ delay = DELAY_MS, can, start, stop, active = () => false, setTimer = setTimeout, clearTimer = clearTimeout }) {
   let timer = 0;
