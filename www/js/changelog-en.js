@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  286: {
+    title: 'Light themes',
+    items: [
+      'New light themes: Daylight, Sand, Mint, Lavender and Paper (Settings > App theme); light background, dark text. Theme cards show the new home screen',
+    ],
+  },
   285: {
     title: 'Longer plot in the TV showcase',
     items: [

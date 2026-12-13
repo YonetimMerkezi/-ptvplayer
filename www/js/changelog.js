@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 286,
+    title: 'Açık temalar',
+    items: [
+      'Yeni açık temalar: Gün ışığı, Kum, Nane, Lavanta ve Kâğıt (Ayarlar › Uygulama teması); açık zemin, koyu yazı. Tema kartları yeni ana ekranı gösterir',
+    ],
+  },
+  {
     id: 285,
     title: 'TV vitrininde daha uzun konu',
     items: [
