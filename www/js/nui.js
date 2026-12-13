@@ -25,10 +25,12 @@ const ITEMS = [
 
 // kid: çocuk modu (radyo, medya merkezi yok; Ayarlar yerine çıkış); native: Android uygulaması (Medya merkezi yalnız orada var).
 // Android uygulamasında Radyo ayrı öğe değildir: Medya merkezinin Dinle sekmesindedir (radyo ve müzik bir arada).
+// short: menüde simgenin altında yazan kısa ad (bütün öğeler TV genişliğine sığsın); tam ad erişilebilirlik etiketindedir.
+const SHORT = { guide: 'Rehber', today: 'Bugün', local: 'Medya' };
 export function railItems({ kid = false, native = false } = {}) {
   return ITEMS.filter(([id]) => !(id === 'radio' && (kid || native)) && !(id === 'local' && (kid || !native))).map(([id, icon, label, group]) => {
     const wide = group === 0 || id === 'favs';
-    return id === 'sources' && kid ? { id, icon: 'lock', label: 'Çıkış', group, wide } : { id, icon, label, group, wide };
+    return id === 'sources' && kid ? { id, icon: 'lock', label: 'Çıkış', short: 'Çıkış', group, wide } : { id, icon, label, short: SHORT[id] || label, group, wide };
   });
 }
 

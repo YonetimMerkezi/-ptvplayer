@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 281,
+    title: 'TV: üst menü ve sayfa düzeni',
+    items: [
+      'Üst menüde simge üstte, ad altta, hepsi ekrana sığar; ana sayfada solda logo',
+      'Odak açılışta menüde başlar; içerikteyken Geri tuşu menüye çıkar',
+      'TV Rehberi ve Bugün TV’de sıkıştı, yayın akışına yer kaldı; Medya merkezi alttan kesilmez',
+      'Film ayrıntısında öneriler en altta tam genişlikte',
+    ],
+  },
+  {
     id: 280,
     title: 'Aynı maça iki hatırlatıcı kurulmaz',
     items: [

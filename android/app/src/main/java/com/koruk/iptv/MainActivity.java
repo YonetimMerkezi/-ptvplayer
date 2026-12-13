@@ -61,10 +61,21 @@ public class MainActivity extends BridgeActivity {
         // Capacitor çekirdeği geri tuşunu işlemez (bunu @capacitor/app eklentisi yapar); işlenmezse uygulama
         // doğrudan kapanır. Sayfadaki katmanlar (oynatıcı, alt sayfalar, kategori içi) WebView geçmişine
         // eklenir; geri tuşu geçmişte bir adım geri gider, geçmiş bitince uygulamadan çıkılır.
+        // TV'de önce sayfaya sorulur (window.zevoraBack): içerikteyken Geri odağı üst menüye alır, sayfa kapanmaz.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 WebView web = getBridge() != null ? getBridge().getWebView() : null;
+                if (web != null && IptvPlayerPlugin.tvMode) {
+                    web.evaluateJavascript("(window.zevoraBack&&window.zevoraBack())?1:0", (v) -> {
+                        if (!"1".equals(v)) defaultBack(web);
+                    });
+                    return;
+                }
+                defaultBack(web);
+            }
+
+            private void defaultBack(WebView web) {
                 if (web != null && web.canGoBack()) {
                     web.goBack();
                 } else if (IptvPlayerPlugin.tvMode && System.currentTimeMillis() - lastBackAt > 2500) {

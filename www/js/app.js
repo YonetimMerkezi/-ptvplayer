@@ -3343,7 +3343,7 @@ function openMovie(it) {
   const resumeTxt = p ? `Devam et · ${fmtDuration(p.pos)}` : 'Oynat';
   return openPage({
     cls: 'dt-pg',
-    html: `<div class="dt"><div class="dt-tr" id="mv-trailer"></div><div class="dt-pos">${posterOf(it)}</div><div class="dt-head"><h1 class="dt-t">${esc(it.name)}</h1><div class="dt-m" id="mv-meta">${chipsOf([it.group, starsOf(it.rating)])}</div><div class="mv-advisories" id="mv-advisories" hidden></div><div class="dt-btns"><button class="btn lg" id="mv-play" data-autofocus>${icon('play')}${esc(resumeTxt)}</button>${p ? '<button class="btn ghost" id="mv-start">Baştan başlat</button>' : ''}<button class="btn ghost" id="mv-fav">${icon(isFav(it) ? 'star-on' : 'star')}Favori</button>${dlOk() ? '<button class="btn ghost" id="mv-dl"></button>' : ''}${nativePlugin && !isTvUi() ? `<button class="btn ghost" id="mv-cast">${icon('cast')}TV’de oynat</button>` : ''}<button class="btn ghost" id="mv-fold">${icon('folder')}Klasör</button></div></div><div class="dt-body"><h2>Film hakkında</h2><p class="dt-plot" id="mv-plot"><span class="dt-load">Yükleniyor…</span></p><dl class="dt-facts" id="mv-facts"></dl><div class="dt-pp" id="mv-people"></div><section class="mv-similar" id="mv-similar" hidden><h2>Bunları da beğenebilirsiniz</h2><div class="mv-similar-row" id="mv-similar-row"></div></section></div></div>`,
+    html: `<div class="dt"><div class="dt-tr" id="mv-trailer"></div><div class="dt-pos">${posterOf(it)}</div><div class="dt-head"><h1 class="dt-t">${esc(it.name)}</h1><div class="dt-m" id="mv-meta">${chipsOf([it.group, starsOf(it.rating)])}</div><div class="mv-advisories" id="mv-advisories" hidden></div><div class="dt-btns"><button class="btn lg" id="mv-play" data-autofocus>${icon('play')}${esc(resumeTxt)}</button>${p ? '<button class="btn ghost" id="mv-start">Baştan başlat</button>' : ''}<button class="btn ghost" id="mv-fav">${icon(isFav(it) ? 'star-on' : 'star')}Favori</button>${dlOk() ? '<button class="btn ghost" id="mv-dl"></button>' : ''}${nativePlugin && !isTvUi() ? `<button class="btn ghost" id="mv-cast">${icon('cast')}TV’de oynat</button>` : ''}<button class="btn ghost" id="mv-fold">${icon('folder')}Klasör</button></div></div><div class="dt-body"><h2>Film hakkında</h2><p class="dt-plot" id="mv-plot"><span class="dt-load">Yükleniyor…</span></p><dl class="dt-facts" id="mv-facts"></dl><div class="dt-pp" id="mv-people"></div></div></div><section class="mv-similar" id="mv-similar" hidden><h2>Bunları da beğenebilirsiniz</h2><div class="mv-similar-row" id="mv-similar-row"></div></section>`, // öneriler ayrıntı sütununun dışında: yatayda en altta tam genişlik
     mount: (body) => {
       paintMovieAdvisories(body, null);
       $('#mv-play', body).addEventListener('click', () => startPlay(it, { ctx: movieCtx(it) }));
@@ -4558,8 +4558,7 @@ function syncRail() {
       railOpenPg = null;
       goTo(b.dataset.rail);
       if (railActive(S.tab) !== b.dataset.rail) railOpen = b.dataset.rail; // sekme değil alt sayfa açıldı (TV Rehberi, Spor, Radyo, Medya merkezi): menüde o öğe bulunulan bölüm olur
-      if (dpad.isKbd()) dpad.leaveRail();
-      else b.blur();
+      if (!dpad.isKbd()) b.blur(); // kumandada odak menüde kalır: bölümler arasında hızlı gezilir, aşağı ok içeriğe iner
     });
   }
   const items = railItems({ kid: kidActive(), native: !!nativePlugin });
@@ -4568,8 +4567,9 @@ function syncRail() {
     // Yalnız öğe kümesi değişince yeniden kurulur: sekme değişince odaktaki menü düğmesi yok olmasın
     railSig = sig;
     rail.innerHTML =
+      '<div class="rail-logo brand-logo" aria-hidden="true"><i class="brand-z"></i></div>' + // ana sayfada en solda sabit uygulama logosu
       '<div class="rail-nav" data-hrow>' +
-      items.map((x, i) => `${i && x.group !== items[i - 1].group ? '<i class="rail-sep"></i>' : ''}<button class="rail-it${x.wide ? ' lb' : ''}" type="button" data-rail="${x.id}" aria-label="${esc(x.label)}">${icon(x.icon)}<span>${esc(x.label)}</span></button>`).join('') +
+      items.map((x, i) => `${i && x.group !== items[i - 1].group ? '<i class="rail-sep"></i>' : ''}<button class="rail-it${x.wide ? ' lb' : ''}" type="button" data-rail="${x.id}" aria-label="${esc(x.label)}">${icon(x.icon)}<span>${esc(x.short)}</span></button>`).join('') +
       `<div id="rail-now" hidden><button class="rn-open" type="button" data-rnow="open" aria-label="Müzik çaları aç"><i class="rn-eq"><u></u><u></u><u></u></i><span><b></b><small></small></span></button><button class="rn-play" type="button" data-rnow="play" aria-label="Oynat/Duraklat"></button></div></div>`;
     syncRailNow();
   }
@@ -4598,6 +4598,8 @@ function railFit(saatsiz = false) {
       } else l = Math.max(l, b.right);
     }
   }
+  const logo = $('.rail-logo', rail);
+  if (logo && logo.offsetWidth) l = Math.max(l, logo.getBoundingClientRect().right);
   // Ana sayfanın sağ üst simgeleri de bu satırdadır (üst çubuk ana sayfada yok)
   const nt = $('.nui-top');
   if (nt && nt.offsetWidth && !document.documentElement.hasAttribute('data-pg') && getComputedStyle(nt).position === 'fixed') r = Math.max(r, document.documentElement.clientWidth - nt.getBoundingClientRect().left);
@@ -8617,7 +8619,21 @@ if (nativePlugin) {
 }
 
 // TV kumandası / klavye: yön tuşlarıyla gezinme, Tamam ile dokunma. Android TV'de (ya da ?tv=1 ile) kumanda kipi baştan açıktır.
-const dpad = initDpad({ topLayer });
+// TV'de (yeni arayüz, üst menü): açılışta odak menüde başlar; içerikteyken Geri tuşu önce odağı menüdeki bulunulan bölüme alır
+// (alt sayfa, oynatıcı ya da açık kategori yoksa), menüdeyken Geri eskisi gibi ana sayfaya döner / çıkışı sorar.
+const dpad = initDpad({
+  topLayer,
+  startInRail: () => isTvUi() && nuiOn(),
+  menuBack: () => menuBack(),
+});
+function menuBack() {
+  if (!isTvUi() || !nuiOn() || !dpad.isKbd() || isPlay()) return false;
+  const l = topLayer();
+  if (l && l !== 'tab') return false;
+  if (dpad.inRail()) return false;
+  return dpad.focusRail();
+}
+window.zevoraBack = menuBack; // Android geri tuşu (MainActivity) önce buna sorar
 let tvDetected = /[?&]tv=1\b/.test(location.search);
 // TV modu (ayarlardan Otomatik/Açık/Kapalı): açıkken kumanda kipi, büyük yazı ve geniş kenar boşlukları; yerelde ayrıca yatay kilit.
 let lastTvUi = null;

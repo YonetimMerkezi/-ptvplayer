@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  281: {
+    title: 'TV: top menu and page layout',
+    items: [
+      'Top menu shows icons above short labels, all on screen; logo on the left of home',
+      'Focus starts in the menu; Back from the content jumps to the menu',
+      'TV Guide and On TV Today are compact with more room for the schedule; media center is no longer cut off',
+      'Movie details show suggestions full width at the bottom',
+    ],
+  },
   280: {
     title: 'No double reminders for the same match',
     items: [

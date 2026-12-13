@@ -98,7 +98,9 @@ const rectOf = (el) => {
   return { l: b.left, t: b.top, r: b.right, b: b.bottom, el };
 };
 
-export function initDpad({ doc = document, win = window, topLayer = () => null, tv = false } = {}) {
+// startInRail(): TV'de uygulama açılınca ilk odak içerik yerine üst menüde (bulunulan bölümün öğesinde) başlasın mı.
+// menuBack(): Geri tuşu önce buna sorulur; true dönerse (odak menüye alındı) katman kapanmaz.
+export function initDpad({ doc = document, win = window, topLayer = () => null, tv = false, startInRail = () => false, menuBack = () => false } = {}) {
   const root = doc.documentElement;
   const memory = new WeakMap(); // kapsam -> son odaklanan öğe (katman kapanınca oraya dönülür)
   let kbd = false;
@@ -411,7 +413,6 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
   function onKey(e) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const dir = DIRS[e.key];
-    if (dir) leaveUntil = 0; // ok tuşuna basıldı: menüden içeriğe otomatik geçiş artık gerekmez
     if (dir) setKbd(true); // oku başka bileşen (ör. TV rehberi çizelgesi) işlese de kumanda kipi açılır, odak halkası görünür
     if (e.defaultPrevented) return;
     const el = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : null;
@@ -441,6 +442,10 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     }
     // Geri: Esc, tarayıcı/TV "geri" tuşu ve metin alanı dışında Backspace bir adım geri gider (Android geri tuşunu MainActivity işler)
     const back = e.key === 'Escape' || e.key === 'BrowserBack' || e.key === 'GoBack' || (e.key === 'Backspace' && !(el && isText(el)));
+    if (back && menuBack()) {
+      e.preventDefault(); // içerikteyken Geri: odak üst menüdeki bulunulan bölüme geçer (sayfa kapanmaz)
+      return;
+    }
     if (back && topLayer()) {
       e.preventDefault();
       win.history.back();
@@ -483,7 +488,6 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
 
   // Ekran/katman değişince odak kaybolursa (öğe silindi) uygun yere taşı; dokunmatikte klavye açılmasın diye yalnız kumanda kipinde.
   let raf = 0;
-  let leaveUntil = 0; // sol menüden bölüme geçildi: bu zamana kadar odak menüdeyse içeriğe taşınır
   // Yerleşim kendiliğinden odak verdiği öğe: kullanıcı kıpırdamadıkça içerik geç dolarsa (dizi/film sayfası yüklenirken yalnız Geri düğmesi vardır) ilk içerik öğesine taşınır
   let landed = null;
   // Sayfa veri gelince odaktaki öğeyi yeniden çizerse (ör. Spor: gün çipleri) eski öğe DOM'dan düşer, yenisi odağı alır; bu kullanıcı kıpırdaması değildir.
@@ -516,27 +520,29 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       }
       return;
     }
-    // Menüden bir bölüme geçilince (leaveRail) menü simge şeridine döner, odak açılan sayfanın içeriğine geçer; sayfa geç dolarsa değişiklikte yeniden denenir
-    if (leaveUntil > Date.now() && a && rail && rail.contains(a)) {
-      const t = memory.get(scope);
-      const kept = !!(t && t.isConnected && !rail.contains(t) && visible(t));
-      const to = kept ? t : initialIn(scope);
-      if (to && !rail.contains(to)) {
-        leaveUntil = 0;
-        focusEl(to, scope);
-        land(kept ? null : to);
-      }
-      return;
-    }
     if (a && a !== doc.body && (scope.contains(a) || (rail || { contains: () => false }).contains(a)) && visible(a)) return; // alt sayfa açıkken menü şeridindeki odak da yerinde kalır
     const t = memory.get(scope);
     const kept = !!(t && t.isConnected && visible(t));
+    if (!kept && !booted && startInRail() && focusRail()) return (booted = true); // açılış: odak üst menüde başlar
+    booted = true;
     const target = kept ? t : initialIn(scope);
     if (target) {
       focusEl(target, scope);
       land(kept ? null : target); // kaldığın yere dönüş (kayıtlı odak) sayılmaz: yalnız "ilk öğe" ataması içerik gelince yenilenir
     }
   };
+  let booted = false;
+  // Odak üst menüde bulunulan bölümün öğesine (yoksa ilk öğeye) alınır; menü görünmüyorsa false
+  function focusRail() {
+    const scope = scopeEl();
+    const rail = scope && railOf(scope);
+    if (!rail || !visible(rail)) return false;
+    const items = [...rail.querySelectorAll(FOCUSABLE)].filter((e) => visible(e));
+    const on = items.find((e) => e.classList.contains('cur')) || items[0];
+    if (!on) return false;
+    focusEl(on, scope);
+    return true;
+  }
   const schedule = () => {
     if (!raf) raf = win.requestAnimationFrame(ensure);
   };
@@ -552,13 +558,14 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
 
   return {
     isKbd: () => kbd,
+    focusRail,
+    inRail: () => {
+      const scope = scopeEl();
+      const rail = scope && railOf(scope);
+      return !!rail && rail.contains(doc.activeElement);
+    },
     move,
     ensure,
-    // Sol menüden bir bölüm seçildi: menü kapanır, odak sağdaki sayfanın içine geçer (sayfa geç dolsa da ~2 sn içinde)
-    leaveRail() {
-      leaveUntil = Date.now() + 2000;
-      schedule();
-    },
     setKbd,
     setTv,
     // Yerel kumanda tuşlarını (kanal +/-, medya, menü…) sayfadaki klavye olayına çevirir
