@@ -3878,3 +3878,6 @@ html.kbd[data-theme="polaris"] .rail-it.cur:focus .ic { color: var(--accent-ink)
 /* açık modda vitrin görselinin üstündeki saat ve araç düğmeleri: görsel koyu da olsa okunsun diye açık hap */
 html[data-light].hero-on #bar :is(.bar-clock, .icon-btn) { color: var(--text); background: rgba(255, 255, 255, 0.82); }
 html[data-light].hero-on #bar .bar-clock { padding: 3px 10px; border-radius: 999px; }
+/* künye çipleri illüstrasyonun parlak yerine denk gelse de okunsun: dolu zemin */
+html[data-theme="polaris"] .dt-m span { background: rgba(6, 24, 35, 0.78); color: #dcecf0; }
+html[data-theme="polaris"][data-light] .dt-m span { background: rgba(255, 255, 255, 0.85); color: var(--muted); }
