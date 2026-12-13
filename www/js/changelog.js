@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 287,
+    title: 'Yeni temalar: her biri kendi tasarımıyla',
+    items: [
+      'Temalar baştan tasarlandı: Zevora, Sinema salonu, Neon arcade, Stadyum, Gazete, Şeker, İskandinav ve Gün doğumu',
+      'Her temanın kendi yazı tipi, köşeleri, kartları, düğmeleri, bölüm başlıkları, zemin dokusu ve odak halkası var',
+      'Eski temayı seçmiş olanlar en yakın yeni temaya geçer',
+    ],
+  },
+  {
     id: 286,
     title: 'Açık temalar',
     items: [

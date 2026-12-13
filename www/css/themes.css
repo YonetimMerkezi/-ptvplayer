@@ -1,0 +1,310 @@
+/* ==== Tema tasarım dilleri ====
+   Her tema yalnız renk değil, kendi biçimidir: yazı tipi, başlıklar, köşeler, kartlar, paneller, düğmeler, çipler, zemin dokusu,
+   üst menü ve odak halkası. Sıra: ortak bağlantılar → temalar (Zevora, Sinema salonu, Neon arcade, Stadyum, Gazete, Şeker,
+   İskandinav, Gün doğumu). Kumanda (TV) akıcılığı için ağır efektler (backdrop-filter, her kartta parıltı) kullanılmaz; ışıltı
+   yalnız odaktaki öğede. Açık temaların genel uyarlamaları app.css'in sonunda (html[data-light]). */
+
+/* ---- ortak bağlantılar: temalar bu değişkenlerle başlık yazısını ve biçimini değiştirir ---- */
+:is(.hero-t, .dt-t, .hp-rk-t) { font-family: var(--font-display, inherit); font-weight: var(--display-w, 800); letter-spacing: var(--display-ls, normal); }
+:is(.home-row-h b, .sh-t, .dt-body h2, .pg-ttl h3, .sheet-h h3, .crumb .t) { font-family: var(--font-label, var(--font-display, inherit)); letter-spacing: var(--label-ls, normal); text-transform: var(--label-tt, none); }
+:is(.home-row-h b, .sh-t, .dt-body h2) { font-weight: var(--label-w, 750); }
+.btn, .hero-b, .hero-trb, .dt-btns :is(button, .btn) { font-family: var(--font-btn, inherit); letter-spacing: var(--btn-ls, normal); text-transform: var(--btn-tt, none); }
+.rail-it span, #tabs button span { font-family: var(--font-nav, inherit); letter-spacing: var(--nav-ls, normal); text-transform: var(--nav-tt, none); }
+.chip { font-family: var(--font-chip, inherit); letter-spacing: var(--chip-ls, normal); text-transform: var(--chip-tt, none); }
+/* zemin dokusu: html zemininin üstünde, içeriğin altında (body saydam olur); tam ekran sayfalarda (.pg) yalnız düz dokular */
+html[data-theme] body { background: transparent; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--texture, none); }
+.pg { background: var(--texture-pg, none), var(--bg-grad) no-repeat, var(--bg); }
+
+/* =========================================================================================
+   1) ZEVORA — marka: logonun lacivert gecesi, camgöbeği → mavi → mor ışık; yumuşak cam paneller, Montserrat başlıklar
+   ========================================================================================= */
+html[data-theme="zevora"] {
+  --bg: #04061f; --surface: #0b0f33; --raised: #121845; --line: #232b66; --sel: #3d7bff;
+  --text: #eef1ff; --muted: #9aa5d8; --accent: #19e6ff; --accent-ink: #03122a; --accent-soft: rgba(25, 230, 255, 0.14); --mini: #2a5bd6;
+  --grad: linear-gradient(90deg, #19e6ff, #3d7bff 45%, #8b4dff 75%, #d64dff);
+  --bg-grad: radial-gradient(700px 520px at 0% 0%, rgba(25, 230, 255, 0.28), transparent 62%), radial-gradient(760px 600px at 100% 100%, rgba(139, 77, 255, 0.42), transparent 62%), radial-gradient(520px 420px at 92% 6%, rgba(214, 77, 255, 0.2), transparent 62%);
+  --p0: #aab4e6; --p1: #19e6ff; --p2: #ff9f5a; --p3: #a98bff; --p4: #5b8cff; --p5: #3ee0d0; --p6: #ff6bd6; --p7: #ffd166; --p8: #ff6b8b;
+  --font-display: 'Montserrat Variable', system-ui, sans-serif; --display-w: 800; --label-w: 800;
+  --r: 14px; --r-btn: 999px; --r-chip: 999px; --r-panel: 22px; --r-tile: 18px; --r-poster: 16px; --r-sheet: 26px;
+  --ring: #ffffff; --ring-bg: rgba(25, 230, 255, 0.16);
+}
+html[data-theme="zevora"] .home-row-h b { background: linear-gradient(90deg, var(--pc, var(--accent)), #b78bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-theme="zevora"] :is(.btn:not(.ghost):not(.danger), .chip.on), html[data-theme="zevora"]:not(.tv) #hero .hero-b-play { background: var(--grad); border-color: transparent; color: #04061f; }
+html[data-theme="zevora"] .card .poster { box-shadow: 0 8px 22px rgba(2, 4, 24, 0.55); }
+html[data-theme="zevora"] .rail-nav { background: rgba(14, 18, 60, 0.72); box-shadow: 0 8px 28px rgba(2, 4, 24, 0.5), inset 0 0 0 1px rgba(25, 230, 255, 0.18); }
+html[data-theme="zevora"] .rail-it.cur { background: linear-gradient(135deg, rgba(25, 230, 255, 0.22), rgba(139, 77, 255, 0.3)); }
+html[data-theme="zevora"] #tabs { background: rgba(6, 9, 40, 0.96); border-top-color: rgba(25, 230, 255, 0.16); }
+html[data-theme="zevora"] .home-row.hp-picks { border-color: rgba(25, 230, 255, 0.3); }
+html.kbd[data-theme="zevora"] :is(.card, .lc):focus { box-shadow: 0 0 0 3px #fff, 0 0 0 6px rgba(25, 230, 255, 0.5), 0 0 26px rgba(139, 77, 255, 0.6); }
+
+/* =========================================================================================
+   2) SİNEMA SALONU — simsiyah salon, kadife perde kızıllığı, altın: Playfair başlıklar, Cinzel bölüm etiketleri, keskin köşeler,
+   altın ince çizgiler, afişlere ışık hâlesi
+   ========================================================================================= */
+html[data-theme="cinema"] {
+  --bg: #070505; --surface: #120e0b; --raised: #1c1611; --line: #3b2e1c; --sel: #8a6a2a;
+  --text: #f4ead6; --muted: #a8977a; --accent: #d9ad52; --accent-ink: #1a1106; --accent-soft: rgba(217, 173, 82, 0.14); --mini: #6b5122;
+  --bg-grad: radial-gradient(1200px 420px at 50% -12%, rgba(130, 18, 24, 0.55), transparent 62%), radial-gradient(900px 500px at 50% 110%, rgba(217, 173, 82, 0.08), transparent 60%);
+  --texture: repeating-linear-gradient(90deg, rgba(110, 10, 18, 0.22) 0 22px, rgba(40, 2, 6, 0.22) 22px 46px); --texture-o: 1;
+  --p0: #c9b48a; --p1: #d9ad52; --p2: #d9ad52; --p3: #d9ad52; --p4: #d9ad52; --p5: #d9ad52; --p6: #d9ad52; --p7: #d9ad52; --p8: #e0796b;
+  --font-display: 'Playfair Display Variable', Georgia, serif; --display-w: 700;
+  --font-label: 'Cinzel Variable', Georgia, serif; --label-w: 700; --label-ls: 0.14em;
+  --font-btn: 'Cinzel Variable', Georgia, serif; --btn-ls: 0.1em;
+  --font-nav: 'Cinzel Variable', Georgia, serif; --nav-ls: 0.06em;
+  --r: 3px; --r-btn: 2px; --r-chip: 2px; --r-panel: 4px; --r-tile: 3px; --r-poster: 3px; --r-sheet: 6px; --r-icon: 4px;
+  --ring: #f3d27a; --ring-edge: rgba(0, 0, 0, 0.9); --ring-bg: rgba(217, 173, 82, 0.14);
+}
+/* perde dokusu yalnız üstte: aşağı doğru sönen kadife */
+html[data-theme="cinema"] body::before { -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 38%); mask-image: linear-gradient(180deg, #000 0%, transparent 38%); }
+html[data-theme="cinema"] :is(.home-row-h b, .sh-t, .dt-body h2) { color: var(--accent); font-size: 0.95rem; }
+html[data-theme="cinema"] .home-row-h, html[data-theme="cinema"] .sh-t { position: relative; }
+html[data-theme="cinema"] .home-row-h::after, html[data-theme="cinema"] .sh-t::after { content: ""; flex: 1 1 auto; height: 1px; margin-left: 14px; align-self: center; background: linear-gradient(90deg, rgba(217, 173, 82, 0.6), transparent); }
+html[data-theme="cinema"] .hero-t, html[data-theme="cinema"] .dt-t { color: #fbf3e2; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7); }
+html[data-theme="cinema"] .card .poster { box-shadow: 0 0 0 1px rgba(217, 173, 82, 0.22), 0 10px 26px rgba(0, 0, 0, 0.7); }
+html[data-theme="cinema"] .card { background: transparent; }
+html[data-theme="cinema"] .chip { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+html[data-theme="cinema"] .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+html[data-theme="cinema"] .btn:not(.ghost):not(.danger), html[data-theme="cinema"]:not(.tv) #hero .hero-b-play { background: linear-gradient(180deg, #f0cc78, #c08f35); color: #1a1106; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4); font-size: 0.85rem; }
+html[data-theme="cinema"] .rail-nav { background: rgba(10, 7, 5, 0.92); border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7), inset 0 -1px 0 rgba(217, 173, 82, 0.35); }
+html[data-theme="cinema"] .rail-it { border-radius: 2px; }
+html[data-theme="cinema"] .rail-it.cur { background: transparent; box-shadow: inset 0 -2px 0 var(--accent); }
+html[data-theme="cinema"] .rail-it span { font-size: 0.62rem; }
+html[data-theme="cinema"] #tabs { background: #050303; border-top: 1px solid rgba(217, 173, 82, 0.3); }
+html[data-theme="cinema"] .home-row { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html[data-theme="cinema"] .home-row.hp-picks { border: 1px solid rgba(217, 173, 82, 0.35) !important; background: linear-gradient(180deg, rgba(40, 6, 10, 0.55), rgba(10, 7, 5, 0.6)) !important; }
+html[data-theme="cinema"] .hp-rk { --rk: #d9ad52; border-width: 1px; background: linear-gradient(135deg, rgba(217, 173, 82, 0.12), rgba(10, 7, 5, 0.9) 60%); }
+html[data-theme="cinema"] .hp-rk.r2 { --rk: #c9b48a; }
+html[data-theme="cinema"] .hp-rk.r3 { --rk: #b07a3a; }
+html[data-theme="cinema"] :is(.set-tile, .set-card, .sheet) { border: 1px solid var(--line); }
+html[data-theme="cinema"] .set-tile .ic { color: var(--accent); }
+html.kbd[data-theme="cinema"] :is(.card, .lc):focus { box-shadow: 0 0 0 2px #f3d27a, 0 0 30px rgba(243, 210, 122, 0.45); }
+
+/* =========================================================================================
+   3) NEON ARCADE — gece morunda neon çizgiler, ufka uzanan ızgara zemin, Chakra Petch büyük harfli yazılar, keskin köşeler,
+   parlayan çerçeveli kartlar ve düğmeler
+   ========================================================================================= */
+html[data-theme="arcade"] {
+  --bg: #07011a; --surface: #100526; --raised: #180a36; --line: #3a1a6e; --sel: #ff2bd6;
+  --text: #f6edff; --muted: #a996d4; --accent: #ff2bd6; --accent-ink: #1a0020; --accent-soft: rgba(255, 43, 214, 0.16); --mini: #7a1f9e;
+  --cyan: #22f0ff;
+  --bg-grad: radial-gradient(900px 420px at 50% 112%, rgba(255, 43, 214, 0.45), transparent 60%), radial-gradient(700px 380px at 50% -10%, rgba(34, 240, 255, 0.18), transparent 60%);
+  --texture: linear-gradient(transparent 0 calc(100% - 1px), rgba(34, 240, 255, 0.13) calc(100% - 1px)) 0 0 / 100% 46px, linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(34, 240, 255, 0.1) calc(100% - 1px)) 0 0 / 46px 100%;
+  --p0: #b6a6e6; --p1: #22f0ff; --p2: #ffb020; --p3: #ff2bd6; --p4: #7a7dff; --p5: #22f0ff; --p6: #ff2bd6; --p7: #fff04a; --p8: #ff4d6d;
+  --font-display: 'Chakra Petch', system-ui, sans-serif; --display-w: 700; --display-ls: 0.02em;
+  --font-label: 'Chakra Petch', system-ui, sans-serif; --label-tt: uppercase; --label-ls: 0.08em; --label-w: 700;
+  --font-btn: 'Chakra Petch', system-ui, sans-serif; --btn-tt: uppercase; --btn-ls: 0.08em;
+  --font-chip: 'Chakra Petch', system-ui, sans-serif; --chip-tt: uppercase; --chip-ls: 0.06em;
+  --font-nav: 'Chakra Petch', system-ui, sans-serif; --nav-tt: uppercase; --nav-ls: 0.05em;
+  --r: 2px; --r-btn: 2px; --r-chip: 2px; --r-panel: 4px; --r-tile: 2px; --r-poster: 2px; --r-sheet: 4px; --r-icon: 4px;
+  --ring: #22f0ff; --ring-edge: rgba(7, 1, 26, 0.9); --ring-bg: rgba(34, 240, 255, 0.14);
+}
+/* ızgara yalnız ekranın alt yarısında: ufka doğru söner */
+html[data-theme="arcade"] body::before { -webkit-mask-image: linear-gradient(0deg, #000 0%, transparent 55%); mask-image: linear-gradient(0deg, #000 0%, transparent 55%); }
+html[data-theme="arcade"] .hero-t, html[data-theme="arcade"] .dt-t { text-transform: uppercase; color: #fff; text-shadow: 0 0 18px rgba(255, 43, 214, 0.75), 0 0 2px #fff; }
+html[data-theme="arcade"] :is(.home-row-h b, .sh-t, .dt-body h2) { color: var(--pc, var(--cyan)); text-shadow: 0 0 12px color-mix(in srgb, var(--pc, var(--cyan)) 70%, transparent); }
+html[data-theme="arcade"] .card .poster { border: 1px solid rgba(34, 240, 255, 0.35); }
+html[data-theme="arcade"] :is(.chip, .set-tile, .set-card, .lc, .sh-more) { border: 1px solid rgba(255, 43, 214, 0.35); }
+html[data-theme="arcade"] .chip { background: rgba(16, 5, 38, 0.8); color: #d9c8ff; }
+html[data-theme="arcade"] .chip.on { background: var(--accent); color: #12001a; box-shadow: 0 0 16px rgba(255, 43, 214, 0.7); }
+html[data-theme="arcade"] .btn:not(.ghost):not(.danger), html[data-theme="arcade"]:not(.tv) #hero .hero-b-play { background: transparent; color: #fff; border: 2px solid var(--accent); box-shadow: 0 0 14px rgba(255, 43, 214, 0.6), inset 0 0 12px rgba(255, 43, 214, 0.35); }
+html[data-theme="arcade"] .rail-nav { background: rgba(10, 2, 30, 0.9); border-radius: 4px; box-shadow: 0 0 0 1px rgba(34, 240, 255, 0.45), 0 0 22px rgba(34, 240, 255, 0.25); }
+html[data-theme="arcade"] .rail-it { border-radius: 2px; }
+html[data-theme="arcade"] .rail-it.cur { background: rgba(255, 43, 214, 0.18); box-shadow: inset 0 -2px 0 var(--accent), 0 0 14px rgba(255, 43, 214, 0.45); }
+html[data-theme="arcade"] .rail-it span { font-size: 0.62rem; }
+html[data-theme="arcade"] #tabs { background: #0a0222; border-top: 1px solid rgba(34, 240, 255, 0.4); box-shadow: 0 -6px 20px rgba(34, 240, 255, 0.12); }
+html[data-theme="arcade"] .home-row { border: 1px solid rgba(34, 240, 255, 0.2) !important; background: rgba(12, 3, 32, 0.6) !important; }
+html[data-theme="arcade"] .hp-rk { border-radius: 4px; background: linear-gradient(135deg, color-mix(in srgb, var(--rk) 18%, #0a0222), #0a0222 60%); box-shadow: 0 0 16px color-mix(in srgb, var(--rk) 40%, transparent); }
+html[data-theme="arcade"] .hp-rk.r1 { --rk: #22f0ff; } html[data-theme="arcade"] .hp-rk.r2 { --rk: #ff2bd6; } html[data-theme="arcade"] .hp-rk.r3 { --rk: #fff04a; }
+html.kbd[data-theme="arcade"] :is(.card, .lc):focus { box-shadow: 0 0 0 2px #22f0ff, 0 0 24px #22f0ff, 0 0 48px rgba(255, 43, 214, 0.55); }
+
+/* =========================================================================================
+   4) STADYUM — gece maçı: biçilmiş çim şeritleri, saha çizgisi, projektör ışığı; Barlow Condensed büyük harfli başlıklar,
+   skor tabelası gibi eğik etiketler, limon yeşili vurgu
+   ========================================================================================= */
+html[data-theme="stadium"] {
+  --bg: #03140a; --surface: #0a2215; --raised: #0f2e1d; --line: #1d4a31; --sel: #b6f23a;
+  --text: #f1f8ee; --muted: #9dbba7; --accent: #c6f53d; --accent-ink: #0b1a00; --accent-soft: rgba(198, 245, 61, 0.14); --mini: #2f6b3a;
+  --bg-grad: radial-gradient(800px 360px at 12% -8%, rgba(255, 255, 255, 0.16), transparent 60%), radial-gradient(800px 360px at 88% -8%, rgba(255, 255, 255, 0.12), transparent 60%), linear-gradient(180deg, #06200f 0%, #03140a 70%);
+  --texture: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 90px, transparent 90px 180px); --texture-pg: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 90px, transparent 90px 180px);
+  --p0: #b9d6c2; --p1: #c6f53d; --p2: #ffb547; --p3: #ffffff; --p4: #5fd0ff; --p5: #c6f53d; --p6: #ff7a7a; --p7: #ffe14d; --p8: #ff5d5d;
+  --font-body: 'Barlow', system-ui, sans-serif;
+  --font-display: 'Barlow Condensed', 'Barlow', sans-serif; --display-w: 800; --display-ls: 0.01em;
+  --font-label: 'Barlow Condensed', 'Barlow', sans-serif; --label-tt: uppercase; --label-ls: 0.06em; --label-w: 800;
+  --font-btn: 'Barlow Condensed', 'Barlow', sans-serif; --btn-tt: uppercase; --btn-ls: 0.05em;
+  --font-chip: 'Barlow Condensed', 'Barlow', sans-serif; --chip-tt: uppercase; --chip-ls: 0.04em;
+  --font-nav: 'Barlow Condensed', 'Barlow', sans-serif; --nav-tt: uppercase; --nav-ls: 0.04em;
+  --r: 6px; --r-btn: 4px; --r-chip: 4px; --r-panel: 8px; --r-tile: 6px; --r-poster: 6px; --r-sheet: 10px; --r-icon: 6px;
+  --ring: #ffffff; --ring-bg: rgba(198, 245, 61, 0.14);
+}
+html[data-theme="stadium"] .hero-t, html[data-theme="stadium"] .dt-t { text-transform: uppercase; font-size: 2.4em; line-height: 0.98; }
+html[data-theme="stadium"] .dt-t { font-size: 2rem; }
+/* skor tabelası etiketi: eğik limon plaka üstünde koyu yazı */
+html[data-theme="stadium"] :is(.home-row-h b, .sh-t span, .dt-body h2) { display: inline-block; padding: 2px 14px 1px; background: var(--pc, var(--accent)); color: #071300; transform: skewX(-12deg); font-size: 1.05rem; text-shadow: none; }
+html[data-theme="stadium"] .sh-t { text-shadow: none; }
+html[data-theme="stadium"] .card .poster { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); border-bottom: 3px solid rgba(255, 255, 255, 0.85); }
+html[data-theme="stadium"] .chip { background: rgba(255, 255, 255, 0.06); color: #d7ead9; border-left: 3px solid var(--line); }
+html[data-theme="stadium"] .chip.on { background: var(--accent); color: #0b1a00; border-left-color: #fff; }
+html[data-theme="stadium"] .btn:not(.ghost):not(.danger), html[data-theme="stadium"]:not(.tv) #hero .hero-b-play { transform: skewX(-8deg); font-weight: 800; }
+html[data-theme="stadium"] .rail-nav { background: rgba(2, 16, 8, 0.9); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.85); }
+html[data-theme="stadium"] .rail-it { border-radius: 4px; }
+html[data-theme="stadium"] .rail-it.cur { background: var(--accent); color: #071300; }
+html[data-theme="stadium"] .rail-it.cur .ic { color: #071300; }
+html[data-theme="stadium"] #tabs { background: #021008; border-top: 2px solid rgba(255, 255, 255, 0.85); }
+html[data-theme="stadium"] .home-row { background: rgba(3, 20, 10, 0.55) !important; border: 1px solid rgba(255, 255, 255, 0.12) !important; }
+html[data-theme="stadium"] .hp-rk { border-radius: 8px; }
+html[data-theme="stadium"] .hp-rk.r1 { --rk: #c6f53d; } html[data-theme="stadium"] .hp-rk.r2 { --rk: #ffffff; } html[data-theme="stadium"] .hp-rk.r3 { --rk: #ffb547; }
+html.kbd[data-theme="stadium"] :is(.card, .lc):focus { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--accent); }
+
+/* =========================================================================================
+   5) GAZETE — kirli beyaz gazete kâğıdı, siyah mürekkep, kırmızı manşet: DM Serif başlıklar, Source Serif metin, köşesiz
+   kartlar, ince ve çift çizgiler, gölge yok
+   ========================================================================================= */
+html[data-theme="gazette"] {
+  --bg: #f3eee2; --surface: #faf6ec; --raised: #ece5d4; --line: #cbbfa6; --sel: #161412;
+  --text: #171512; --muted: #5d564a; --accent: #a4161a; --accent-ink: #ffffff; --accent-soft: rgba(164, 22, 26, 0.1); --mini: #c9bda4;
+  --bg-grad: none;
+  --texture: radial-gradient(rgba(60, 45, 20, 0.07) 1px, transparent 1.2px) 0 0 / 5px 5px; --texture-pg: radial-gradient(rgba(60, 45, 20, 0.07) 1px, transparent 1.2px) 0 0 / 5px 5px;
+  --p0: #4a4338; --p1: #171512; --p2: #a4161a; --p3: #171512; --p4: #171512; --p5: #171512; --p6: #a4161a; --p7: #7a5b12; --p8: #a4161a;
+  --font-body: 'Source Serif 4 Variable', Georgia, serif;
+  --font-display: 'DM Serif Display', Georgia, serif; --display-w: 400; --display-ls: -0.01em;
+  --font-label: 'DM Serif Display', Georgia, serif; --label-w: 400;
+  --font-btn: 'Source Serif 4 Variable', Georgia, serif;
+  --r: 0px; --r-btn: 0px; --r-chip: 0px; --r-panel: 0px; --r-tile: 0px; --r-poster: 0px; --r-sheet: 0px; --r-icon: 0px;
+  --ring: #a4161a; --ring-edge: rgba(255, 255, 255, 0.9); --ring-bg: rgba(164, 22, 26, 0.08);
+}
+html[data-theme="gazette"] .hero-t, html[data-theme="gazette"] .dt-t { color: #0e0c0a; text-shadow: none; line-height: 1.02; }
+/* bölüm başlıkları: manşet çizgisi (kalın + ince çift çizgi) */
+html[data-theme="gazette"] :is(.home-row-h, .sh-t, .dt-body h2) { border-bottom: 3px double #171512; padding-bottom: 3px; }
+html[data-theme="gazette"] :is(.home-row-h b, .sh-t, .dt-body h2) { color: #171512; font-size: 1.35rem; }
+html[data-theme="gazette"] .dt-body h2 { color: #171512; }
+html[data-theme="gazette"] .card { background: transparent; }
+html[data-theme="gazette"] .card .poster { border: 1px solid #171512; filter: saturate(0.85) contrast(1.05); }
+html[data-theme="gazette"] .card .cap { font-family: var(--font-display); font-weight: 400; font-size: 0.95rem; }
+html[data-theme="gazette"] .chip { background: transparent; color: #3d372e; border-bottom: 2px solid transparent; }
+html[data-theme="gazette"] .chip.on { background: #171512; color: #faf6ec; }
+html[data-theme="gazette"] .btn:not(.ghost):not(.danger), html[data-theme="gazette"]:not(.tv) #hero .hero-b-play { background: #171512; color: #faf6ec; }
+html[data-theme="gazette"] .btn.ghost { border: 1px solid #171512; }
+html[data-theme="gazette"] :is(.set-tile, .set-card, .lc, .sh-more, .hp-rk, .home-row.hp-picks, .tile) { border: 1px solid #171512 !important; box-shadow: none !important; background: var(--surface) !important; }
+html[data-theme="gazette"] .set-tile .ic, html[data-theme="gazette"] .tile .ic { color: #171512; }
+html[data-theme="gazette"] .rail-nav { background: #faf6ec; border-radius: 0; box-shadow: none; border-top: 1px solid #171512; border-bottom: 3px double #171512; }
+html[data-theme="gazette"] .rail-it { border-radius: 0; color: #4a4338; }
+html[data-theme="gazette"] .rail-it.cur { background: transparent; color: #a4161a; box-shadow: inset 0 -3px 0 #a4161a; }
+html[data-theme="gazette"] .rail-it.cur .ic { color: #a4161a; }
+html[data-theme="gazette"] #tabs { background: #faf6ec; border-top: 3px double #171512; }
+html[data-theme="gazette"] .home-row { background: transparent !important; box-shadow: none !important; }
+html[data-theme="gazette"] .hp-rk { --rk: #171512; }
+html[data-theme="gazette"] .hp-rk.r2, html[data-theme="gazette"] .hp-rk.r3 { --rk: #a4161a; }
+html[data-theme="gazette"] .hp-no { filter: grayscale(1) contrast(1.6) brightness(0.55); }
+html[data-theme="gazette"] .nui-top .icon-btn { box-shadow: none !important; border: 1px solid #171512; background: #faf6ec !important; }
+html.kbd[data-theme="gazette"] :is(.card, .lc):focus { box-shadow: 0 0 0 3px #a4161a; }
+
+/* =========================================================================================
+   6) ŞEKER — çocuk odası: pastel şekerleme renkleri, puantiyeli zemin, Fredoka yuvarlak başlıklar, Nunito metin, çok yuvarlak
+   kartlar, kalın renkli çerçeveler ve “basılabilir” sert gölgeli düğmeler
+   ========================================================================================= */
+html[data-theme="candy"] {
+  --bg: #fff3f9; --surface: #ffffff; --raised: #fff0f7; --line: #f7cfe3; --sel: #ff4fa3;
+  --text: #3a2350; --muted: #8a6fa0; --accent: #ff4fa3; --accent-ink: #ffffff; --accent-soft: rgba(255, 79, 163, 0.12); --mini: #ffc2df;
+  --bg-grad: radial-gradient(520px 420px at 0% 0%, rgba(255, 211, 92, 0.45), transparent 62%), radial-gradient(560px 460px at 100% 20%, rgba(124, 196, 255, 0.4), transparent 62%), radial-gradient(620px 520px at 30% 105%, rgba(123, 224, 195, 0.45), transparent 62%);
+  --texture: radial-gradient(circle, rgba(255, 122, 184, 0.16) 3px, transparent 3.5px) 0 0 / 34px 34px; --texture-pg: radial-gradient(circle, rgba(255, 122, 184, 0.16) 3px, transparent 3.5px) 0 0 / 34px 34px;
+  --p0: #8a6fa0; --p1: #ff4fa3; --p2: #ff8a3d; --p3: #9b6bff; --p4: #2f9bff; --p5: #12b38b; --p6: #ff4fa3; --p7: #e0a400; --p8: #ff5470;
+  --font-body: 'Nunito Variable', system-ui, sans-serif;
+  --font-display: 'Fredoka Variable', 'Nunito Variable', sans-serif; --display-w: 650;
+  --font-label: 'Fredoka Variable', 'Nunito Variable', sans-serif; --label-w: 650;
+  --font-btn: 'Fredoka Variable', sans-serif; --font-chip: 'Fredoka Variable', sans-serif; --font-nav: 'Fredoka Variable', sans-serif;
+  --r: 22px; --r-btn: 999px; --r-chip: 999px; --r-panel: 30px; --r-tile: 26px; --r-poster: 22px; --r-sheet: 34px; --r-icon: 999px;
+  --ring: #ff4fa3; --ring-edge: #ffffff; --ring-bg: rgba(255, 79, 163, 0.12);
+}
+html[data-theme="candy"] .hero-t, html[data-theme="candy"] .dt-t { color: #3a2350; text-shadow: 0 3px 0 rgba(255, 255, 255, 0.9); }
+html[data-theme="candy"] :is(.home-row-h b, .sh-t span, .dt-body h2) { display: inline-block; padding: 3px 14px; border-radius: 999px; background: color-mix(in srgb, var(--pc, var(--accent)) 16%, #fff); color: var(--pc, var(--accent)); text-shadow: none; }
+html[data-theme="candy"] .sh-t { text-shadow: none; }
+html[data-theme="candy"] .card { background: #fff; border: 3px solid color-mix(in srgb, var(--pc, var(--accent)) 30%, #fff); box-shadow: 0 5px 0 color-mix(in srgb, var(--pc, var(--accent)) 30%, #fff); }
+html[data-theme="candy"] .card .poster { border-radius: calc(var(--r) - 6px); }
+html[data-theme="candy"] .chip { background: #fff; color: #6d5486; border: 2px solid var(--line); font-weight: 600; }
+html[data-theme="candy"] .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 0 #d12d7f; }
+html[data-theme="candy"] .btn:not(.ghost):not(.danger), html[data-theme="candy"]:not(.tv) #hero .hero-b-play { background: var(--pc, var(--accent)); color: #fff; box-shadow: 0 5px 0 color-mix(in srgb, var(--pc, var(--accent)) 65%, #3a2350); font-weight: 650; }
+html[data-theme="candy"] .btn:not(.ghost):not(.danger):active { transform: translateY(4px); box-shadow: 0 1px 0 color-mix(in srgb, var(--pc, var(--accent)) 65%, #3a2350); }
+html[data-theme="candy"] :is(.set-tile, .set-card, .lc, .sh-more) { border: 3px solid color-mix(in srgb, var(--tc, var(--accent)) 25%, #fff) !important; box-shadow: 0 5px 0 color-mix(in srgb, var(--tc, var(--accent)) 25%, #fff) !important; background: #fff !important; }
+html[data-theme="candy"] .rail-nav { background: #ffffff; border-radius: 999px; box-shadow: 0 6px 0 #ffd0e6, 0 10px 24px rgba(255, 79, 163, 0.15); }
+html[data-theme="candy"] .rail-it { border-radius: 999px; }
+html[data-theme="candy"] .rail-it.cur { background: var(--accent); color: #fff; }
+html[data-theme="candy"] .rail-it.cur .ic { color: #fff; }
+html[data-theme="candy"] #tabs { background: #fff; border-top: 0; box-shadow: 0 -4px 0 #ffd6ea; }
+html[data-theme="candy"] .home-row { background: rgba(255, 255, 255, 0.75) !important; border: 3px solid #ffd6ea !important; }
+html[data-theme="candy"] .home-row.hp-picks { border-color: #ffc2df !important; background: #fff !important; }
+html[data-theme="candy"] .hp-rk { border-width: 3px; border-radius: 28px; background: #fff; box-shadow: 0 6px 0 color-mix(in srgb, var(--rk) 35%, #fff); }
+html[data-theme="candy"] .hp-rk.r1 { --rk: #ff4fa3; } html[data-theme="candy"] .hp-rk.r2 { --rk: #2f9bff; } html[data-theme="candy"] .hp-rk.r3 { --rk: #12b38b; }
+html.kbd[data-theme="candy"] :is(.card, .lc):focus { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--accent); transform: scale(1.04) rotate(-1deg); }
+
+/* =========================================================================================
+   7) İSKANDİNAV — sakin, düz, sıcak açık gri: Manrope ince başlıklar, bol boşluk, gölge ve parıltı yok, ince çizgiler,
+   adaçayı yeşili tek vurgu
+   ========================================================================================= */
+html[data-theme="nordic"] {
+  --bg: #f2f1ed; --surface: #fbfaf7; --raised: #e9e7e1; --line: #dcd9d1; --sel: #4a6b5d;
+  --text: #262624; --muted: #77746b; --accent: #4a6b5d; --accent-ink: #ffffff; --accent-soft: rgba(74, 107, 93, 0.1); --mini: #c9d3cc;
+  --bg-grad: none; --texture: none;
+  --p0: #77746b; --p1: #4a6b5d; --p2: #4a6b5d; --p3: #4a6b5d; --p4: #4a6b5d; --p5: #4a6b5d; --p6: #4a6b5d; --p7: #a07a3a; --p8: #b4533c;
+  --font-body: 'Manrope Variable', system-ui, sans-serif;
+  --font-display: 'Manrope Variable', system-ui, sans-serif; --display-w: 600; --display-ls: -0.025em;
+  --font-label: 'Manrope Variable', system-ui, sans-serif; --label-tt: uppercase; --label-ls: 0.14em; --label-w: 700;
+  --r: 8px; --r-btn: 8px; --r-chip: 8px; --r-panel: 12px; --r-tile: 10px; --r-poster: 8px; --r-sheet: 14px; --r-icon: 10px;
+  --ring: #262624; --ring-edge: #ffffff; --ring-bg: rgba(38, 38, 36, 0.06);
+}
+html[data-theme="nordic"] .hero-t, html[data-theme="nordic"] .dt-t { text-shadow: none; color: #1d1d1b; }
+html[data-theme="nordic"] :is(.home-row-h b, .sh-t, .dt-body h2) { font-size: 0.78rem; color: var(--muted); text-shadow: none; }
+html[data-theme="nordic"] .card { background: transparent; }
+html[data-theme="nordic"] .card .poster { box-shadow: none; }
+html[data-theme="nordic"] .chip { background: transparent; border: 1px solid var(--line); color: #4d4b45; }
+html[data-theme="nordic"] .chip.on { background: #262624; border-color: #262624; color: #fbfaf7; }
+html[data-theme="nordic"] .btn.ghost { border: 1px solid var(--line); }
+html[data-theme="nordic"] :is(.set-tile, .set-card, .lc, .sh-more, .hp-rk, .home-row, .tile, .sheet) { box-shadow: none !important; border: 1px solid var(--line) !important; background: var(--surface) !important; }
+html[data-theme="nordic"] .set-tile .ic, html[data-theme="nordic"] .tile .ic { color: #4d4b45; }
+html[data-theme="nordic"] .rail-nav { background: #fbfaf7; box-shadow: none; border: 1px solid var(--line); border-radius: 12px; }
+html[data-theme="nordic"] .rail-it.cur { background: #262624; color: #fbfaf7; }
+html[data-theme="nordic"] .rail-it.cur .ic { color: #fbfaf7; }
+html[data-theme="nordic"] #tabs { background: #fbfaf7; }
+html[data-theme="nordic"] #tabs button.on { color: #262624; }
+html[data-theme="nordic"] .hp-rk { --rk: #4a6b5d; border-width: 1px; }
+html[data-theme="nordic"] .hp-rk.r2 { --rk: #77746b; } html[data-theme="nordic"] .hp-rk.r3 { --rk: #a07a3a; }
+html[data-theme="nordic"] .hp-no { filter: grayscale(1) contrast(0.9); opacity: 0.55; }
+html[data-theme="nordic"] .nui-top .icon-btn { box-shadow: none !important; border: 1px solid var(--line); }
+html.kbd[data-theme="nordic"] :is(.card, .lc):focus { box-shadow: 0 0 0 2px #fbfaf7, 0 0 0 4px #262624; }
+
+/* =========================================================================================
+   8) GÜN DOĞUMU — şafak: şeftaliden pembeye, liladan ufka geçen sıcak gökyüzü, alçak güneş; Outfit başlıklar, DM Sans metin,
+   yumuşak yuvarlak cam kartlar, renkli yumuşak gölgeler, turuncu → pembe düğmeler
+   ========================================================================================= */
+html[data-theme="sunrise"] {
+  --bg: #ffe9dc; --surface: rgba(255, 255, 255, 0.72); --raised: rgba(255, 255, 255, 0.55); --line: rgba(255, 255, 255, 0.95); --sel: #ff5a36;
+  --text: #3a1a2a; --muted: #8b5a6c; --accent: #ff5a36; --accent-ink: #ffffff; --accent-soft: rgba(255, 90, 54, 0.12); --mini: #ffb59f;
+  --grad: linear-gradient(90deg, #ff8a3d, #ff4f7b);
+  --bg-grad: radial-gradient(420px 420px at 86% 18%, rgba(255, 236, 170, 0.95), rgba(255, 200, 120, 0.5) 32%, transparent 62%), linear-gradient(170deg, #ffd3b8 0%, #ffc0cf 46%, #e6d3ff 100%);
+  --p0: #8b5a6c; --p1: #ff5a36; --p2: #ff8a3d; --p3: #a259ff; --p4: #4f7bff; --p5: #e0457b; --p6: #ff4f7b; --p7: #d98a00; --p8: #e0245e;
+  --font-body: 'DM Sans Variable', system-ui, sans-serif;
+  --font-display: 'Outfit Variable', system-ui, sans-serif; --display-w: 700; --display-ls: -0.02em;
+  --font-label: 'Outfit Variable', system-ui, sans-serif; --label-w: 700;
+  --font-btn: 'Outfit Variable', sans-serif; --font-nav: 'Outfit Variable', sans-serif;
+  --r: 18px; --r-btn: 999px; --r-chip: 999px; --r-panel: 26px; --r-tile: 22px; --r-poster: 18px; --r-sheet: 28px; --r-icon: 999px;
+  --ring: #3a1a2a; --ring-edge: #ffffff; --ring-bg: rgba(255, 90, 54, 0.1);
+}
+html[data-theme="sunrise"] .hero-t, html[data-theme="sunrise"] .dt-t { color: #3a1a2a; text-shadow: 0 2px 20px rgba(255, 255, 255, 0.8); }
+html[data-theme="sunrise"] .home-row-h b { background: linear-gradient(90deg, #ff5a36, #e0457b 60%, #a259ff); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; }
+html[data-theme="sunrise"] .card { background: rgba(255, 255, 255, 0.6); box-shadow: 0 10px 26px rgba(224, 69, 123, 0.16); }
+html[data-theme="sunrise"] .chip { background: rgba(255, 255, 255, 0.6); color: #6b3a4e; }
+html[data-theme="sunrise"] :is(.btn:not(.ghost):not(.danger), .chip.on), html[data-theme="sunrise"]:not(.tv) #hero .hero-b-play { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 8px 22px rgba(255, 79, 123, 0.35); }
+html[data-theme="sunrise"] :is(.set-tile, .set-card, .lc, .sh-more, .sheet) { background: rgba(255, 255, 255, 0.66) !important; box-shadow: 0 10px 26px rgba(224, 69, 123, 0.12) !important; border: 1px solid rgba(255, 255, 255, 0.95) !important; }
+html[data-theme="sunrise"] .rail-nav { background: rgba(255, 255, 255, 0.7); box-shadow: 0 10px 30px rgba(224, 69, 123, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.95); border-radius: 999px; }
+html[data-theme="sunrise"] .rail-it { border-radius: 999px; }
+html[data-theme="sunrise"] .rail-it.cur { background: var(--grad); color: #fff; }
+html[data-theme="sunrise"] .rail-it.cur .ic { color: #fff; }
+html[data-theme="sunrise"] #tabs { background: rgba(255, 245, 240, 0.92); border-top-color: rgba(255, 255, 255, 0.95); }
+html[data-theme="sunrise"] .home-row { background: rgba(255, 255, 255, 0.5) !important; border: 1px solid rgba(255, 255, 255, 0.9) !important; }
+html[data-theme="sunrise"] .home-row.hp-picks { background: rgba(255, 255, 255, 0.62) !important; }
+html[data-theme="sunrise"] .hp-rk { background: rgba(255, 255, 255, 0.75); box-shadow: 0 10px 24px color-mix(in srgb, var(--rk) 22%, transparent); }
+html[data-theme="sunrise"] .hp-rk.r1 { --rk: #ff5a36; } html[data-theme="sunrise"] .hp-rk.r2 { --rk: #e0457b; } html[data-theme="sunrise"] .hp-rk.r3 { --rk: #a259ff; }
+html.kbd[data-theme="sunrise"] :is(.card, .lc):focus { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ff5a36, 0 14px 30px rgba(255, 79, 123, 0.4); }
+
+/* büyük harfli menü yazılı temalarda alt sekme etiketleri sığsın */
+html:is([data-theme="cinema"], [data-theme="arcade"], [data-theme="stadium"]) #tabs button span { font-size: 0.58rem; letter-spacing: 0.02em; }

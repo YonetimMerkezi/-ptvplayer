@@ -9,7 +9,9 @@
 // Açılış animasyonu yalnız soğuk açılışta oynar; sayfa yenilemesinde (kaynak değişimi, yedek geri yükleme) atlanır.
 try { var nv = performance.getEntriesByType('navigation')[0]; if (nv && nv.type !== 'navigate') document.documentElement.classList.add('intro-skip'); } catch (e) {}
 </script>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/themes.css">
 </head>
 <body>
 <div id="intro" aria-hidden="true"><div class="in-logo"><img src="img/intro-logo.webp" alt="" decoding="sync"></div></div>

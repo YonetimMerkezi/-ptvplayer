@@ -3,48 +3,79 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { THEMES, DEFAULT_THEME, DEFAULT_PRO_THEMES, themeById, applyTheme, cleanProThemes, proThemeIds, isProTheme, previewUrl } from '../www/js/theme.js';
+import { THEMES, DEFAULT_THEME, DEFAULT_PRO_THEMES, LEGACY_THEMES, themeById, applyTheme, cleanProThemes, proThemeIds, isProTheme, previewUrl } from '../www/js/theme.js';
 
 const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../www/css/app.css'), 'utf8');
+const tcss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../www/css/themes.css'), 'utf8');
+const fcss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../www/css/fonts.css'), 'utf8');
+const index = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../www/index.html'), 'utf8');
 
-test('tema listesi: varsayılan yeşil, kimlikler benzersiz, bilinmeyen kimlik yeşile döner', () => {
-  assert.equal(DEFAULT_THEME, 'green');
-  assert.ok(THEMES.length >= 5);
-  assert.equal(new Set(THEMES.map((t) => t.id)).size, THEMES.length);
-  assert.equal(themeById('yok').id, 'green');
-  assert.equal(themeById('purple').id, 'purple');
+test('tema listesi: sekiz tasarım dili, varsayılan Zevora, kimlikler benzersiz, bilinmeyen kimlik varsayılana döner', () => {
+  assert.equal(DEFAULT_THEME, 'zevora');
+  assert.deepEqual(THEMES.map((t) => t.id), ['zevora', 'cinema', 'arcade', 'stadium', 'gazette', 'candy', 'nordic', 'sunrise']);
+  assert.deepEqual(THEMES.filter((t) => t.light).map((t) => t.id), ['gazette', 'candy', 'nordic', 'sunrise']);
+  assert.equal(themeById('yok').id, 'zevora');
+  assert.equal(themeById('cinema').id, 'cinema');
 });
 
-test('her temanın renkleri CSS\'te tanımlı; tüm temalar çok renkli (gradyan önizleme + tam palet)', () => {
-  const root = css.match(/:root \{[\s\S]*?\n\}/)[0];
-  assert.match(root, /--accent: #4ade80/, 'varsayılan (yeşil) :root içinde');
+test('eski temalar en yakın yeni temaya taşınır; hepsinin karşılığı var', () => {
+  const old = ['green', 'blue', 'cyan', 'purple', 'orange', 'red', 'cards', 'solid', 'neon', 'sunset', 'midnight', 'ocean', 'graphite', 'rose', 'daylight', 'sand', 'mint', 'lavender', 'paper'];
+  for (const id of old) assert.ok(THEMES.some((t) => t.id === LEGACY_THEMES[id]), `${id}: yeni karşılığı yok`);
+  assert.equal(themeById('green').id, 'zevora');
+  assert.equal(themeById('red').id, 'cinema');
+  assert.equal(themeById('sand').id, 'gazette');
+  const doc = { documentElement: { dataset: {} }, querySelector: () => null };
+  assert.equal(applyTheme('purple', doc), 'arcade');
+  assert.equal(doc.documentElement.dataset.theme, 'arcade');
+});
+
+test('her tema kendi tasarım dilini tanımlar: renkler, yazı tipi, köşeler, odak halkası; yazı tipleri dosyada var', () => {
   for (const t of THEMES) {
-    const own = (css.match(new RegExp(`html\\[data-theme="${t.id}"\\] \\{([^}]*)\\}`)) || [])[1];
-    // varsayılan tema temel değerleri :root'tan alır, canlı katmanı kendi bloğundadır
-    const block = t.id === DEFAULT_THEME ? root + (own || '') : own;
-    assert.ok(block, `${t.id} teması CSS'te yok`);
-    for (const k of ['--bg', '--surface', '--raised', '--line', '--sel', '--bg-grad', '--accent', '--accent-ink', '--accent-soft', '--mini']) {
-      assert.ok(block.includes(k + ':'), `${t.id}: ${k} eksik`);
-    }
-    assert.equal(t.multi, true, `${t.id}: tek renkli tema kalmamalı`);
-    assert.match(t.swatch, /gradient\(/, `${t.id}: önizleme yuvarlağı gradyan olmalı`);
-    for (let i = 0; i <= 8; i++) assert.ok((own || '').includes(`--p${i}:`), `${t.id}: --p${i} eksik`);
-    // canlı arka plan: en az üç renkli ışıltı (tek renkli zemin değil)
-    if (t.vivid) assert.ok(((own.match(/--bg-grad:[^;]*/) || [''])[0].match(/radial-gradient/g) || []).length >= 3, `${t.id}: arka plan çok renkli değil`);
+    const own = (tcss.match(new RegExp(`html\\[data-theme="${t.id}"\\] \\{([^}]*)\\}`)) || [])[1];
+    assert.ok(own, `${t.id}: tema bloğu yok`);
+    for (const k of ['--bg', '--surface', '--raised', '--line', '--text', '--muted', '--accent', '--accent-ink', '--font-display', '--r', '--r-btn', '--r-chip', '--ring']) assert.ok(own.includes(k + ':'), `${t.id}: ${k} eksik`);
+    for (let i = 0; i <= 8; i++) assert.ok(own.includes(`--p${i}:`), `${t.id}: --p${i} eksik`);
+    assert.ok((tcss.match(new RegExp(`html\\[data-theme="${t.id}"\\][^{]*\\{`, 'g')) || []).length >= 8, `${t.id}: bileşen kuralları az (yalnız renk değişikliği olmamalı)`);
+    const fam = own.match(/--font-display: '([^']+)'/)[1];
+    assert.ok(fcss.includes(`font-family: '${fam}'`), `${t.id}: ${fam} yazı tipi tanımlı değil`);
   }
+  for (const f of [...fcss.matchAll(/url\(\.\.\/fonts\/([^)]+)\)/g)].map((m) => m[1])) assert.ok(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../www/fonts', f)), `yazı tipi dosyası yok: ${f}`);
+  assert.match(fcss, /latin-ext/, 'Türkçe karakterler (latin-ext) dahil');
+  assert.ok(index.indexOf('css/fonts.css') < index.indexOf('css/app.css') && index.indexOf('css/app.css') < index.indexOf('css/themes.css'), 'stil sırası: yazı tipleri, uygulama, temalar');
+  assert.ok(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../www/fonts/LICENSES')), 'yazı tipi lisansları');
 });
 
-test('applyTheme: kök öğeye data-theme ve tarayıcı çubuğu rengi yazar', () => {
+test('applyTheme: data-theme, data-multi, data-light ve tarayıcı çubuğu rengi', () => {
   const attrs = {};
-  const doc = {
-    documentElement: { dataset: {} },
-    querySelector: () => ({ setAttribute: (k, v) => (attrs[k] = v) }),
-  };
-  assert.equal(applyTheme('orange', doc), 'orange');
-  assert.equal(doc.documentElement.dataset.theme, 'orange');
-  assert.equal(attrs.content, themeById('orange').bar);
-  assert.equal(applyTheme('bozuk', doc), 'green');
-  assert.equal(doc.documentElement.dataset.theme, 'green');
+  const doc = { documentElement: { dataset: {} }, querySelector: () => ({ setAttribute: (k, v) => (attrs[k] = v) }) };
+  assert.equal(applyTheme('gazette', doc), 'gazette');
+  assert.equal(doc.documentElement.dataset.light, '1');
+  assert.equal('multi' in doc.documentElement.dataset, false, 'tek vurgulu tema');
+  assert.equal(attrs.content, themeById('gazette').bar);
+  assert.equal(applyTheme('arcade', doc), 'arcade');
+  assert.equal('light' in doc.documentElement.dataset, false);
+  assert.equal(doc.documentElement.dataset.multi, '1');
+  assert.equal(doc.documentElement.dataset.vivid, 'neon');
+  assert.equal(applyTheme('bozuk', doc), 'zevora');
+});
+
+test('Pro temalar: işaretleme yoksa işaretli temalar Pro, varsayılan tema hiçbir zaman Pro olamaz; eski kimlik yenisine sayılır', () => {
+  assert.deepEqual(DEFAULT_PRO_THEMES, ['cinema', 'arcade', 'stadium', 'gazette', 'candy', 'sunrise']);
+  assert.deepEqual(proThemeIds(null), DEFAULT_PRO_THEMES);
+  assert.equal(isProTheme('cinema', null), true);
+  assert.equal(isProTheme('nordic', null), false);
+  assert.equal(isProTheme('red', null), true, 'eski kimlik (red → cinema)');
+  assert.deepEqual(proThemeIds(['nordic', 'candy']), ['nordic', 'candy']);
+  assert.deepEqual(proThemeIds([]), []);
+  assert.deepEqual(cleanProThemes(['nordic', 'nordic', 'yok', 5, null, DEFAULT_THEME, 'candy']), ['nordic', 'candy']);
+  assert.equal(cleanProThemes('nordic'), null);
+  assert.equal(isProTheme(DEFAULT_THEME, [DEFAULT_THEME]), false);
+});
+
+test('açık temalar: odak halkası, vitrin gölgesi ve sabit beyaz yazılar açık zemine uyarlanır', () => {
+  assert.match(css, /html\[data-light\] \{ --ring: #0b1220;/);
+  assert.match(css, /html\[data-light\] #hero-bg::after \{/);
+  for (const t of THEMES.filter((x) => x.light)) assert.match(tcss, new RegExp(`html\\[data-theme="${t.id}"\\] \\{[^}]*--text: #[0-3]`), `${t.id}: koyu yazı`);
 });
 
 test('ayar kutuları (.set-tile) renklerini temadan alır, sabit renk yok', () => {
@@ -54,23 +85,6 @@ test('ayar kutuları (.set-tile) renklerini temadan alır, sabit renk yok', () =
   const all = rules.join('\n');
   assert.match(all, /background: var\(--raised\)/);
   assert.match(all, /\.set-tile \.ic \{[^}]*color: var\(--accent\)/);
-});
-
-test('çok renkli temalar: hepsi; applyTheme data-multi ve data-vivid yazar, eski biçimli temada vivid silinir', () => {
-  const multi = THEMES.filter((t) => t.multi);
-  assert.equal(multi.length, THEMES.length, 'tek renkli tema kalmamalı');
-  const vivid = THEMES.filter((t) => t.vivid).map((t) => t.id);
-  assert.deepEqual(vivid, ['green', 'blue', 'cyan', 'purple', 'orange', 'red', 'midnight', 'ocean', 'graphite', 'rose', 'daylight', 'sand', 'mint', 'lavender', 'paper']);
-  for (const t of THEMES.filter((x) => x.vivid)) assert.ok(['glass', 'solid', 'neon'].includes(t.vivid), `${t.id}: bilinmeyen biçim`);
-  const doc = { documentElement: { dataset: {} }, querySelector: () => null };
-  assert.equal(applyTheme('neon', doc), 'neon');
-  assert.equal(doc.documentElement.dataset.multi, '1');
-  assert.equal('vivid' in doc.documentElement.dataset, false, 'eski çok renkli temada vivid yok');
-  assert.equal(applyTheme('blue', doc), 'blue');
-  assert.equal(doc.documentElement.dataset.multi, '1');
-  assert.equal(doc.documentElement.dataset.vivid, 'neon');
-  assert.equal(applyTheme('cyan', doc), 'cyan');
-  assert.equal(doc.documentElement.dataset.vivid, 'solid');
 });
 
 test('canlı temalar: her ana kutu için üç biçimde de kural var, palet kutulara bağlı', () => {
@@ -92,25 +106,6 @@ test('çok renkli temalarda her sekme, her ayar kutusu ve ana kutu için renk ku
   const sets = new Set([...app.matchAll(/class="set-tile" data-set="([a-z]+)"/g)].map((m) => m[1]));
   assert.ok(sets.size >= 12);
   for (const k of sets) assert.ok(css.includes(`html[data-multi] .set-tile[data-set=${k}]`), `ayar kutusu rengi yok: ${k}`);
-  for (const k of ['live', 'movie', 'series', 'today']) for (const th of ['cards', 'solid', 'neon', 'sunset']) assert.ok(css.includes(`html[data-theme="${th}"] .tile.t-${k}`), `${th}: ${k} kutusu`);
-});
-
-test('Pro temalar: işaretleme yoksa çok renkli temalar Pro, varsayılan tema hiçbir zaman Pro olamaz', () => {
-  assert.deepEqual(DEFAULT_PRO_THEMES, ['cards', 'solid', 'neon', 'sunset']);
-  assert.deepEqual(proThemeIds(null), DEFAULT_PRO_THEMES);
-  assert.deepEqual(proThemeIds(undefined), DEFAULT_PRO_THEMES);
-  assert.equal(isProTheme('neon', null), true);
-  assert.equal(isProTheme('blue', null), false);
-  // yönetici seçimi varsayılanın yerine geçer; boş liste "hiçbiri Pro değil" demektir
-  assert.deepEqual(proThemeIds(['blue', 'rose']), ['blue', 'rose']);
-  assert.deepEqual(proThemeIds([]), []);
-  assert.equal(isProTheme('neon', ['blue']), false);
-  assert.equal(isProTheme('blue', ['blue']), true);
-  // bozuk girdiler ayıklanır: bilinmeyen kimlik, metin olmayan, tekrar, varsayılan tema
-  assert.deepEqual(cleanProThemes(['blue', 'blue', 'yok', 5, null, DEFAULT_THEME, 'rose']), ['blue', 'rose']);
-  assert.equal(cleanProThemes('blue'), null);
-  assert.equal(cleanProThemes(null), null);
-  assert.equal(isProTheme(DEFAULT_THEME, [DEFAULT_THEME]), false);
 });
 
 test('her temanın kartında gerçek ana ekran görüntüsü var (scripts/theme-previews.py üretir)', () => {
@@ -123,7 +118,7 @@ test('her temanın kartında gerçek ana ekran görüntüsü var (scripts/theme-
     assert.ok(size > 4000 && size < 120000, `${t.id}: görüntü boyutu beklenmedik (${size} bayt)`);
     assert.equal(readFileSync(f).subarray(8, 12).toString(), 'WEBP', `${t.id}: WebP değil`);
   }
-  assert.equal(previewUrl('bozuk'), 'img/themes/green.webp', 'bilinmeyen kimlik varsayılana düşer');
+  assert.equal(previewUrl('bozuk'), 'img/themes/zevora.webp', 'bilinmeyen kimlik varsayılana düşer');
 });
 
 test('tema sayfası: Uygula düğmesi yok, dokununca hemen uygulanır; Pro kilidi uygulamadan önce sorulur', () => {
@@ -185,20 +180,3 @@ test('çok renkli temalarda sayfa içi renk dağılımı: öğeler paletin altı
 });
 
 
-test('açık temalar: Gün ışığı, Kum, Nane, Lavanta, Kâğıt; applyTheme data-light yazar, koyu temada siler; açık uyarlamalar CSS içinde', () => {
-  const light = THEMES.filter((t) => t.light).map((t) => t.id);
-  assert.deepEqual(light, ['daylight', 'sand', 'mint', 'lavender', 'paper']);
-  const doc = { documentElement: { dataset: {} }, querySelector: () => null };
-  applyTheme('sand', doc);
-  assert.equal(doc.documentElement.dataset.light, '1');
-  applyTheme('green', doc);
-  assert.equal('light' in doc.documentElement.dataset, false);
-  const css = readFileSync(new URL('../www/css/app.css', import.meta.url), 'utf8');
-  for (const id of light) {
-    const own = (css.match(new RegExp(`html\\[data-theme="${id}"\\] \\{([^}]*)\\}`)) || [])[1] || '';
-    assert.match(own, /--text: #[0-3]/, `${id}: koyu yazı`);
-    assert.match(own, /--bg: #[e-f]/, `${id}: açık zemin`);
-  }
-  assert.match(css, /html\[data-light\] \{ --ring: #0b1220;/, 'odak halkası açık zeminde koyu');
-  assert.match(css, /html\[data-light\] #hero-bg::after \{/, 'vitrin gölgesi açık zemine uyarlanır');
-});
