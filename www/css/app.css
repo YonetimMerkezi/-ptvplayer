@@ -186,6 +186,12 @@ html[data-multi] .cat-tile.vis { background: var(--vis-bg); }
 .home-row.hp-picks { border: 1px solid rgba(129, 140, 248, 0.38); border-radius: 22px; background: linear-gradient(160deg, rgba(76, 29, 149, 0.16), rgba(8, 12, 28, 0.6) 45%, rgba(8, 47, 73, 0.22)); box-shadow: 0 0 22px rgba(99, 102, 241, 0.16), inset 0 0 24px rgba(99, 102, 241, 0.08); }
 .hp-chips .chip.on { box-shadow: 0 0 0 2px rgba(125, 211, 252, 0.85), 0 0 16px rgba(56, 189, 248, 0.6); }
 .hp-picks .hint { margin: 4px 2px 8px; color: var(--muted); font-size: 0.8125rem; }
+/* Dikey ekran (telefon): çerçeveli bölümün iç boşluğu yoktu; başlık, çipler ve kartlar çerçeve çizgisine taşıp sağda ekran kenarında kesiliyordu.
+   Çerçeve içeriği içine alır, tür çipleri çerçevenin içinde kayar. Yatay ekran/TV dolgusu kendi kuralında kalır. */
+@media not ((orientation: landscape) and (min-width: 640px)) {
+  .home-row.hp-picks { padding: 12px 12px 14px; }
+  .hp-picks .hp-chips { margin: -2px -12px 0; padding: 4px 12px 8px; scroll-padding: 0 12px; }
+}
 /* "Ne izleyeceğine karar veremedin mi?": her öneri sıra rengiyle (1 turkuaz, 2 mavi, 3 mor) parlayan çerçevede. Sıra sayısı afiş
    yüksekliğinde (SVG, yazı tipinden bağımsız), sağ yanı afişin arkasına geçer; yanında film adı, yıl, kategori, puan ve Oynat. */
 .hp-rk-s { overflow-x: auto; scroll-snap-type: none; padding: 6px 4px 10px; margin: -6px -4px -10px; }

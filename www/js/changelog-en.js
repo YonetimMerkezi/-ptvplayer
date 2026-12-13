@@ -9,6 +9,7 @@ export const CHANGELOG_EN = {
       'On Home, moving down a row also shows the title of the row below',
       'A trailer that starts muted is unmuted with the remote volume +/- keys (showcase and movie/series details)',
       'On movie and series details the image covers the right side from top to bottom; the lower right is no longer empty and dark',
+      'On phones the pick section keeps its title, genres and movies inside the frame; nothing spills over on the right',
     ],
   },
   282: {

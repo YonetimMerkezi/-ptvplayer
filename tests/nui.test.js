@@ -229,6 +229,7 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   assert.match(app, /querySelector\('\.tr-unmute:not\(\[hidden\]\)'\)/, 'ayrıntı fragmanında da ses tuşu sesi açar');
   assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt-pos \{ grid-area: auto; position: fixed;[^}]*align-self: stretch;/, 'film ayrıntısı görseli ekranın sağını üstten alta kaplar (sağ alt boş kalmaz)');
   assert.match(css, /html\.tv \.dt-sp \.dt-pos \{ position: fixed;[^}]*align-self: stretch;/, 'dizi ayrıntısı görseli de tam yükseklikte');
+  assert.match(css, /@media not \(\(orientation: landscape\) and \(min-width: 640px\)\) \{\n\s+\.home-row\.hp-picks \{ padding: 12px 12px 14px; \}/, 'telefonda öneri bölümü içeriği çerçevenin içinde');
   assert.doesNotMatch(dpad, /dir === 'left' && !rail\.contains\(cur\)\) \{\n\s+const peer/, 'sol ok artık menüye götürmez');
   assert.doesNotMatch(sh, /railShown/, 'satırın başındaki sol ok yutulur (odak satırdan kaçmaz)');
   assert.match(vl, /ArrowRight: this\.cols > 1 && col < this\.cols - 1 \? 1 : 0, ArrowLeft: this\.cols > 1 && col > 0 \? -1 : 0/, 'kutu ızgarasında sağ/sol ok satır değiştirmez');

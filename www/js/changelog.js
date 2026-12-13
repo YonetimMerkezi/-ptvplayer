@@ -9,6 +9,7 @@ export const CHANGELOG = [
       'Ana sayfada bir satıra inince altındaki satırın başlığı da görünür',
       'Sessiz başlayan fragmanın sesi kumandanın ses +/− tuşuyla açılır (vitrinde ve film/dizi ayrıntısında)',
       'Film ve dizi ayrıntısında görsel ekranın sağını üstten alta kaplar; sağ alt köşe boş ve karanlık kalmaz',
+      'Telefonda “Ne izleyeceğine karar veremedin mi?” bölümünün başlığı, türleri ve filmleri çerçevenin içinde kalır; sağda taşmaz',
     ],
   },
   {
