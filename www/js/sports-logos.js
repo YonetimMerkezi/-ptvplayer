@@ -1,6 +1,6 @@
 // Takım simgeleri: milli takımlar için ülke bayrağı (ad → ISO kodu → flagcdn.com), kulüpler için rozet (ESPN logosu; yoksa TheSportsDB aramasından).
 // Saf mantık (ağ dışarıdan verilir). Ekran sports-ui.js ve sports-detail-ui.js'te.
-import { norm, teamKeys } from './sports.js';
+import { norm, teamKeys, clubLogo } from './sports.js';
 
 export const FLAG_HOST = 'https://flagcdn.com';
 export const BADGE_HOST = 'https://www.thesportsdb.com/api/v1/json/123';
@@ -270,6 +270,8 @@ export function sideLogo(side, other, badgeOf = () => '') {
   const a = nationCode(side.name);
   const b = nationCode(other.name);
   if (a && b) return { src: flagUrl(a), flag: true };
+  const club = clubLogo(side.name); // adı/arması değişmiş kulüp: kaynak eski armayı ya da hiç logo vermese de güncel arma
+  if (club) return { src: club, flag: false };
   if (side.logo) return { src: side.logo, flag: false };
   return { src: badgeOf(side.name) || '', flag: false };
 }

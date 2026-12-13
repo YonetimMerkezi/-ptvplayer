@@ -3,7 +3,7 @@
 // ★ Takip ettiklerim: takip edilen takımların tüm liglerdeki satırlarını tek listede toplar.
 import { esc, fmtClock } from './util.js';
 import { $, openPage } from './ui.js';
-import { ESPN_BASE } from './sports.js';
+import { ESPN_BASE, clubLogo } from './sports.js';
 import { TABLE_LEAGUES_ALL as TABLE_LEAGUES, TABLE_CACHE_KEY, loadStandings, yedekBolunmus } from './sports-table.js';
 import { isFavSide } from './sports-fav.js';
 
@@ -36,7 +36,8 @@ export function openStandings(env) {
 
   function rowHtml(r, favs) {
     const fav = favs.length && isFavSide(favs, { name: r.name, label: r.label });
-    const logo = r.logo ? `<img src="${esc(r.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+    const src = clubLogo(r.name) || r.logo; // adı/arması değişmiş kulüpte güncel arma
+    const logo = src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
     return `<tr class="st-r${fav ? ' fav' : ''}" tabindex="0" role="button" aria-pressed="${fav ? 'true' : 'false'}" data-n="${esc(r.name)}" data-l="${esc(r.label)}" data-g="${esc(r.lg || '')}"><td class="st-n">${num(r.rank)}</td><td class="st-t"><div class="st-c">${logo}${fav ? '<i class="st-star" aria-label="Takip ediliyor">★</i>' : ''}<span>${esc(r.label)}</span></div></td><td>${num(r.p)}</td><td>${num(r.w)}</td><td>${num(r.d)}</td><td>${num(r.l)}</td><td>${gd(r.gd)}</td><td class="st-p"><b>${num(r.pts)}</b></td></tr>`;
   }
 

@@ -81,7 +81,14 @@ const ALIAS = {
   'dynamo kyiv': ['dinamo kiev'],
   'red star belgrade': ['kizil yildiz', 'crvena zvezda'],
   'young boys': ['young boys'],
+  // Erzurumspor FK: 2022'ye kadar "Büyükşehir Belediye Erzurumspor"du; bazı kaynaklar hâlâ eski adla ("Erzurum BB") yazar. Aynı kulüp.
+  'erzurumspor fk': ['erzurum bb', 'bb erzurumspor', 'buyuksehir belediye erzurumspor', 'erzurumspor'],
+  'erzurumspor': ['erzurumspor fk', 'erzurum bb', 'bb erzurumspor', 'erzurum'],
+  'erzurum bb': ['erzurumspor fk', 'erzurumspor', 'bb erzurumspor', 'erzurum'],
+  'bb erzurumspor': ['erzurumspor fk', 'erzurumspor', 'erzurum bb', 'erzurum'],
+  'buyuksehir belediye erzurumspor': ['erzurumspor fk', 'erzurumspor', 'erzurum bb', 'erzurum'],
 };
+
 
 // [ESPN adı, Türkçe ad, rehberde ek yazımlar…] — milli takımlar
 const NATIONS = [
@@ -130,6 +137,15 @@ const GENERIC = new Set(['fc', 'cf', 'sc', 'afc', 'ac', 'as', 'ssc', 'fk', 'sk',
 // Tek başına bir takımı ayırt etmeyen sözcükler (tek sözcükle eşleştirmede kullanılmaz)
 const AMBIG = new Set(['manchester', 'borussia', 'olympique', 'sporting', 'racing', 'united', 'albion', 'rovers', 'wanderers', 'athletic', 'atletico', 'saint', 'dynamo', 'spartak', 'lokomotiv', 'internacional', 'national', 'republic', 'district', 'herzegovina']);
 
+// Adı ya da arması değişmiş kulüpler: kaynak eski adı/armayı verse de güncel ad ve arma gösterilir. [güncel ad, arma adresi, eski/başka yazımlar…]
+const CLUBS = [
+  ['Erzurumspor FK', 'https://erzurumsporfk.org/wp-content/uploads/2025/08/cropped-erzurumsporfklogo-270x270.png', 'Erzurumspor', 'Erzurum BB', 'BB Erzurumspor', 'Büyükşehir Belediye Erzurumspor'],
+];
+const CLUB = new Map();
+for (const [label, logo, ...names] of CLUBS) for (const n of [label, ...names]) CLUB.set(norm(n), { label, logo });
+// Kulübün güncel arması ('' = bilinen bir değişiklik yok; kaynağın logosu kullanılır)
+export const clubLogo = (name) => (CLUB.get(norm(name)) || {}).logo || '';
+
 const TR_NAME = new Map();
 const NATION_ALIAS = new Map();
 for (const [en, tr, ...extra] of NATIONS) {
@@ -138,7 +154,7 @@ for (const [en, tr, ...extra] of NATIONS) {
 }
 
 // Ekranda gösterilecek ad: milli takımlar Türkçe, kulüpler ESPN'deki gibi.
-export const teamLabel = (name) => TR_NAME.get(norm(name)) || String(name || '?');
+export const teamLabel = (name) => TR_NAME.get(norm(name)) || (CLUB.get(norm(name)) || {}).label || String(name || '?');
 
 const phraseCache = new Map();
 // Takımın rehber başlığında geçebileceği sözcük öbekleri.

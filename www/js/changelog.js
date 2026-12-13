@@ -2,14 +2,21 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 284,
+    title: 'Spor arması, film ayrıntısı ve öneri bölümü',
+    items: [
+      'Film ve dizi ayrıntısında görsel ekranın sağını üstten alta kaplar; sağ alt köşe boş ve karanlık kalmaz',
+      'Telefonda “Ne izleyeceğine karar veremedin mi?” bölümünün başlığı, türleri ve filmleri çerçevenin içinde kalır; sağda taşmaz',
+      'Spor: Erzurumspor FK her yerde güncel adı ve armasıyla görünür; puan durumundaki “Erzurum BB” ile aynı takım sayılır',
+    ],
+  },
+  {
     id: 283,
     title: 'TV: menü simgeleri ve fragman sesi',
     items: [
       'Üst menünün son öğesinde sağ ok mikrofon, arama, kumanda ve bildirim simgelerine geçer; ilk simgede sol ok menüye döner',
       'Ana sayfada bir satıra inince altındaki satırın başlığı da görünür',
       'Sessiz başlayan fragmanın sesi kumandanın ses +/− tuşuyla açılır (vitrinde ve film/dizi ayrıntısında)',
-      'Film ve dizi ayrıntısında görsel ekranın sağını üstten alta kaplar; sağ alt köşe boş ve karanlık kalmaz',
-      'Telefonda “Ne izleyeceğine karar veremedin mi?” bölümünün başlığı, türleri ve filmleri çerçevenin içinde kalır; sağda taşmaz',
     ],
   },
   {
