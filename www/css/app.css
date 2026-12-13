@@ -3000,15 +3000,16 @@ html.tv [data-scroll] {
 }
 
 /* Film ayrıntısı (yatay ekran: TV, tablet, yan telefon): görsel sağda arka plandır, sola ve aşağı doğru gölgelenip zemine karışır; ayrıntılar solda, görselin
-   önünde okunur. Geniş görsel (.bd) sağ yanı kaplar; yalnız dikey afiş varsa yüksekliğe sığar ve sağ kenarda durur. Görsel sayfayla kaymaz. */
+   önünde okunur. Geniş görsel (.bd) ekranın sağ yanını üstten alta kaplar (alt kenar yalnız hafifçe kararır, sağ alt boş kalmaz); yalnız dikey afiş varsa
+   yüksekliğe sığar ve sağ kenarda durur. Görsel ekrana sabittir, sayfayla kaymaz. */
 @media (orientation: landscape) and (min-width: 640px) {
   .dt-pg:not(.dt-sp) .dt { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "body"; max-width: min(62%, 980px); margin: 0; }
   .dt-pg:not(.dt-sp) .dt[data-tr] { grid-template-areas: "trl" "head" "trx" "body"; grid-template-rows: auto auto auto 1fr; }
   .dt-pg:not(.dt-sp) .dt > :not(.dt-pos) { position: relative; z-index: 1; }
   .dt-pg:not(.dt-sp) .mv-similar { position: relative; z-index: 1; } /* öneriler en altta tam genişlik, görselin önünde */
-  .dt-pg:not(.dt-sp) .dt-pos { grid-area: auto; position: absolute; z-index: 0; top: 0; right: 0; bottom: 0; width: 64vw; height: auto; aspect-ratio: auto; border-radius: 0; background: none; box-shadow: none; overflow: hidden; display: block; font-size: 0; color: transparent; pointer-events: none; }
-  .dt-pg:not(.dt-sp) .dt-pos img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 22%; opacity: 0.85; -webkit-mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.6) 22%, #000 48%), linear-gradient(180deg, #000 0, #000 62%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.6) 22%, #000 48%), linear-gradient(180deg, #000 0, #000 62%, transparent 100%); -webkit-mask-composite: source-in; mask-composite: intersect; }
-  .dt-pg:not(.dt-sp) .dt-pos:not(.bd) img { width: auto; max-width: 100%; margin-left: auto; object-fit: contain; object-position: right top; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 45%), linear-gradient(180deg, #000 0, #000 70%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 45%), linear-gradient(180deg, #000 0, #000 70%, transparent 100%); }
+  .dt-pg:not(.dt-sp) .dt-pos { grid-area: auto; position: fixed; z-index: 0; top: 0; right: 0; bottom: 0; width: 64vw; height: auto; align-self: stretch; justify-self: stretch; /* ızgara öğesi: "start" kalırsa görsel kendi yüksekliğinde kalır, altı boşalır */ aspect-ratio: auto; border-radius: 0; background: none; box-shadow: none; overflow: hidden; display: block; font-size: 0; color: transparent; pointer-events: none; }
+  .dt-pg:not(.dt-sp) .dt-pos img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 22%; opacity: 0.85; -webkit-mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.6) 22%, #000 48%), linear-gradient(180deg, #000 0, #000 66%, rgba(0, 0, 0, 0.5) 100%); mask-image: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, 0.6) 22%, #000 48%), linear-gradient(180deg, #000 0, #000 66%, rgba(0, 0, 0, 0.5) 100%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .dt-pg:not(.dt-sp) .dt-pos:not(.bd) img { width: auto; max-width: 100%; margin-left: auto; object-fit: contain; object-position: right top; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 45%), linear-gradient(180deg, #000 0, #000 70%, rgba(0, 0, 0, 0.5) 100%); mask-image: linear-gradient(90deg, transparent 0, #000 45%), linear-gradient(180deg, #000 0, #000 70%, rgba(0, 0, 0, 0.5) 100%); }
 }
 
 /* TV dizi ayrıntısı: afiş sağ tarafı arka plan olarak kaplar (kenarları yumuşakça erir), bölümler sağda cam panelde, oyuncular sarmalanan ızgarada.
@@ -3018,7 +3019,7 @@ html.tv .dt-sp .dt { position: relative; max-width: none; grid-template-columns:
 html.tv .dt-sp .dt[data-tr] { grid-template-areas: "trl eps" "head eps" "trx eps" "plot eps" "facts eps" "rest eps"; grid-template-rows: auto auto auto auto auto 1fr; }
 html.tv .dt-sp .dt > :not(.dt-pos) { position: relative; z-index: 1; }
 html.tv .dt-sp .dt-body { display: contents; }
-html.tv .dt-sp .dt-pos { position: fixed; z-index: 0; top: calc(var(--safe-t) + var(--bar-h)); right: var(--safe-r); bottom: var(--safe-b); width: 66vw; height: auto; aspect-ratio: auto; border-radius: 0; background: none; box-shadow: none; overflow: hidden; display: block; font-size: 0; color: transparent; pointer-events: none; }
+html.tv .dt-sp .dt-pos { position: fixed; z-index: 0; top: calc(var(--safe-t) + var(--bar-h)); right: var(--safe-r); bottom: var(--safe-b); width: 66vw; height: auto; align-self: stretch; justify-self: stretch; aspect-ratio: auto; border-radius: 0; background: none; box-shadow: none; overflow: hidden; display: block; font-size: 0; color: transparent; pointer-events: none; }
 html.tv .dt-sp .dt-pos img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 22%; opacity: 0.8; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 40%, #000 100%), linear-gradient(180deg, transparent 0, #000 16%, #000 72%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 40%, #000 100%), linear-gradient(180deg, transparent 0, #000 16%, #000 72%, transparent 100%); -webkit-mask-composite: source-in; mask-composite: intersect; }
 /* yalnız dikey afiş varsa: görsel yüksekliğe sığar, sağda durur; sol kenarı kendi kutusunda erir */
 html.tv .dt-sp .dt-pos:not(.bd) img { width: auto; max-width: 100%; margin-left: auto; object-fit: contain; object-position: right center; opacity: 0.85; }

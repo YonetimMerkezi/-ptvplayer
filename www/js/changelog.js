@@ -8,6 +8,7 @@ export const CHANGELOG = [
       'Üst menünün son öğesinde sağ ok mikrofon, arama, kumanda ve bildirim simgelerine geçer; ilk simgede sol ok menüye döner',
       'Ana sayfada bir satıra inince altındaki satırın başlığı da görünür',
       'Sessiz başlayan fragmanın sesi kumandanın ses +/− tuşuyla açılır (vitrinde ve film/dizi ayrıntısında)',
+      'Film ve dizi ayrıntısında görsel ekranın sağını üstten alta kaplar; sağ alt köşe boş ve karanlık kalmaz',
     ],
   },
   {

@@ -8,6 +8,7 @@ export const CHANGELOG_EN = {
       'Right on the last top menu item moves to the mic, search, remote and notification icons; left on the first icon returns to the menu',
       'On Home, moving down a row also shows the title of the row below',
       'A trailer that starts muted is unmuted with the remote volume +/- keys (showcase and movie/series details)',
+      'On movie and series details the image covers the right side from top to bottom; the lower right is no longer empty and dark',
     ],
   },
   282: {

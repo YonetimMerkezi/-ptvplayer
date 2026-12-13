@@ -227,6 +227,8 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   assert.match(css, /html\.tv\[data-nui\] \.home-row-s \{ --hp-h: clamp\(110px, 24vh, 220px\); \}/, 'TV anasayfa sırası alttaki başlığa yer bırakır');
   assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /setMediaPlaybackRequiresUserGesture\(false\)/, 'ses tuşu sessiz fragmanın sesini açabilir (dokunuş şartı yok)');
   assert.match(app, /querySelector\('\.tr-unmute:not\(\[hidden\]\)'\)/, 'ayrıntı fragmanında da ses tuşu sesi açar');
+  assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt-pos \{ grid-area: auto; position: fixed;[^}]*align-self: stretch;/, 'film ayrıntısı görseli ekranın sağını üstten alta kaplar (sağ alt boş kalmaz)');
+  assert.match(css, /html\.tv \.dt-sp \.dt-pos \{ position: fixed;[^}]*align-self: stretch;/, 'dizi ayrıntısı görseli de tam yükseklikte');
   assert.doesNotMatch(dpad, /dir === 'left' && !rail\.contains\(cur\)\) \{\n\s+const peer/, 'sol ok artık menüye götürmez');
   assert.doesNotMatch(sh, /railShown/, 'satırın başındaki sol ok yutulur (odak satırdan kaçmaz)');
   assert.match(vl, /ArrowRight: this\.cols > 1 && col < this\.cols - 1 \? 1 : 0, ArrowLeft: this\.cols > 1 && col > 0 \? -1 : 0/, 'kutu ızgarasında sağ/sol ok satır değiştirmez');
@@ -354,7 +356,7 @@ test('vitrin ve film ayrıntısı (yatay): görsel sağda, sola doğru gölgelen
   const app = kaynak('www/js/app.js');
   assert.match(css, /@media \(orientation: landscape\) \{ #hero-bg i:not\(\.poster\) \{ left: 28%; -webkit-mask-image: linear-gradient\(90deg, transparent 0,/, 'vitrin görseli sağda, sola saydamlaşır');
   assert.match(css, /#hero-bg i\.poster \{ left: auto; right: 0;[^}]*mask-image: linear-gradient\(90deg, transparent 0, #000 45%\); \}/, 'yalnız afiş varsa sağ kenarda, sol yanı erir');
-  assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt-pos \{ grid-area: auto; position: absolute; z-index: 0;[^}]*width: 64vw;/, 'film ayrıntısında görsel sağ arka plan; ızgarada sütun açmaz');
+  assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt-pos \{ grid-area: auto; position: fixed; z-index: 0;[^}]*width: 64vw;/, 'film ayrıntısında görsel sağ arka plan; ızgarada sütun açmaz');
   assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt \{ grid-template-columns: minmax\(0, 1fr\); grid-template-areas: "head" "body"; max-width: min\(62%, 980px\);/);
   assert.match(css, /\.dt-pg:not\(\.dt-sp\) \.dt\[data-tr\] \{ grid-template-areas: "trl" "head" "trx" "body";/);
   assert.match(app, /const bd = \(info && info\.backdrop\) \|\| it\.backdrop \|\| '';\n\s+const posEl = bd \? \$\('\.dt-pos', body\) : null;/, 'film bilgisinde geniş görsel varsa afişin yerini alır');
