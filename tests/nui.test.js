@@ -204,6 +204,7 @@ test('menü: yatayda her sayfanın üstünde, hep aynı yerde ve boyda hap (simg
 test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikteyken Geri ve en üstte yukarı ok menüye, menüde aşağı ok içerikte kalınan yere', () => {
   const app = kaynak('www/js/app.js');
   const dpad = kaynak('www/js/dpad.js');
+  const css = kaynak('www/css/app.css');
   const sh = kaynak('www/js/shelves.js');
   const vl = kaynak('www/js/vlist.js');
   assert.match(app, /for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n\s+if \(b\.dataset\.rail === 'search'\) return globalSearch\(\);\n\s+railOpen = '';\n\s+railOpenPg = null;\n\s+goTo\(b\.dataset\.rail\);\n[^\n]*railOpen = b\.dataset\.rail;[^\n]*\n\s+if \(!dpad\.isKbd\(\)\) b\.blur\(\);/, 'kumandada odak menüde kalır (bölümler arasında hızlı gezilir); alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur');
@@ -219,7 +220,13 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /web\.evaluateJavascript\("\(window\.zevoraBack&&window\.zevoraBack\(\)\)\?1:0", \(v\) -> \{\n\s+if \(!"1"\.equals\(v\)\) defaultBack\(web\);/, 'Android geri tuşu önce sayfaya sorar');
   assert.match(dpad, /if \(railOn && dir === 'down' && rail\.contains\(cur\)\) \{/, 'menüde aşağı ok içerikte kalınan yere döner');
   assert.match(dpad, /if \(!target && railOn && dir === 'up' && !rail\.contains\(cur\)\) return toRail\(\);/, 'içeriğin en üstünde yukarı ok menüye çıkar');
-  assert.match(dpad, /const inRail = railBox\.contains\(cur\);\n\s+list = list\.filter\(\(e\) => railBox\.contains\(e\) === inRail\);/, 'sağ/sol ok menüden içeriğe atlamaz');
+  assert.match(dpad, /const ustte = \(e\) => railBox\.contains\(e\) \|\| !!\(e\.closest && e\.closest\('\.nui-top'\)\);\n\s+const inTop = ustte\(cur\);\n\s+list = list\.filter\(\(e\) => ustte\(e\) === inTop\);/, 'sağ/sol ok menü+araçlar ile içerik arasında atlamaz');
+  assert.match(dpad, /if \(tools\.length && dir === 'right' && rail\.contains\(cur\)\) \{[\s\S]{0,160}focusEl\(tools\[0\], scope\)/, 'menünün son öğesinde sağ ok mikrofon/arama/kumanda/bildirim düğmelerine geçer');
+  assert.match(dpad, /dir === 'left' && cur === tools\[0\]\)/, 'ilk araçta sol ok menüye döner');
+  assert.match(dpad, /nx\.getBoundingClientRect\(\)\.top \+ 40 <= c\.bottom/, 'sonraki sıranın başlığı görünmüyorsa bölüm üste hizalanır');
+  assert.match(css, /html\.tv\[data-nui\] \.home-row-s \{ --hp-h: clamp\(110px, 24vh, 220px\); \}/, 'TV anasayfa sırası alttaki başlığa yer bırakır');
+  assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /setMediaPlaybackRequiresUserGesture\(false\)/, 'ses tuşu sessiz fragmanın sesini açabilir (dokunuş şartı yok)');
+  assert.match(app, /querySelector\('\.tr-unmute:not\(\[hidden\]\)'\)/, 'ayrıntı fragmanında da ses tuşu sesi açar');
   assert.doesNotMatch(dpad, /dir === 'left' && !rail\.contains\(cur\)\) \{\n\s+const peer/, 'sol ok artık menüye götürmez');
   assert.doesNotMatch(sh, /railShown/, 'satırın başındaki sol ok yutulur (odak satırdan kaçmaz)');
   assert.match(vl, /ArrowRight: this\.cols > 1 && col < this\.cols - 1 \? 1 : 0, ArrowLeft: this\.cols > 1 && col > 0 \? -1 : 0/, 'kutu ızgarasında sağ/sol ok satır değiştirmez');

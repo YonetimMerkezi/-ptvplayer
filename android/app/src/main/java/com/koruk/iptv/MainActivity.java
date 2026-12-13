@@ -57,6 +57,9 @@ public class MainActivity extends BridgeActivity {
         // Görsel önbelleği: afiş, logo, rozet ve bayrak resimleri cihazda kalır (ImageCache); WebView istemcisi Capacitor'unkiyle aynıdır, yalnız görsel istekleri önce önbelleğe sorar.
         ImageCache.init(getApplicationContext());
         if (getBridge() != null) getBridge().setWebViewClient(new ImageWebViewClient(getBridge()));
+        // Fragmanlar ve önizlemeler dokunuş beklemeden sesli oynayabilsin; sessiz başlamış fragmanın sesi kumandanın ses tuşuyla da açılabilsin
+        // (WebView varsayılanı: ses ancak bir dokunuşla açılır; kumanda tuşu sayfaya betikle iletildiğinden dokunuş sayılmaz).
+        if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
 
         // Capacitor çekirdeği geri tuşunu işlemez (bunu @capacitor/app eklentisi yapar); işlenmezse uygulama
         // doğrudan kapanır. Sayfadaki katmanlar (oynatıcı, alt sayfalar, kategori içi) WebView geçmişine

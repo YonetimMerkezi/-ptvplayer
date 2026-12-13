@@ -1775,13 +1775,20 @@ if (window.matchMedia) {
     else if (hero.current && heroTrailer.state === 'idle') heroTrailer.focus(hero.current);
   });
 }
-// Fragman sesi ses tuşuna bağlıdır: vitrindeki ses düğmesine ulaşılamasa da (alt satırdayken yukarı ok üst satıra gider) kumandanın/telefonun ses +/− tuşu
+// Fragman sesi ses tuşuna bağlıdır (vitrinde ve film/dizi ayrıntısında): vitrindeki ses düğmesine ulaşılamasa da (alt satırdayken yukarı ok üst satıra gider) kumandanın/telefonun ses +/− tuşu
 // sessiz fragmanın sesini sistemin o anki ses düzeyinde açar; Sessiz tuşu açıp kapatır. Fragmanı durdurmak için Oynat/Duraklat, Durdur ya da Geri tuşu yeter.
 const HERO_VOL_KEYS = new Set(['AudioVolumeUp', 'AudioVolumeDown', 'AudioVolumeMute', 'VolumeUp', 'VolumeDown', 'VolumeMute']);
 const HERO_STOP_KEYS = new Set(['MediaPlayPause', 'MediaPause', 'MediaStop']);
 document.addEventListener('keydown', (e) => {
-  if (heroTrailer.state !== 'playing' || e.repeat) return;
-  if (/^(INPUT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) return;
+  if (e.repeat || /^(INPUT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) return;
+  // Film/dizi ayrıntısında sessiz başlamış fragman: ses tuşu sesini açar (ayrıntının “Sesi aç” düğmesi gibi)
+  if (heroTrailer.state !== 'playing') {
+    if (!HERO_VOL_KEYS.has(e.key) || e.key.endsWith('Mute')) return;
+    const pgs = document.querySelectorAll('#sheets > .pg:not(.is-closing)');
+    const u = pgs.length ? pgs[pgs.length - 1].querySelector('.tr-unmute:not([hidden])') : null;
+    if (u && u.getAttribute('aria-label') === 'Sesi aç') u.click();
+    return;
+  }
   if (HERO_VOL_KEYS.has(e.key)) {
     if (e.key.endsWith('Mute') || heroStage.muted) toggleHeroSound(); // ses +/−: sessizse açılır; sesliyken sistem sesi zaten değişir
     return; // tuş tüketilmez: sistem ses çubuğu ve düzeyi kendi işini yapar

@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  283: {
+    title: 'TV: menu icons and trailer sound',
+    items: [
+      'Right on the last top menu item moves to the mic, search, remote and notification icons; left on the first icon returns to the menu',
+      'On Home, moving down a row also shows the title of the row below',
+      'A trailer that starts muted is unmuted with the remote volume +/- keys (showcase and movie/series details)',
+    ],
+  },
   282: {
     title: 'Showcase autoplay starts later',
     items: [

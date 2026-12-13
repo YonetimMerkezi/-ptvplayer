@@ -250,8 +250,8 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     }
   }
 
-  // Odak [data-reveal] bölümünün (başlık + kartlar) içindeyse, bölüm tam görünmüyorsa üst kenarı kaydırma alanının başına hizalanır:
-  // başlık hep görünür, altındaki bölümün başı da ekranda kalır. Bölüm tam görünüyorsa sayfa kıpırdamaz.
+  // Odak [data-reveal] bölümünün (başlık + kartlar) içindeyse, bölüm tam görünmüyorsa ya da altındaki bölümün başlığı ekranda değilse üst kenarı
+  // kaydırma alanının başına hizalanır: başlık hep görünür, altındaki bölümün başlığı da ekranda kalır. İkisi de görünüyorsa sayfa kıpırdamaz.
   function revealSection(el, scope) {
     const sec = el.closest('[data-reveal]');
     if (!sec || !scope.contains(sec)) return;
@@ -263,7 +263,10 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const b = el.getBoundingClientRect();
     const whole = s.top >= c.top + pad - 1 && s.bottom <= c.bottom - pad + 1;
     const cardIn = b.top >= c.top + pad && b.bottom <= c.bottom - pad;
-    if (whole && cardIn) return;
+    let nx = sec.nextElementSibling;
+    while (nx && !nx.offsetHeight) nx = nx.nextElementSibling; // boş (gizli) bölümler atlanır
+    const nextSeen = !nx || nx.getBoundingClientRect().top + 40 <= c.bottom; // altındaki bölümün başlığı görünüyor
+    if (whole && cardIn && nextSeen) return;
     sc.scrollTop += s.top - (c.top + pad);
   }
 
@@ -315,8 +318,10 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     // Üst menü ile içerik ayrı bölgelerdir: sağ/sol ok menüden içeriğe (ya da içerikten menüye) atlamaz
     const railBox = cur && railEl;
     if (railBox && (dir === 'left' || dir === 'right') && visible(railBox)) {
-      const inRail = railBox.contains(cur);
-      list = list.filter((e) => railBox.contains(e) === inRail);
+      // Ana sayfanın sağ üst simgeleri (mikrofon, arama, bildirim, kumanda) menünün yanı sayılır: menünün sağ ucundan ▶ ile geçilir
+      const ustte = (e) => railBox.contains(e) || !!(e.closest && e.closest('.nui-top'));
+      const inTop = ustte(cur);
+      list = list.filter((e) => ustte(e) === inTop);
     }
     if (!cur) {
       const t = memory.get(scope);
@@ -338,6 +343,20 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       const back = memory.get(scope);
       const to = back && back.isConnected && !rail.contains(back) && visible(back) ? back : initialIn(scope);
       if (to && !rail.contains(to)) focusEl(to, scope);
+      return true;
+    }
+    // Menünün sağ ucunda ▶: ana sayfanın sağ üst simgelerine (mikrofon, arama, bildirim, kumanda) geçer; ilk simgede ◀ menüye döner
+    const tools = railOn ? list.filter((e) => e.closest && e.closest('.nui-top')) : [];
+    if (tools.length && dir === 'right' && rail.contains(cur)) {
+      const items = list.filter((e) => rail.contains(e));
+      if (cur === items[items.length - 1]) {
+        focusEl(tools[0], scope);
+        return true;
+      }
+    }
+    if (tools.length && dir === 'left' && cur === tools[0]) {
+      const items = list.filter((e) => rail.contains(e));
+      if (items.length) focusEl(items[items.length - 1], scope);
       return true;
     }
     const toRail = () => {

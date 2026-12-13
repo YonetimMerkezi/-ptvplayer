@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 283,
+    title: 'TV: menü simgeleri ve fragman sesi',
+    items: [
+      'Üst menünün son öğesinde sağ ok mikrofon, arama, kumanda ve bildirim simgelerine geçer; ilk simgede sol ok menüye döner',
+      'Ana sayfada bir satıra inince altındaki satırın başlığı da görünür',
+      'Sessiz başlayan fragmanın sesi kumandanın ses +/− tuşuyla açılır (vitrinde ve film/dizi ayrıntısında)',
+    ],
+  },
+  {
     id: 282,
     title: 'Vitrinde otomatik oynatma daha geç başlar',
     items: [

@@ -3565,6 +3565,8 @@ html.tv[data-nui] .lb-hub { margin: 0; padding: 3px; }
 html.tv[data-nui] .lb-hub button { min-height: 34px; }
 html.tv[data-nui] .lb-nui .sc-hero { display: none; }
 /* Ana sayfa “Ne izleyeceğine karar veremedin mi?” (TV): sıralı kartlar ve “Şaşırt beni” kartı vitrinin altındaki alana bütün olarak sığar */
+/* Ana sayfa satırları (TV): kartlar alçalır, odaktaki satırın altında sonraki satırın başlığı da görünür (kaydırma: dpad.js › revealSection) */
+html.tv[data-nui] .home-row-s { --hp-h: clamp(110px, 24vh, 220px); }
 html.tv[data-nui] .hp-rk-s { --hp-h: clamp(96px, 21vh, 200px); }
 html.tv[data-nui] .home-row-s.hp-sur-p { --hp-h: clamp(120px, 24vh, 260px); }
 html.tv[data-nui] .hp-sur-d { gap: 4px; }
