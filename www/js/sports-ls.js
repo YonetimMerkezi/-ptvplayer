@@ -1,7 +1,7 @@
 // İkinci veri kaynağı: LiveScore gün listesi. ESPN'de olmayan lig, kupa, alt lig ve milli maçları tamamlar.
 // Resmî olmayan, belgesiz bir API'dir: her alan eksik/değişmiş olabilir kabul edilir, bozuk kayıt atlanır, hiçbir okuma hata atmaz.
 // Saf mantık (ağ dışarıdan verilir). Ekran sports-ui.js'te.
-import { teamLabel, teamKeys, norm, withTimeout, trRound, looseTeam, konfOf } from './sports.js';
+import { teamLabel, teamKeys, norm, withTimeout, trRound, looseTeam, konfOf, onClubDict } from './sports.js';
 import { isYouthText } from './util.js';
 
 export const LS_HOSTS = ['https://prod-public-api.livescore.com', 'https://prod-cdn-public-api.livescore.com'];
@@ -628,6 +628,7 @@ export async function loadLsEvents({ net, match, hosts = LS_HOSTS, timeoutMs = 1
 // Takım adındaki "kadın / genç / ikinci takım" işareti: işareti farklı olan iki ad aynı takım sayılmaz (Arsenal ≠ Arsenal W).
 const MARK = /(?:^| )(w|women|womens|ladies|u ?\d{2}|youth|ii|b|reserves|res)(?= |$)/;
 const nameInfo = new Map();
+onClubDict(() => nameInfo.clear()); // kulüp sözlüğü gelince anahtarlar kulüp kimliğiyle yeniden kurulur
 function infoOf(name) {
   let i = nameInfo.get(name);
   if (!i) {

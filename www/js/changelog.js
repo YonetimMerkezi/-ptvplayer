@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 295,
+    title: 'Takım adları her dilde eşleşiyor',
+    items: [
+      'Kulüp sözlüğü: bir kulübün Türkçe, İngilizce ve yerel adları (Kızılyıldız, Crvena zvezda, Red Star Belgrade) aynı takım sayılıyor',
+      'Maçlar kaynaklar arasında daha az çift görünüyor; rehberde Türkçe yazılan maç yayınları ve favori takımlar daha iyi tanınıyor',
+    ],
+  },
+  {
     id: 294,
     title: 'Maçların yayın kanalları iki kaynaktan',
     items: [

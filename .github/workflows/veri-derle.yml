@@ -1,0 +1,53 @@
+name: Veri derle
+
+# Uygulamanın dış veri dosyaları her gün `veri-data` dalına yazılır (APK derlemesini tetiklemez), uygulama oradan okur:
+# kulupler.json (kulüp sözlüğü: Wikidata + TheSportsDB), logolar.json (iptv-org kanal logoları), fikstur.json (API_FOOTBALL_KEY tanımlıysa maç takvimi yedeği).
+# Bir bölüm üretilemezse o dosyanın önceki hali korunur.
+on:
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/veri-derle.mjs'
+      - '.github/workflows/veri-derle.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: veri-derle
+  cancel-in-progress: false
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Önceki dosyalar
+        run: |
+          mkdir -p veri-out
+          if git fetch -q --depth 1 origin veri-data; then
+            for f in kulupler.json logolar.json fikstur.json; do git show "FETCH_HEAD:$f" > "veri-out/$f" 2>/dev/null || rm -f "veri-out/$f"; done
+          fi
+      - name: Derle
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          TZ: Europe/Istanbul
+        run: node scripts/veri-derle.mjs veri-out
+      - name: veri-data dalına yaz
+        working-directory: veri-out
+        run: |
+          ls -la
+          [ -n "$(ls -A)" ] || exit 0
+          git init -q -b veri-data
+          git config user.name "veri-bot"
+          git config user.email "veri-bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Veri $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" veri-data

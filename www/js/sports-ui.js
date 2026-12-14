@@ -7,7 +7,7 @@ import { $, icon, openPage, openSheet } from './ui.js';
 import { MATCH_LEADS, MATCH_LEAD_DEFAULT, leadLabel, matchPlanId, canRemind, makeMatchPlan } from './plan.js';
 import {
   ESPN_BASE, ESPN_BASES, leagueOf, findPrograms, lgLine, loadMatches, matchRank, findProgram, slicePrograms, dayStrip, dayStart, dayLabel,
-  matchesOnDay, sections, chipsFor, capSections, hasLive, noScore, isYouthMatch, DAY,
+  matchesOnDay, sections, chipsFor, capSections, hasLive, noScore, isYouthMatch, DAY, loadClubDict,
 } from './sports.js';
 import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates, sameTeam, rankOf } from './sports-ls.js';
 import { HAFTALI_LIGLER, ligMaci, ikinciLigMi, gruplu, ligGrubu, grupHaritasi, GRUPLAR, grupAdiOf } from './sports-lig.js';
@@ -135,6 +135,13 @@ export function openSports(env) {
     mount: () => {},
   });
   const root = page.el;
+  // Kulüp sözlüğü (oturumda bir kez; 7 gün saklanır): gelince maçlar ve kanalları sözlükle yeniden eşleşir
+  loadClubDict({ net, cache: store && store.cache }).then((ok) => {
+    if (!ok || !root.isConnected || !matches.length) return;
+    recompute();
+    matchChannels();
+    keepFocus(draw);
+  }, () => {});
   const q = (s) => $(s, root);
 
   // ---- kanal eşleştirme: TV rehberindeki program başlığından ----

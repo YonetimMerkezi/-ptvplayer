@@ -8807,6 +8807,7 @@ function warmStart(tries = 0) {
   afterBoot(4000).then(() => refreshManaged({ launch: true })).catch(() => {}); // davet koduyla gelen listeler hâlâ geçerli mi, cihaz engellendi mi
   setInterval(() => refreshManaged().catch(() => {}), 10 * 60e3); // uygulama açık kaldıkça (TV'de saatlerce yayın): geri çekme/engelleme yarım saat içinde uygulanır
   afterBoot(5000).then(() => refreshRemoteConfig({ launch: true })).catch(() => {}); // Pro temaların güncel listesi ve bu cihaza verilmiş hediye üyelik
+  afterBoot(9000).then(() => import('./sports.js')).then((m) => m.loadClubDict({ net, cache: store.cache })).catch(() => {}); // kulüp sözlüğü: spor ve Bugün TV'de maç eşleştirmesi (7 gün saklanır)
   setTimeout(() => maybeWhatsNew(), 1800);
   try {
     await activate(src.id);

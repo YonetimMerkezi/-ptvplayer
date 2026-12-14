@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  295: {
+    title: 'Team names match in every language',
+    items: [
+      'Club dictionary: a club’s Turkish, English and local names (Kizilyildiz, Crvena zvezda, Red Star Belgrade) count as the same team',
+      'Fewer duplicate matches across sources; match broadcasts written in Turkish in the guide and followed teams are recognised better',
+    ],
+  },
   294: {
     title: 'Match channels from two sources',
     items: [

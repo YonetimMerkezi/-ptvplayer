@@ -135,7 +135,68 @@ export function teamStem(name) {
 }
 const GENERIC = new Set(['fc', 'cf', 'sc', 'afc', 'ac', 'as', 'ssc', 'fk', 'sk', 'sfk', 'bk', 'sv', 'vfb', 'vfl', 'tsg', 'ud', 'cd', 'rcd', 'ca', 'us', 'og', 'club', 'de', 'the', 'calcio', 'bsc', 'cfc', 'kv', 'sl', 'if', 'ik']);
 // Tek başına bir takımı ayırt etmeyen sözcükler (tek sözcükle eşleştirmede kullanılmaz)
-const AMBIG = new Set(['manchester', 'borussia', 'olympique', 'sporting', 'racing', 'united', 'albion', 'rovers', 'wanderers', 'athletic', 'atletico', 'saint', 'dynamo', 'spartak', 'lokomotiv', 'internacional', 'national', 'republic', 'district', 'herzegovina']);
+export const AMBIG_WORDS = new Set(['manchester', 'borussia', 'olympique', 'sporting', 'racing', 'united', 'albion', 'rovers', 'wanderers', 'athletic', 'atletico', 'saint', 'dynamo', 'spartak', 'lokomotiv', 'internacional', 'national', 'republic', 'district', 'herzegovina']);
+
+const AMBIG = AMBIG_WORDS;
+
+// ---- kulüp sözlüğü (veri-data dalı, kulupler.json; scripts/veri-derle.mjs her gün üretir) ----
+// Wikidata'daki kulüplerin bütün dillerdeki adları/takma adları + TheSportsDB'nin alternatif adları: "Kızılyıldız" / "Crvena zvezda" / "Red Star Belgrade"
+// aynı kulübün kimliğine bağlanır. teamKeys'in kesin anahtarlarına kulüp kimliği ("#Q…") eklenir; kaynaklar arası eşitlik, favori takip ve logo dizini
+// bunu kendiliğinden kullanır. teamPhrases (rehber başlığında arama) kulübün öteki adlarını da tanır. Sözlük yoksa her şey eskisi gibi çalışır.
+export const CLUB_DICT_URLS = ['https://raw.githubusercontent.com/YonetimMerkezi/-ptvplayer/veri-data/kulupler.json', 'https://cdn.jsdelivr.net/gh/YonetimMerkezi/-ptvplayer@veri-data/kulupler.json'];
+const CLUB_DICT_KEY = 'kulupler:v1';
+const CLUB_DICT_TTL = 7 * DAY;
+let clubDict = null; // { k: { anahtar: sıra }, c: [[kimlik, ad, logo, rozet]], byClub: Map(sıra → [anahtar]) }
+const dictListeners = [];
+export const onClubDict = (fn) => dictListeners.push(fn); // sözlük gelince önbellekler (eşleştirme anahtarları) temizlenir
+export function setClubDict(json) {
+  if (!json || json.v !== 1 || !json.k || !Array.isArray(json.c)) return false;
+  const byClub = new Map();
+  for (const [key, i] of Object.entries(json.k)) {
+    if (!byClub.has(i)) byClub.set(i, []);
+    byClub.get(i).push(key);
+  }
+  clubDict = { k: json.k, c: json.c, byClub };
+  phraseCache.clear();
+  for (const fn of dictListeners) fn();
+  return true;
+}
+// Adın sözlükteki kulübü: { id, label, logo, badge, keys } ya da null
+export function clubOf(name) {
+  if (!clubDict) return null;
+  const core = norm(name);
+  if (!core) return null;
+  let i = clubDict.k[core];
+  if (i === undefined) {
+    const words = core.split(' ').filter((w) => w && !GENERIC.has(w)).join(' ');
+    i = clubDict.k[words];
+  }
+  if (i === undefined) return null;
+  const [id, label, logo, badge] = clubDict.c[i] || [];
+  return id ? { id, label, logo: logo || '', badge: badge || '', keys: clubDict.byClub.get(i) || [] } : null;
+}
+// Sözlüğü ağdan (iki adres) ya da önbellekten yükler; 7 gün saklanır, ağ yoksa eski kayıt kullanılır. Bir oturumda bir kez.
+let dictLoad = null;
+export function loadClubDict({ net, cache = null, now = Date.now() } = {}) {
+  if (dictLoad) return dictLoad;
+  dictLoad = (async () => {
+    const hit = cache ? await cache.get(CLUB_DICT_KEY).catch(() => null) : null;
+    if (hit && hit.json && setClubDict(hit.json) && now - Number(hit.at || 0) < CLUB_DICT_TTL) return true;
+    for (const url of CLUB_DICT_URLS) {
+      try {
+        const json = await net.json(`${url}?t=${Math.floor(now / 864e5)}`, { fast: true });
+        if (setClubDict(json)) {
+          if (cache) await cache.set(CLUB_DICT_KEY, { at: now, json }).catch(() => {});
+          return true;
+        }
+      } catch {
+        /* sıradaki adres */
+      }
+    }
+    return !!clubDict;
+  })();
+  return dictLoad;
+}
 
 // Adı ya da arması değişmiş kulüpler: kaynak eski adı/armayı verse de güncel ad ve arma gösterilir. [güncel ad, arma adresi, eski/başka yazımlar…]
 const CLUBS = [
@@ -171,6 +232,8 @@ export function teamPhrases(name) {
   for (const w of words) if (w.length >= 6 && !AMBIG.has(w)) set.add(w);
   const stem = teamStem(name);
   if (stem) set.add(stem);
+  const club = clubOf(name); // kulübün öteki adları (rehber başlığı "Kızılyıldız" yazar, kaynak "Crvena zvezda")
+  if (club) for (const k of club.keys) set.add(k);
   out = [...set].filter((p) => p.length >= 3);
   phraseCache.set(core, out);
   return out;
@@ -188,6 +251,8 @@ export function teamKeys(name) {
   if (words.length > 1 && words[words.length - 1] === 'spor') strong.add(words.join('')); // "Muş Spor" ↔ "Muşspor", "Serik Spor" ↔ "Serikspor": ayrı ya da bitişik yazım aynı takım
   const stem = teamStem(name);
   if (stem) strong.add(stem);
+  const club = clubOf(name);
+  if (club) strong.add('#' + club.id); // aynı kulübün başka dildeki/başka yazımdaki adı da bu anahtarı taşır
   return {
     strong: new Set([...strong].filter((p) => p.length >= 3)),
     words: new Set(words.filter((w) => w.length >= 7 && !AMBIG.has(w))),

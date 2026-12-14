@@ -6,6 +6,7 @@ import { esc, fmtClock, fold } from './util.js';
 import { $, icon, logo, openPage, openSheet } from './ui.js';
 import { KINDS, todayRows, todaySlots, dayStart, normalizeChannels, channelKind, kindOf, knownOther, sportsKeys, seriesTitleKey } from './today.js';
 import { SCHED_CACHE_KEY, loadSchedDay } from './sports-se.js';
+import { loadClubDict } from './sports.js';
 import { keyOf } from './film-lookup.js';
 import { loadSeriesWeek, dayIndex, isSportsChannel, readFlowCache, refreshFlow, FLOW_FRESH_MS } from './series-flow.js';
 import { istDayStart, IST_MS } from './epg-free.js';
@@ -149,6 +150,7 @@ export function openToday(env) {
     mount: () => {},
   });
   const root = page.el;
+  if (env.net) loadClubDict({ net: env.net, cache: env.cache || null }).then((ok) => { if (ok) { sportVer++; if (root.isConnected) drawLater(150); } }, () => {}); // kulüp sözlüğü: rehberde Türkçe yazılan takım adları
   if (env.cache) env.cache.get(SCHED_CACHE_KEY).then((c) => {
     if (c && Array.isArray(c.days)) for (const [d, v] of c.days) if (!sportDays.has(d)) sportDays.set(d, v);
     sportVer++;

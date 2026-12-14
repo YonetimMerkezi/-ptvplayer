@@ -1,6 +1,6 @@
 // Favori takımlar: takip listesi, maç eşleştirme ve takip edilen takımların maçları için otomatik hatırlatıcı seçimi.
 // Saf mantık (ağ ve ekran yok). Takımlar kaynaklar arasında farklı yazılabildiği için (Galatasaray / Galatasaray SK) eşleştirme teamKeys ile yapılır.
-import { teamKeys, norm, isYouthMatch } from './sports.js';
+import { teamKeys, norm, isYouthMatch, onClubDict } from './sports.js';
 import { canRemind, matchPlanId, makeMatchPlan, MATCH_LEAD_DEFAULT } from './plan.js';
 
 export const FAV_MAX = 30;
@@ -11,6 +11,7 @@ export const FAV_CHIP = '__fav'; // lig çipi kimliği: yalnız takip edilen tak
 export const AUTO_DONE_MAX = 400;
 
 const keyCache = new Map();
+onClubDict(() => keyCache.clear()); // kulüp sözlüğü gelince anahtarlar kulüp kimliğiyle yeniden kurulur
 const keysOf = (name) => {
   const core = norm(name);
   let k = keyCache.get(core);
