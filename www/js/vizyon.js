@@ -49,8 +49,42 @@ function dateOf(segment) {
   return { year: Number(m[3]), date: `${m[3]}-${String(mo).padStart(2, '0')}-${String(Number(m[1])).padStart(2, '0')}` };
 }
 
+// Kart ayrıntıları (Beyazperde kartı): bilgi satırı ("4 Aralık 2026 | 2s 23dk | Aile, Komedi"), yönetmen, oyuncular ve Türkçe konu (synopsis).
+// Her alan yoksa boş kalır; konu çok kısaysa (bozuk/boş kart) alınmaz.
+const PLOT_MAX = 900;
+const divText = (seg, cls) => {
+  const m = new RegExp('<div\\b[^>]*class\\s*=\\s*["\'][^"\']*\\b' + cls + '\\b[^"\']*["\'][^>]*>([\\s\\S]*?)</div>', 'i').exec(seg);
+  return m ? textOf(m[1]) : '';
+};
+export const clipPlot = (t) => {
+  const s = String(t || '').replace(/\s+/g, ' ').trim();
+  if (s.length < 40) return '';
+  if (s.length <= PLOT_MAX) return s;
+  const cut = s.slice(0, PLOT_MAX);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  return (end > 200 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '') + '…').trim();
+};
+// "2s 23dk" → 143, "95 dk" → 95; okunamazsa 0
+export function runtimeOf(text) {
+  const s = fold(text);
+  const hm = /(\d{1,2})\s*s(?:a|aat)?\s*(\d{1,2})\s*d(?:k|akika)?\b/.exec(s);
+  if (hm) return Number(hm[1]) * 60 + Number(hm[2]);
+  const m = /\b(\d{2,3})\s*(?:dk|dakika)\b/.exec(s);
+  return m ? Number(m[1]) : 0;
+}
+function cardDetails(seg) {
+  const info = divText(seg, 'meta-body-info');
+  const parts = info.split('|').map((x) => x.trim()).filter(Boolean);
+  const last = parts.length > 1 ? parts[parts.length - 1] : '';
+  const genres = last && !/\d/.test(last) ? last.split(',').map((x) => x.trim()).filter((x) => x.length >= 2 && x.length <= 30).slice(0, 4) : [];
+  const director = divText(seg, 'meta-body-direction').replace(/^Yönetmen\s*/i, '').replace(/\s+,/g, ',').trim();
+  const cast = divText(seg, 'meta-body-actor').replace(/^Oyuncular\s*:?\s*/i, '').replace(/\s+,/g, ',').trim();
+  const syn = /class\s*=\s*["'][^"']*\bsynopsis\b[^"']*["'][^>]*>\s*<div\b[^>]*>([\s\S]*?)<\/div>/i.exec(seg);
+  return { plot: clipPlot(syn ? textOf(syn[1]) : ''), genres, runtime: runtimeOf(info), director: director.slice(0, 120), cast: cast.slice(0, 240) };
+}
+
 // ---- Beyazperde ----
-// Kart: görsel (alt = "<ad> posteri"), başlık bağlantısı (/filmler/film-<kimlik>/), tarih satırı ("13 Kasım 2026 | 1s 21dk | Animasyon").
+// Kart: görsel (alt = "<ad> posteri"), başlık bağlantısı (/filmler/film-<kimlik>/), tarih satırı ("13 Kasım 2026 | 1s 21dk | Animasyon"), yönetmen, oyuncular, konu.
 // "Seanslar!" bağlantısı (/filmler/film-<kimlik>/seanslar/) ve oyuncu bağlantıları başlık sayılmaz.
 // Sayfa başındaki arama önerileri de film sayfasına bağlantıdır ("Dijital Esaret", "Indiana Jones 5"…) ama kart değildir: kartın başlığından hemen önce "… posteri" görseli yoksa film sayılmaz.
 export function parseBeyazperde(html) {
@@ -80,7 +114,8 @@ export function parseBeyazperde(html) {
     const next = links.slice(i + 1).find((x) => !seen.has(x.id));
     const seg = s.slice(l.end, Math.min(next ? next.at : s.length, l.end + 1500));
     const d = dateOf(textOf(seg));
-    out.push({ title: l.title, year: d.year, date: d.date, poster: card.src });
+    const more = cardDetails(s.slice(l.end, Math.min(next ? next.at : s.length, l.end + 25000))); // konu kartın sonundadır (puanlardan sonra)
+    out.push({ title: l.title, year: d.year, date: d.date, poster: card.src, url: `https://www.beyazperde.com/filmler/film-${l.id}/`, ...more });
     prev = l.end;
   });
   return out;
@@ -166,12 +201,16 @@ export function mergeLists(lists, max = VIZYON_MAX) {
       const hit = films.find((f) => sameFilm(f._key, key));
       if (hit) {
         if (!hit.src.includes(list.id)) hit.src.push(list.id);
-        if (!hit.poster && it.poster) hit.poster = it.poster;
-        if (!hit.year && it.year) hit.year = it.year;
-        if (!hit.date && it.date) hit.date = it.date;
+        for (const k of ['poster', 'year', 'date', 'plot', 'runtime', 'director', 'cast']) if (!hit[k] && it[k]) hit[k] = it[k];
+        if (!hit.genres.length && Array.isArray(it.genres)) hit.genres = it.genres;
+        if (it.url && !hit.pages.includes(it.url)) hit.pages.push(it.url);
         continue;
       }
-      films.push({ _key: key, id: 'v:' + key.replace(/ /g, '-'), imdbId: '', type: 'movie', name, year: it.year || 0, date: it.date || '', poster: it.poster || '', trNames: [name], trGuess: [], local: true, src: [list.id] });
+      // pages: sinema sitelerindeki film sayfaları (öncelik sırasıyla); konu listede yoksa bilgi ekranı oradan alır
+      films.push({
+        _key: key, id: 'v:' + key.replace(/ /g, '-'), imdbId: '', type: 'movie', name, year: it.year || 0, date: it.date || '', poster: it.poster || '', trNames: [name], trGuess: [], local: true, src: [list.id],
+        plot: it.plot || '', genres: Array.isArray(it.genres) ? it.genres : [], runtime: it.runtime || 0, director: it.director || '', cast: it.cast || '', pages: it.url ? [it.url] : [],
+      });
     }
   }
   return films.slice(0, max).map(({ _key, ...f }) => f);
@@ -199,7 +238,7 @@ export const SOURCES = [
   { id: 'biletinial', name: 'Biletinial', load: async (net) => parseBiletinial(await getText(net, BILETINIAL_URL)) },
 ];
 
-export const VIZYON_KEY = 'vizyon:v2'; // v2: arama önerileri film sayılmıyor (v1 önbelleği "Dijital Esaret" gibi afişsiz kayıtlar içerir)
+export const VIZYON_KEY = 'vizyon:v3'; // v3: Türkçe konu, tür, süre, yönetmen, oyuncular ve film sayfaları; v2: arama önerileri film sayılmıyor
 
 // Ağa gitmeden kayıtlı liste (yaşı ne olursa olsun): ana sayfa satırı hemen dolar; eskiyse yenisi arka planda, açılış sakinleşince alınır.
 // Dönüş: { films, at, stale (6 saatten eski mi), sources, fallback: false } | null
@@ -270,3 +309,79 @@ export async function fillPosters(films, { resolve, posterOf, max = 24, concurre
   await Promise.all(Array.from({ length: Math.min(concurrency, need.length) }, work));
   return added;
 }
+
+// ---- Konu yedekleri: listede konu yoksa sinema sitesinin film sayfası, o da yoksa Türkçe Vikipedi ----
+// Film sayfası: önce bilinen konu kutuları (synopsis, content-txt, …), sonra sayfa açıklaması (og:description). Site tanıtım metni ("… bilet al") konu sayılmaz.
+const PLOT_BOXES = ['synopsis', 'content-txt', 'film-ozet', 'film-konu', 'movie-description', 'film-description', 'ozet', 'konu', 'description'];
+const BOILER = /(bilet|seans|satın al|satin al|vizyondaki filmler|beyazperde|paribu|biletinial|cineverse)/i;
+export function pagePlot(html) {
+  const s = String(html || '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
+  for (const cls of PLOT_BOXES) {
+    const re = new RegExp('<(div|p|section)\\b[^>]*class\\s*=\\s*["\'][^"\']*\\b' + cls + '\\b[^"\']*["\'][^>]*>([\\s\\S]*?)</\\1>', 'gi');
+    for (const m of s.matchAll(re)) {
+      const t = clipPlot(textOf(m[2]));
+      if (t && !BOILER.test(t.slice(0, 120))) return t;
+    }
+  }
+  for (const m of s.matchAll(/<meta\b[^>]*(?:name|property)\s*=\s*["'](?:og:description|description|twitter:description)["'][^>]*>/gi)) {
+    const t = clipPlot(attr(m[0], 'content'));
+    if (t && !BOILER.test(t)) return t;
+  }
+  return '';
+}
+
+// Türkçe Vikipedi özeti: "<ad> (<yıl> filmi)", "<ad> (film)", "<ad>" sırayla; yalnız açıklamasında film geçen ve (yıl biliniyorsa) yılı ±1 tutan madde
+export const WIKI_TR = 'https://tr.wikipedia.org/api/rest_v1/page/summary/';
+export async function wikiPlot(net, film) {
+  const name = String((film && (film.trTitle || film.name)) || '').trim();
+  if (!name) return '';
+  const year = Number(film.year) || 0;
+  const tries = [year ? `${name} (${year} filmi)` : '', `${name} (film)`, name].filter(Boolean);
+  for (const t of tries) {
+    let j = null;
+    try {
+      j = await net.json(WIKI_TR + encodeURIComponent(t.replace(/ /g, '_')), { fast: true });
+    } catch {
+      continue; // madde yok (404) ya da ağ hatası: sıradaki ad
+    }
+    if (!j || j.type !== 'standard') continue;
+    const about = fold(`${j.description || ''} ${String(j.extract || '').slice(0, 240)}`);
+    if (!/\bfilm/.test(about)) continue;
+    const years = about.match(/\b(?:19|20)\d{2}\b/g) || [];
+    if (year && years.length && !years.some((y) => Math.abs(Number(y) - year) <= 1)) continue;
+    const plot = clipPlot(j.extract);
+    if (plot) return plot;
+  }
+  return '';
+}
+
+// Bilgi ekranı için Türkçe konu: film sayfaları (sırayla), wiki açıksa Vikipedi. Dönen: { plot, src } ya da null.
+// Bulunan konu 30 gün, hiçbir kaynakta bulunamayan film 1 gün saklanır (ağ hatasında saklanmaz).
+export async function vizyonPlot({ net, cache = null, film, wiki = true, now = Date.now() } = {}) {
+  if (!net || !film) return null;
+  const key = `vizyon-konu:v1:${wiki ? 'w' : 's'}:${film.id || filmKey(film.name)}`;
+  const hit = cache ? await cache.get(key).catch(() => null) : null;
+  if (hit && typeof hit.at === 'number' && now - hit.at < (hit.plot ? 30 * 864e5 : 864e5)) return hit.plot ? { plot: hit.plot, src: hit.src || '' } : null;
+  let out = null;
+  let answered = false;
+  for (const url of Array.isArray(film.pages) ? film.pages : []) {
+    try {
+      const plot = pagePlot(await getText(net, url));
+      answered = true;
+      if (plot) {
+        out = { plot, src: url };
+        break;
+      }
+    } catch {
+      /* bu sayfa alınamadı: sıradaki */
+    }
+  }
+  if (!out && wiki) {
+    const plot = await wikiPlot(net, film).catch(() => '');
+    answered = true;
+    if (plot) out = { plot, src: 'vikipedi' };
+  }
+  if (cache && (out || answered)) await cache.set(key, { at: now, plot: out ? out.plot : '', src: out ? out.src : '' }).catch(() => {});
+  return out;
+}
+

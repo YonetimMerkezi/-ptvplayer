@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 292,
+    title: 'Vizyondaki filmlerin Türkçe konusu',
+    items: [
+      'Vizyondaki filmlerin konusu artık sinema sitesinin Türkçe özetinden geliyor; makine çevirisi yalnız başka kaynak yoksa',
+      'Bilgi ekranında süre, tür, yönetmen ve oyuncular da sinema sitesinden tamamlanıyor',
+      'Konu listede yoksa filmin kendi sayfası, o da yoksa Türkçe Vikipedi deneniyor',
+    ],
+  },
+  {
     id: 291,
     title: 'Film yayın akışı yeniden doldu',
     items: [

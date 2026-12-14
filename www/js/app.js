@@ -83,7 +83,7 @@ import { loadSeriesMetadata } from './media-scan.js';
 import { translateToTr, wantsTurkishPlot } from './translate.js';
 import { createFilmResolver } from './film-lookup.js';
 import { findTrailerOnYoutube, describeFind } from './yt-search.js';
-import { loadVizyon, readVizyonCache, sourcesNote, fillPosters } from './vizyon.js';
+import { loadVizyon, readVizyonCache, sourcesNote, fillPosters, vizyonPlot } from './vizyon.js';
 import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, findInLibrary, hasExactTitle, trailerIds, trailerQuery, trailerTitle, seriesTrailerTitle, episodeMarked } from './cinemeta.js';
 import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
@@ -3255,7 +3255,7 @@ function mountReleasesNui(body, films, note) {
     itemsOf: (row) => data.get(row.id) || [],
     titleHtml: (row) => `<span>${esc(row.name)}</span>`,
     renderCard: (it, r, c) => releaseCardHtml(it.f, it.f.inLib, `data-r="${r}" data-c="${c}"`),
-    paint: (it) => releaseHeroHtml(it.f),
+    paint: (it) => releaseHeroHtml(wantsTurkishPlot(lang()) ? it.f : { ...it.f, plot: '' }), // sitenin konusu Türkçe: İngilizce arayüzde gösterilmez
     onOpen: (it) => openTitleInfo(it.f),
     onMore: () => {},
     onHero: (act, it) => {
@@ -3321,13 +3321,25 @@ function translatePlot(body, text) {
   const p = $('.dt-plot', body);
   if (!p || !text || !wantsTurkishPlot(lang())) return; // İngilizce modda özet çevrilmez
   translateToTr({ net, cache: store.cache, text }).then((tr) => {
-    if (!body.isConnected || !p.isConnected || !tr || tr === text) return;
+    if (!body.isConnected || !p.isConnected || !tr || tr === text || p.dataset.src === 'site') return; // sinema sitesinin Türkçe konusu geldiyse çeviri yazılmaz
     p.dataset.en = text;
     p.dataset.tr = tr;
     p.dataset.lang = 'tr';
     p.textContent = tr;
     p.insertAdjacentHTML('afterend', '<button class="dt-orig" type="button" data-orig>Özgün metni göster</button>');
   });
+}
+// Sinema sitesinden ya da Vikipedi'den gelen Türkçe konu: çeviri ve "Özgün metni göster" düğmesi kalkar
+function sitePlot(body, r) {
+  const p = $('.dt-plot', body);
+  if (!r || !r.plot || !p || !body.isConnected) return;
+  p.dataset.src = 'site';
+  delete p.dataset.tr;
+  delete p.dataset.en;
+  delete p.dataset.lang;
+  p.textContent = r.plot;
+  const o = $('[data-orig]', body);
+  if (o) o.remove();
 }
 function togglePlot(body) {
   const p = $('.dt-plot', body);
@@ -3339,9 +3351,10 @@ function togglePlot(body) {
   o.textContent = toEn ? 'Türkçe çeviriyi göster' : 'Özgün metni göster';
 }
 
-function openTitleInfo(film) {
-  const own = inLibrary(film);
-  if (own) return film.type === 'series' ? openSeries(own) : openMovie(own);
+function openTitleInfo(film0) {
+  const own = inLibrary(film0);
+  if (own) return film0.type === 'series' ? openSeries(own) : openMovie(own);
+  const film = wantsTurkishPlot(lang()) ? film0 : { ...film0, plot: '' }; // sinema sitesinin konusu Türkçe: İngilizce arayüzde Cinemeta'nın özeti
   return openPage({
     cls: 'dt-pg',
     html: titleInfoHtml(film, null, true),
@@ -3361,8 +3374,13 @@ function openTitleInfo(film) {
       }).then(([detail, origin]) => {
         if (!body.isConnected) return;
         body.innerHTML = titleInfoHtml(film, detail);
-        paintTitleExtras(body, detail, {}, { trailer: '#ti-trailer', people: '#ti-people', ...trailerSearch(film.name, film.year, origin, film.type === 'series') });
-        translatePlot(body, detail && detail.description);
+        // Cinemeta kişileri yoksa sinema sitesinin yönetmen/oyuncu adları
+        paintTitleExtras(body, detail, { cast: film.cast || '', director: film.director || '' }, { trailer: '#ti-trailer', people: '#ti-people', ...trailerSearch(film.name, film.year, origin, film.type === 'series') });
+        if (film.plot) return; // sinema sitesinin listesindeki Türkçe konu gösteriliyor
+        const en = detail && detail.description;
+        if (en) translatePlot(body, en);
+        // Türkçe konu yedekleri: sinema sitesinin film sayfası; Cinemeta özeti de yoksa Türkçe Vikipedi
+        if (wantsTurkishPlot(lang())) vizyonPlot({ net, cache: store.cache, film, wiki: !en }).then((r) => sitePlot(body, r), () => {});
       });
     },
   });

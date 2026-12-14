@@ -12,7 +12,7 @@ import { loadLiveScoreDay } from '../www/js/sports-ls.js';
 import { loadMackolikDay } from '../www/js/sports-mk.js';
 import { guncelHafta } from '../www/js/sports-hafta.js';
 import { ESPN_BASE, scoreboardLadder, parseScoreboard } from '../www/js/sports.js';
-import { SOURCES as VIZYON_SOURCES } from '../www/js/vizyon.js';
+import { SOURCES as VIZYON_SOURCES, pagePlot } from '../www/js/vizyon.js';
 import { FILM_SCHEDULE_URL, parseFilmSchedule } from '../www/js/today-film-source.js';
 import { parse1001, weekPageUrl } from '../www/js/series-flow.js';
 import { CINEMETA } from '../www/js/cinemeta.js';
@@ -144,6 +144,19 @@ const CHECKS = [
       return { n: list.length, detay: `${list.length} film${ozet ? `, ${ozet} özetli` : ''}` };
     },
   })),
+  {
+    id: 'vizyon-sayfa', ad: 'Sinema sitelerinin film sayfaları (konu yedeği)', grup: 'Vizyon', min: 1, uyar: true,
+    run: async (net) => {
+      const sonuc = [];
+      for (const s of VIZYON_SOURCES) {
+        const film = (await s.load(net).catch(() => [])).find((f) => f.url);
+        if (!film) continue;
+        const plot = pagePlot(await net.text(film.url, { fast: true }).catch(() => ''));
+        sonuc.push(`${s.name}: ${plot ? 'konu var' : 'konu yok'}`);
+      }
+      return { n: sonuc.filter((x) => x.endsWith('konu var')).length, detay: sonuc.join(', ') || 'film sayfası yok' };
+    },
+  },
   // ---- Film ve dizi akışları
   {
     id: 'film-akisi', ad: 'tvyayinakisi film akışı', grup: 'Program akışları', min: 3,

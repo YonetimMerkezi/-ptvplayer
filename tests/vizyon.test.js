@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fillPosters, parseBeyazperde, parseParibu, parseBiletinial, lastPage, filmKey, sameFilm, mergeLists, loadVizyon, sourcesNote, VIZYON_TTL, BEYAZPERDE_URL, PARIBU_URL, BILETINIAL_URL } from '../www/js/vizyon.js';
-import { releasesRowHtml, releasesPageHtml } from '../www/js/title-ui.js';
+import { readFileSync } from 'node:fs';
+import { fillPosters, clipPlot, runtimeOf, pagePlot, wikiPlot, vizyonPlot, parseBeyazperde, parseParibu, parseBiletinial, lastPage, filmKey, sameFilm, mergeLists, loadVizyon, sourcesNote, VIZYON_TTL, BEYAZPERDE_URL, PARIBU_URL, BILETINIAL_URL } from '../www/js/vizyon.js';
+import { releasesRowHtml, releasesPageHtml, titleInfoHtml, releaseHeroHtml } from '../www/js/title-ui.js';
 
 // Sayfa parçaları gerçek sayfalardan (19/11/2026) görülen yapıya göre: Beyazperde = görsel (alt "<ad> posteri") + başlık bağlantısı + tarih satırı + "Seanslar!" bağlantısı.
 const bpCard = (id, title, date, img) => `<li class="mdl"><div class="card entity-card"><figure class="thumbnail"><img class="thumbnail-img" alt=" ${title} posteri" src="https://tr.web.img3.acsta.net/c_310_420/img/${img}.jpg" /></figure><div class="meta"><h2 class="meta-title"><a class="meta-title-link" href="/filmler/film-${id}/">${title}</a></h2><div class="meta-body"><span class="date">${date}</span> | 1s 21dk | Animasyon</div><div>Yönetmen Burak Kalaç</div><div>Oyuncular: <a href="/sanatcilar/sanatci-969972/">Mahsun Karaca</a></div><a href="/filmler/film-${id}/seanslar/">Seanslar! (286)</a></div></div></li>`;
@@ -230,4 +231,81 @@ test('fillPosters: hata yutulur, en çok max film, eşzamanlılık sınırı', a
   assert.ok(peak <= 2);
   assert.equal(await fillPosters(null, {}), 0);
   assert.equal(await fillPosters([], {}), 0);
+});
+
+test('parseBeyazperde: kartın Türkçe konusu, türleri, süresi, yönetmeni, oyuncuları ve film sayfası okunur', () => {
+  const card = (id, ad, konu) => `<li class="mdl"><div class="card entity-card entity-card-list cf"><figure class="thumbnail"><img class="thumbnail-img" src="https://img.example/${id}.jpg" alt=" ${ad} posteri"></figure>
+    <div class="meta"><h2 class="meta-title"><a class="meta-title-link" href="/filmler/film-${id}/">${ad}</a></h2><div class="meta-body">
+    <div class="meta-body-item meta-body-info"><span class="date">4 Aralık 2026</span><span class="spacer">|</span> 2s 23dk <span class="spacer">|</span> <span class="x dark-grey-link">Aile</span>, <span class="y dark-grey-link">Komedi</span></div>
+    <div class="meta-body-item meta-body-direction "><span class="light">Yönetmen</span> <span class="z dark-grey-link">Ozan Açıktan</span></div>
+    <div class="meta-body-item meta-body-actor"><span class="light">Oyuncular:</span> <span>Engin Günaydın</span> , <span>Demet Evgar</span></div>
+    </div></div><div class="rating-holder"><span class="stareval-note">3,0</span></div>
+    <div class="synopsis"><div class="content-txt ">${konu}</div></div></div></li>`;
+  const html = `<ul>${card(324523, '2 Aile Arasında', 'İlk filmde Emirhan’ı evlendirebilmek için uydurma bir aile tablosu çizen Fikret ve Solmaz, yıllar sonra gerçekten bir aile olmuşlardır.')}${card(99, 'Kısa', 'Çok kısa.')}</ul>`;
+  const [a, b] = parseBeyazperde(html);
+  assert.equal(a.url, 'https://www.beyazperde.com/filmler/film-324523/');
+  assert.match(a.plot, /^İlk filmde Emirhan’ı .* bir aile olmuşlardır\.$/);
+  assert.deepEqual(a.genres, ['Aile', 'Komedi']);
+  assert.equal(a.runtime, 143);
+  assert.equal(a.director, 'Ozan Açıktan');
+  assert.equal(a.cast, 'Engin Günaydın, Demet Evgar');
+  assert.equal(b.plot, '', 'çok kısa konu alınmaz');
+  assert.equal(runtimeOf('1s 21dk'), 81);
+  assert.equal(runtimeOf('95 dk'), 95);
+  assert.equal(clipPlot('a '.repeat(600)).length <= 901, true);
+});
+
+test('mergeLists: konu, tür, süre ve film sayfaları kayda yazılır; eksik alan sonraki kaynaktan tamamlanır', () => {
+  const films = mergeLists([
+    { id: 'beyazperde', items: [{ title: 'Avatar: Ateş ve Kül', year: 2026, poster: 'p1', plot: 'Konu metni burada yeterince uzun bir özet olarak duruyor.', genres: ['Bilim Kurgu'], runtime: 190, url: 'https://www.beyazperde.com/filmler/film-1/' }] },
+    { id: 'paribu', items: [{ title: 'Avatar: Ateş ve Kül', poster: 'p2', url: 'https://www.paribucineverse.com/x-filmi-izle' }, { title: 'Yalnız Paribu', poster: 'p3', url: 'https://www.paribucineverse.com/y-filmi-izle' }] },
+  ]);
+  assert.equal(films[0].plot, 'Konu metni burada yeterince uzun bir özet olarak duruyor.');
+  assert.deepEqual(films[0].pages, ['https://www.beyazperde.com/filmler/film-1/', 'https://www.paribucineverse.com/x-filmi-izle']);
+  assert.equal(films[0].runtime, 190);
+  assert.deepEqual(films[1].pages, ['https://www.paribucineverse.com/y-filmi-izle']);
+  assert.equal(films[1].plot, '');
+});
+
+test('pagePlot: konu kutusu ya da sayfa açıklaması; site tanıtımı konu sayılmaz', () => {
+  assert.equal(pagePlot('<div class="movie-description"><p>Genç bir kadın, kaybolan kardeşinin izini sürerken şehrin karanlık yüzüyle tanışır.</p></div>'), 'Genç bir kadın, kaybolan kardeşinin izini sürerken şehrin karanlık yüzüyle tanışır.');
+  assert.equal(pagePlot('<meta property="og:description" content="Biletinial ile en güncel filmlerin biletlerini hemen satın al, seans saatlerini incele.">'), '');
+  assert.equal(pagePlot('<meta name="description" content="Bir kasabada geçen bu hikâyede iki eski dost yıllar sonra aynı davada karşı karşıya gelir.">'), 'Bir kasabada geçen bu hikâyede iki eski dost yıllar sonra aynı davada karşı karşıya gelir.');
+});
+
+test('vizyonPlot: önce film sayfaları, sonra Vikipedi (film maddesi, yıl ±1); sonuç saklanır', async () => {
+  const calls = [];
+  const store = new Map();
+  const cache = { get: async (k) => store.get(k), set: async (k, v) => store.set(k, v) };
+  const net = {
+    text: async (url) => { calls.push(url); if (url.includes('paribu')) return '<div class="synopsis">Uzayda mahsur kalan bir ekip, dünyaya dönmek için son bir yol arar ve beklenmedik bir dostla karşılaşır.</div>'; throw new Error('HTTP 404'); },
+    json: async (url) => {
+      calls.push(url);
+      if (url.endsWith(encodeURIComponent('Son_Dans_(2026_filmi)'))) return { type: 'standard', description: '2026 yapımı Türk filmi', extract: 'Son Dans, 2026 yapımı Türk dram filmidir. Film, emekli bir dansçının sahneye dönüşünü anlatır.' };
+      throw new Error('HTTP 404');
+    },
+  };
+  const a = await vizyonPlot({ net, cache, film: { id: 'v:a', name: 'Uzay', pages: ['https://www.beyazperde.com/filmler/film-1/', 'https://www.paribucineverse.com/a-filmi-izle'] }, now: 1 });
+  assert.match(a.plot, /^Uzayda mahsur kalan/);
+  assert.equal(a.src, 'https://www.paribucineverse.com/a-filmi-izle');
+  const b = await vizyonPlot({ net, cache, film: { id: 'v:b', name: 'Son Dans', year: 2026, pages: [] }, now: 1 });
+  assert.equal(b.src, 'vikipedi');
+  assert.match(b.plot, /emekli bir dansçının/);
+  assert.equal(await vizyonPlot({ net, cache, film: { id: 'v:b', name: 'Son Dans', year: 2026, pages: [] }, wiki: false, now: 1 }), null, 'Vikipedi kapalıyken yalnız sayfalar');
+  const n = calls.length;
+  await vizyonPlot({ net, cache, film: { id: 'v:a', name: 'Uzay', pages: ['https://www.paribucineverse.com/a-filmi-izle'] }, now: 2 });
+  assert.equal(calls.length, n, 'saklanan konu yeniden indirilmez');
+  assert.equal(await wikiPlot(net, { name: 'Son Dans', year: 2010 }), '', 'yılı tutmayan madde alınmaz');
+});
+
+test('bilgi ekranı ve vitrin: sitenin Türkçe konusu önce; İngilizce arayüzde gösterilmez; çeviri siteninkini ezmez', () => {
+  const app = readFileSync(new URL('../www/js/app.js', import.meta.url), 'utf8');
+  const html = titleInfoHtml({ name: 'X', type: 'movie', plot: 'Türkçe konu metni yeterince uzun bir cümle olarak burada.', runtime: 143, genres: ['Aile'] }, { description: 'English plot' });
+  assert.match(html, /Türkçe konu metni/);
+  assert.match(html, /<span>143 dk<\/span><span>Aile<\/span>/);
+  assert.match(releaseHeroHtml({ name: 'X', plot: 'Kısa konu', genres: ['Aile'] }), /<p class="hero-p">Kısa konu<\/p>/);
+  assert.match(app, /const film = wantsTurkishPlot\(lang\(\)\) \? film0 : \{ \.\.\.film0, plot: '' \};/);
+  assert.match(app, /paint: \(it\) => releaseHeroHtml\(wantsTurkishPlot\(lang\(\)\) \? it\.f : \{ \.\.\.it\.f, plot: '' \}\)/);
+  assert.match(app, /tr === text \|\| p\.dataset\.src === 'site'\) return;/);
+  assert.match(app, /vizyonPlot\(\{ net, cache: store\.cache, film, wiki: !en \}\)\.then\(\(r\) => sitePlot\(body, r\)/);
 });

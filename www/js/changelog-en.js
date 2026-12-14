@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  292: {
+    title: 'Plots for films in cinemas',
+    items: [
+      'Plots of films now showing come from the cinema site itself; machine translation is used only when nothing else is found',
+      'The info screen also fills in runtime, genre, director and cast from the cinema site',
+      'If the list has no plot, the film’s own page is tried, then Turkish Wikipedia',
+    ],
+  },
   291: {
     title: 'Film schedule is back',
     items: [

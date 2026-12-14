@@ -300,11 +300,12 @@ export function releaseRows(films) {
 }
 export function releaseHeroHtml(f) {
   const img = f.poster ? `<img src="${esc(f.poster)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
-  const meta = [f.type === 'series' ? 'Dizi' : 'Film', f.year || ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('');
+  const meta = [f.type === 'series' ? 'Dizi' : 'Film', f.year || '', ...(Array.isArray(f.genres) ? f.genres.slice(0, 2) : [])].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('');
+  const plot = f.plot ? `<p class="hero-p">${esc(f.plot)}</p>` : ''; // sinema sitesinin Türkçe konusu
   const btns = f.inLib
     ? `<button class="hero-b hero-b-play" data-sc="play">${ic('play')}<span>${f.type === 'series' ? 'İzle' : 'Oynat'}</span></button><button class="hero-b" data-sc="open">${ic('info')}<span>Ayrıntı</span></button>`
     : `<button class="hero-b hero-b-play" data-sc="open">${ic('play')}<span>Fragman ve bilgi</span></button>`;
-  return `<div class="nw-hp"><i>${esc(initialsOf(f.name))}</i>${img}</div><div class="sc-x"><h2 class="hero-t">${esc(f.name)}</h2><div class="hero-m"><b class="hero-r">${f.inLib ? 'Listende' : 'Listende yok'}</b>${meta}</div><div class="sc-btns">${btns}</div></div>`;
+  return `<div class="nw-hp"><i>${esc(initialsOf(f.name))}</i>${img}</div><div class="sc-x"><h2 class="hero-t">${esc(f.name)}</h2><div class="hero-m"><b class="hero-r">${f.inLib ? 'Listende' : 'Listende yok'}</b>${meta}</div>${plot}<div class="sc-btns">${btns}</div></div>`;
 }
 
 // ---- listede olmayan yapım için bilgi ekranı (Cinemeta ayrıntısından) ----
@@ -312,6 +313,10 @@ export function titleInfoHtml(film, detail, loading = false) {
   const d = detail || {};
   const poster = d.poster || film.poster;
   const posterHtml = poster ? `<img src="${esc(poster)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : esc(initialsOf(film.name));
-  const chips = [film.type === 'series' ? 'Dizi' : 'Film', d.year || film.year || '', String(d.runtime || '').replace(/\s*min\b/i, ' dk'), ...(d.genres || []).map(genreTr)].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join('');
-  return `<div class="dt"><div class="dt-tr" id="ti-trailer"></div><div class="dt-pos">${posterHtml}</div><div class="dt-head"><h1 class="dt-t">${esc(film.trTitle || d.name || film.name)}</h1><div class="dt-m">${chips}</div><div class="dt-btns"><button class="btn lg" disabled>${ic('alert-triangle')}Listenizde yok</button></div></div><div class="dt-body"><h2>Hakkında</h2><p class="dt-plot">${loading ? '<span class="dt-load">Yükleniyor…</span>' : esc(d.description || 'Bu yapım için özet bulunamadı.')}</p><div class="dt-pp" id="ti-people"></div></div></div>`;
+  // Sinema sitesinden gelen film (vizyon): süre, tür ve Türkçe konu siteden; Cinemeta kaydı varsa onunkiler önce (konu hariç: Türkçe olan önce)
+  const runtime = String(d.runtime || '').replace(/\s*min\b/i, ' dk') || (film.runtime ? `${film.runtime} dk` : '');
+  const genres = d.genres && d.genres.length ? d.genres.map(genreTr) : Array.isArray(film.genres) ? film.genres : [];
+  const plot = film.plot || d.description;
+  const chips = [film.type === 'series' ? 'Dizi' : 'Film', d.year || film.year || '', runtime, ...genres].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join('');
+  return `<div class="dt"><div class="dt-tr" id="ti-trailer"></div><div class="dt-pos">${posterHtml}</div><div class="dt-head"><h1 class="dt-t">${esc(film.trTitle || d.name || film.name)}</h1><div class="dt-m">${chips}</div><div class="dt-btns"><button class="btn lg" disabled>${ic('alert-triangle')}Listenizde yok</button></div></div><div class="dt-body"><h2>Hakkında</h2><p class="dt-plot">${loading ? '<span class="dt-load">Yükleniyor…</span>' : esc(plot || 'Bu yapım için özet bulunamadı.')}</p><div class="dt-pp" id="ti-people"></div></div></div>`;
 }

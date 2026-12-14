@@ -204,7 +204,7 @@ test('bağlantı: film ve dizi ekranı fragman/oyuncu alanlarını taşır; oyun
   assert.match(app, /chkRow\('trailerFind', 'Fragmanı otomatik ara'/);
   assert.match(app, /const trailerOn = \(\) => !kidActive\(\) && !isTvUi\(\)/, 'TV ve çocuk modunda fragman yok');
   assert.match(app, /const people = kidActive\(\) \? \[\] : peopleOf\(detail, provider\)/, 'çocuk modunda oyuncu kartı (ve fotoğraf araması) yok');
-  assert.match(app, /if \(own\) return film\.type === 'series' \? openSeries\(own\) : openMovie\(own\)/, 'listedeyse kendi ekranı');
+  assert.match(app, /if \(own\) return film0\.type === 'series' \? openSeries\(own\) : openMovie\(own\)/, 'listedeyse kendi ekranı');
   assert.match(app, /auto: !extras\.shown/, 'dizi yeniden çizilince fragman yeniden başlamaz');
 });
 
@@ -284,8 +284,8 @@ test('bağlantı: bilgi ekranı özeti Türkçeye çevrilir; çeviri gelene kada
   const app = kaynak('www/js/app.js');
   assert.match(app, /import \{ translateToTr, wantsTurkishPlot \} from '\.\/translate\.js'/);
   assert.match(app, /if \(!p \|\| !text \|\| !wantsTurkishPlot\(lang\(\)\)\) return;/, 'İngilizce modda özet çevrilmez');
-  assert.match(app, /translatePlot\(body, detail && detail\.description\);/);
-  assert.match(app, /if \(!body\.isConnected \|\| !p\.isConnected \|\| !tr \|\| tr === text\) return;/, 'çeviri yoksa özgün metin kalır');
+  assert.match(app, /const en = detail && detail\.description;\n\s+if \(en\) translatePlot\(body, en\);/);
+  assert.match(app, /if \(!body\.isConnected \|\| !p\.isConnected \|\| !tr \|\| tr === text \|\| p\.dataset\.src === 'site'\) return;/, 'çeviri yoksa özgün metin kalır; sinema sitesinin Türkçe konusu ezilmez');
   assert.match(app, /const o = e\.target\.closest\('\[data-orig\]'\);\n\s+if \(o\) togglePlot\(body\);/);
   assert.match(app, /'Türkçe çeviriyi göster' : 'Özgün metni göster'/);
 });
