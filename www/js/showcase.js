@@ -2,7 +2,7 @@
 // Ana ekran, Canlı TV, Film ve Diziler ile aynı dil; sayfalar (Radyo, Bugün TV'de, Spor, Medya merkezi…) genel vitrin yerine kendi bandını taşır.
 // Saf ölçü/gezinme kuralları shelves.js'tedir; burada yalnız bant + satır yerleşimi ve odak → bant bağı vardır.
 import { Shelves, SHELF_CAP, shelfSizes } from './shelves.js';
-import { icon } from './ui.js';
+import { icon, imgSrcAttrs } from './ui.js';
 import { esc } from './util.js';
 import { rowCapFs, DEFAULT_CAPTION, captionPx } from './caption.js';
 
@@ -106,9 +106,10 @@ export function lcSizes(el, w, h, lines = 2) {
   const { px, scale } = lcSetup(el, w < 700, lines);
   return shelfSizes({ viewW: w, viewH: h, scale, capPx: px, ...LC_SIZE });
 }
-// o: { attrs, logo (adres), art (hazır html: logo yerine simge/küçük resim), name (logo yoksa baş harfleri), title, sub, pct (0–100 ya da null), badge (metin), fav (null | bool), cls, tl2 (başlık 2 satır) }
+// o: { attrs, logo (adres), logoAlt (yedek adresler: yüklenemezse sırayla), art (hazır html: logo yerine simge/küçük resim), name (logo yoksa baş harfleri), title, sub, pct (0–100 ya da null), badge (metin), fav (null | bool), cls, tl2 (başlık 2 satır) }
 export function lcHtml(o) {
-  const logo = o.art != null ? o.art : o.logo ? `<img src="${esc(o.logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(String(o.name || o.title || '?').slice(0, 2).toUpperCase())}</span>`;
+  const imgA = o.art != null ? '' : imgSrcAttrs([o.logo, ...(o.logoAlt || [])]);
+  const logo = o.art != null ? o.art : imgA ? `<img ${imgA} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : `<span>${esc(String(o.name || o.title || '?').slice(0, 2).toUpperCase())}</span>`;
   const fav = o.fav == null ? '' : `<button class="lc-fav${o.fav ? ' on' : ''}" data-fav tabindex="-1" aria-label="${o.fav ? 'Favoriden çıkar' : 'Favoriye ekle'}">${icon(o.fav ? 'star-on' : 'star')}</button>`;
   const bar = o.pct == null ? '' : `<div class="lc-bar"><i style="width:${Math.max(0, Math.min(100, Math.round(o.pct)))}%"></i></div>`;
   const badge = o.badge ? `<span class="lc-badge">${esc(o.badge)}</span>` : '';

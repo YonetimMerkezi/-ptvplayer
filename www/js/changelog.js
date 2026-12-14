@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 296,
+    title: 'Logolar ve oyuncu fotoğrafları için yedekler',
+    items: [
+      'Listede logosu olmayan ya da logosu açılmayan kanallarda kanal logosu ortak logo veritabanından geliyor',
+      'Kulüp arması açılmazsa ikinci bir kaynaktaki arma deneniyor',
+      'Fotoğrafı bulunamayan oyuncularda TVmaze ve Vikipedi de deneniyor',
+    ],
+  },
+  {
     id: 295,
     title: 'Takım adları her dilde eşleşiyor',
     items: [

@@ -1,6 +1,6 @@
 // Takım simgeleri: milli takımlar için ülke bayrağı (ad → ISO kodu → flagcdn.com), kulüpler için rozet (ESPN logosu; yoksa TheSportsDB aramasından).
 // Saf mantık (ağ dışarıdan verilir). Ekran sports-ui.js ve sports-detail-ui.js'te.
-import { norm, teamKeys, clubLogo } from './sports.js';
+import { norm, teamKeys, clubLogo, clubOf } from './sports.js';
 
 export const FLAG_HOST = 'https://flagcdn.com';
 export const BADGE_HOST = 'https://www.thesportsdb.com/api/v1/json/123';
@@ -264,22 +264,26 @@ export const initialOf = (label) => {
   return m ? m[0].toLocaleUpperCase('tr') : '?';
 };
 
-// Takımın gösterilecek simgesi: { src, flag }. İki takım da milli takımsa bayrak (tutarlı görünüm); yoksa kaynağın logosu (ESPN); yoksa rozet araması (badgeOf).
+// Takımın gösterilecek simgesi: { src, alt, flag }. İki takım da milli takımsa bayrak (tutarlı görünüm); yoksa kaynağın logosu (ESPN); yoksa kulüp sözlüğünün
+// arması (Wikidata); o da yoksa rozet araması (badgeOf). alt: src yüklenemezse sırayla denenecek adresler (sözlük arması).
 // src '' ise yer tutucu (baş harf) gösterilir.
 export function sideLogo(side, other, badgeOf = () => '') {
   const a = nationCode(side.name);
   const b = nationCode(other.name);
-  if (a && b) return { src: flagUrl(a), flag: true };
+  if (a && b) return { src: flagUrl(a), alt: [], flag: true };
+  const dict = clubOf(side.name);
+  const fromDict = dict ? [dict.logo, dict.badge].filter(Boolean) : [];
   const club = clubLogo(side.name); // adı/arması değişmiş kulüp: kaynak eski armayı ya da hiç logo vermese de güncel arma
-  if (club) return { src: club, flag: false };
-  if (side.logo) return { src: side.logo, flag: false };
-  return { src: badgeOf(side.name) || '', flag: false };
+  const list = [club, side.logo, ...fromDict].filter(Boolean);
+  if (!list.length) list.push(badgeOf(side.name) || '');
+  return { src: list[0], alt: [...new Set(list.slice(1))].filter((u) => u && u !== list[0]), flag: false };
 }
 
 // Simge kutusu: altta baş harf (CSS ::before, metin değil), üstte görsel; görsel yüklenince harf gizlenir, yüklenemezse görsel kalkar ve harf kalır.
 export function logoHtml(lg, label, esc) {
+  const alt = Array.isArray(lg.alt) && lg.alt.length ? ` data-alt="${esc(lg.alt.join('|'))}"` : '';
   const img = lg.src
-    ? `<img src="${esc(lg.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">`
+    ? `<img src="${esc(lg.src)}"${alt} alt="" loading="lazy" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="zvImg(this)">`
     : '';
   return `<span class="sp-flag${lg.flag ? ' fl' : ''}" data-i="${esc(initialOf(label))}">${img}</span>`;
 }

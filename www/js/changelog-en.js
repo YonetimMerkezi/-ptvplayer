@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  296: {
+    title: 'Fallbacks for logos and actor photos',
+    items: [
+      'Channels with no logo, or a logo that fails to load, get their logo from a shared logo database',
+      'If a club crest fails to load, a crest from a second source is tried',
+      'For actors with no photo, TVmaze and Wikipedia are tried too',
+    ],
+  },
   295: {
     title: 'Team names match in every language',
     items: [

@@ -4,7 +4,7 @@ import { guideBlocks, guideNameParts, guideCatIconName } from './guide.js';
 import { createStore } from './store.js';
 import { startI18n, loc, lang, LANG_CHOICES, normalizeLang } from './i18n.js';
 import { createNet } from './net.js';
-import { loadFreeData, matchFree, mergeEpgData } from './epg-free.js';
+import { loadFreeData, matchFree, mergeEpgData, chanKey } from './epg-free.js';
 import {
   loadCatalog, catalogToStorable, catalogFromStorable, catalogFromStorableAsync, emptyCatalog, search, groupList, inGroup,
   playTargets, buildAltIndex, altsOf, loadSeriesInfo, loadVodInfo, peekVodInfo, loadShortEpg, loadEpg, epgSourceUrls, EpgView,
@@ -29,7 +29,7 @@ import {
 } from './cats.js';
 import { initNav, pushLayer, popLayer, topLayer } from './nav.js';
 import { nativePlugin as getNativePlugin } from './bridge.js';
-import { $, $$, icon, toast, logo, openSheet, openPage, fmtAgo } from './ui.js';
+import { $, $$, icon, toast, logo, openSheet, openPage, fmtAgo, imgSrcAttrs, chanAlt, setChanLogoAlt } from './ui.js';
 import { marquee } from './marquee.js';
 import { holeClip } from './hole.js';
 import { THEMES, THEME_MODES, DEFAULT_THEME, applyTheme, cleanProThemes, isProTheme, previewUrl } from './theme.js';
@@ -1382,7 +1382,8 @@ function paintHero(it, info, final) {
 function paintLiveHero(box, it) {
   document.documentElement.classList.toggle('hero-pvon', heroPvAllowed()); // yayın penceresi için yer ayrılır (CSS): vitrin sağda pencere, solda kanal bilgisi
   const m = liveHeroModel(it, S.epg.nowNext(it));
-  const logoHtml = m.logo ? `<img src="${esc(m.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(m.title.slice(0, 2).toUpperCase())}</span>`;
+  const logoA = imgSrcAttrs([m.logo, ...chanAlt(it.name)]); // sağlayıcının logosu yoksa/yüklenemezse kanal logosu eşlemi
+  const logoHtml = logoA ? `<img ${logoA} alt="" referrerpolicy="no-referrer">` : `<span>${esc(m.title.slice(0, 2).toUpperCase())}</span>`;
   const nowHtml = m.now
     ? `<div class="hero-m"><b class="hero-r">${esc(m.now.t)}</b><span>${esc(fmtClock(m.now.s))} – ${esc(fmtClock(m.now.e))}</span></div><div class="hero-bar"><i style="width:${Math.round(m.progress * 100)}%"></i></div>${m.now.d ? `<p class="hero-p">${esc(m.now.d)}</p>` : m.next ? `<p class="hero-p"><b>Sonra</b> ${esc(fmtClock(m.next.s))} ${esc(m.next.t)}</p>` : ''}`
     : `<div class="hero-m"><span>${setting('epgRows') ? 'Program bilgisi yok' : 'Program rehberi kapalı'}</span></div>`;
@@ -2378,7 +2379,7 @@ function liveRow(it, i) {
   const sub = bad ? 'Çalışmıyor olabilir' : nn.now ? nn.now.t : it.group || '';
   const sel = split && S.pv && S.pv.id === it.id;
   const num = split && setting('numbers') ? `<span class="num">${it.num || i + 1}</span>` : '';
-  return `<div class="row${sel ? ' sel' : ''}${bad ? ' bad' : ''}${kc(i)}" role="button" tabindex="0" data-i="${i}">${num}${logo(it.logo, it.name)}<div class="meta"><div class="nm"><span class="mq-i">${esc(it.name)}</span></div><div class="sub"><span class="mq-i">${esc(sub)}</span></div>${nn.now ? `<div class="bar"><i style="width:${Math.round(nn.progress * 100)}%"></i></div>` : ''}</div><button class="act ${fav ? 'on' : ''}" data-fav aria-label="Favori">${icon(fav ? 'star-on' : 'star')}</button><button class="act" data-epg aria-label="Program rehberi">${icon('list')}</button></div>`;
+  return `<div class="row${sel ? ' sel' : ''}${bad ? ' bad' : ''}${kc(i)}" role="button" tabindex="0" data-i="${i}">${num}${logo(it.logo, it.name, chanAlt(it.name))}<div class="meta"><div class="nm"><span class="mq-i">${esc(it.name)}</span></div><div class="sub"><span class="mq-i">${esc(sub)}</span></div>${nn.now ? `<div class="bar"><i style="width:${Math.round(nn.progress * 100)}%"></i></div>` : ''}</div><button class="act ${fav ? 'on' : ''}" data-fav aria-label="Favori">${icon(fav ? 'star-on' : 'star')}</button><button class="act" data-epg aria-label="Program rehberi">${icon('list')}</button></div>`;
 }
 
 function categoryTile(c, i, kind) {
@@ -2394,7 +2395,8 @@ function categoryTile(c, i, kind) {
 }
 function liveTile(it, i) {
   const fav = isFav(it);
-  const logoHtml = it.logo ? `<img src="${esc(it.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(it.name.slice(0, 2).toUpperCase())}</span>`;
+  const logoA = imgSrcAttrs([it.logo, ...chanAlt(it.name)]);
+  const logoHtml = logoA ? `<img ${logoA} alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span>${esc(it.name.slice(0, 2).toUpperCase())}</span>`;
   return `<div class="live-tile" role="button" tabindex="0" data-i="${i}"><div class="live-tile-logo">${logoHtml}</div><b>${esc(it.name)}</b><button class="live-tile-fav${fav ? ' on' : ''}" data-fav aria-label="Favori">${icon(fav ? 'star-on' : 'star')}</button></div>`;
 }
 // ---- Yeni arayüz: Canlı TV kanal kutusu (yatay, logolu; ortak kutu showcase.js'te). Altında kanal adı ve şimdiki program (rehber varsa); logonun altında ince ilerleme çubuğu.
@@ -2408,7 +2410,7 @@ function liveCardH(cw) {
 function liveCard(it, attrs) {
   const bad = isBad(it.id);
   const nn = setting('epgRows') ? S.epg.nowNext(it) : { now: null };
-  return lcHtml({ attrs, logo: it.logo, name: it.name, title: it.name, sub: bad ? 'Çalışmıyor olabilir' : nn.now ? nn.now.t : it.group || '', pct: nn.now ? nn.progress * 100 : null, fav: isFav(it), cls: bad ? 'bad' : '', tl2: true });
+  return lcHtml({ attrs, logo: it.logo, logoAlt: chanAlt(it.name), name: it.name, title: it.name, sub: bad ? 'Çalışmıyor olabilir' : nn.now ? nn.now.t : it.group || '', pct: nn.now ? nn.progress * 100 : null, fav: isFav(it), cls: bad ? 'bad' : '', tl2: true });
 }
 // Uzun basma / menü tuşu: favori, program rehberi, kanal bilgisi, klasör; "Son izlenen" satırından açıldıysa listeden kaldırma da
 function liveItemSheet(it, fromRecent) {
@@ -3317,6 +3319,34 @@ function openNewReleases() {
 
 // Bir yapımın ekranı: listedeyse kendi film/dizi ekranı (Oynat), değilse "Listende yok" bilgi ekranı (önce fragman).
 // Cinemeta özeti İngilizce gelir: önce özgün metin görünür, çeviri gelince yerini alır; "Özgün metni göster" ile geri dönülür. Çeviri alınamazsa özgün metin kalır.
+// Kanal logosu yedekleri (veri-data/logolar.json; scripts/veri-derle.mjs iptv-org'dan her gün üretir): kanal adı anahtarı (chanKey) → logo adresi.
+// Sağlayıcı logosu vermeyen ya da logosu yüklenemeyen kanalda bu adres denenir (ui.js görsel yedek zinciri).
+const LOGO_MAP_URLS = ['https://raw.githubusercontent.com/YonetimMerkezi/-ptvplayer/veri-data/logolar.json', 'https://cdn.jsdelivr.net/gh/YonetimMerkezi/-ptvplayer@veri-data/logolar.json'];
+const LOGO_MAP_KEY = 'logolar:v1';
+function useChanLogos(json) {
+  const k = json && json.v === 1 && json.k && typeof json.k === 'object' ? json.k : null;
+  if (!k) return false;
+  setChanLogoAlt((name) => k[chanKey(name)] || '');
+  return true;
+}
+async function loadChanLogos() {
+  const hit = await store.cache.get(LOGO_MAP_KEY).catch(() => null);
+  const fresh = hit && useChanLogos(hit.json) && Date.now() - Number(hit.at || 0) < 7 * 864e5;
+  if (fresh) return;
+  await afterBoot(11000);
+  for (const url of LOGO_MAP_URLS) {
+    try {
+      const json = await net.json(`${url}?t=${Math.floor(Date.now() / 864e5)}`, { fast: true });
+      if (useChanLogos(json)) {
+        await store.cache.set(LOGO_MAP_KEY, { at: Date.now(), json }).catch(() => {});
+        return;
+      }
+    } catch {
+      /* sıradaki adres */
+    }
+  }
+}
+
 function translatePlot(body, text) {
   const p = $('.dt-plot', body);
   if (!p || !text || !wantsTurkishPlot(lang())) return; // İngilizce modda özet çevrilmez
@@ -5220,7 +5250,7 @@ function channelInfoSheet(it) {
   const rows = [['Kategori', it.group], ['Kanal no', it.num], ['Şimdi', nn.now && `${fmtClock(nn.now.s)} · ${nn.now.t}`], ['Sonra', nn.next && `${fmtClock(nn.next.s)} · ${nn.next.t}`], ['Yayın sunucusu', host]];
   openSheet({
     title: 'Kanal bilgisi',
-    html: `<div class="ci-head">${logo(it.logo, it.name)}<b>${esc(it.name)}</b></div><dl class="dt-facts ci-facts">${factsOf(rows)}</dl>`,
+    html: `<div class="ci-head">${logo(it.logo, it.name, chanAlt(it.name))}<b>${esc(it.name)}</b></div><dl class="dt-facts ci-facts">${factsOf(rows)}</dl>`,
   });
 }
 
@@ -5514,13 +5544,13 @@ function channelPicker(onPick, { guide = false } = {}) {
         const nn = S.epg.nowNext(it);
         const now = nn.now ? `${fmtClock(nn.now.s)} · ${nn.now.t}` : 'Program bilgisi yok';
         const next = nn.next ? `Sonra ${fmtClock(nn.next.s)} · ${nn.next.t}` : '';
-        return `<div class="row gd${kc(i)}" role="button" tabindex="0" data-i="${i}">${logo(it.logo, it.name)}<div class="meta"><div class="nm"><span class="mq-i">${esc(it.name)}</span></div><div class="sub"><span class="mq-i">${esc(now)}</span></div>${nn.now ? `<div class="bar"><i style="width:${Math.round(nn.progress * 100)}%"></i></div>` : ''}${next ? `<div class="sub nx"><span class="mq-i">${esc(next)}</span></div>` : ''}</div></div>`;
+        return `<div class="row gd${kc(i)}" role="button" tabindex="0" data-i="${i}">${logo(it.logo, it.name, chanAlt(it.name))}<div class="meta"><div class="nm"><span class="mq-i">${esc(it.name)}</span></div><div class="sub"><span class="mq-i">${esc(now)}</span></div>${nn.now ? `<div class="bar"><i style="width:${Math.round(nn.progress * 100)}%"></i></div>` : ''}${next ? `<div class="sub nx"><span class="mq-i">${esc(next)}</span></div>` : ''}</div></div>`;
       };
       const list = new VirtualList($('#pk-list', body), {
         rowH: scaled(guide ? 88 : 60),
         render: guide
           ? guideRow
-          : (it, i) => `<div class="row${kc(i)}" role="button" tabindex="0" data-i="${i}">${logo(it.logo, it.name)}<div class="meta"><div class="nm"><span class="mq-i">${esc(it.name)}</span></div><div class="sub"><span class="mq-i">${esc(it.group || '')}</span></div></div></div>`,
+          : (it, i) => `<div class="row${kc(i)}" role="button" tabindex="0" data-i="${i}">${logo(it.logo, it.name, it.kind === 'live' ? chanAlt(it.name) : [])}<div class="meta"><div class="nm"><span class="mq-i">${esc(it.name)}</span></div><div class="sub"><span class="mq-i">${esc(it.group || '')}</span></div></div></div>`,
         onTap: (i) => {
           const it = items[i];
           if (!it) return;
@@ -5556,7 +5586,7 @@ function guideRowHtml(it, ws, we, now) {
     }).join('')
     : `<div class="tl-prog none" style="--m:0;--d:${GUIDE_SPAN}"><span><b>Program bilgisi yok</b></span></div>`;
   const [nm, qual] = guideNameParts(it.name);
-  return `<div class="tl-row"><button class="tl-ch" data-ch="${esc(it.id)}" aria-label="${esc(it.name)}: günlük yayın akışı"><span class="tl-logo">${logo(it.logo, it.name)}</span><span class="tl-name"><b>${esc(nm)}</b>${qual ? `<small>${esc(qual)}</small>` : ''}</span></button><div class="tl-track">${cells}</div></div>`;
+  return `<div class="tl-row"><button class="tl-ch" data-ch="${esc(it.id)}" aria-label="${esc(it.name)}: günlük yayın akışı"><span class="tl-logo">${logo(it.logo, it.name, chanAlt(it.name))}</span><span class="tl-name"><b>${esc(nm)}</b>${qual ? `<small>${esc(qual)}</small>` : ''}</span></button><div class="tl-track">${cells}</div></div>`;
 }
 
 // Kategori satırı simgesi: adına göre (index.html simgeleri); "4K" metin rozetidir.
@@ -6155,7 +6185,7 @@ function globalSearch({ voice = false } = {}) {
       let loading = false;
       let missing = 0; // listesi henüz hiç indirilmemiş kaynak sayısı
       const srcLabel = (src) => (store.sources().length > 1 && scope === 'all' ? ` · ${esc(src.name)}` : '');
-      const row = (e, k, i) => `<button class="list-item" data-k="${k}" data-i="${i}">${logo(e.it.logo, e.it.name)}<span class="t">${esc(e.it.name)}<small>${esc(e.it.group || '')}${srcLabel(e.src)}</small></span></button>`;
+      const row = (e, k, i) => `<button class="list-item" data-k="${k}" data-i="${i}">${logo(e.it.logo, e.it.name, e.it.kind === 'live' ? chanAlt(e.it.name) : [])}<span class="t">${esc(e.it.name)}<small>${esc(e.it.group || '')}${srcLabel(e.src)}</small></span></button>`;
       // Başka kaynakta gizli/kilitli kategoriler, gizlenen kanallar ve çocuk modu izinleri burada da geçerlidir.
       const visibleIn = (src) => (kind, list) => {
         if (src.id === sid()) return visibleAll(kind);
@@ -6988,7 +7018,7 @@ function healthSheet() {
         render: (it, i) => {
           const r = eff(it.id);
           const st = healthStatus(r);
-          return `<div class="row hs ${st}${r && r.hist ? ' old' : ''}" role="button" tabindex="0" data-i="${i}">${logo(it.logo, it.name)}<div class="meta"><div class="nm"><span class="mq-i">${esc(it.name)}</span></div><div class="sub"><span class="mq-i">${esc(r ? line(r) : it.group || '')}</span></div></div>${st ? `<span class="hs-dot ${st}" aria-hidden="true"></span>` : ''}</div>`;
+          return `<div class="row hs ${st}${r && r.hist ? ' old' : ''}" role="button" tabindex="0" data-i="${i}">${logo(it.logo, it.name, it.kind === 'live' ? chanAlt(it.name) : [])}<div class="meta"><div class="nm"><span class="mq-i">${esc(it.name)}</span></div><div class="sub"><span class="mq-i">${esc(r ? line(r) : it.group || '')}</span></div></div>${st ? `<span class="hs-dot ${st}" aria-hidden="true"></span>` : ''}</div>`;
         },
         onTap: (i) => {
           const it = shown[i];
@@ -8808,6 +8838,7 @@ function warmStart(tries = 0) {
   setInterval(() => refreshManaged().catch(() => {}), 10 * 60e3); // uygulama açık kaldıkça (TV'de saatlerce yayın): geri çekme/engelleme yarım saat içinde uygulanır
   afterBoot(5000).then(() => refreshRemoteConfig({ launch: true })).catch(() => {}); // Pro temaların güncel listesi ve bu cihaza verilmiş hediye üyelik
   afterBoot(9000).then(() => import('./sports.js')).then((m) => m.loadClubDict({ net, cache: store.cache })).catch(() => {}); // kulüp sözlüğü: spor ve Bugün TV'de maç eşleştirmesi (7 gün saklanır)
+  loadChanLogos(); // kanal logosu eşlemi: önbellekteki hemen, ağdakisi açılış sakinleşince (7 gün saklanır)
   setTimeout(() => maybeWhatsNew(), 1800);
   try {
     await activate(src.id);

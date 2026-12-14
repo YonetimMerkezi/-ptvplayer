@@ -1,5 +1,6 @@
 // Uygulamanın dış veri dosyaları (GitHub Actions, her gün): `veri-data` dalına yazılır, uygulama oradan okur (APK derlemesini tetiklemez).
-//  kulupler.json — kulüp sözlüğü: Wikidata'daki kulüplerin bütün dillerdeki adları/takma adları + TheSportsDB'nin alternatif adları ve rozetleri.
+//  kulupler.json — kulüp sözlüğü: Wikidata'daki futbol kulüplerinin bütün Latin harfli dillerdeki adları/takma adları ve armaları.
+//                  (TheSportsDB'nin takım listesi ücretsiz anahtarla her lig için aynı örnek takımları döndürüyor: kullanılmıyor; rozet uygulamada arama ile gelir.)
 //                  Kaynaklar aynı kulübü farklı yazar ("Kızılyıldız" / "Crvena zvezda" / "Red Star Belgrade"): eşleştirme kulüp kimliğine bağlanır.
 //  logolar.json  — kanal logosu eşlemi: iptv-org kanal ve logo veritabanından Türkiye kanalları (kanal adı anahtarı → logo adresi).
 //  fikstur.json  — maç takvimi yedeği: API_FOOTBALL_KEY tanımlıysa API-Football'dan dünden 6 gün sonrasına (her gün tek istek).
@@ -31,13 +32,10 @@ const LEAGUES_EN = [
   'Süper Lig', 'TFF First League', 'TFF Second League', 'TFF Third League',
   'Premier League', 'EFL Championship', 'La Liga', 'Serie A', 'Bundesliga', 'Ligue 1', 'Eredivisie', 'Primeira Liga', 'Belgian Pro League',
   'Scottish Premiership', 'Russian Premier League', 'Ukrainian Premier League', 'Super League Greece', 'Swiss Super League', 'Austrian Football Bundesliga',
-  'Danish Superliga', 'Czech First League', 'Serbian SuperLiga', 'Croatian Football League', 'Ekstraklasa', 'Allsvenskan', 'Eliteserien',
+  'Austrian Bundesliga', 'Danish Superliga', 'Czech First League', 'Serbian SuperLiga', 'Croatian Football League', 'Ekstraklasa', 'Allsvenskan', 'Eliteserien',
   'Israeli Premier League', 'Cypriot First Division', 'Azerbaijan Premier League', 'Saudi Pro League', 'Liga I', 'Nemzeti Bajnokság I', 'Kazakhstan Premier League',
 ];
 const LANGS = ['tr', 'en', 'de', 'es', 'it', 'fr', 'pt', 'nl', 'sr', 'hr', 'cs', 'pl', 'ro', 'hu', 'sv', 'da', 'nb', 'az'];
-// TheSportsDB lig kimlikleri (lookup_all_teams): uygulamanın hafta kaynağıyla aynı Türkiye ve büyük ligler
-const TSDB_LEAGUES = [4339, 4676, 4679, 4328, 4329, 4335, 4332, 4331, 4334, 4337, 4344, 4338, 4330, 4336, 4355];
-const TSDB = 'https://www.thesportsdb.com/api/v1/json/123';
 // Tek sözcüklü anahtar ancak ayırt ediciyse: şehir/genel sözcük değil, en az 6 harf
 const CITY = new Set(['istanbul', 'ankara', 'izmir', 'london', 'madrid', 'milan', 'milano', 'roma', 'manchester', 'liverpool', 'glasgow', 'lisbon', 'lizbon', 'paris', 'munich', 'munih', 'moscow', 'moskova', 'kiev', 'kyiv', 'belgrade', 'belgrad', 'prague', 'prag', 'athens', 'atina', 'bucharest', 'budapest', 'vienna', 'viyana', 'sevilla', 'seville', 'valencia', 'genoa', 'turin', 'torino', 'napoli', 'lyon', 'marseille', 'porto', 'braga', 'club', 'football', 'futbol', 'sport', 'spor', 'kulubu', 'united', 'city']);
 export const keyOk = (k) => {
@@ -60,7 +58,8 @@ const commonsThumb = (file) => (file ? `https://commons.wikimedia.org/wiki/Speci
 async function kulupler() {
   const q = `SELECT ?club ?lname ?lbl ?logo WHERE {
   VALUES ?lname { ${LEAGUES_EN.map((l) => `"${l}"@en`).join(' ')} }
-  ?league rdfs:label ?lname .
+  ?league rdfs:label ?lname ;
+          wdt:P641 wd:Q2736 .
   ?club wdt:P118 ?league .
   { ?club rdfs:label ?lbl } UNION { ?club skos:altLabel ?lbl }
   FILTER(LANG(?lbl) IN (${LANGS.map((l) => `"${l}"`).join(', ')}))
@@ -82,40 +81,6 @@ async function kulupler() {
   console.log(`Wikidata: ${clubs.size} kulüp`);
   for (const l of LEAGUES_EN) console.log(`  ${l}: ${perLeague[l] || 0}`);
 
-  // TheSportsDB: alternatif adlar ve rozet; Wikidata kulübüne ortak anahtarla bağlanır, bağlanamazsa kendi kaydı olur
-  const keyIndex = () => {
-    const m = new Map();
-    for (const c of clubs.values()) for (const n of c.names) for (const k of keysOf(n)) {
-      if (!m.has(k)) m.set(k, new Set());
-      m.get(k).add(c.id);
-    }
-    return m;
-  };
-  let idx = keyIndex();
-  let tsdbN = 0;
-  for (const lg of TSDB_LEAGUES) {
-    let teams = [];
-    try {
-      const j = await net.json(`${TSDB}/lookup_all_teams.php?id=${lg}`);
-      teams = Array.isArray(j && j.teams) ? j.teams : [];
-    } catch (e) {
-      console.log(`TheSportsDB ${lg}: ${e.message}`);
-    }
-    console.log(`TheSportsDB lig ${lg}: ${teams.length} takım${teams[0] ? ` (${teams[0].strLeague})` : ''}`);
-    for (const t of teams) {
-      const names = [t.strTeam, t.strTeamShort, ...String(t.strTeamAlternate || '').split(',')].map((x) => String(x || '').trim()).filter((x) => x.length >= 3);
-      const ids = new Set();
-      for (const n of names) for (const k of keysOf(n)) for (const id of idx.get(k) || []) ids.add(id);
-      let c = ids.size === 1 ? clubs.get([...ids][0]) : null;
-      if (!c) clubs.set(`t${t.idTeam}`, (c = { id: `t${t.idTeam}`, names: new Set(), logo: '', leagues: new Set([t.strLeague || '']) }));
-      for (const n of names) c.names.add(n);
-      if (t.strBadge && /^https:\/\//.test(t.strBadge)) c.badge = t.strBadge;
-      tsdbN++;
-    }
-    idx = keyIndex();
-    await sleep(2100); // TheSportsDB: dakikada ~30 istek
-  }
-
   // Anahtar → kulüp; birden çok kulübe düşen anahtar belirsizdir, atılır
   const c = [];
   const k = {};
@@ -132,7 +97,7 @@ async function kulupler() {
       } else k[key] = i;
     }
   }
-  console.log(`Kulüp sözlüğü: ${c.length} kulüp, ${Object.keys(k).length} anahtar (${amb.size} belirsiz anahtar atıldı), TheSportsDB ${tsdbN} takım`);
+  console.log(`Kulüp sözlüğü: ${c.length} kulüp, ${Object.keys(k).length} anahtar (${amb.size} belirsiz anahtar atıldı)`);
   if (c.length < 100) throw new Error(`çok az kulüp (${c.length})`);
   await write('kulupler.json', { v: 1, at: now, k, c });
 }

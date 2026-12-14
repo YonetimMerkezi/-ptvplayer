@@ -1,6 +1,8 @@
 // Oyuncu / yönetmen fotoğrafları. Cinemeta kişi fotoğrafı vermez (yalnız adlar); fotoğraf Wikidata'dan (P18 → Wikimedia Commons) bulunur:
 //  1) yapımın IMDb kimliğinden oyuncu kadrosu (P161) ve yönetmenler (P57) — en doğru eşleşme, tek istek;
 //  2) hâlâ fotoğrafı olmayan adlar için ada göre (oyuncu / yönetmen mesleği olan insanlar, en çok bağlantılı olan seçilir) — tek istek.
+//  3) Wikidata'da fotoğrafı olmayan (çoğu Türk dizi oyuncusu) en çok EXTRA_MAX ad için yedekler: TVmaze kişi araması (ad birebir), sonra
+//     Vikipedi özeti (Türkçe, sonra İngilizce; açıklamasında oyuncu/yönetmen/sunucu geçen madde) — ikisi de anahtarsız.
 // Sonuçlar kişi başına önbelleğe yazılır (bulunamayan kısa süre). Ağ hatasında sessizce boş döner, önbelleğe yazılmaz.
 import { sparql, sparqlStr, rowsOf } from './wdqs.js';
 import { fold } from './util.js';
@@ -8,6 +10,7 @@ import { fold } from './util.js';
 export const PHOTO_TTL = 30 * 86400000;
 export const PHOTO_MISS_TTL = 3 * 86400000;
 export const MAX_NAMES = 30;
+export const EXTRA_MAX = 8;
 const IMDB_ID = /^tt\d+$/;
 const ACTOR = 'wd:Q33999'; // oyuncu (alt meslekleri dahil: film/dizi/ses oyuncusu)
 const DIRECTOR = 'wd:Q2526255'; // film yönetmeni
@@ -42,6 +45,30 @@ export function parsePhotos(json) {
   return out;
 }
 
+// ---- yedekler: TVmaze ve Vikipedi ----
+const PERSON_DESC = /(oyuncu|aktör|aktris|yönetmen|yonetmen|komedyen|sunucu|senarist|actor|actress|director|comedian|filmmaker|presenter|screenwriter)/i;
+export async function tvmazePhoto(net, name) {
+  const json = await net.json('https://api.tvmaze.com/search/people?q=' + encodeURIComponent(name), { fast: true });
+  const want = nameKey(name);
+  const hit = (Array.isArray(json) ? json : []).map((x) => x && x.person).find((p) => p && nameKey(p.name) === want && p.image);
+  const url = hit ? String(hit.image.medium || hit.image.original || '') : '';
+  return /^https:\/\//.test(url) ? url : '';
+}
+export async function wikiPhoto(net, name) {
+  for (const host of ['tr', 'en']) {
+    let j = null;
+    try {
+      j = await net.json(`https://${host}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(name).trim().replace(/ /g, '_'))}`, { fast: true });
+    } catch {
+      continue; // madde yok (404)
+    }
+    if (!j || j.type !== 'standard' || !j.thumbnail || !PERSON_DESC.test(`${j.description || ''} ${String(j.extract || '').slice(0, 160)}`)) continue;
+    const url = String(j.thumbnail.source || '');
+    if (/^https:\/\//.test(url)) return url;
+  }
+  return '';
+}
+
 // names: görünen adlar. Dönen Map: nameKey(ad) → https fotoğraf adresi (yalnız bulunanlar)
 export async function loadPersonPhotos({ net, cache = null, names, imdbId = '', now = Date.now() }) {
   const uniq = [...new Map((Array.isArray(names) ? names : []).filter((n) => typeof n === 'string' && n.trim()).map((n) => [nameKey(n), n.trim()])).entries()].slice(0, MAX_NAMES);
@@ -66,6 +93,15 @@ export async function loadPersonPhotos({ net, cache = null, names, imdbId = '', 
     try {
       for (const [k, u] of parsePhotos(await sparql(net, byNameQuery(rest.map(([, n]) => n))))) found.set(k, u);
     } catch { failed = true; }
+  }
+  for (const [k, n] of need.filter(([key]) => !found.has(key)).slice(0, EXTRA_MAX)) {
+    let url = '';
+    try {
+      url = (await tvmazePhoto(net, n)) || (await wikiPhoto(net, n));
+    } catch {
+      failed = true;
+    }
+    if (url) found.set(k, url);
   }
   for (const [k] of need) {
     const url = found.get(k) || '';

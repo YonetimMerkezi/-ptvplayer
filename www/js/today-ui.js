@@ -3,7 +3,7 @@
 import { needPro } from './membership.js';
 import { loc, lang } from './i18n.js';
 import { esc, fmtClock, fold } from './util.js';
-import { $, icon, logo, openPage, openSheet } from './ui.js';
+import { $, icon, logo, chanAlt, openPage, openSheet } from './ui.js';
 import { KINDS, todayRows, todaySlots, dayStart, normalizeChannels, channelKind, kindOf, knownOther, sportsKeys, seriesTitleKey } from './today.js';
 import { SCHED_CACHE_KEY, loadSchedDay } from './sports-se.js';
 import { loadClubDict } from './sports.js';
@@ -393,7 +393,7 @@ export function openToday(env) {
         const pct = Math.min(100, Math.max(0, Math.round(((t - p.s) / Math.max(1, p.e - p.s)) * 100)));
         return `<div class="td-r ${state}" role="button" tabindex="0" data-i="${i}" data-k="${esc(`${id}|${p.s}`)}">
           <div class="td-t"><time>${fmtClock(p.s)}</time>${state === 'now' ? `<b class="td-now">${icon('play')}ŞİMDİ</b>` : `<small>${p.u ? '' : `${mins} dk`}</small>`}</div>
-          <div class="td-m"><b>${esc(p.t || 'Program')}</b><span>${esc(it.name)}${p.c ? ` · ${esc(p.c.split(' / ')[0])}` : ''}</span>${state === 'now' ? `<i class="td-pr" style="--p:${pct}%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><u></u></i>` : ''}</div>${logo(it.logo, it.name)}<button class="td-dots" type="button" data-more aria-label="Seçenekler">${icon('dots')}</button></div>`;
+          <div class="td-m"><b>${esc(p.t || 'Program')}</b><span>${esc(it.name)}${p.c ? ` · ${esc(p.c.split(' / ')[0])}` : ''}</span>${state === 'now' ? `<i class="td-pr" style="--p:${pct}%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><u></u></i>` : ''}</div>${logo(it.logo, it.name, chanAlt(it.name))}<button class="td-dots" type="button" data-more aria-label="Seçenekler">${icon('dots')}</button></div>`;
       })
       .join('');
     el.innerHTML = sourceNote + html + (res.truncated ? '<p class="hint td-more">Çok program var; ilk 400 gösteriliyor. Kanalları seçerek daraltın.</p>' : '');
@@ -452,7 +452,7 @@ export function openToday(env) {
     const bell = x.state === 'next' && !!env.reminders && realCh(x) && Number.isFinite(p.s);
     const has = bell && !!remOf(reminders, it, p);
     const sub = [it.name, p.c ? p.c.split(' / ')[0] : '', live || p.u ? '' : minText(progMins(p))].filter(Boolean).join(' · ');
-    return `<div class="td-nr ${x.state}${x.key === selKey ? ' sel' : ''}" role="button" tabindex="0" data-i="${i}" data-k="${esc(x.key)}"><span class="td-nt">${live ? '<b class="td-nlive"><i></i>ŞİMDİ</b>' : ''}<time>${esc(fmtClock(p.s))}</time></span>${logo(it.logo, it.name)}<span class="td-nm"><b>${esc(p.t || 'Program')}</b><small>${esc(sub)}</small>${live ? `<i class="td-np" style="--p:${pct}%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><u></u></i>` : ''}</span><span class="td-ne">${bell ? `<button class="td-nbell${has ? ' on' : ''}" type="button" tabindex="-1" data-bell aria-label="${has ? 'Hatırlatıcıyı kaldır' : 'Hatırlatıcı kur'}">${icon('bell')}</button>` : ''}</span></div>`;
+    return `<div class="td-nr ${x.state}${x.key === selKey ? ' sel' : ''}" role="button" tabindex="0" data-i="${i}" data-k="${esc(x.key)}"><span class="td-nt">${live ? '<b class="td-nlive"><i></i>ŞİMDİ</b>' : ''}<time>${esc(fmtClock(p.s))}</time></span>${logo(it.logo, it.name, chanAlt(it.name))}<span class="td-nm"><b>${esc(p.t || 'Program')}</b><small>${esc(sub)}</small>${live ? `<i class="td-np" style="--p:${pct}%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><u></u></i>` : ''}</span><span class="td-ne">${bell ? `<button class="td-nbell${has ? ' on' : ''}" type="button" tabindex="-1" data-bell aria-label="${has ? 'Hatırlatıcıyı kaldır' : 'Hatırlatıcı kur'}">${icon('bell')}</button>` : ''}</span></div>`;
   }
   function panelHtml(x) {
     const { it, p } = x;
@@ -477,7 +477,7 @@ export function openToday(env) {
     const alts = same ? tdAll.filter((y) => y.ch !== x.ch && fold(y.p.t || '') === same && Math.abs(y.p.s - p.s) <= 45 * 60e3 && !seen.has(y.ch) && seen.add(y.ch)).slice(0, 4) : [];
     return `<div class="td-npv"><div class="td-nscr"><div class="td-nbig">${it.logo ? `<img src="${esc(it.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span>${esc(String(it.name || '?').slice(0, 3).toUpperCase())}</span>`}</div>${badge}<span class="td-ntime">${esc(fmtClock(p.s))} – ${esc(fmtClock(p.e))}</span></div></div>
       <div class="td-npb"><h3>${esc(p.t || 'Program')}</h3><div class="td-nmeta">${meta}</div><div class="td-nacts">${acts.map((a, i) => (i === 0 ? a.replace('class="td-pa', 'class="td-pa go') : a)).join('')}</div>${p.d ? `<p class="td-nd">${esc(p.d)}</p>` : ''}
-      ${alts.length ? `<h4>Aynı anda yayında <small>${L(`${alts.length} kanal`, `${alts.length} channels`)}</small></h4><div class="td-nalt">${alts.map((y) => `<button class="td-na" type="button" data-alt="${esc(y.key)}">${logo(y.it.logo, y.it.name)}<span>${esc(y.it.name)}</span><small>${esc(fmtClock(y.p.s))}</small></button>`).join('')}</div>` : ''}</div>`;
+      ${alts.length ? `<h4>Aynı anda yayında <small>${L(`${alts.length} kanal`, `${alts.length} channels`)}</small></h4><div class="td-nalt">${alts.map((y) => `<button class="td-na" type="button" data-alt="${esc(y.key)}">${logo(y.it.logo, y.it.name, chanAlt(y.it.name))}<span>${esc(y.it.name)}</span><small>${esc(fmtClock(y.p.s))}</small></button>`).join('')}</div>` : ''}</div>`;
   }
   function drawSide() {
     const side = q('#td-side');
@@ -564,7 +564,7 @@ export function openToday(env) {
       const shown = pickItems.filter((it) => !t || fold(it.name).includes(t)).sort((a, b) => Number(chosen.has(b.id)) - Number(chosen.has(a.id))).slice(0, 150);
       pq('#td-ph').textContent = filmOnly ? 'Yalnız seçtiğiniz kanallardaki EPG tarafından açıkça Film/Sinema olarak tanımlanan programlar gösterilir. Tür bilgisi olmayan yayınlar tahminle eklenmez.' : (sel.length ? `${sel.length} kanal seçili. Yalnız bu kanalların programları gösterilir.` : HINT_NONE);
       pq('#td-pl').innerHTML = shown.length
-        ? shown.map((it) => `<div class="td-c${chosen.has(it.id) ? ' on' : ''}" role="button" tabindex="0" data-id="${esc(it.id)}" aria-pressed="${chosen.has(it.id)}">${logo(it.logo, it.name)}<div class="td-m"><b>${esc(it.name)}</b><span>${esc(it.group || '')}</span></div><i class="td-ck">${chosen.has(it.id) ? icon('check') : ''}</i></div>`).join('')
+        ? shown.map((it) => `<div class="td-c${chosen.has(it.id) ? ' on' : ''}" role="button" tabindex="0" data-id="${esc(it.id)}" aria-pressed="${chosen.has(it.id)}">${logo(it.logo, it.name, chanAlt(it.name))}<div class="td-m"><b>${esc(it.name)}</b><span>${esc(it.group || '')}</span></div><i class="td-ck">${chosen.has(it.id) ? icon('check') : ''}</i></div>`).join('')
         : '<div class="empty"><p>Kanal bulunamadı. Yalnız TV rehberi bilgisi olan kanallar listelenir.</p></div>';
     };
     // Tik koyunca liste yeniden kurulmaz (odak o satırda kalır, tik anında görünür, sıra oynamaz); arka plandaki liste kullanıcı durunca güncellenir.

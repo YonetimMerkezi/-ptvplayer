@@ -15,11 +15,34 @@ export function toast(msg, ms = 2800) {
   toastTimer = setTimeout(() => el.classList.remove('on'), ms);
 }
 
-export function logo(url, name) {
+// ---- görsel yedek zinciri ----
+// img etiketinin data-alt'ındaki ("|" ile ayrılmış) adresler, görsel yüklenemedikçe sırayla denenir; hiçbiri yüklenmezse görsel kalkar (baş harf görünür).
+export function imgNext(img) {
+  const alt = String((img && img.dataset && img.dataset.alt) || '').split('|').filter(Boolean);
+  if (!alt.length) return img && img.remove();
+  img.dataset.alt = alt.slice(1).join('|');
+  img.src = alt[0];
+}
+if (typeof window !== 'undefined') window.zvImg = imgNext; // onerror="zvImg(this)" (HTML dizgelerinde)
+// Adres listesi → img öznitelikleri: ilk adres src, kalanlar data-alt; boş liste → ''
+export function imgSrcAttrs(urls) {
+  const u = [...new Set((urls || []).filter((x) => typeof x === 'string' && /^(https?:|data:|\/)/i.test(x)))];
+  if (!u.length) return '';
+  return `src="${esc(u[0])}"${u.length > 1 ? ` data-alt="${esc(u.slice(1).join('|'))}"` : ''} onerror="zvImg(this)"`;
+}
+// Kanal logosu yedeği (veri-data/logolar.json: iptv-org Türkiye kanalları; app.js yükler): sağlayıcının logosu yoksa ya da yüklenemezse
+let chanAltFn = () => '';
+export const setChanLogoAlt = (fn) => { chanAltFn = typeof fn === 'function' ? fn : () => ''; };
+export const chanAlt = (name) => {
+  const u = chanAltFn(name);
+  return u ? [u] : [];
+};
+
+// alts: sağlayıcının logosu yüklenemezse sırayla denenecek adresler (kanallarda chanAlt(ad))
+export function logo(url, name, alts = []) {
   const ch = esc((String(name || '?').trim()[0] || '?').toUpperCase());
-  const img = url
-    ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')" onerror="this.remove()">`
-    : '';
+  const attrs = imgSrcAttrs([url, ...alts]);
+  const img = attrs ? `<img ${attrs} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.parentNode.classList.add('ok')">` : '';
   return `<div class="logo">${img}${ch}</div>`;
 }
 
