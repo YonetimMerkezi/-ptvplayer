@@ -61,6 +61,37 @@ test('eski yayın yenisi başlayana dek sürer (araya stop girmez); aynı kanala
   assert.deepEqual(log, ['start a', 'start b']);
 });
 
+test('aynı kanal beklerken yeniden çizilirse (ana sayfa vitrini sık çizilir) bekleme baştan başlamaz: yayın zamanında başlar', () => {
+  const { hl, log, tick } = setup();
+  hl.focus(ch('a'));
+  for (let i = 0; i < 6; i++) {
+    tick(DELAY_MS / 4);
+    hl.focus(ch('a'));
+  }
+  assert.deepEqual(log, ['start a'], 'yeniden çizimler sayacı sıfırlamadı');
+  hl.focus(ch('b'));
+  tick(DELAY_MS / 2);
+  hl.focus(ch('b'));
+  tick(DELAY_MS / 2);
+  assert.deepEqual(log, ['start a', 'start b']);
+});
+
+test('engel yoklaması (saniyede bir resume) bekleyen sayacı sıfırlamaz: yayın gecikme dolunca başlar; bekleme yokken resume yeniden dener', () => {
+  const { hl, log, tick, state } = setup();
+  hl.focus(ch('a'));
+  for (let i = 0; i < 3; i++) {
+    tick(1000);
+    hl.resume();
+  }
+  assert.deepEqual(log, ['start a'], 'her saniye resume olsa da 2 sn dolunca başladı');
+  hl.pause();
+  assert.deepEqual(log, ['start a', 'stop']);
+  hl.resume();
+  tick(DELAY_MS);
+  assert.deepEqual(log, ['start a', 'stop', 'start a'], 'engel kalkınca odaktaki kanal yeniden başlar');
+  state.canPlay = false;
+});
+
 test('oynatılamıyorsa (ayar kapalı / çocuk modu) açık yayın kapanır ve bekleyen başlatma iptal olur', () => {
   const { hl, log, tick, state } = setup();
   hl.focus(ch('a'));

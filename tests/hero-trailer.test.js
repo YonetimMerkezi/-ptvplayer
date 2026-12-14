@@ -164,7 +164,7 @@ test('vitrin fragmanı: çözme sürerken odak değişirse eski sonuç yoksayıl
 });
 
 // ---- sahne (DOM) ----
-function stageRig() {
+function stageRig(opts = {}) {
   const c = clock();
   const ls = new Set();
   const win = { addEventListener: (ev, fn) => ev === 'message' && ls.add(fn), removeEventListener: (ev, fn) => ev === 'message' && ls.delete(fn), emit: (e) => [...ls].forEach((f) => f(e)), ls };
@@ -176,7 +176,7 @@ function stageRig() {
   };
   host.frame = { contentWindow: { postMessage() {} }, addEventListener() {} };
   const ev = [];
-  const stage = createHeroStage({ host, win, origin: 'https://localhost', timers: c, onPlaying: () => ev.push('playing'), onEnded: () => ev.push('ended') });
+  const stage = createHeroStage({ host, win, origin: 'https://localhost', timers: c, onPlaying: () => ev.push('playing'), onEnded: () => ev.push('ended'), ...opts });
   const msg = (data) => win.emit({ source: host.frame.contentWindow, data: JSON.stringify(data) });
   return { c, host, cls, ev, stage, msg, win };
 }
@@ -224,6 +224,31 @@ test('vitrin sahnesi: sesli oynamazsa 2,5 sn sonra sessiz yeniden denenir ve son
   await e.c.advance(10000);
   assert.equal(e.stage.index, 1, 'oynuyorsa bekleme sayacı kalkmış');
   assert.deepEqual(e.ev, ['playing']);
+});
+
+test('vitrin sahnesi (Android uygulaması): sesli deneme uzun beklenir (yavaş kutu) ve sessize düşmek yalnız o fragmanı etkiler; sonraki yine sesli başlar', async () => {
+  const r = stageRig({ soundWait: 6000, sticky: false });
+  r.stage.start(['a1']);
+  await r.c.advance(5999);
+  assert.equal(r.stage.muted, false, '6 sn sesli beklenir');
+  await r.c.advance(1);
+  assert.equal(r.stage.muted, true, 'bu fragman sessiz yeniden denenir');
+  r.stage.stop();
+  r.stage.start(['b2']);
+  assert.match(r.host.innerHTML, /embed\/b2\?[^"]*mute=0/, 'sonraki fragman yine sesli');
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /createHeroStage\(\{ host: \$\('#hero-tr'\), origin: location\.origin, soundWait: nativePlugin \? MUTED_WAIT_MS : SOUND_WAIT_MS, sticky: !nativePlugin,/);
+});
+
+test('bağlantı: tam ekran (sinema kipi) fragman sessizse Tamam sesi açar (Android TV’de ses tuşları uygulamaya ulaşmaz); Android’de cihaz ses düzeyi değişimi ses tuşu olarak sayfaya gelir', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /if \(e\.key === 'Enter' && heroTrailer\.state === 'playing' && heroStage\.muted\) toggleHeroSound\(\);/);
+  const java = kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java');
+  assert.match(java, /new IntentFilter\("android\.media\.VOLUME_CHANGED_ACTION"\), ContextCompat\.RECEIVER_NOT_EXPORTED\)/);
+  assert.match(java, /if \(SystemClock\.uptimeMillis\(\) - lastVolumeKeyAt < 600\) return;/, 'telefonda tuş zaten geldiyse ikinci kez gönderilmez');
+  assert.match(java, /RemoteKeys\.send\(now > prev \? "AudioVolumeUp" : "AudioVolumeDown"\);/);
+  assert.match(java, /if \(e\.getRepeatCount\(\) == 0\) RemoteKeys\.send\(name\);[^\n]*\n\s+lastVolumeKeyAt = SystemClock\.uptimeMillis\(\);/);
+  assert.match(java, /public void onDestroy\(\) \{\n\s+if \(volumeReceiver != null\) \{\n\s+try \{ unregisterReceiver\(volumeReceiver\);/);
 });
 
 test('vitrin sahnesi: toggleMute sesi açar/kapatır (oynatıcıya komut gider); oynatıcı yokken null', () => {

@@ -162,7 +162,7 @@ test('TV kumandası: MainActivity kanal/medya tuşlarını sayfaya iletir ve Web
   assert.match(main, /public boolean dispatchKeyEvent\(KeyEvent/);
   assert.match(main, /RemoteKeys\.nameOf\([\s\S]*?RemoteKeys\.send\(/);
   // ses tuşları sayfaya yalnız haber verilir (vitrin fragmanının sesi onlara bağlı) ama tüketilmez: sistem ses düzeyi değişmeye devam eder
-  assert.match(main, /if \(RemoteKeys\.isVolume\(name\)\) \{\n\s+if \(e\.getRepeatCount\(\) == 0\) RemoteKeys\.send\(name\);[^\n]*\n\s+\} else if \(name != null && RemoteKeys\.send\(name\)\) return true;/);
+  assert.match(main, /if \(RemoteKeys\.isVolume\(name\)\) \{\n\s+if \(e\.getRepeatCount\(\) == 0\) RemoteKeys\.send\(name\);[^\n]*\n\s+lastVolumeKeyAt = SystemClock\.uptimeMillis\(\);[^\n]*\n\s+\} else if \(name != null && RemoteKeys\.send\(name\)\) return true;/);
   const rk0 = oku_('RemoteKeys.java');
   assert.match(rk0, /KEYCODE_VOLUME_UP: return "AudioVolumeUp";[\s\S]*KEYCODE_VOLUME_DOWN: return "AudioVolumeDown";[\s\S]*KEYCODE_VOLUME_MUTE: return "AudioVolumeMute";/);
   assert.match(rk0, /static boolean isVolume\(String name\) \{\n\s+return name != null && name\.startsWith\("AudioVolume"\);/);

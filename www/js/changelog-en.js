@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  289: {
+    title: 'Channel playback in the showcase and trailer sound',
+    items: [
+      'On Home and Live TV, resting on a channel starts its stream in the showcase again (the wait timer kept restarting)',
+      'On TV a slow-starting trailer no longer falls back to muted for the rest of the session; if it does, only that trailer is muted',
+      'If a full-screen trailer is muted, OK turns the sound on; the volume key does too when the device volume changes',
+    ],
+  },
   288: {
     title: 'Live TV showcase playback and theme background',
     items: [

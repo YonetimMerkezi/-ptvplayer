@@ -33,17 +33,25 @@ export function createHeroLive({ delay = DELAY_MS, can, start, stop, active = ()
   };
   return {
     // Odak yeni bir kanala geldi. Oynatılamıyorsa (ayar kapalı, çocuk modu…) açık önizleme de kapanır.
+    // Aynı kanal yeniden çizildiyse (ayrıntı, rehber, ana sayfa döngüsü vitrini sık çizer) bekleme baştan başlamaz: yoksa çizimler
+    // gecikmeden sık geldiğinde (ana sayfa) sayaç hiç dolmuyor, yayın hiç başlamıyordu.
     focus(it) {
-      want = it && it.kind === 'live' ? it : null;
+      const next = it && it.kind === 'live' ? it : null;
+      const same = !!next && !!want && want.id === next.id && timer !== 0;
+      want = next;
       if (!want || !can(want)) {
         cancel();
         stop();
         return;
       }
-      arm();
+      if (!same) arm();
     },
     // Vitrinde değişiklik yokken engel kalktı (pencere/sayfa kapandı, tam ekrandan dönüldü): odaktaki kanal yeniden denenir.
-    resume: arm,
+    // Bekleme sürüyorsa dokunulmaz: uygulama engeli saniyede bir yoklar; her yoklama sayacı baştan başlatınca 2 sn'lik bekleme hiç dolmuyor,
+    // vitrinde yayın (Canlı TV sayfasında da ana sayfada da) hiç başlamıyordu.
+    resume() {
+      if (!timer) arm();
+    },
     // Engel çıktı (sayfa/pencere açıldı, uygulama arka planda): yayın durur, odaktaki kanal hatırlanır.
     pause() {
       cancel();

@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 289,
+    title: 'Vitrinde kanal yayını ve fragman sesi',
+    items: [
+      'Ana sayfada ve Canlı TV’de kanalın üstünde durunca vitrinde yayın yeniden başlıyor (bekleme sayacı sürekli sıfırlanıyordu)',
+      'TV’de fragman yavaş açılınca sessize düşmüyor; düşse de yalnız o fragman sessiz kalıyor',
+      'Tam ekran fragman sessizse Tamam tuşu sesi açar; cihazın ses düzeyi değişince ses tuşu da açar',
+    ],
+  },
+  {
     id: 288,
     title: 'Canlı TV vitrininde yayın ve tema zemini',
     items: [

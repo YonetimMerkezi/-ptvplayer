@@ -145,7 +145,9 @@ test('Canlı TV vitrini yumuşak: panel dolgusu yok (zeminle aynı), yayın Film
   const trailer = css.match(/#hero-tr::after \{[^}]*background: ([^;]*);/)[1];
   assert.ok(css.includes(`html.native-preview.hero-pvfull #bgfill, html.hero-pvfull:not(.native-preview) #player.preview::after { background: ${trailer}; }`));
   assert.match(css, /html\[data-light\]\.native-preview\.hero-pvfull #bgfill, [^{]*\{ background: linear-gradient\(90deg, rgba\(255, 255, 255, 0\.9\)/);
-  assert.match(css, /html\.hero-pvfull:not\(\.native-preview\) #player\.preview \{ z-index: 0; \}/, 'web oynatıcı arayüzün arkasında');
+  assert.match(css, /html\.hero-pvbg:not\(\.native-preview\) #player\.preview \{ z-index: 0; \}/, 'web oynatıcı önizleme süresince arayüzün arkasında');
+  assert.match(css, /html\.hero-pvbg:not\(\.hero-pvfull\):not\(\.native-preview\) #player\.preview \{ opacity: 0; \}/, 'yayın oynamadan siyah görünmez');
+  assert.match(app, /document\.documentElement\.classList\.toggle\('hero-pvbg', full\);/);
   assert.ok(!/--pv-r/.test(css), 'eski pencere yarıçapı kalmadı');
   assert.match(css, /b\.hero-live \{[^}]*border-radius: 999px;/);
   assert.match(css, /\.hero-r \{[^}]*border-radius: 999px;/);
@@ -163,7 +165,7 @@ test('Canlı TV vitrininde yayın: yuva, önizleme dikdörtgeni, ayar, durma/sü
   // yuva vitrin işaretlemesinin ilk öğesi; html sınıfı yuva sınıfından ayrı (".hero-pv" kuralı <html>'e de uyardı: sayfa kayboluyordu)
   assert.match(app, /<div class="hero-pv" id="hero-pv" aria-hidden="true"><div class="hero-pv-s"><\/div><\/div>`/);
   assert.match(app, /classList\.toggle\('hero-pvon', heroPvAllowed\(\)\)/);
-  assert.match(app, /classList\.remove\('hero-rows', 'hero-home', 'hero-ch', 'hero-pvon', 'hero-pvfull'\)/);
+  assert.match(app, /classList\.remove\('hero-rows', 'hero-home', 'hero-ch', 'hero-pvon', 'hero-pvfull', 'hero-pvbg'\)/);
   assert.ok(!/classList\.(toggle|add|remove)\([^)]*'hero-pv'[,)]/.test(app), 'html üzerinde "hero-pv" sınıfı kullanılmaz');
   // yalnız yeni arayüz + TV kipi + ayar açık + çocuk modu değil; bölmeli ekran açıkken yok
   // Canlı TV sekmesinde ve yeni arayüz ana sayfasında (vitrin açıkken) çalışır

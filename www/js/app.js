@@ -89,7 +89,7 @@ import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
 import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, moreItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroFollowsFocus, heroFocusKind } from './nui.js';
-import { createHeroStage } from './hero-stage.js';
+import { createHeroStage, SOUND_WAIT_MS, MUTED_WAIT_MS } from './hero-stage.js';
 import { createHeroLive, AUTO_DELAYS, DEFAULT_AUTO_DELAY, normalizeAutoDelay, autoDelayOf } from './hero-live.js';
 import { trailerHtml, trailerLockedHtml, wireTrailer, peopleHtml, actorHtml, actorLoadingHtml, avatarHtml, titleInfoHtml, releasesRowHtml, releasesPageHtml, releaseCardHtml, RELEASE_AVAIL, releaseRows, releaseHeroHtml, releaseNotes } from './title-ui.js';
 import { searchActors } from './people-search.js';
@@ -1561,7 +1561,7 @@ function heroOff() {
   heroTrailer.cancel();
   hero.stop();
   paintHeroBg([]);
-  document.documentElement.classList.remove('hero-rows', 'hero-home', 'hero-ch', 'hero-pvon', 'hero-pvfull'); // yeni arayüz ana sayfası da kapanır
+  document.documentElement.classList.remove('hero-rows', 'hero-home', 'hero-ch', 'hero-pvon', 'hero-pvfull', 'hero-pvbg'); // yeni arayüz ana sayfası da kapanır
   heroPvCtl.stop(); // kanal vitrini kapandı: vitrindeki yayın da durur
 }
 
@@ -1725,7 +1725,9 @@ function toggleHeroTrailer() {
   else if (!heroTrailer.play(it)) toast('Fragman şu an oynatılamıyor', 2200);
   syncHeroTrailerBtn();
 }
-const heroStage = createHeroStage({ host: $('#hero-tr'), origin: location.origin, canUpgrade: () => !document.documentElement.dataset.lite, onPlaying: () => { heroLive(true); heroTrailer.playing(); }, onEnded: () => heroTrailer.ended() });
+// Android uygulamasında (yerel eklenti var) sesli oynatma engellenmez: yavaş TV kutusunda fragman 2,5 sn'de açılmazsa sessize düşüp oturumun bütün
+// fragmanlarını sessiz bırakıyordu. Orada sesli deneme 6 sn beklenir, sessize düşmek yalnız o fragmanı etkiler.
+const heroStage = createHeroStage({ host: $('#hero-tr'), origin: location.origin, soundWait: nativePlugin ? MUTED_WAIT_MS : SOUND_WAIT_MS, sticky: !nativePlugin, canUpgrade: () => !document.documentElement.dataset.lite, onPlaying: () => { heroLive(true); heroTrailer.playing(); }, onEnded: () => heroTrailer.ended() });
 // Ses: vitrindeki düğmeden (Tamam) ya da kumandada Oynat/Duraklat (ya da M) tuşundan
 function toggleHeroSound() {
   const muted = heroStage.toggleMute();
@@ -1774,6 +1776,8 @@ document.addEventListener('keydown', (e) => {
   if (cine && !isHeroSoundKey(e) && !/^(INPUT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) {
     e.preventDefault();
     e.stopPropagation();
+    // Tam ekran (sinema kipi) fragman sessizse Tamam sesi de açar: Android TV'de ses tuşları uygulamaya hiç ulaşmaz (sistem/TV sesini değiştirir)
+    if (e.key === 'Enter' && heroTrailer.state === 'playing' && heroStage.muted) toggleHeroSound();
   }
 }, { capture: true });
 // Ses düğmesine dokunmak arayüzü geri getirmez (yalnız sesi açar/kapatır)
@@ -4972,6 +4976,7 @@ function holeRects() {
 function syncHole() {
   // Vitrin yayını tam ekranın arkasında: delik açılmaz; #bgfill yayın oynayana dek zemini örter, sonra gölgeye döner (hero-pvfull)
   const full = heroPvFull();
+  document.documentElement.classList.toggle('hero-pvbg', full); // web oynatıcı arayüzün arkasında durur (yayın başlamadan görünmez)
   if (!full) document.documentElement.classList.remove('hero-pvfull');
   $('#bgfill').style.clipPath = holeClip(full ? [] : holeRects());
 

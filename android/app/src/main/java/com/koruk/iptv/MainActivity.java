@@ -2,7 +2,12 @@ package com.koruk.iptv;
 
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.media.AudioManager;
 import android.content.res.Configuration;
 import android.view.KeyEvent;
 import android.view.View;
@@ -12,6 +17,7 @@ import android.webkit.WebView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -23,6 +29,8 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private long lastBackAt = 0;
+    private long lastVolumeKeyAt = 0; // ses tuşu sayfaya en son ne zaman doğrudan iletildi (telefon)
+    private BroadcastReceiver volumeReceiver;
 
     @Override
     protected void onNewIntent(Intent intent) {
@@ -60,6 +68,7 @@ public class MainActivity extends BridgeActivity {
         // Fragmanlar ve önizlemeler dokunuş beklemeden sesli oynayabilsin; sessiz başlamış fragmanın sesi kumandanın ses tuşuyla da açılabilsin
         // (WebView varsayılanı: ses ancak bir dokunuşla açılır; kumanda tuşu sayfaya betikle iletildiğinden dokunuş sayılmaz).
         if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+        watchVolume();
 
         // Capacitor çekirdeği geri tuşunu işlemez (bunu @capacitor/app eklentisi yapar); işlenmezse uygulama
         // doğrudan kapanır. Sayfadaki katmanlar (oynatıcı, alt sayfalar, kategori içi) WebView geçmişine
@@ -115,9 +124,41 @@ public class MainActivity extends BridgeActivity {
             String name = RemoteKeys.nameOf(e.getKeyCode());
             if (RemoteKeys.isVolume(name)) {
                 if (e.getRepeatCount() == 0) RemoteKeys.send(name); // yalnız haber verilir; tuş sisteme de gider (ses düzeyi değişir)
+                lastVolumeKeyAt = SystemClock.uptimeMillis(); // ses yayını bu tuşu ikinci kez iletmesin
             } else if (name != null && RemoteKeys.send(name)) return true;
         }
         return super.dispatchKeyEvent(e);
+    }
+
+    // Android TV'de ses tuşları uygulamaya hiç ulaşmaz (sistem sesi doğrudan değiştirir, dispatchKeyEvent'e gelmez). Cihazın kendi ses düzeyi
+    // değişince bu, sayfaya ses tuşu olarak iletilir: sessiz fragmanın sesi ses tuşuyla açılır. Telefonda tuş zaten yukarıdan geldiyse
+    // (son 600 ms) ikinci kez gönderilmez. Ses TV'ye HDMI-CEC ile gidiyorsa cihazın düzeyi değişmez, olay gelmez (Tamam tuşu sesi açar).
+    private void watchVolume() {
+        volumeReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != AudioManager.STREAM_MUSIC) return;
+                if (SystemClock.uptimeMillis() - lastVolumeKeyAt < 600) return;
+                int now = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1);
+                int prev = intent.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1);
+                if (now < 0 || prev < 0 || now == prev) return;
+                RemoteKeys.send(now > prev ? "AudioVolumeUp" : "AudioVolumeDown");
+            }
+        };
+        try {
+            ContextCompat.registerReceiver(this, volumeReceiver, new IntentFilter("android.media.VOLUME_CHANGED_ACTION"), ContextCompat.RECEIVER_NOT_EXPORTED);
+        } catch (RuntimeException ignored) {
+            volumeReceiver = null;
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (volumeReceiver != null) {
+            try { unregisterReceiver(volumeReceiver); } catch (IllegalArgumentException ignored) { }
+            volumeReceiver = null;
+        }
+        super.onDestroy();
     }
 
     // Uygulamanın tamamı tam ekran: durum/gezinme çubukları gizli, pencere kamera çentiğinin altına da çizilir.

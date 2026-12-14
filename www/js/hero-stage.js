@@ -1,6 +1,8 @@
 // TV vitrininin fragman katmanı: tam ekran, kontrolsüz YouTube oynatıcısı (DOM). Denetleyici (hero-trailer.js) ne zaman başlayıp duracağını söyler.
 // Ses: önce sesli denenir (TV'de kumandaya basmak oynatmaya izin verir); belirli sürede oynamazsa sessiz yeniden denenir ve sonraki fragmanlar
 // baştan sessiz başlar (her seferinde beklenmesin); o da olmazsa sıradaki kimliğe geçilir. toggleMute: kullanıcı sesi açar/kapatır.
+// Android uygulamasında sesli oynatma hiç engellenmez (WebView dokunuş beklemez): orada oynamamanın tek nedeni yavaşlıktır; uygulama
+// soundWait'i uzatır ve sticky false verir, yavaş açılan bir fragman yüzünden sonrakiler sessiz başlamaz.
 import { trailerEmbedUrl } from './cinemeta.js';
 
 export const SOUND_WAIT_MS = 2500;
@@ -9,11 +11,11 @@ export const MUTED_WAIT_MS = 6000;
 // zayıf TV kutusunu yormaz); UPGRADE_MS boyunca sorunsuz oynarsa tam boyuta alınır, çözünürlük yükselir. canUpgrade() false ise (hafif mod) düşük kalır.
 export const UPGRADE_MS = 4000;
 
-export function createHeroStage({ host, win = typeof window !== 'undefined' ? window : null, origin = '', onPlaying = () => {}, onEnded = () => {}, soundWait = SOUND_WAIT_MS, upgradeMs = UPGRADE_MS, canUpgrade = () => true, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) } }) {
+export function createHeroStage({ host, win = typeof window !== 'undefined' ? window : null, origin = '', onPlaying = () => {}, onEnded = () => {}, soundWait = SOUND_WAIT_MS, sticky = true, upgradeMs = UPGRADE_MS, canUpgrade = () => true, timers = { set: (f, ms) => setTimeout(f, ms), clear: (t) => clearTimeout(t) } }) {
   let ids = [];
   let at = 0;
   let muted = false;
-  let blocked = false; // sesli başlatma engellendi: sonraki fragmanlar sessiz başlar
+  let blocked = false; // sesli başlatma engellendi: sonraki fragmanlar sessiz başlar (sticky false ise yalnız bu fragman sessiz)
   let frame = null;
   let waitT = null;
   let upT = null;
@@ -48,7 +50,7 @@ export function createHeroStage({ host, win = typeof window !== 'undefined' ? wi
   // Oynamadı: sesliyse sessiz yeniden dene, sessizse sıradaki kimlik; kimlik kalmadıysa bitir
   function retry() {
     waitT = null;
-    if (!muted) { blocked = true; muted = true; mount(); return; }
+    if (!muted) { blocked = sticky; muted = true; mount(); return; }
     next();
   }
   function next() {
