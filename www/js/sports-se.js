@@ -363,6 +363,8 @@ export function parseLiveSoccerTv(html, base = 'https://www.livesoccertv.com') {
 }
 
 // Yayın akışı kaynakları (sırayla denenir: ilk satır veren kullanılır)
+// Spor ekranının gün bazlı yayın akışı önbelleği (Bugün TV'de de okur: maç programlarını tanır). Değer: { at, days: [[gün, { at, src, rows | events }]] }
+export const SCHED_CACHE_KEY = 'sports-tv:v3';
 export const SCHED_BASES = { se: SE_BASE, mr: 'https://www.macrehberi.com', sd: 'https://www.sahadan.com', lst: 'https://www.livesoccertv.com' };
 const SCHED = [
   { key: 'se', label: 'Spor Ekranı', url: (d, b) => seUrl(d, b.se), parse: (h, b, d, ara) => (ara ? parseSporEkraniDilimli(h, b.se, ara) : parseSporEkrani(h, b.se)) },

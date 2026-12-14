@@ -1,5 +1,6 @@
 // "Bugün TV'de": TV rehberindeki programları tür (spor / film / dizi) ve kanala göre süzer. Saf mantık; ekran today-ui.js'tedir.
 import { fold } from './util.js';
+import { findPrograms } from './sports.js';
 
 export const KINDS = [
   ['spor', 'Spor'],
@@ -14,12 +15,12 @@ const RE_SERIES_CAT = /\b(dizi|series|serial|soap|sitcom|telenovela|tv show)\b/;
 const RE_FILM_CAT = /\b(film|filmi|movie|movies|sinema|cinema|drama|dramatic|comedy|komedi|action|aksiyon|adventure|macera|romance|romantik|thriller|gerilim|horror|korku|western|science fiction|sci-fi|bilim kurgu|animation|animasyon|documentary|belgesel)\b/;
 const RE_SPORT_CAT = /\b(spor|sport|sports|futbol|football|soccer|basket|basketbol|basketball|voleybol|volleyball|tenis|tennis|formula|motorsport|boks|boxing|gures|golf|rugby|hentbol)\b/;
 const RE_NEWS = /\b(haber|haberleri|bulten|magazin|news)\b/;
-const RE_SPORT_TITLE = /\b(maci|macin|maclar|maclari|canli mac|mac ozeti|super lig|premier lig|sampiyonlar ligi|uefa|euroleague|nba|formula 1|f1|la liga|bundesliga|serie a|tff|1\. lig|avrupa ligi|konferans ligi|dunya kupasi|avrupa sampiyonasi)\b/;
+const RE_SPORT_TITLE = /\b(maci|macin|maclar|maclari|canli mac|mac ozeti|super lig|premier lig|sampiyonlar ligi|uefa|euroleague|nba|formula 1|f1|la liga|bundesliga|serie a|tff|[1-3]\.\s?lig|avrupa ligi|konferans ligi|dunya kupasi|avrupa sampiyonasi|futbol|basketbol|voleybol|karsilasmasi)\b/;
 const RE_SERIES_TITLE = /(\b\d{1,3}\s*\.?\s*bolum\b|\bsezon\b|\bs\d{1,2}\s*e\d{1,3}\b)/;
 const RE_SERIES_DESC = /\b(dizisi|dizisinin|dizinin|yerli dizi|dizi bolumu|yeni bolum)\b/;
 const RE_FILM_TITLE = /^(film|sinema)\s*[:\-–]/;
 const RE_EPISODE = /\b(\d{1,3}\s*\.?\s*bolum|sezon|s\d{1,2}\s*e\d{1,3})\b/;
-const RE_NON_FILM = /\b(haber|haberleri|bulten|news|talk show|sohbet|magazin|magazine|reality|yarismasi|yarisma|cocuk|cocuklar|cizgi film|muzik|music|konser|hava durumu|weather|vaaz|ibadet|egitim|education|game show)\b/;
+const RE_NON_FILM = /\b(haber|haberleri|bulten|news|talk show|sohbet|magazin|magazine|reality|yarismasi|yarisma|cocuk|cocuklar|cizgi film|muzik|music|konser|hava durumu|weather|vaaz|ibadet|egitim|education|game show|program)\b/;
 
 // Kanal türü ve program türü sık sorulur (Bugün TV'de her çizimde aynı programlar için birkaç kez, on binlerce program): sonuçlar saklanır.
 // Kanal türü ada göre; program türü program nesnesine göre (rehber aynı programı her seferinde aynı nesneyle verir), yoksa başlık/tür/açıklamaya göre.
@@ -89,6 +90,38 @@ function kindOfText(p) {
   // Süre tek başına film kanıtı değildir; haber, spor, yarışma ve dizi
   // yayınları uzun sürdükleri için bu yolla yanlış sınıflandırılmamalıdır.
   return '';
+}
+
+// Program film/dizi/spor değil ama türü BİLİNİYOR mu (haber, yarışma, söyleşi, çocuk, müzik, "Program"…)? Bilinen başka türdeki program film
+// aramasına gönderilmez (ör. "Show Ana Haber", "Var Mısın Yok Musun"): ağ ve süre boşa harcanmaz, yanlış eşleşme olmaz.
+export function knownOther(p) {
+  if (kindOf(p)) return false;
+  const c = fold(String((p && p.c) || ''));
+  const t = fold(String((p && p.t) || ''));
+  return RE_NON_FILM.test(c) || RE_NEWS.test(c) || RE_NON_FILM.test(t) || RE_NEWS.test(t);
+}
+
+// Maç listesi → spor sayılacak rehber programları ("kimlik|başlangıç" anahtarları). Rehber çoğu maçı "Canlı Maç" ya da kısaltmayla
+// ("GS-FB") yazar ya da hiç tür vermez; spor ekranının maç listesi (saat, takımlar, kanal adları) bu programları tanır.
+// matches: [{ t, home, away, channels: [kanal adı] }]; chanIds(adlar) → kullanıcının kanal kimlikleri (Set).
+//  a) Kanal + saat: program maçın kanallarından birinde, maçtan en çok 30 dk önce / 15 dk sonra başlıyor, maç başladığında sürüyor ve en az 60 dk.
+//  b) Ad: başlıkta iki takımın adı da geçiyor ve saat maça yakın (spor ekranının rehber eşleştirmesiyle aynı kural).
+export function sportsKeys(entries, matches, chanIds = () => new Set()) {
+  const keys = new Set();
+  if (!Array.isArray(matches) || !matches.length) return keys;
+  const list = (entries || []).filter((x) => x && x.p);
+  for (const m of matches) {
+    if (!m || !Number.isFinite(m.t)) continue;
+    const ids = m.channels && m.channels.length ? chanIds(m.channels) : new Set();
+    if (ids.size) {
+      for (const x of list) {
+        const p = x.p;
+        if (ids.has(String(x.id)) && p.s >= m.t - 30 * 60e3 && p.s <= m.t + 15 * 60e3 && p.e > m.t && p.e - p.s >= 60 * 60e3) keys.add(`${x.id}|${p.s}`);
+      }
+    }
+    if (m.home && m.away) for (const h of findPrograms({ t: m.t, home: { name: m.home }, away: { name: m.away } }, list)) keys.add(`${h.id}|${h.p.s}`);
+  }
+  return keys;
 }
 
 // Yerel takvim gününün başlangıcı; offset: 0 bugün, 1 yarın

@@ -7,6 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { createReadStream, existsSync } from 'node:fs';
 import { createNet } from '../www/js/net.js';
 import { FREE_SOURCES, AGG_URLS, fetchSource, buildFreeData, validateFree, chanKey, freeWindow } from '../www/js/epg-free.js';
+import { classify, CACHE_FILE } from './epg-siniflandir.mjs';
 
 const OUT = process.argv[2] || 'epg-out';
 const UA = 'Mozilla/5.0 (Linux; Android 11; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36';
@@ -14,7 +15,9 @@ const SAMPLE_KEYS = ['trt1', 'kanald', 'atv', 'show', 'star', 'tv8', 'now', 'kan
 
 const lastMod = new Map();
 const fetchImpl = async (url, init = {}) => {
-  const res = await fetch(url, { ...init, redirect: 'follow', headers: { 'user-agent': UA, accept: '*/*', 'accept-language': 'tr-TR,tr;q=0.9', ...(init.headers || {}) } });
+  const headers = new Headers({ 'user-agent': UA, accept: '*/*', 'accept-language': 'tr-TR,tr;q=0.9' });
+  for (const [k, v] of new Headers(init.headers || {})) headers.set(k, v); // çağıranın başlığı üstündür (Wikimedia için tanımlayıcı User-Agent)
+  const res = await fetch(url, { ...init, redirect: 'follow', headers });
   lastMod.set(String(url), res.headers.get('last-modified'));
   return res;
 };
@@ -52,6 +55,22 @@ async function main() {
   const { data, info } = buildFreeData(results, now, { detail: true });
   let verdict = validateFree(data, now);
   let kept = false;
+  // Türsüz programlar sunucuda sınıflanır; kararlar epg-data dalında saklanır (dal her çalışmada yeniden yazıldığından önceki dosya hep geri yazılır)
+  let prevKinds = null;
+  try {
+    prevKinds = await web.json(`${AGG_URLS[0].replace(/epg\.json$/, CACHE_FILE)}?t=${now}`);
+  } catch (e) {
+    console.log('Önceki sınıflandırma kararları alınamadı:', e.message);
+  }
+  let kinds = { cache: prevKinds || { v: 1, at: now, k: {} }, stats: null };
+  if (verdict.ok) {
+    try {
+      kinds = await classify(data, { net: web, prev: prevKinds, now, log: console.log });
+    } catch (e) {
+      console.log('Sınıflandırma yapılamadı:', e.message);
+    }
+  }
+  await write(CACHE_FILE, kinds.cache);
   if (!verdict.ok) {
     // Önceki geçerli birleşik dosya varsa korunur (uygulama 30 saate kadar onu kullanır)
     try {
@@ -78,6 +97,7 @@ async function main() {
     channels: Object.keys(data.ch).length,
     programmes,
     sources: data.sources,
+    ...(kinds.stats ? { siniflandirma: kinds.stats } : {}),
   });
   await write('inceleme.json', { at: now, window: freeWindow(now), sources: data.sources, channels: info });
 

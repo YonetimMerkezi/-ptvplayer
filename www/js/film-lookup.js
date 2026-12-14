@@ -50,6 +50,27 @@ export function kindOfDescription(description) {
 // İki sonucu (film var / dizi var) karara çevirir: yalnız biri varsa o; ikisi de varsa belirsiz → 'none'; hiçbiri yoksa '' (bilgi yok)
 const decide = (film, series) => (film && !series ? 'film' : series && !film ? 'series' : film && series ? 'none' : '');
 
+// TVmaze dizi araması (api.tvmaze.com/search/shows?q=…) → karar. Anahtarsız, ticari kullanıma açık; Türk dizileri kanal adıyla gelir.
+// Yalnız adı BİREBİR tutan ve Türkiye kanalında/Türkçe yayınlanan yapım sayılır. Kurgu (Scripted, Animation) → 'series';
+// spor programı → 'sport'; yarışma, gerçeklik, söyleşi, haber, belgesel… → 'program' (film de dizi de değil); eşleşme yoksa ''.
+const TVMAZE_PROGRAM = new Set(['reality', 'talk show', 'game show', 'variety', 'news', 'documentary', 'panel show', 'award show']);
+export function tvmazeVerdict(json, title) {
+  const want = keyOf(title);
+  if (!want) return '';
+  const shows = (Array.isArray(json) ? json : []).map((x) => x && x.show).filter(Boolean);
+  const local = (sh) => {
+    const country = (sh.network && sh.network.country && sh.network.country.code) || (sh.webChannel && sh.webChannel.country && sh.webChannel.country.code) || '';
+    return country === 'TR' || /^turkish$/i.test(String(sh.language || ''));
+  };
+  const hits = shows.filter((sh) => local(sh) && [sh.name].some((n) => keyOf(n) === want));
+  if (!hits.length) return '';
+  const type = String(hits[0].type || '').toLowerCase();
+  if (type === 'scripted' || type === 'animation') return 'series';
+  if (type === 'sports') return 'sport';
+  return TVMAZE_PROGRAM.has(type) ? 'program' : '';
+}
+export const TVMAZE_SEARCH = 'https://api.tvmaze.com/search/shows?q=';
+
 // Wikidata wbsearchentities yanıtı → karar. Etiket ya da eşleşen takma ad, program adıyla birebir aynı olmalı; yıl varsa açıklamadaki yıl ipucudur.
 export function wikidataVerdict(json, title) {
   const want = keyOf(title);

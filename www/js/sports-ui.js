@@ -17,7 +17,7 @@ import { TABLE_IDS, TABLE_LEAGUES_ALL, TABLE_CACHE_KEY, loadStandings } from './
 import { loadMackolikDay } from './sports-mk.js';
 import { broadcastGroups } from './sports-detail.js';
 import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName, yerliKanal } from './sports-tv.js';
-import { SCHED_BASES, loadSchedDay, havuz, seInfoFor, mergeSe } from './sports-se.js';
+import { SCHED_BASES, SCHED_CACHE_KEY, loadSchedDay, havuz, seInfoFor, mergeSe } from './sports-se.js';
 import { BADGE_HOST, badgeSearchUrl, pickBadge, sideLogo, logoHtml, nationFlags, makeLogoIndex } from './sports-logos.js';
 import { FAV_CHIP, FAV_KEY, LEAD_KEY, cleanFavs, isFavSide, hasFavMatch, toggleFav, applyAutoRemind, readDone as readDoneOf } from './sports-fav.js';
 
@@ -31,7 +31,7 @@ const BADGE_HIT_MS = 30 * 864e5; // bulunan rozet bu süre geçerli
 const BADGE_MISS_MS = 3 * 864e5; // bulunamayan ad bu süre yeniden aranmaz
 const BADGE_GAP_MS = 2200; // aramalar arası bekleme (ücretsiz anahtar dakikada ~30 istek)
 const BADGE_BACKOFF_MS = 2 * 60e3; // hata/sınır aşımında bu süre aranmaz
-const TV_CACHE_KEY = 'sports-tv:v3'; // yayın akışı (gün bazlı): hem takvim hem kanal bilgisi; yedek kaynak yalnız kanal
+const TV_CACHE_KEY = SCHED_CACHE_KEY; // yayın akışı (gün bazlı): hem takvim hem kanal bilgisi; yedek kaynak yalnız kanal (Bugün TV'de de okur)
 const TV_FRESH_MS = 3 * 3600e3; // yayın programı sık değişmez
 const SCHED_HAFIZA = {}; // yayın akışı kaynaklarının sağlığı (uygulama boyunca ortak): çöken kaynak günler boyu yeniden beklenmez
 const TV_ES = 3; // haftalık görünümde aynı anda indirilen gün sayısı

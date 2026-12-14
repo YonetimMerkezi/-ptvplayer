@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  293: {
+    title: 'Today on TV: better film, series and sports detection',
+    items: [
+      'Programmes the guide lists without a genre are identified once on the server (TVmaze, Wikidata, Cinemeta); the film and series tabs fill up',
+      'The guide now also includes the Digiturk, D-Smart, TV+ and Turksat Kablo schedules',
+      'The sports screen’s match list moves match broadcasts listed as “Live match” into the Sports tab',
+      'News and game shows are no longer looked up as films; programmes found to be series go to the Series tab',
+    ],
+  },
   292: {
     title: 'Plots for films in cinemas',
     items: [

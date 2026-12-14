@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { kindOf, channelKind, dayStart, todayRows, normalizeChannels, MAX_ROWS } from '../www/js/today.js';
+import { kindOf, knownOther, sportsKeys, channelKind, dayStart, todayRows, normalizeChannels, MAX_ROWS } from '../www/js/today.js';
 import { XmltvParser } from '../www/js/epg.js';
 import { readFileSync } from 'node:fs';
 
@@ -149,7 +149,7 @@ test('todayRows: giriş ipucu (kütüphane kanıtı) yalnız rehber tür çıkar
 
 test('Bugün TV\'de: türü boş, film uzunluğundaki program adı kaynaklarda film bulunursa film sayılır (film-lookup çözücüsü)', () => {
   const ui = readFileSync(new URL('../www/js/today-ui.js', import.meta.url), 'utf8');
-  assert.match(ui, /const filmLike = \(x\) => !x\.p\.c && x\.p\.e - x\.p\.s >= FILM_MIN_MS && x\.p\.e - x\.p\.s <= FILM_MAX_MS && !channelKind\(x\.channel\) && !kindOf\(x\.p\);/);
+  assert.match(ui, /const filmLike = \(x\) => !x\.p\.c && x\.p\.e - x\.p\.s >= FILM_MIN_MS && x\.p\.e - x\.p\.s <= FILM_MAX_MS && !channelKind\(x\.channel\) && !kindOf\(x\.p\) && !knownOther\(x\.p\);/);
   assert.match(ui, /const isFilmByLookup = \(x\) => filmLike\(x\) && !!env\.films && env\.films\.verdict\(x\.p\.t\) === 'film';/);
   assert.match(ui, /\|\| isFilmByLookup\(x\)\)\s*\.map\(\(x\) => \(isFilmByLookup\(x\) \? \{ \.\.\.x, hint: 'film' \} : x\)\);/);
   assert.match(ui, /env\.films\.request\(list\.map\(\(x\) => x\.p\.t\), \(\) => \{ if \(root\.isConnected\) drawLater\(\); \}\);/, 'sonuç gelince ekran (tuşa basılmıyorken, birleştirilerek) yeniden çizilir');
@@ -205,4 +205,30 @@ test('Bugün TV\'de (yeni arayüz): dilim çipleri + satırlar + sağ panel, esk
   assert.match(css, /\.td-nx \.td-seg \.chip\.on \{ background: var\(--accent\); color: var\(--accent-ink\); \}/);
   assert.match(css, /\.td-pa\.go \{ background: var\(--accent\); border-color: var\(--accent\); color: var\(--accent-ink\); \}/);
   assert.match(css, /html\.kbd \.td-nr:focus \{/);
+});
+
+test('knownOther: haber, yarışma, "Program" türü bilinir (film aranmaz); film/dizi/spor ya da türsüz program bilinmez', () => {
+  assert.equal(knownOther({ t: 'Show Ana Haber', c: '' }), true);
+  assert.equal(knownOther({ t: 'Var Mısın Yok Musun', c: 'Program' }), true);
+  assert.equal(knownOther({ t: 'Gelinim Mutfakta', c: 'Yarışma' }), true);
+  assert.equal(knownOther({ t: 'Dönüş Yükü', c: '' }), false);
+  assert.equal(knownOther({ t: 'Hercai', c: 'Dizi' }), false);
+  assert.equal(kindOf({ t: 'TRENDYOL 1.LİG FUTBOL KARŞILAŞMASI', c: '' }), 'spor');
+  assert.equal(kindOf({ t: 'Gündem Futbol', c: '' }), 'spor');
+});
+
+test('sportsKeys: maçın kanalında maç saatini kapsayan uzun program ve iki takımı da yazan program spor sayılır', () => {
+  const T = Date.UTC(2026, 11, 15, 17, 0);
+  const P = (s, e, t) => ({ s: T + s * 60e3, e: T + e * 60e3, t, c: '' });
+  const entries = [
+    { id: 'bein1', p: P(-15, 105, 'Canlı Maç') },
+    { id: 'bein1', p: P(-60, -15, 'Maç Önü') },
+    { id: 'trt1', p: P(-5, 110, 'Kızılyıldız - Şahtar Donetsk') },
+    { id: 'trt1', p: P(0, 110, 'Akşam Haberleri Özel') },
+    { id: 'atv', p: P(0, 120, 'Galatasaray - Fenerbahçe') },
+  ];
+  const ids = (names) => new Set(names.includes('beIN SPORTS 1') ? ['bein1'] : []);
+  const keys = sportsKeys(entries, [{ t: T, home: 'Galatasaray', away: 'Fenerbahçe', channels: ['beIN SPORTS 1'] }], ids);
+  assert.deepEqual([...keys].sort(), [`atv|${T}`, `bein1|${T - 15 * 60e3}`]);
+  assert.equal(sportsKeys(entries, [], ids).size, 0);
 });

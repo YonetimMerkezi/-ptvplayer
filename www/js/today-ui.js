@@ -4,7 +4,8 @@ import { needPro } from './membership.js';
 import { loc, lang } from './i18n.js';
 import { esc, fmtClock, fold } from './util.js';
 import { $, icon, logo, openPage, openSheet } from './ui.js';
-import { KINDS, todayRows, todaySlots, dayStart, normalizeChannels, channelKind, kindOf, seriesTitleKey } from './today.js';
+import { KINDS, todayRows, todaySlots, dayStart, normalizeChannels, channelKind, kindOf, knownOther, sportsKeys, seriesTitleKey } from './today.js';
+import { SCHED_CACHE_KEY, loadSchedDay } from './sports-se.js';
 import { keyOf } from './film-lookup.js';
 import { loadSeriesWeek, dayIndex, isSportsChannel, readFlowCache, refreshFlow, FLOW_FRESH_MS } from './series-flow.js';
 import { istDayStart, IST_MS } from './epg-free.js';
@@ -40,6 +41,39 @@ export function openToday(env) {
   let selKey = ''; // yeni arayüz: sağ panelde gösterilen program (`kanal|başlangıç`)
   let tdRows = []; // yeni arayüz: listede çizilen programlar (sağ panel ve seçim bunlardan)
   let ptrAt = 0; // son parmak/fare basışı: odak onun yüzünden geldiyse panel seçimi odakla değişmez, tıklama yürütür
+
+  // Spor ekranının maç listesi (gün bazlı yayın akışı: saat, takımlar, kanal adları): rehberde "Canlı Maç" gibi yazılan ya da türsüz maç programlarını
+  // Spor sekmesine taşır. Önce spor ekranının kaydı okunur; Spor sekmesi açıkken seçili günün kaydı yoksa yayın akışı bir kez indirilir (yazılmaz).
+  let sportDays = new Map(); // gün → { rows (yayın akışı sitesi) | events (TheSportsDB) }
+  const sportTried = new Set();
+  let sportVer = 0;
+  function sportMatches(d0) {
+    const v = sportDays.get(d0);
+    if (!v && kind === 'spor' && env.net && !sportTried.has(d0)) {
+      sportTried.add(d0);
+      loadSchedDay({ net: env.net, dayMs: d0, nowMs: now() }).then((r) => {
+        sportDays.set(d0, { src: 'se', rows: r.rows });
+        sportVer++;
+        if (root.isConnected) drawLater(150);
+      }, () => {});
+    }
+    if (!v) return [];
+    if (Array.isArray(v.rows)) return v.rows.filter((r) => r && Array.isArray(r.teams)).map((r) => ({ t: r.t, home: r.teams[0], away: r.teams[1], channels: r.channels || [] }));
+    if (Array.isArray(v.events)) return v.events.map((e) => ({ t: e.t, home: e.home, away: e.away, channels: e.channel ? [e.channel] : [] }));
+    return [];
+  }
+  const chanMemo = new Map();
+  const chanIdsOf = (names) => {
+    const k = names.join('|');
+    if (!chanMemo.has(k)) chanMemo.set(k, new Set(channelsByName(env.liveItems() || [], names, 6).map((it) => String(it.id))));
+    return chanMemo.get(k);
+  };
+  let sportMemo = { key: '', keys: new Set() };
+  function sportKeysFor(list, d0) {
+    const key = `${d0}|${list.length}|${sportVer}`;
+    if (sportMemo.key !== key) sportMemo = { key, keys: sportsKeys(list, sportMatches(d0), chanIdsOf) };
+    return sportMemo.keys;
+  }
 
   async function refreshFilmSource() {
     if (!env.net || filmSource.loading) return;
@@ -115,6 +149,11 @@ export function openToday(env) {
     mount: () => {},
   });
   const root = page.el;
+  if (env.cache) env.cache.get(SCHED_CACHE_KEY).then((c) => {
+    if (c && Array.isArray(c.days)) for (const [d, v] of c.days) if (!sportDays.has(d)) sportDays.set(d, v);
+    sportVer++;
+    if (root.isConnected) drawLater(150);
+  }).catch(() => {});
   const q = (s) => $(s, root);
   const byId = () => {
     const map = new Map(env.liveItems().map((it) => [String(it.id), it]));
@@ -277,8 +316,13 @@ export function openToday(env) {
     // Movies Smart, FilmBox ve benzeri tematik film kanalları da listeye girer.
     // Rehberlerin çoğu tür vermez (ücretsiz kaynaklarda programların ~%98'inde boş): türü boş ve film uzunluğundaki programın adı
     // listenizde, Wikidata'da ya da Cinemeta'da (Türkçe adı çevrilerek de) film olarak bulunursa film sayılır (film-lookup.js; haber/yarışma/dizi gibi bilinen türe dokunmaz).
-    const filmLike = (x) => !x.p.c && x.p.e - x.p.s >= FILM_MIN_MS && x.p.e - x.p.s <= FILM_MAX_MS && !channelKind(x.channel) && !kindOf(x.p);
+    // Haber, yarışma, söyleşi gibi türü bilinen programlar aranmaz (knownOther)
+    const filmLike = (x) => !x.p.c && x.p.e - x.p.s >= FILM_MIN_MS && x.p.e - x.p.s <= FILM_MAX_MS && !channelKind(x.channel) && !kindOf(x.p) && !knownOther(x.p);
     const isFilmByLookup = (x) => filmLike(x) && !!env.films && env.films.verdict(x.p.t) === 'film';
+    // Aramanın "dizi" kararı da kullanılır (rehber tür yazmasa da Dizi sekmesine girer); spor ekranının maç listesiyle tanınan programlar Spor'a
+    const isSeriesByLookup = (x) => filmLike(x) && !!env.films && env.films.verdict(x.p.t) === 'series';
+    const sk = sportKeysFor(allEntries, dayFrom);
+    const typedEntries = allEntries.map((x) => (sk.has(`${x.id}|${x.p.s}`) ? { ...x, hint: 'spor' } : isSeriesByLookup(x) ? { ...x, hint: 'dizi' } : x));
     if (ready && env.films) requestFilmLookups(allEntries.filter(filmLike));
     const epgFilmEntries = allEntries
       .filter((x) => channelKind(x.channel) === 'film' || kindOf(x.p) === 'film' || isFilmByLookup(x))
@@ -292,7 +336,7 @@ export function openToday(env) {
       : [];
     const filmKey = (x) => `${String(x.id)}|${Number(x.p && x.p.s)}|${fold(String(x.p && x.p.t || ''))}`;
     const filmEntries = [...new Map([...selectedEpgFilms, ...selectedExternalFilms].filter(match).map((x) => [filmKey(x), x])).values()];
-    const resAll = ready ? todayRows({ entries: allEntries, kind, now: t, day, includePast: past && day === 0, seriesTitles }) : { rows: [], counts: { spor: 0, film: 0, dizi: 0 }, truncated: false };
+    const resAll = ready ? todayRows({ entries: typedEntries, kind, now: t, day, includePast: past && day === 0, seriesTitles }) : { rows: [], counts: { spor: 0, film: 0, dizi: 0 }, truncated: false };
     const resFilm = ready ? todayRows({ entries: filmEntries, kind: 'film', now: t, day, includePast: past && day === 0, seriesTitles }) : { rows: [], counts: { spor: 0, film: 0, dizi: 0 }, truncated: false };
     const res = {
       rows: kind === 'film' ? resFilm.rows : resAll.rows,

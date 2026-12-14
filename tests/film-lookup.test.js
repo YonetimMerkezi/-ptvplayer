@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keyOf, wikiLang, searchText, kindOfDescription, wikidataVerdict, cinemetaVerdict, lookupFilm, createFilmResolver, NONE_TTL } from '../www/js/film-lookup.js';
+import { tvmazeVerdict } from '../www/js/film-lookup.js';
 
 const wd = (...items) => ({ search: items.map(([label, description, match]) => ({ label, description, match: match || { type: 'label', language: 'tr', text: label } })) });
 const cm = (...names) => ({ metas: names.map((n) => (typeof n === 'string' ? { name: n } : n)) });
@@ -191,4 +192,14 @@ test('lookupFilm: Arapça ad — dil Wikidata kodu olarak kullanılır, bulunama
     ['/series/top/search=', cm()],
   ]);
   assert.equal(await lookupFilm({ net, title: t }), 'film');
+});
+
+test('tvmazeVerdict: Türkiye kanalında/Türkçe ve adı birebir tutan yapım; kurgu dizi, spor spor, yarışma/söyleşi program', () => {
+  const show = (name, type, country = 'TR', language = 'Turkish') => ({ show: { name, type, language, network: { country: { code: country } } } });
+  assert.equal(tvmazeVerdict([show('Kızılcık Şerbeti', 'Scripted')], 'KIZILCIK ŞERBETİ'), 'series');
+  assert.equal(tvmazeVerdict([show('Var Mısın Yok Musun', 'Game Show')], 'Var Mısın Yok Musun'), 'program');
+  assert.equal(tvmazeVerdict([show('Stadyum', 'Sports')], 'STADYUM'), 'sport');
+  assert.equal(tvmazeVerdict([show('Hercai', 'Scripted', 'US', 'English')], 'Hercai'), '', 'yabancı yapım sayılmaz');
+  assert.equal(tvmazeVerdict([show('Hercai Kalpler', 'Scripted')], 'Hercai'), '', 'ad birebir tutmalı');
+  assert.equal(tvmazeVerdict(null, 'X'), '');
 });

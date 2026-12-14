@@ -2,6 +2,16 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 293,
+    title: 'Bugün TV’de: film, dizi ve spor ayrımı güçlendi',
+    items: [
+      'Rehberde türü yazmayan programlar sunucuda bir kez tanınıyor (TVmaze, Wikidata, Cinemeta); film ve dizi sekmeleri daha dolu',
+      'Rehber, Digiturk, D-Smart, TV+ ve Türksat Kablo yayın akışlarıyla genişledi',
+      'Spor ekranının maç listesi, rehberde “Canlı Maç” gibi yazılan maç yayınlarını da Spor sekmesine taşıyor',
+      'Haber ve yarışma programları artık film diye aranmıyor; dizi olduğu anlaşılan program Dizi sekmesine giriyor',
+    ],
+  },
+  {
     id: 292,
     title: 'Vizyondaki filmlerin Türkçe konusu',
     items: [
