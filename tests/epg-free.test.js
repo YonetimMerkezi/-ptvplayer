@@ -403,12 +403,13 @@ test('loadFreeData: önce birleşik özet; eskiyse/yoksa kaynaklara doğrudan', 
   const net2 = fakeServer([[/raw\.githubusercontent\.com/, stale], [/jsdelivr/, agg]]);
   assert.equal((await loadFreeData(net2, { now: NOW })).via, 'sunucu');
 
-  // özet hiç yok: Open-EPG doğrudan; tvdebugun yok → yine de çalışan kaynakla devam
-  const net3 = fakeServer([[/open-epg\.com/, gzipSync(Buffer.from(xmltv(12)))]]);
+  // özet hiç yok: EPGShare doğrudan; tvdebugun yok → yine de çalışan kaynakla devam (sunucuya özel kaynaklar cihazda denenmez)
+  const net3 = fakeServer([[/epg_ripper_TR1/, gzipSync(Buffer.from(xmltv(12)))]]);
   const r3 = await loadFreeData(net3, { now: NOW });
   assert.equal(r3.via, 'doğrudan');
   assert.equal(Object.keys(r3.ch).length, 12);
-  assert.deepEqual(r3.sources.filter((s) => s.ok).map((s) => s.id), ['openepg']);
+  assert.deepEqual(r3.sources.filter((s) => s.ok).map((s) => s.id), ['epgshare']);
+  assert.deepEqual(r3.sources.map((s) => s.id), ['tvdebugun', 'epgshare']);
   assert.equal(r3.sources.find((s) => s.id === 'tvdebugun').ok, false);
 
   // hiçbiri çalışmıyor
@@ -416,16 +417,16 @@ test('loadFreeData: önce birleşik özet; eskiyse/yoksa kaynaklara doğrudan', 
 });
 
 test('probeFreeSources: her yol ayrı satır; sunucuya özel kaynak sınanmaz', async () => {
-  const net = fakeServer([[/raw\.githubusercontent\.com/, JSON.stringify(bigData(20))], [/open-epg\.com/, xmltv(12)]]);
+  const net = fakeServer([[/raw\.githubusercontent\.com/, JSON.stringify(bigData(20))], [/epg_ripper_TR1/, xmltv(12)]]);
   const rows = await probeFreeSources(net, { now: NOW });
   const by = Object.fromEntries(rows.map((r) => [r.id, r]));
   assert.equal(by['raw.githubusercontent.com'].ok, true);
   assert.equal(by['cdn.jsdelivr.net'].ok, false);
-  assert.equal(by.openepg.ok, true);
-  assert.equal(by.openepg.ch, 12);
-  assert.equal(by.epgshare.ok, false);
+  assert.equal(by.epgshare.ok, true);
+  assert.equal(by.epgshare.ch, 12);
   assert.equal(by.tvdebugun.ok, false);
-  assert.equal(by.teleonline.ok, null);
+  for (const id of ['epgshare3', 'digiturk', 'dsmart', 'tvplus', 'turksat']) assert.equal(by[id].ok, null, `${id} yalnız sunucuda`);
+  assert.ok(!by.openepg && !by.teleonline, 'çalışmayan kaynaklar çıkarıldı');
   assert.equal(AGG_URLS.length, 2);
 });
 

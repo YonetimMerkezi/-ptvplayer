@@ -4,6 +4,7 @@
 // Yeni birleşim geçersizse (kaynakların hiçbiri güncel değil) önceki geçerli epg.json korunur.
 // Kullanım: node scripts/epg-build.mjs [çıktı-klasörü]
 import { mkdir, writeFile } from 'node:fs/promises';
+import { createReadStream, existsSync } from 'node:fs';
 import { createNet } from '../www/js/net.js';
 import { FREE_SOURCES, AGG_URLS, fetchSource, buildFreeData, validateFree, chanKey, freeWindow } from '../www/js/epg-free.js';
 
@@ -17,7 +18,18 @@ const fetchImpl = async (url, init = {}) => {
   lastMod.set(String(url), res.headers.get('last-modified'));
   return res;
 };
-const net = createNet({ fetchImpl, timeoutMs: 120000 });
+const web = createNet({ fetchImpl, timeoutMs: 120000 });
+// file:<yol> → iş akışının ürettiği yerel XMLTV dosyası (iptv-org/epg ile çekilen Türk platformları); öteki adresler ağdan
+async function readLocal(path, { onText, onProgress } = {}) {
+  if (!existsSync(path)) throw new Error('dosya yok (akış çekme adımı bu siteyi alamadı)');
+  let bytes = 0;
+  for await (const chunk of createReadStream(path, { encoding: 'utf8', highWaterMark: 1 << 20 })) {
+    bytes += Buffer.byteLength(chunk);
+    if (onText) onText(chunk);
+    if (onProgress) onProgress(bytes);
+  }
+}
+const net = { ...web, read: (url, opts) => (String(url).startsWith('file:') ? readLocal(String(url).slice(5), opts) : web.read(url, opts)) };
 const write = (name, v) => writeFile(`${OUT}/${name}`, typeof v === 'string' ? v : JSON.stringify(v));
 
 async function main() {

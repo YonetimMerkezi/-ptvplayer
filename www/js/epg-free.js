@@ -20,7 +20,15 @@ export const AGG_MAX_AGE = 30 * 3600e3; // birleşik dosya bundan eskiyse günce
 export const MIN_CHANNELS = 8; // bundan az kanal veren kaynak ya da dosya geçersiz sayılır
 const MAX_DESC = 160;
 
-// device: false → çok büyük (46 MB açılmış) olduğundan yalnız sunucu işinde alınır.
+// device: false → yalnız sunucu işinde alınır (çok büyük ya da sunucuda başka bir araçla üretiliyor); cihaz bunları birleşik dosyadan alır.
+// Türk platformlarının akışı (Digiturk, D-Smart, TV+, Türksat Kablo) sunucu işinde iptv-org/epg aracıyla çekilir (file: yerel XMLTV dosyası).
+// Open-EPG (turkey1: 404) ve Teleonline (Türkiye kanalı yok) çıkarıldı: kaynak nöbeti ikisinin de çalışmadığını gösterdi.
+export const PLATFORM_SITES = [
+  ['digiturk', 'Digiturk', 'digiturk.com.tr'],
+  ['dsmart', 'D-Smart', 'dsmart.com.tr'],
+  ['tvplus', 'TV+', 'tvplus.com.tr'],
+  ['turksat', 'Türksat Kablo', 'turksatkablo.com.tr'],
+];
 export const FREE_SOURCES = [
   {
     id: 'tvdebugun',
@@ -34,9 +42,9 @@ export const FREE_SOURCES = [
       { url: 'https://tvdebugun.net/bugun-hangi-film-var/', kind: 'Film' },
     ],
   },
-  { id: 'openepg', name: 'Open-EPG', kind: 'xmltv', device: true, url: 'https://www.open-epg.com/files/turkey1.xml.gz' },
   { id: 'epgshare', name: 'EPGShare', kind: 'xmltv', device: true, url: 'https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz' },
-  { id: 'teleonline', name: 'Teleonline', kind: 'xmltv', device: false, country: 'tr', url: 'https://teleonline.github.io/epg/epg.xml.gz' },
+  { id: 'epgshare3', name: 'EPGShare (TR3)', kind: 'xmltv', device: false, url: 'https://epgshare01.online/epgshare01/epg_ripper_TR3.xml.gz' },
+  ...PLATFORM_SITES.map(([id, name, site]) => ({ id, name, kind: 'xmltv', device: false, url: `file:epg-in/${site}.xml` })),
 ];
 
 // ---------------------------------------------------------------- kanal adı standardı
@@ -441,7 +449,7 @@ export function buildFreeData(results, now = Date.now(), { detail = false } = {}
     // Kanal D için EPGShare saatleri, diğer kaynaklardaki hatalı/uzatılmış program sürelerinden daha tutarlı.
     // Özellikle Ana Haber ve Beyaz'la Joker bitişleri yanlışlıkla bir sonraki güne kadar uzatılabiliyor.
     const preferredKanalD = k === 'kanald'
-      ? (lists.find((l) => l.id === 'tvdebugun') || lists.find((l) => l.id === 'epgshare') || lists.find((l) => l.id === 'openepg'))
+      ? (lists.find((l) => l.id === 'tvdebugun') || lists.find((l) => l.id === 'epgshare'))
       : null;
     const merged = preferredKanalD
       ? mergePrograms([preferredKanalD], win, detail ? stat : null)
@@ -618,7 +626,7 @@ export async function probeFreeSources(net, { now = Date.now(), sources = FREE_S
   }
   for (const src of sources) {
     if (!src.device) {
-      rows.push({ id: src.id, name: src.name, ok: null, error: 'Çok büyük; yalnız sunucu işinde alınır' });
+      rows.push({ id: src.id, name: src.name, ok: null, error: 'Yalnız sunucu işinde alınır; birleşik özete girer' });
       continue;
     }
     const r = await fetchSource(src, net, now);
