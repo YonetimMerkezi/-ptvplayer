@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { seDateKey, seUrl, decodeEntities, tokensOf, extractChannels, splitChannels, parseSporEkrani, parseSahadan, parseLiveSoccerTv, loadSchedDay, havuz, SCHED_BASES, imgsOf, seChannelsFor, seInfoFor, seDiagText, seTime, logosOf, splitTitle, seMatches, mergeSe, fixTr, compGroup, findLsMatch } from '../www/js/sports-se.js';
+import { seDateKey, seUrl, decodeEntities, tokensOf, extractChannels, splitChannels, parseSporEkrani, parseSahadan, parseLiveSoccerTv, loadSchedDay, havuz, SCHED_BASES, imgsOf, seChannelsFor, seInfoFor, seDiagText, seTime, logosOf, splitTitle, seMatches, mergeSe, fixTr, compGroup, findLsMatch, mergeSchedRows, loadSchedDayIkili } from '../www/js/sports-se.js';
 
 const DAYMS = new Date(2026, 10, 12, 0, 0, 0).getTime();
 const href = (id, y, m, d, slug) => `https://www.sporekrani.com/home/match/${id}/${y}/${m}/${d}/${slug}-hangi-kanalda`;
@@ -418,4 +418,38 @@ test('parseSporEkraniDilimli: eşzamanlı ayrıştırmayla aynı satırları ver
   const b = parseSporEkrani(html);
   assert.deepEqual(a.rows, b.rows);
   assert.ok(ara > 0, 'dilim sonunda ara() çağrıldı');
+});
+
+test('mergeSchedRows: aynı maç birleşir (kanallar birleşimi, iki kaynak aynı kanalı söylüyorsa onay 2); yalnız ikinci kaynakta olan maç eklenir', () => {
+  const T = Date.UTC(2026, 11, 15, 17, 0);
+  const a = [{ id: '1', t: T, teams: ['Galatasaray', 'Fenerbahçe'], title: 'Galatasaray - Fenerbahçe Süper Lig', channels: ['beIN SPORTS 1'], logos: {} }];
+  const b = [
+    { id: 'x', t: T + 10 * 60000, teams: ['Galatasaray A.Ş.', 'Fenerbahce'], title: 'Galatasaray A.Ş. - Fenerbahce', channels: ['beIN Sports 1', 'beIN SPORTS 4K'], logos: {} },
+    { id: 'y', t: T + 3 * 3600e3, teams: ['Kopenhag', 'Brugge'], title: 'Kopenhag - Brugge', channels: ['TRT Spor'], logos: {} },
+  ];
+  const r = mergeSchedRows(a, b, 'mr');
+  assert.equal(r.length, 2);
+  assert.deepEqual(r[0].channels, ['beIN SPORTS 1', 'beIN SPORTS 4K']);
+  assert.equal(r[0].onay, 2, 'iki kaynak aynı kanalı söyledi');
+  assert.equal(r[1].id, 'mr:y', 'ikinci kaynağın maçı kendi kimliğiyle eklenir');
+  assert.deepEqual(r[1].channels, ['TRT Spor']);
+});
+
+test('loadSchedDayIkili: ilk çalışan kaynak + ilkini dışarıda bırakan ikinci kaynak birleşir; ikinci yoksa ilki döner', async () => {
+  const fx = (n) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), 'utf8');
+  const TODAY = new Date(2026, 10, 11, 0, 0, 0).getTime();
+  const D = new Date(2026, 10, 13).getTime();
+  const calls = [];
+  const mk = (ok) => ({ text: async (u) => { calls.push(u); const k = ok.find(([re]) => re.test(u)); if (!k) throw new Error('HTTP 503'); return k[1]; } });
+  const r = await loadSchedDayIkili({ net: mk([[/macrehberi/, fx('mr-rows.html')], [/livesoccertv/, fx('lst-rows.html')]]), dayMs: D, nowMs: TODAY, hedgeMs: 1 });
+  assert.equal(r.via, 'mr+lst');
+  const tek = await loadSchedDay({ net: mk([[/macrehberi/, fx('mr-rows.html')]]), dayMs: D, nowMs: TODAY });
+  assert.ok(r.rows.length >= tek.rows.length, 'ikinci kaynağın maçları eklenir');
+  const yalniz = await loadSchedDayIkili({ net: mk([[/macrehberi/, fx('mr-rows.html')]]), dayMs: D, nowMs: TODAY, hedgeMs: 1 });
+  assert.equal(yalniz.via, 'mr', 'ikinci kaynak yoksa ilki');
+  const app = readFileSync(new URL('../www/js/sports-ui.js', import.meta.url), 'utf8');
+  assert.match(app, /const r = await \(yakin \? loadSchedDayIkili : loadSchedDay\)\(/, 'bugün ve yarın iki kaynak');
+  assert.match(app, /const events = yakin \? await loadTvDay\(/, 'TheSportsDB tamamlayıcı');
+  assert.match(app, /tvFor\.set\(m\.id, \[\.\.\.r\.channels, \.\.\.ek\]\);/);
+  assert.match(app, /p\.s >= m\.t - 30 \* 60e3 && p\.s <= m\.t \+ 15 \* 60e3 && p\.e > m\.t && p\.e - p\.s >= 60 \* 60e3/, 'kanal + saat eşleşmesi');
 });

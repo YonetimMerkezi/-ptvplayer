@@ -16,6 +16,7 @@ on:
       - 'www/js/epg.js'
       - 'www/js/today.js'
       - 'www/js/film-lookup.js'
+      - 'scripts/epg-siniflandir.mjs'
       - '.github/workflows/epg-build.yml'
 
 permissions:
@@ -44,18 +45,18 @@ jobs:
         if: steps.taze.outputs.atla != 'true'
         with:
           node-version: 20
-      # Türk platformlarının yayın akışı (Digiturk, D-Smart, TV+, Türksat Kablo): iptv-org/epg aracıyla bugün ve yarın.
-      # Biri alınamazsa yalnız o kaynak eksik kalır; birleştirme öteki kaynaklarla sürer.
-      - name: Türk platformlarının akışı (iptv-org/epg)
+      # TV+ yayın akışı: iptv-org/epg aracıyla bugün ve yarın (Digiturk, D-Smart, Türksat Kablo GitHub sunucusundan program vermiyor).
+      # Alınamazsa yalnız bu kaynak eksik kalır; birleştirme öteki kaynaklarla sürer.
+      - name: TV+ akışı (iptv-org/epg)
         if: steps.taze.outputs.atla != 'true'
         continue-on-error: true
-        timeout-minutes: 35
+        timeout-minutes: 15
         run: |
           mkdir -p epg-in
           git clone -q --depth 1 https://github.com/iptv-org/epg.git /tmp/iptv-epg
           cd /tmp/iptv-epg
           npm ci --no-audit --no-fund --loglevel=error > /tmp/iptv-epg-npm.log 2>&1 || { tail -40 /tmp/iptv-epg-npm.log; exit 1; }
-          for site in digiturk.com.tr dsmart.com.tr tvplus.com.tr turksatkablo.com.tr; do
+          for site in tvplus.com.tr; do
             echo "::group::$site"
             timeout 9m npm run grab --- --sites=$site --output="$GITHUB_WORKSPACE/epg-in/$site.xml" --days=2 --maxConnections=8 --timeout=20000 2>&1 | tail -25 || echo "$site alınamadı"
             ls -la "$GITHUB_WORKSPACE/epg-in/$site.xml" 2>/dev/null || echo "$site: çıktı yok"

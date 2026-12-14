@@ -7,7 +7,7 @@ import { $, icon, openPage, openSheet } from './ui.js';
 import { MATCH_LEADS, MATCH_LEAD_DEFAULT, leadLabel, matchPlanId, canRemind, makeMatchPlan } from './plan.js';
 import {
   ESPN_BASE, ESPN_BASES, leagueOf, findPrograms, lgLine, loadMatches, matchRank, findProgram, slicePrograms, dayStrip, dayStart, dayLabel,
-  matchesOnDay, sections, chipsFor, capSections, hasLive, noScore, isYouthMatch,
+  matchesOnDay, sections, chipsFor, capSections, hasLive, noScore, isYouthMatch, DAY,
 } from './sports.js';
 import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates, sameTeam, rankOf } from './sports-ls.js';
 import { HAFTALI_LIGLER, ligMaci, ikinciLigMi, gruplu, ligGrubu, grupHaritasi, GRUPLAR, grupAdiOf } from './sports-lig.js';
@@ -17,7 +17,7 @@ import { TABLE_IDS, TABLE_LEAGUES_ALL, TABLE_CACHE_KEY, loadStandings } from './
 import { loadMackolikDay } from './sports-mk.js';
 import { broadcastGroups } from './sports-detail.js';
 import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName, yerliKanal } from './sports-tv.js';
-import { SCHED_BASES, SCHED_CACHE_KEY, loadSchedDay, havuz, seInfoFor, mergeSe } from './sports-se.js';
+import { SCHED_BASES, SCHED_CACHE_KEY, loadSchedDay, loadSchedDayIkili, havuz, seInfoFor, mergeSe } from './sports-se.js';
 import { BADGE_HOST, badgeSearchUrl, pickBadge, sideLogo, logoHtml, nationFlags, makeLogoIndex } from './sports-logos.js';
 import { FAV_CHIP, FAV_KEY, LEAD_KEY, cleanFavs, isFavSide, hasFavMatch, toggleFav, applyAutoRemind, readDone as readDoneOf } from './sports-fav.js';
 
@@ -537,6 +537,19 @@ export function openSports(env) {
       out.push({ item: byId.get(h.id), p: h.p });
       if (out.length >= 12) break;
     }
+    // Kanal + saat: yayın akışının söylediği kanalda maç saatini kapsayan uzun program (rehber "Canlı Maç" ya da kısaltmayla yazsa da) maçın yayınıdır;
+    // rehber yayın akışını doğrulamış olur ("Rehberinizde" grubunda programıyla görünür)
+    const names = tvFor.get(m.id) || [];
+    if (names.length) {
+      const ids = new Set(channelsByName(liveItems() || [], names, 6).map((i) => i.id));
+      for (const h of hits) {
+        const p = h.p;
+        if (seen.has(h.id) || !ids.has(h.id) || !(p.s >= m.t - 30 * 60e3 && p.s <= m.t + 15 * 60e3 && p.e > m.t && p.e - p.s >= 60 * 60e3)) continue;
+        seen.add(h.id);
+        out.push({ item: byId.get(h.id), p });
+        if (out.length >= 12) break;
+      }
+    }
     return out;
   }
   const sideGroupHtml = (g, gi) => `<div class="sp-sg"><h5>${esc(g.title)}</h5>${g.note ? `<p class="sp-snote">${esc(g.note)}</p>` : ''}${g.channels.map((c, i) => `<div class="sp-sch" role="button" tabindex="0" data-sch="${gi}.${i}"><span class="nm">${esc(c.item.name)}</span>${c.p ? `<small>${fmtClock(c.p.s)}</small>` : ''}${icon('play')}</div>`).join('')}</div>`;
@@ -1017,8 +1030,10 @@ export function openSports(env) {
         if (m.state === 'post' || m.off || m.src === 'se') continue;
         if (v.src === 'se') {
           const r = seInfoFor(m, items);
-          if (r.channels.length) {
-            tvFor.set(m.id, r.channels);
+          // TheSportsDB'nin kanalı (tamamlayıcı) yayın akışı sitesininkine eklenir
+          const ek = v.events && v.events.length ? tvChannelsFor(m, v.events).filter((c) => !r.channels.some((x) => fold(x) === fold(c))) : [];
+          if (r.channels.length || ek.length) {
+            tvFor.set(m.id, [...r.channels, ...ek]);
             tvLogo.set(m.id, r.logos);
           }
         } else if (!tvFor.has(m.id)) {
@@ -1030,15 +1045,20 @@ export function openSports(env) {
   }
 
   // Önce yayın akışı siteleri (maç takvimi + Türkiye'ye özel kanal bilgisi; biri alınamazsa sıradaki denenir); hiçbiri olmazsa ya da futbol kaydı yoksa yedek olarak TheSportsDB (yalnız kanal).
+  // Bugün ve yarın: iki yayın akışı kaynağı birleşir (ilk sitede eksik maç ikinciden gelir, iki sitenin söylediği kanal doğrulanır) ve TheSportsDB'nin
+  // Türkiye yayın listesi tamamlayıcı olarak sorulur (maç kanalı birleşir). İleri günlerde tek kaynak (TV kutusunda her gün için iki büyük sayfa indirilmesin).
+  const yakinGun = (d) => d >= dayStart(now()) && d <= dayStart(now()) + DAY;
   function loadTv(d) {
     if (tvPending.has(d)) return tvPending.get(d);
     const p = (async () => {
       let seNote = '';
       try {
-        const r = await loadSchedDay({ net, dayMs: d, bases: schedBases, nowMs: now(), hafiza: SCHED_HAFIZA });
+        const yakin = yakinGun(d);
+        const r = await (yakin ? loadSchedDayIkili : loadSchedDay)({ net, dayMs: d, bases: schedBases, nowMs: now(), hafiza: SCHED_HAFIZA });
         seNote = r.note;
         if (r.rows.length) {
-          await saveTv(d, { at: now(), src: 'se', via: r.via, rows: r.rows, seNote });
+          const events = yakin ? await loadTvDay({ net, dayMs: d, hosts: tvHosts }).then((x) => x.events, () => []) : [];
+          await saveTv(d, { at: now(), src: 'se', via: r.via, rows: r.rows, events, seNote });
           return;
         }
       } catch (e) {

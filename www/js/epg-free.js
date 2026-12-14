@@ -21,14 +21,11 @@ export const MIN_CHANNELS = 8; // bundan az kanal veren kaynak ya da dosya geçe
 const MAX_DESC = 160;
 
 // device: false → yalnız sunucu işinde alınır (çok büyük ya da sunucuda başka bir araçla üretiliyor); cihaz bunları birleşik dosyadan alır.
-// Türk platformlarının akışı (Digiturk, D-Smart, TV+, Türksat Kablo) sunucu işinde iptv-org/epg aracıyla çekilir (file: yerel XMLTV dosyası).
+// TV+ (Türk Telekom) akışı sunucu işinde iptv-org/epg aracıyla çekilir (file: yerel XMLTV dosyası). Digiturk, D-Smart ve Türksat Kablo da denendi:
+// GitHub sunucusundan hiç program dönmüyor (yurt dışı erişimi kısıtlı), alınmıyor.
 // Open-EPG (turkey1: 404) ve Teleonline (Türkiye kanalı yok) çıkarıldı: kaynak nöbeti ikisinin de çalışmadığını gösterdi.
-export const PLATFORM_SITES = [
-  ['digiturk', 'Digiturk', 'digiturk.com.tr'],
-  ['dsmart', 'D-Smart', 'dsmart.com.tr'],
-  ['tvplus', 'TV+', 'tvplus.com.tr'],
-  ['turksat', 'Türksat Kablo', 'turksatkablo.com.tr'],
-];
+// EPGShare TR3: 279 kanal, programların çoğunda tür ve açıklama (TR1'de yok): türü ve konusu olan rehberin ana kaynağı.
+export const PLATFORM_SITES = [['tvplus', 'TV+', 'tvplus.com.tr']];
 export const FREE_SOURCES = [
   {
     id: 'tvdebugun',

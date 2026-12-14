@@ -425,7 +425,7 @@ test('probeFreeSources: her yol ayrı satır; sunucuya özel kaynak sınanmaz', 
   assert.equal(by.epgshare.ok, true);
   assert.equal(by.epgshare.ch, 12);
   assert.equal(by.tvdebugun.ok, false);
-  for (const id of ['epgshare3', 'digiturk', 'dsmart', 'tvplus', 'turksat']) assert.equal(by[id].ok, null, `${id} yalnız sunucuda`);
+  for (const id of ['epgshare3', 'tvplus']) assert.equal(by[id].ok, null, `${id} yalnız sunucuda`);
   assert.ok(!by.openepg && !by.teleonline, 'çalışmayan kaynaklar çıkarıldı');
   assert.equal(AGG_URLS.length, 2);
 });

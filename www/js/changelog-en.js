@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  294: {
+    title: 'Match channels from two sources',
+    items: [
+      'For today’s and tomorrow’s matches two schedule sites are merged: a match missing on one comes from the other and channels are combined',
+      'The TheSportsDB Turkey broadcast list is added to channel info every day',
+      'A guide programme covering the match time on the match’s channel is shown under “In your guide”, even if it is just called “Live match”',
+    ],
+  },
   293: {
     title: 'Today on TV: better film, series and sports detection',
     items: [

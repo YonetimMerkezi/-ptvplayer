@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 294,
+    title: 'Maçların yayın kanalları iki kaynaktan',
+    items: [
+      'Bugün ve yarının maçlarında iki yayın akışı sitesi birleşiyor: bir sitede eksik maç ötekinden geliyor, kanallar birleşiyor',
+      'TheSportsDB’nin Türkiye yayın listesi de her gün kanal bilgisine ekleniyor',
+      'Rehberde maçın kanalında maç saatini kapsayan yayın, adı “Canlı Maç” olsa da “Rehberinizde” altında gösteriliyor',
+    ],
+  },
+  {
     id: 293,
     title: 'Bugün TV’de: film, dizi ve spor ayrımı güçlendi',
     items: [

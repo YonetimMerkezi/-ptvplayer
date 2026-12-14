@@ -380,8 +380,9 @@ const SCHED = [
 // hafiza: verilirse ({} — uygulama boyunca ortak) hata/boş dönen kaynak 10 dakika sona alınır; çalışan kaynak her gün için ilk denenir.
 // ara: verilirse ayrıştırma dilimlenir (her dilimden sonra ara() beklenir); Android'de verilmez.
 const KOTU_MS = 10 * 60000;
-export function loadSchedDay({ net, dayMs, bases = SCHED_BASES, timeoutMs = 20000, hedgeMs = 5000, nowMs = Date.now(), ara = null, hafiza = null } = {}) {
-  const list = SCHED.filter((src) => !(src.todayOnly && seDateKey(dayMs) !== seDateKey(nowMs)));
+// haric: denenmeyecek kaynak anahtarları (ikinci kaynak istenirken ilk kaynak).
+export function loadSchedDay({ net, dayMs, bases = SCHED_BASES, timeoutMs = 20000, hedgeMs = 5000, nowMs = Date.now(), ara = null, hafiza = null, haric = [] } = {}) {
+  const list = SCHED.filter((src) => !(src.todayOnly && seDateKey(dayMs) !== seDateKey(nowMs)) && !haric.includes(src.key));
   if (hafiza) {
     const t = Date.now();
     const kotu = (src) => !!hafiza[src.key] && t - hafiza[src.key] < KOTU_MS;
@@ -602,3 +603,41 @@ export function mergeSe(base, rows, { tolerance = 90 * 60000 } = {}) {
   if (!added.length) return base;
   return [...base, ...added].sort((a, b) => a.t - b.t || a.id.localeCompare(b.id));
 }
+
+// ---- iki yayın akışı kaynağının birleşimi ----
+// Aynı maç: saat ±35 dk ve iki takım da eşleşiyor (rowFits). Eşleşen satırın kanalları birleşir, onay: kaç kaynak aynı maçı kanallı verdi
+// (iki kaynak aynı kanalı söylüyorsa kanal doğrulanmıştır). İkinci kaynakta olup ilkinde olmayan maç eklenir: ilk sitede eksik maç kanalsız kalmaz.
+const sameRowTeams = (a, b) => {
+  if (!a.teams || !b.teams || Math.abs(a.t - b.t) > 35 * 60000) return false;
+  const m = { t: a.t, home: { name: a.teams[0] }, away: { name: a.teams[1] } };
+  return rowFits(m, { t: b.t, title: `${b.teams[0]} - ${b.teams[1]} ${b.title || ''}` }, phrasesOf(m));
+};
+export function mergeSchedRows(a, b, viaB = 'b') {
+  const out = (a || []).map((r) => ({ ...r, channels: [...(r.channels || [])], onay: r.channels && r.channels.length ? 1 : 0 }));
+  for (const r of b || []) {
+    const hit = out.find((x) => sameRowTeams(x, r));
+    if (!hit) {
+      out.push({ ...r, id: `${viaB}:${r.id}`, channels: [...(r.channels || [])], onay: r.channels && r.channels.length ? 1 : 0 });
+      continue;
+    }
+    const both = (r.channels || []).some((c) => hit.channels.some((h) => norm(h) === norm(c)));
+    for (const c of r.channels || []) if (!hit.channels.some((h) => norm(h) === norm(c))) hit.channels.push(c);
+    if (r.channels && r.channels.length) hit.onay = both ? 2 : Math.max(hit.onay, 1);
+    hit.logos = { ...(r.logos || {}), ...(hit.logos || {}) };
+  }
+  return out.sort((x, y) => x.t - y.t);
+}
+
+// Günün yayın akışı iki kaynaktan: ilk çalışan kaynak (loadSchedDay) + sıradaki ilk çalışan kaynak (en çok ekMs beklenir; gelmezse ilki yeter).
+export async function loadSchedDayIkili(opts = {}) {
+  const r1 = await loadSchedDay(opts);
+  if (!r1.rows.length) return r1;
+  try {
+    const r2 = await withTimeout(loadSchedDay({ ...opts, haric: [...(opts.haric || []), r1.via] }), opts.ekMs || 15000);
+    if (r2.rows.length) return { ...r1, rows: mergeSchedRows(r1.rows, r2.rows, r2.via), via: `${r1.via}+${r2.via}`, note: `${r1.note} · ${r2.note}` };
+  } catch {
+    /* ikinci kaynak yok/yavaş: ilki yeter */
+  }
+  return r1;
+}
+
