@@ -287,7 +287,7 @@ test('bağlantı: vitrin boyanınca fragman denetleyicisine bildirilir; vitrin k
   assert.match(app, /document\.querySelector\('#sheets > \*'\) \|\| document\.body\.classList\.contains\('player-open'\)/);
   assert.match(app, /visibilitychange', \(\) => \{ if \(document\.visibilityState === 'hidden'\) heroTrailer\.cancel\(\)/);
   assert.match(app, /\['pointerdown', 'touchstart', 'touchmove', 'wheel'\]/, 'dokunuş/kaydırma bilgiyi geri getirir');
-  assert.match(app, /document\.addEventListener\('keydown', \(e\) => \{\n  const cine = heroTrailer\.cine;\n  heroTrailer\.activity\(\);/, 'tuş bilgiyi geri getirir');
+  assert.match(app, /document\.addEventListener\('keydown', \(e\) => \{\n  const cine = heroTrailer\.cine \|\| heroPvCtl\.cine;[^\n]*\n  heroTrailer\.activity\(\);/, 'tuş bilgiyi geri getirir');
   assert.match(app, /setCine: \(on\) => document\.documentElement\.classList\.toggle\('hero-cine', on\)/, 'sinema kipi TV\'de de telefonda da');
   assert.match(app, /idle: \(\) => \(isTvUi\(\) \? 0 : 7000\)/, 'telefonda dokunuştan sonra 7 sn görünür, TV\'de CINE_MS');
   assert.match(app, /new Promise\(\(res\) => loadTitleExtras\(it, meta && meta\.imdbId, type,/, 'sağlayıcı → Cinemeta → YouTube sırası');

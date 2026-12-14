@@ -215,7 +215,7 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   assert.match(dpad, /if \(!kept && !booted && startInRail\(\) && focusRail\(\)\) return \(booted = true\);/, 'açılışta odak menüde');
   assert.match(dpad, /if \(back && menuBack\(\)\) \{/, 'Geri önce menüye sorar');
   assert.match(app, /startInRail: \(\) => isTvUi\(\) && nuiOn\(\),/);
-  assert.match(app, /function menuBack\(\) \{\n\s+if \(!isTvUi\(\) \|\| !nuiOn\(\) \|\| !dpad\.isKbd\(\) \|\| isPlay\(\)\) return false;\n\s+const l = topLayer\(\);\n\s+if \(l && l !== 'tab'\) return false;\n\s+if \(dpad\.inRail\(\)\) return false;\n\s+return dpad\.focusRail\(\);/, 'alt sayfa, oynatıcı, açık kategori varken Geri eskisi gibi; menüdeyken Geri ana sayfaya / çıkışa');
+  assert.match(app, /function menuBack\(\) \{\n\s+if \(heroPvCtl\.cine\) \{\n[^\n]*\n\s+return true;\n\s+\}\n\s+if \(!isTvUi\(\) \|\| !nuiOn\(\) \|\| !dpad\.isKbd\(\) \|\| isPlay\(\)\) return false;\n\s+const l = topLayer\(\);\n\s+if \(l && l !== 'tab'\) return false;\n\s+if \(dpad\.inRail\(\)\) return false;\n\s+return dpad\.focusRail\(\);/, 'alt sayfa, oynatıcı, açık kategori varken Geri eskisi gibi; menüdeyken Geri ana sayfaya / çıkışa');
   assert.match(app, /window\.zevoraBack = menuBack;/);
   assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /web\.evaluateJavascript\("\(window\.zevoraBack&&window\.zevoraBack\(\)\)\?1:0", \(v\) -> \{\n\s+if \(!"1"\.equals\(v\)\) defaultBack\(web\);/, 'Android geri tuşu önce sayfaya sorar');
   assert.match(dpad, /if \(railOn && dir === 'down' && rail\.contains\(cur\)\) \{/, 'menüde aşağı ok içerikte kalınan yere döner');

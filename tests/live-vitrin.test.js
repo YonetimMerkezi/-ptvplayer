@@ -156,6 +156,17 @@ test('Canlı TV vitrini yumuşak: panel dolgusu yok (zeminle aynı), yayın Film
   assert.match(app, /const heroPvFull = \(\) => heroPvMode\(\) && pui\.isPreviewing\(\) && !S\.miniplayer && !M\.on && !!\$\('#hero-pv'\);/);
   assert.match(app, /\$\('#bgfill'\)\.style\.clipPath = holeClip\(full \? \[\] : holeRects\(\)\);/);
   assert.match(app, /if \(!heroPvFull\(\) \|\| st\.status === 'error' \|\| st\.status === 'idle'\) html\.classList\.remove\('hero-pvfull'\);\n\s*else if \(st\.status === 'playing'\) html\.classList\.add\('hero-pvfull'\);/);
+  // sinema kipi (fragman gibi): yayın arkada oynarken bir süre sonra arayüz ve gölge solar, yayın tam ekran kalır
+  assert.match(app, /setCine: \(on\) => document\.documentElement\.classList\.toggle\('hero-cine', on\), \/\/ fragman gibi/);
+  assert.match(app, /html\.classList\.add\('hero-pvfull'\);\n\s*heroPvCtl\.playback\(html\.classList\.contains\('hero-pvfull'\) \? st\.status : 'idle'\);/);
+  assert.match(app, /document\.documentElement\.classList\.remove\('hero-pvfull'\);\n\s*heroPvCtl\.playback\('idle'\);/, 'küçük oynatıcı/çoklu ekranda sinema kipi biter');
+  assert.match(app, /const cine = heroTrailer\.cine \|\| heroPvCtl\.cine;/, 'ilk tuş yalnız arayüzü geri getirir');
+  assert.match(app, /if \(!\/\^\(Audio\|Volume\)\/\.test\(e\.key\)\) heroPvCtl\.activity\(\);/, 'ses tuşu kanal yayınında arayüzü geri getirmez');
+  assert.match(app, /heroTrailer\.activity\(\); heroPvCtl\.activity\(\); \}, \{ capture: true, passive: true \}\);/, 'dokunuş da arayüzü getirir');
+  assert.match(app, /function menuBack\(\) \{\n\s+if \(heroPvCtl\.cine\) \{\n\s+heroPvCtl\.activity\(\);[^\n]*\n\s+return true;/, 'Android Geri tuşu yalnız arayüzü geri getirir');
+  assert.match(css, /html\.native-preview\.hero-pvfull\.hero-cine #bgfill, html\.hero-pvfull\.hero-cine:not\(\.native-preview\) #player\.preview::after \{ opacity: 0; \}/, 'gölge de solar');
+  assert.match(css, /html\.native-preview\.hero-pvfull #bgfill, html\.hero-pvfull:not\(\.native-preview\) #player\.preview::after \{ transition: opacity 0\.9s ease; \}/);
+  assert.match(css, /html\.hero-cine #app \{ opacity: 0; \}/);
 });
 
 test('Canlı TV vitrininde yayın: yuva, önizleme dikdörtgeni, ayar, durma/sürme ve tam ekran bağları', () => {

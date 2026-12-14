@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  290: {
+    title: 'Full-screen Live TV showcase',
+    items: [
+      'A few seconds after a channel starts playing in the showcase it goes full screen like trailers: the menu, details and shading fade away',
+      'Any key or Back brings the interface back (the channel stays); without input it returns to full screen. Volume keys only change the volume',
+    ],
+  },
   289: {
     title: 'Channel playback in the showcase and trailer sound',
     items: [

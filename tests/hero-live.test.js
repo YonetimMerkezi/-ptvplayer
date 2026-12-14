@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHeroLive, DELAY_MS, AUTO_DELAYS, autoDelayOf, normalizeAutoDelay } from '../www/js/hero-live.js';
+import { CINE_MS } from '../www/js/hero-trailer.js';
 
 function setup(over = {}) {
   const log = [];
@@ -179,4 +180,63 @@ test('Otomatik oynatma gecikmesi ayarı: dört seçenek, varsayılan Orta (kanal
   assert.deepEqual(log, ['start a']);
   tick(1);
   assert.deepEqual(log, ['start a', 'start b']);
+});
+
+test('sinema kipi (fragman gibi): yayın oynayınca CINE_MS sonra arayüz solar; tekrar gelen "oynuyor" bildirimi bekleme sayacını baştan başlatmaz', () => {
+  const cine = [];
+  const { hl, tick } = setup({ setCine: (on) => cine.push(on) });
+  hl.focus(ch('a'));
+  tick(DELAY_MS);
+  hl.playback('loading');
+  tick(CINE_MS * 2);
+  assert.deepEqual(cine, [], 'yüklenirken solmaz');
+  hl.playback('playing');
+  for (let i = 0; i < 10; i++) { tick(CINE_MS / 10 - 1); hl.playback('playing'); } // vitrin her çizimde durumu yeniden bildirir
+  tick(10);
+  assert.deepEqual(cine, [true]);
+  assert.equal(hl.cine, true);
+  hl.playback('buffering'); // kısa takılma sinema kipini bozmaz
+  assert.equal(hl.cine, true);
+});
+
+test('sinema kipinde tuş/dokunuş arayüzü geri getirir, hareketsiz kalınca yine solar; yayın durunca, kanal değişince ve vitrin kapanınca arayüz geri gelir', () => {
+  const cine = [];
+  const { hl, tick } = setup({ setCine: (on) => cine.push(on) });
+  hl.activity(); // yayın yokken etkinlik bir şey yapmaz
+  hl.focus(ch('a'));
+  tick(DELAY_MS);
+  hl.playback('playing');
+  tick(CINE_MS);
+  hl.activity();
+  assert.deepEqual(cine, [true, false]);
+  tick(CINE_MS - 1);
+  hl.activity(); // gezinirken arayüz kaybolmaz
+  tick(CINE_MS - 1);
+  assert.deepEqual(cine, [true, false]);
+  tick(1);
+  assert.deepEqual(cine, [true, false, true]);
+  hl.playback('error');
+  assert.deepEqual(cine, [true, false, true, false]);
+  tick(CINE_MS * 2);
+  assert.equal(hl.cine, false, 'hata sonrası solmaz');
+  hl.playback('playing');
+  tick(CINE_MS);
+  hl.focus(ch('a')); // aynı kanal yeniden çizildi: sinema kipi sürer
+  assert.equal(hl.cine, true);
+  hl.focus(ch('b')); // başka kanal
+  assert.equal(hl.cine, false);
+  hl.playback('playing');
+  hl.playback('loading');
+  hl.playback('playing');
+  tick(CINE_MS);
+  assert.equal(hl.cine, true);
+  hl.pause();
+  assert.equal(hl.cine, false);
+  hl.playback('playing');
+  hl.playback('idle');
+  hl.playback('playing');
+  tick(CINE_MS);
+  hl.stop();
+  assert.equal(hl.cine, false);
+  assert.equal(cine.at(-1), false);
 });

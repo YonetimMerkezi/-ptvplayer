@@ -1400,6 +1400,7 @@ function paintLiveHero(box, it) {
 // ---- Canlı TV vitrininde yayın (yeni arayüz, TV kipi): odaktaki kanalın yayını Filmler'deki fragman gibi ekranın arkasını kaplar,
 // kenarları zemine gölgelenir (fragman yerine). hero-live.js zamanlar; önizleme altyapısı bölmeli ekranınkidir (Android'de yerel görünüm).
 // Ayar: "Önizleme oynat". Sayfa/pencere/tam ekran açıkken ve uygulama arka plandayken durur; tam ekrandan dönünce odaktaki kanalla sürer.
+// Yayın oynamaya başlayınca fragmandaki gibi CINE_MS sonra arayüz ve gölge solar (html.hero-cine), yayın tam ekran kalır; tuş/dokunuş/Geri arayüzü geri getirir.
 // Canlı TV sekmesinde ve (yeni arayüz) ana sayfada, vitrin bir canlı kanalı gösteriyorken yayın vitrindeki pencerede oynar
 const heroPvMode = () => ((S.tab === 'live' && liveVitrin('live')) || (S.tab === 'home' && nuiOn() && document.documentElement.classList.contains('hero-home'))) && isTvUi() && !splitOn();
 const heroPvAllowed = () => heroPvMode() && !!S.source && setting('autoPreview') && !kidActive();
@@ -1417,6 +1418,7 @@ const heroPvFull = () => heroPvMode() && pui.isPreviewing() && !S.miniplayer && 
 const autoDelay = () => autoDelayOf(store.pref('set.autoDelay', DEFAULT_AUTO_DELAY)); // Ayarlar › Otomatik oynatma gecikmesi
 const heroPvCtl = createHeroLive({
   delay: () => autoDelay().live,
+  setCine: (on) => document.documentElement.classList.toggle('hero-cine', on), // fragman gibi: yayın oynayınca bir süre sonra arayüz ve gölge solar, yayın tam ekran kalır
   can: (it) => !!it && it.kind === 'live' && heroPvAllowed() && !heroPvBlocked() && heroPvSlotOk(),
   active: heroPvOn,
   start: heroPvStart,
@@ -1444,6 +1446,7 @@ function heroPvStatus(st) {
   const html = document.documentElement;
   if (!heroPvFull() || st.status === 'error' || st.status === 'idle') html.classList.remove('hero-pvfull');
   else if (st.status === 'playing') html.classList.add('hero-pvfull');
+  heroPvCtl.playback(html.classList.contains('hero-pvfull') ? st.status : 'idle'); // sinema kipi yalnız yayın ekranın arkasında oynarken
   const el = $('#hero-pv .hero-pv-s');
   if (!el) return;
   if (!pui.isPreviewing()) el.innerHTML = '';
@@ -1771,8 +1774,9 @@ const heroTrailer = createHeroTrailer({
 // tuşta olay burada kesilir). Ses tuşları (Oynat/Duraklat, M) hem sesi değiştirir hem arayüzü getirir. Kaydırma/tekerlek de etkinliktir (gezinirken arayüz kaybolmasın).
 const isHeroSoundKey = (e) => e.key === 'MediaPlayPause' || e.key === 'MediaPause' || e.key === 'MediaStop' || e.key === 'm' || e.key === 'M' || e.key.startsWith('Audio') || e.key.startsWith('Volume');
 document.addEventListener('keydown', (e) => {
-  const cine = heroTrailer.cine;
+  const cine = heroTrailer.cine || heroPvCtl.cine; // fragman ya da Canlı TV vitrinindeki yayın tam ekran
   heroTrailer.activity();
+  if (!/^(Audio|Volume)/.test(e.key)) heroPvCtl.activity(); // kanal yayınında ses tuşu arayüzü geri getirmez (ses düzeyi değişir, yayın tam ekran kalır)
   if (cine && !isHeroSoundKey(e) && !/^(INPUT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) {
     e.preventDefault();
     e.stopPropagation();
@@ -1781,7 +1785,7 @@ document.addEventListener('keydown', (e) => {
   }
 }, { capture: true });
 // Ses düğmesine dokunmak arayüzü geri getirmez (yalnız sesi açar/kapatır)
-for (const ev of ['pointerdown', 'touchstart', 'touchmove', 'wheel']) document.addEventListener(ev, (e) => { if (e.target && e.target.closest && e.target.closest('#hero-snd-float')) return; heroTrailer.activity(); }, { capture: true, passive: true });
+for (const ev of ['pointerdown', 'touchstart', 'touchmove', 'wheel']) document.addEventListener(ev, (e) => { if (e.target && e.target.closest && e.target.closest('#hero-snd-float')) return; heroTrailer.activity(); heroPvCtl.activity(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') heroTrailer.cancel(); });
 if (window.matchMedia) {
   // Telefon yatay çevrilince vitrin kapanır: fragman da kesilir; dikeye dönünce vitrin yine odaktaki yapımı gösteriyorsa bekleme yeniden başlar
@@ -4977,7 +4981,10 @@ function syncHole() {
   // Vitrin yayını tam ekranın arkasında: delik açılmaz; #bgfill yayın oynayana dek zemini örter, sonra gölgeye döner (hero-pvfull)
   const full = heroPvFull();
   document.documentElement.classList.toggle('hero-pvbg', full); // web oynatıcı arayüzün arkasında durur (yayın başlamadan görünmez)
-  if (!full) document.documentElement.classList.remove('hero-pvfull');
+  if (!full) {
+    document.documentElement.classList.remove('hero-pvfull');
+    heroPvCtl.playback('idle'); // küçük oynatıcı/çoklu ekran/önizleme kapandı: sinema kipi biter
+  }
   $('#bgfill').style.clipPath = holeClip(full ? [] : holeRects());
 
   // Küçük oynatıcı, yerel Android video yüzeyinin WebView arkasında çizilmesini kullanır.
@@ -8643,6 +8650,10 @@ const dpad = initDpad({
   menuBack: () => menuBack(),
 });
 function menuBack() {
+  if (heroPvCtl.cine) {
+    heroPvCtl.activity(); // Canlı TV vitrini tam ekranda: Geri yalnız arayüzü geri getirir (sayfadan/uygulamadan çıkmaz)
+    return true;
+  }
   if (!isTvUi() || !nuiOn() || !dpad.isKbd() || isPlay()) return false;
   const l = topLayer();
   if (l && l !== 'tab') return false;

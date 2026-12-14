@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 290,
+    title: 'Canlı TV vitrini tam ekran',
+    items: [
+      'Vitrinde kanal yayını başladıktan birkaç saniye sonra fragmandaki gibi tam ekrana geçer: menü, bilgiler ve gölge solar',
+      'Herhangi bir tuş ya da Geri arayüzü geri getirir (kanal değişmez); tuşa basılmazsa yine tam ekrana döner. Ses tuşu yalnız sesi değiştirir',
+    ],
+  },
+  {
     id: 289,
     title: 'Vitrinde kanal yayını ve fragman sesi',
     items: [
