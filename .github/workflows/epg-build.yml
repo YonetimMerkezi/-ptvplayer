@@ -1,10 +1,12 @@
 name: EPG derle
 
-# Ücretsiz TV rehberi kaynaklarını 3 saatte bir sınar, geçerli olanları birleştirir ve `epg-data` dalına yazar.
+# Ücretsiz TV rehberi kaynaklarını yaklaşık 3 saatte bir sınar, geçerli olanları birleştirir ve `epg-data` dalına yazar.
 # Uygulama birleşik epg.json'u buradan okur; bu dal APK derlemesini tetiklemez (APK yalnız main'de derlenir).
+# Zamanlama saatliktir: GitHub zamanlanmış işleri yoğunlukta atlıyor ("her 3 saatte" ayarı günde ~2 kez çalışıyordu). Her saat denenir;
+# rehber 165 dakikadan yeniyse iş hemen biter (yalnız zamanlanmış çalışmada; elle ve kod değişince her zaman derlenir).
 on:
   schedule:
-    - cron: '17 */3 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -27,13 +29,24 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Tazelik
+        id: taze
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "atla=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if ! git fetch -q --depth 1 origin epg-data; then echo "atla=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          AT=$(git show FETCH_HEAD:status.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).at || 0" 2>/dev/null || echo 0)
+          YAS=$(( ($(date +%s) * 1000 - AT) / 60000 ))
+          echo "Son rehber $YAS dakika önce derlendi."
+          if [ "$YAS" -lt 165 ]; then echo "atla=true" >> "$GITHUB_OUTPUT"; else echo "atla=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
+        if: steps.taze.outputs.atla != 'true'
         with:
           node-version: 20
       - name: Kaynakları sına ve birleştir
+        if: steps.taze.outputs.atla != 'true'
         run: node scripts/epg-build.mjs epg-out
       - name: epg-data dalına yaz
-        if: always()
+        if: always() && steps.taze.outputs.atla != 'true'
         working-directory: epg-out
         run: |
           [ -f status.json ] || exit 0

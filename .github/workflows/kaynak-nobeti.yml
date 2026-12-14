@@ -1,0 +1,63 @@
+name: Kaynak nöbeti
+
+# Uygulamanın dış kaynaklarını (maç yayın akışı siteleri, maç takvimi, vizyon, film/dizi akışı, bilgi ve görsel kaynakları, rehber)
+# her gün gerçek sayfalarla çekip uygulamanın kendi ayrıştırıcılarıyla okur. Bozulan kaynak varsa "Kaynak nöbeti" sorun kaydı açılır
+# (ya da güncellenir); hepsi düzelince kayıt kapanır. Rapor ve ham yanıtlar `nobet-data` dalına yazılır (APK derlemesini tetiklemez).
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/kaynak-nobeti.mjs'
+      - '.github/workflows/kaynak-nobeti.yml'
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: kaynak-nobeti
+  cancel-in-progress: true
+
+jobs:
+  nobet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kaynakları denetle
+        run: node scripts/kaynak-nobeti.mjs nobet-out
+      - name: Özet
+        if: always()
+        run: '[ -f nobet-out/rapor.md ] && cat nobet-out/rapor.md >> "$GITHUB_STEP_SUMMARY" || true'
+      - name: nobet-data dalına yaz
+        if: always()
+        working-directory: nobet-out
+        run: |
+          [ -f rapor.json ] || exit 0
+          git init -q -b nobet-data
+          git config user.name "nobet-bot"
+          git config user.email "nobet-bot@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Nöbet $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" nobet-data
+      - name: Sorun kaydı
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [ -f nobet-out/rapor.json ] || exit 0
+          BOZUK=$(node -p "require('./nobet-out/rapor.json').bozuk")
+          NUM=$(gh issue list --state open --search 'Kaynak nöbeti in:title' --json number,title -q '[.[] | select(.title | startswith("Kaynak nöbeti"))][0].number')
+          if [ "$BOZUK" -gt 0 ]; then
+            if [ -n "$NUM" ]; then gh issue edit "$NUM" --title "Kaynak nöbeti: $BOZUK kaynak bozuk" --body-file nobet-out/rapor.md
+            else gh issue create --title "Kaynak nöbeti: $BOZUK kaynak bozuk" --body-file nobet-out/rapor.md; fi
+          elif [ -n "$NUM" ]; then
+            gh issue close "$NUM" --comment "Bütün kaynaklar yeniden çalışıyor. $(date -u +%Y-%m-%d)"
+          fi
