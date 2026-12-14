@@ -56,6 +56,7 @@ export function openToday(env) {
         const match = /^(\d{1,2}):(\d{2})$/.exec(film.time);
         if (!match) continue;
         const startDate = new Date(base);
+        startDate.setDate(startDate.getDate() + (film.day === 1 ? 1 : 0)); // kaynakta bugünün ve yarının listesi ayrı: yarınki film yarının gününe yazılır
         startDate.setHours(Number(match[1]), Number(match[2]), 0, 0);
         const start = startDate.getTime();
         const it = channelsByName(live, [film.channel], 14)[0] || null;
@@ -262,7 +263,7 @@ export function openToday(env) {
 
   function paint() {
     const t = now();
-    const ready = env.epgReady() || !!seriesData || (kind === 'film' && day === 0 && filmSource.loaded);
+    const ready = env.epgReady() || !!seriesData || (kind === 'film' && day <= 1 && filmSource.loaded);
     const needle = fold(term.trim());
     const match = (x) => !needle || fold(`${(x.p && x.p.t) || ''} ${x.channel || ''}`).includes(needle);
     // Yalnız seçili günün programları türlerine ayrılır (rehberden 3 günlük veri gelir; sayaçlar ve satırlar zaten yalnız seçili günü sayar)
@@ -270,7 +271,7 @@ export function openToday(env) {
     const dayTo = dayFrom + 24 * 3600e3;
     const allEntries = entries().filter((x) => x.p && x.p.s >= dayFrom && x.p.s < dayTo && match(x));
     const seriesTitles = knownSeriesTitles();
-    const externalFilmDay = day === 0 && filmSource.loaded && filmSource.entries.length > 0;
+    const externalFilmDay = day <= 1 && filmSource.loaded && filmSource.entries.length > 0; // film kaynağı bugün ve yarını verir (filmler güne todayRows'ta ayrılır)
     const sourceFilmEntries = externalFilmDay ? filmSource.entries.filter((x) => x.sourceOnly || !sel.length || sel.includes(String(x.id))) : [];
     // Tüm EPG kanallarını tara: ulusal kanalların yanında Sinema TV, beIN Movies,
     // Movies Smart, FilmBox ve benzeri tematik film kanalları da listeye girer.
@@ -335,8 +336,8 @@ export function openToday(env) {
       return;
     }
     if (env.nui) return paintNui(res, slots, map, t);
-    const sourceNote = kind === 'film' && day === 0 && externalFilmDay
-      ? '<p class="hint" style="padding:0 12px 8px">Kaynak: TV Yayın Akışı · ' + filmSource.films.length + ' yayın / ' + filmSource.channels.length + ' eşleşen kanal</p>'
+    const sourceNote = kind === 'film' && externalFilmDay
+      ? '<p class="hint" style="padding:0 12px 8px">Kaynak: TV Yayın Akışı · ' + filmSource.films.filter((f) => (f.day || 0) === day).length + ' yayın / ' + filmSource.channels.length + ' eşleşen kanal</p>'
       : '';
     const html = res.rows
       .map(({ id, p, state }, i) => {

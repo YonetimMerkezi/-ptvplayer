@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 291,
+    title: 'Film yayın akışı yeniden doldu',
+    items: [
+      'Bugün TV’de › Film: TV Yayın Akışı sitesinin saat yazımı değişmişti, filmler okunamıyordu; yeniden okunuyor',
+      'Yarının filmleri de bu kaynaktan geliyor',
+    ],
+  },
+  {
     id: 290,
     title: 'Canlı TV vitrini tam ekran',
     items: [

@@ -11,7 +11,7 @@ import { loadTvDay } from '../www/js/sports-tv.js';
 import { loadLiveScoreDay } from '../www/js/sports-ls.js';
 import { loadMackolikDay } from '../www/js/sports-mk.js';
 import { guncelHafta } from '../www/js/sports-hafta.js';
-import { ESPN_BASE, scoreboardUrl, parseScoreboard } from '../www/js/sports.js';
+import { ESPN_BASE, scoreboardLadder, parseScoreboard } from '../www/js/sports.js';
 import { SOURCES as VIZYON_SOURCES } from '../www/js/vizyon.js';
 import { FILM_SCHEDULE_URL, parseFilmSchedule } from '../www/js/today-film-source.js';
 import { parse1001, weekPageUrl } from '../www/js/series-flow.js';
@@ -99,8 +99,19 @@ const CHECKS = [
     id: 'espn', ad: 'ESPN skor tablosu', grup: 'Maç takvimi', min: 1,
     run: async (net) => {
       let n = 0;
-      for (const lg of ['tur.1', 'eng.1']) n += parseScoreboard(await net.json(scoreboardUrl(lg, day - 3 * 864e5, day + 10 * 864e5, ESPN_BASE)), lg).length;
-      return { n, detay: `Süper Lig + Premier Lig, 2 hafta: ${n} maç` };
+      const errs = [];
+      for (const lg of ['tur.1', 'eng.1']) {
+        // Uygulamadaki gibi: aralık + limit, yalnız aralık, parametresiz sırayla denenir
+        for (const url of scoreboardLadder(lg, day - 864e5, day + 7 * 864e5, ESPN_BASE)) {
+          try {
+            n += parseScoreboard(await net.json(url), lg).length;
+            break;
+          } catch (e) {
+            errs.push(`${lg}: ${msg(e)}`);
+          }
+        }
+      }
+      return { n, detay: `Süper Lig + Premier Lig, 9 gün: ${n} maç${errs.length ? ` (denenip geçilen: ${errs.join(', ')})` : ''}` };
     },
   },
   {
@@ -255,7 +266,9 @@ async function main() {
         const low = r.n < c.min;
         row = { id: c.id, ad: c.ad, grup: c.grup, durum: r.durum || (low ? (c.uyar ? 'uyari' : 'bozuk') : 'tamam'), n: r.n, min: c.min, detay: r.detay || '' };
       } catch (e) {
-        row = { id: c.id, ad: c.ad, grup: c.grup, durum: 'bozuk', n: 0, min: c.min, detay: msg(e) };
+        // 403/429: site GitHub'ın veri merkezi adresini engelliyor olabilir (cihazlardan açılabilir): bozuk değil uyarı
+        const engel = /HTTP (403|429)\b/.test(msg(e));
+        row = { id: c.id, ad: c.ad, grup: c.grup, durum: engel ? 'uyari' : 'bozuk', n: 0, min: c.min, detay: engel ? `${msg(e)}: sunucudan erişim engelli; cihazda çalışıyor olabilir` : msg(e) };
       }
       row.ms = Date.now() - t0;
       rows.push(row);

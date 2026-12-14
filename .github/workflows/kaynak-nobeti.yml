@@ -31,6 +31,8 @@ jobs:
         with:
           node-version: 22
       - name: Kaynakları denetle
+        env:
+          TZ: Europe/Istanbul # uygulamanın gün hesapları (yerel gün) Türkiye saatine göre
         run: node scripts/kaynak-nobeti.mjs nobet-out
       - name: Özet
         if: always()

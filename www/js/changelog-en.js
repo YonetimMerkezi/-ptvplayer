@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  291: {
+    title: 'Film schedule is back',
+    items: [
+      'Today on TV › Movies: the TV Yayın Akışı site changed how it writes times and films could not be read; they are read again',
+      'Tomorrow’s films now come from this source too',
+    ],
+  },
   290: {
     title: 'Full-screen Live TV showcase',
     items: [

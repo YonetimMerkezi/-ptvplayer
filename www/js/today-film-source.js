@@ -17,8 +17,8 @@ function decodeHtml(value) {
     .trim();
 }
 
-// Belirli bir CSS sınıfına sahip elemanları, iç içe aynı etiketler olsa da doğru kapatır.
-function classElements(html, className) {
+// Belirli bir CSS sınıfına sahip elemanları, iç içe aynı etiketler olsa da doğru kapatır. Dönen: [{ at: başlangıç konumu, html: içerik }]
+function classBlocks(html, className) {
   const source = String(html || '');
   const opening = /<([a-z][\w:-]*)\b([^>]*)>/gi;
   const found = [];
@@ -29,7 +29,7 @@ function classElements(html, className) {
     if (!classMatch || !classMatch[2].split(/\s+/).includes(className)) continue;
     const tag = match[1];
     if (/\/\s*$/.test(attrs)) {
-      found.push('');
+      found.push({ at: match.index, html: '' });
       continue;
     }
     const token = new RegExp('<\\/?' + tag + '\\b[^>]*>', 'gi');
@@ -41,11 +41,12 @@ function classElements(html, className) {
       if (depth === 0) { end = t.index; break; }
     }
     if (end < 0) continue;
-    found.push(source.slice(opening.lastIndex, end));
+    found.push({ at: match.index, html: source.slice(opening.lastIndex, end) });
     opening.lastIndex = token.lastIndex;
   }
   return found;
 }
+const classElements = (html, className) => classBlocks(html, className).map((b) => b.html);
 
 function classText(html, names) {
   for (const name of names) {
@@ -55,22 +56,26 @@ function classText(html, names) {
   return '';
 }
 
+// day: 0 bugün, 1 yarın. Sayfada gün sekmeleri ("Bugünün Filmleri", "Yarının Filmleri") ayrı listelerdir (<ul class="channel-flow-list">); kaçıncı listede olduğu günüdür.
+// Saat "<strong>00</strong>:00" biçiminde de yazılabilir (etiketler atılınca "00 :00"): boşluklar atılır.
 export function parseFilmSchedule(html) {
   const source = String(html || '');
   const out = [];
   const seen = new Set();
+  const lists = [...source.matchAll(/<ul\b[^>]*\bclass\s*=\s*["'](?:[^"']*\s)?channel-flow-list(?:\s[^"']*)?["']/gi)].map((m) => m.index);
+  const dayAt = (at) => Math.min(1, Math.max(0, lists.filter((x) => x < at).length - 1));
   // Site zaman zaman li yerine div/article kullanabiliyor; sınıf adına göre kapsayıcıyı bul.
-  const items = classElements(source, 'channel-flow-list__item');
-  for (const item of items) {
-    const time = classText(item, ['time', 'channel-flow-list__time', 'program-time']);
+  for (const { at, html: item } of classBlocks(source, 'channel-flow-list__item')) {
+    const time = classText(item, ['time', 'channel-flow-list__time', 'program-time']).replace(/\s+/g, '');
     const title = classText(item, ['title', 'channel-flow-list__title', 'program-title']);
     const channel = classText(item, ['channel-name', 'channel', 'channel-flow-list__channel']);
     const hrefMatch = /class=["'][^"']*\b(?:channel-name|channel|channel-flow-list__channel)\b[^"']*["'][^>]*>[\s\S]*?<a\b[^>]*href=["']([^"']+)["']/i.exec(item);
     if (!/^\d{1,2}:\d{2}$/.test(time) || !title || !channel) continue;
-    const key = time + '|' + title.toLocaleLowerCase('tr-TR') + '|' + channel.toLocaleLowerCase('tr-TR');
+    const day = dayAt(at);
+    const key = day + '|' + time + '|' + title.toLocaleLowerCase('tr-TR') + '|' + channel.toLocaleLowerCase('tr-TR');
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ time, title, channel, channelUrl: hrefMatch ? hrefMatch[1] : '' });
+    out.push({ day, time, title, channel, channelUrl: hrefMatch ? hrefMatch[1] : '' });
   }
   // Sınıf adları değişse bile yayıncı kanal bağlantılarını esas al.
   if (!out.length) {
@@ -95,7 +100,7 @@ export function parseFilmSchedule(html) {
       if (seen.has(key)) continue;
       seen.add(key);
       const href = /href=["']([^"']+)["']/i.exec(a[1]);
-      out.push({ time, title, channel, channelUrl: href ? href[1] : '' });
+      out.push({ day: 0, time, title, channel, channelUrl: href ? href[1] : '' });
     }
   }
   return out;
@@ -137,6 +142,7 @@ export async function loadFilmSchedule({ net, url = FILM_SCHEDULE_URL } = {}) {
       const fallbackHtml = await net.text(fallbackUrl, { fast: true, headers: { Accept: 'text/html' } });
       const parsed = parseTvdebugunList(fallbackHtml, istDayStart(Date.now(), 0));
       films = parsed.rows.map((r) => ({
+        day: 0,
         time: new Date(r.s).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', hour12: false }),
         title: r.t,
         channel: r.ch,
