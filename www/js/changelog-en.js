@@ -5,7 +5,7 @@ export const CHANGELOG_EN = {
   291: {
     title: 'Film schedule is back',
     items: [
-      'Today on TV › Movies: the TV Yayın Akışı site changed how it writes times and films could not be read; they are read again',
+      'Today on TV › Movies: the film schedule site changed how it writes times and films could not be read; they are read again',
       'Tomorrow’s films now come from this source too',
     ],
   },
