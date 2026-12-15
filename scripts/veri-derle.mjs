@@ -82,17 +82,33 @@ async function kulupler() {
   if (loose.length) console.log(`Spor dalı yazılı olmayan ligler (bütün eşleşmeler alındı): ${loose.join(', ')}`);
   console.log(`Wikidata: ${leagues.size} lig`);
   if (leagues.size < 10) throw new Error(`çok az lig (${leagues.size})`);
-  // 2) Bu liglerde oynamış kulüpler. P118 oyunculara da yazılır: insanlar (Q5) atılır.
-  const json = await wd(`SELECT ?club ?league ?lbl ?logo WHERE {
-  VALUES ?league { ${[...leagues.keys()].map((id) => `wd:${id}`).join(' ')} }
+  // 2) Bu liglerde oynamış kulüpler; WDQS'i yormamak için 8'er liglik parçalar, her parça en çok 3 deneme.
+  // P118 oyunculara da yazılır: insanlar (Q5) atılır.
+  const ids = [...leagues.keys()];
+  const rows = [];
+  for (let i = 0; i < ids.length; i += 8) {
+    const q = `SELECT ?club ?league ?lbl ?logo WHERE {
+  VALUES ?league { ${ids.slice(i, i + 8).map((id) => `wd:${id}`).join(' ')} }
   ?club wdt:P118 ?league .
   FILTER NOT EXISTS { ?club wdt:P31 wd:Q5 }
   { ?club rdfs:label ?lbl } UNION { ?club skos:altLabel ?lbl }
   FILTER(LANG(?lbl) IN (${LANGS.map((l) => `"${l}"`).join(', ')}))
   OPTIONAL { ?club wdt:P154 ?logo }
-}`);
+}`;
+    for (let n = 1; ; n++) {
+      try {
+        rows.push(...wdRows(await wd(q)));
+        break;
+      } catch (e) {
+        if (n >= 3) throw e;
+        console.log(`  parça ${i / 8 + 1}: ${(e && e.message) || e}, yeniden deneniyor`);
+        await sleep(5000 * n);
+      }
+    }
+    await sleep(1500);
+  }
   const clubs = new Map(); // QID → { id, names: Set, label, logo, leagues: Set }
-  for (const r of wdRows(json)) {
+  for (const r of rows) {
     const id = String(r.club || '').split('/').pop();
     if (!/^Q\d+$/.test(id)) continue;
     let c = clubs.get(id);
