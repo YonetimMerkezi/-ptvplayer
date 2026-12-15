@@ -144,7 +144,7 @@ const AMBIG = AMBIG_WORDS;
 // aynı kulübün kimliğine bağlanır. teamKeys'in kesin anahtarlarına kulüp kimliği ("#Q…") eklenir; kaynaklar arası eşitlik, favori takip ve logo dizini
 // bunu kendiliğinden kullanır. teamPhrases (rehber başlığında arama) kulübün öteki adlarını da tanır. Sözlük yoksa her şey eskisi gibi çalışır.
 export const CLUB_DICT_URLS = ['https://raw.githubusercontent.com/YonetimMerkezi/-ptvplayer/veri-data/kulupler.json', 'https://cdn.jsdelivr.net/gh/YonetimMerkezi/-ptvplayer@veri-data/kulupler.json'];
-const CLUB_DICT_KEY = 'kulupler:v2'; // v2: ilk dosyada oyuncular da vardı, eski önbellek kullanılmaz;
+const CLUB_DICT_KEY = 'kulupler:v2'; // v2: ilk dosyada oyuncular da vardı, eski önbellek kullanılmaz
 const CLUB_DICT_TTL = 7 * DAY;
 let clubDict = null; // { k: { anahtar: sıra }, c: [[kimlik, ad, logo, rozet]], byClub: Map(sıra → [anahtar]) }
 const dictListeners = [];
