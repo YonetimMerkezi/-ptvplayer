@@ -3,10 +3,13 @@
 // Sıra (yalnız uygulamanın kendi kuralları bir şey söylemiyorsa):
 //   1) TVmaze: Türkiye kanalında/Türkçe yapım, ad birebir → kurgu 'Dizi', spor 'Spor', yarışma/söyleşi/haber… 'Program'
 //   2) Film uzunluğunda (75–200 dk) ve iki günde aynı kanalda aynı saatte tekrarlanmayan program → film-lookup (Wikidata, Cinemeta, çeviri): 'Film' / 'Dizi'
+//   3) Hâlâ karar yoksa ve yapay zekâ anahtarı tanımlıysa (scripts/yz.mjs) kalan adlar toplu sorulur; yalnız emin yanıt yazılır (yz-tur.mjs).
+//      Bu kararlar önbellekte üçüncü alanla ('yz') işaretlenir: aynı ad süre dolana kadar yeniden sorulmaz.
 // Kararlar başlık anahtarıyla siniflar.json'da saklanır (bulunan 60 gün, bulunamayan 5 gün); her çalışmada yalnız yeni adlar sorulur.
 import { channelKind, kindOf, knownOther } from '../www/js/today.js';
 import { keyOf, searchText, lookupFilm, tvmazeVerdict, TVMAZE_SEARCH, FILM_TTL } from '../www/js/film-lookup.js';
 import { seriesTitle } from '../www/js/series-follow.js';
+import { classifyTypes } from './yz-tur.mjs';
 
 export const CACHE_FILE = 'siniflar.json';
 const NONE_TTL = 5 * 864e5;
@@ -44,7 +47,7 @@ export function candidates(data) {
       const key = titleKey(p.t);
       if (!key || key.length < 3) continue;
       let x = out.get(key);
-      if (!x) out.set(key, (x = { title: seriesTitle(p.t), film: false, repeat: false, refs: [] }));
+      if (!x) out.set(key, (x = { title: seriesTitle(p.t), ch: c.n || '', film: false, repeat: false, refs: [] }));
       x.refs.push(row);
       if (dur >= FILM_MIN && dur <= FILM_MAX) x.film = true;
       const day = Math.floor((p.s + 3 * 3600e3) / 864e5);
@@ -68,10 +71,10 @@ const tvGate = async () => {
 };
 
 // data: birleşik rehber (yerinde güncellenir). prev: önceki siniflar.json. Dönen: { cache: yeni siniflar.json, stats }
-export async function classify(data, { net, prev = null, now = Date.now(), tvmazeBudget = 500, lookupBudget = 150, log = () => {} } = {}) {
+export async function classify(data, { net, prev = null, now = Date.now(), tvmazeBudget = 500, lookupBudget = 150, ai = null, log = () => {} } = {}) {
   const cache = readCache(prev, now);
   const cands = candidates(data);
-  const stats = { adaylar: cands.size, onbellek: 0, tvmaze: 0, arama: 0, yazilan: 0, film: 0, dizi: 0, spor: 0, program: 0, hata: 0 };
+  const stats = { adaylar: cands.size, onbellek: 0, tvmaze: 0, arama: 0, yz: 0, yazilan: 0, film: 0, dizi: 0, spor: 0, program: 0, hata: 0 };
   const decide = async (key, x) => {
     if (cache.has(key)) {
       stats.onbellek++;
@@ -100,18 +103,37 @@ export async function classify(data, { net, prev = null, now = Date.now(), tvmaz
   };
   // Önce önbellekte olanlar (ağsız), sonra yeni adlar: en çok yayında görünen (çok tekrar eden) önce sorulur
   const list = [...cands].sort((a, b) => Number(cache.has(b[0])) - Number(cache.has(a[0])) || b[1].refs.length - a[1].refs.length);
+  const apply = (x, v) => {
+    const cat = CATEGORY[v];
+    if (!cat) return false;
+    for (const row of x.refs) row[4] = cat;
+    stats.yazilan += x.refs.length;
+    stats[{ series: 'dizi', sport: 'spor' }[v] || v]++;
+    return true;
+  };
+  const left = [];
   let next = 0;
   await Promise.all(Array.from({ length: 2 }, async () => {
     while (next < list.length) {
       const [key, x] = list[next++];
-      const v = await decide(key, x);
-      const cat = CATEGORY[v];
-      if (!cat) continue;
-      for (const row of x.refs) row[4] = cat;
-      stats.yazilan += x.refs.length;
-      stats[{ series: 'dizi', sport: 'spor' }[v] || v]++;
+      if (!apply(x, await decide(key, x)) && !(cache.get(key) || [])[2]) left.push([key, x]);
     }
   }));
-  log(`Sınıflandırma: ${stats.adaylar} ad (${stats.onbellek} önbellekten), TVmaze ${stats.tvmaze}, arama ${stats.arama}, hata ${stats.hata} · ${stats.film} film, ${stats.dizi} dizi, ${stats.spor} spor, ${stats.program} program → ${stats.yazilan} programa tür yazıldı`);
+  // 3) yapay zekâ: kalan adlar, en çok yayında görünen önce (bütçe createAI içinde)
+  if (ai && ai.enabled && left.length) {
+    left.sort((a, b) => b[1].refs.length - a[1].refs.length);
+    const items = left.map(([key, x]) => {
+      const r = x.refs[0];
+      return { key, title: x.title, channel: x.ch, minutes: (r[1] - r[0]) / 60e3, desc: r[3] || '', repeat: x.repeat };
+    });
+    const got = await classifyTypes(ai, items);
+    const byKey = new Map(left);
+    for (const [key, v] of got) {
+      stats.yz++;
+      cache.set(key, [v, now, 'yz']);
+      apply(byKey.get(key), v);
+    }
+  }
+  log(`Sınıflandırma: ${stats.adaylar} ad (${stats.onbellek} önbellekten), TVmaze ${stats.tvmaze}, arama ${stats.arama}, yapay zekâ ${stats.yz}, hata ${stats.hata} · ${stats.film} film, ${stats.dizi} dizi, ${stats.spor} spor, ${stats.program} program → ${stats.yazilan} programa tür yazıldı`);
   return { cache: writeCache(cache, now), stats };
 }

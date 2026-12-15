@@ -8,6 +8,7 @@ import { createReadStream, existsSync } from 'node:fs';
 import { createNet } from '../www/js/net.js';
 import { FREE_SOURCES, AGG_URLS, fetchSource, buildFreeData, validateFree, chanKey, freeWindow } from '../www/js/epg-free.js';
 import { classify, CACHE_FILE } from './epg-siniflandir.mjs';
+import { createAI } from './yz.mjs';
 
 const OUT = process.argv[2] || 'epg-out';
 const UA = 'Mozilla/5.0 (Linux; Android 11; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36';
@@ -65,7 +66,7 @@ async function main() {
   let kinds = { cache: prevKinds || { v: 1, at: now, k: {} }, stats: null };
   if (verdict.ok) {
     try {
-      kinds = await classify(data, { net: web, prev: prevKinds, now, log: console.log });
+      kinds = await classify(data, { net: web, prev: prevKinds, now, ai: createAI({ env: process.env, budget: 40, log: console.log }), log: console.log });
     } catch (e) {
       console.log('Sınıflandırma yapılamadı:', e.message);
     }
