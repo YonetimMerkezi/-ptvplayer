@@ -3,7 +3,7 @@
 //                  (TheSportsDB'nin takım listesi ücretsiz anahtarla her lig için aynı örnek takımları döndürüyor: kullanılmıyor; rozet uygulamada arama ile gelir.)
 //                  Kaynaklar aynı kulübü farklı yazar ("Kızılyıldız" / "Crvena zvezda" / "Red Star Belgrade"): eşleştirme kulüp kimliğine bağlanır.
 //  logolar.json  — kanal logosu eşlemi: iptv-org kanal ve logo veritabanından Türkiye kanalları (kanal adı anahtarı → logo adresi).
-//  fikstur.json  — maç takvimi yedeği: API_FOOTBALL_KEY tanımlıysa API-Football'dan dünden 6 gün sonrasına (her gün tek istek).
+//  fikstur.json  — maç takvimi yedeği: API_FOOTBALL_KEY tanımlıysa API-Football'dan dünden 6 gün sonrasına (her gün tek istek; ücretsiz planda dün–yarın).
 //  yz-takim.json — fikstürde sözlükte karşılığı olmayan takım adlarının yapay zekâ eşleşmeleri (scripts/yz-takim.mjs); eşleşenler kulupler.json'a takma ad olur.
 // Bir bölüm alınamazsa o dosyanın önceki hali korunur (iş akışı önceki dalın dosyalarını çıktı klasörüne kopyalar).
 // Kullanım: node scripts/veri-derle.mjs [çıktı-klasörü] [bölüm,…]
@@ -222,7 +222,14 @@ async function fikstur() {
   for (let d = -1; d <= 6; d++) {
     const date = istDate(now + d * 864e5);
     const json = await net.json(`https://v3.football.api-sports.io/fixtures?date=${date}&timezone=Europe/Istanbul`, { headers: { 'x-apisports-key': key } });
-    if (json && json.errors && Object.keys(json.errors).length) throw new Error('API-Football: ' + JSON.stringify(json.errors).slice(0, 200));
+    const errs = json && json.errors && !Array.isArray(json.errors) ? json.errors : {};
+    // Ücretsiz plan yalnız dün–yarın aralığını verir ("try from 2026-12-14 to 2026-12-16"): aralık dışındaki ilk günde durulur, alınanlar yazılır
+    if (errs.plan && /access to this date/i.test(String(errs.plan))) {
+      console.log(`Fikstür: ${date} planın tarih aralığı dışında, sonraki günler istenmedi (${String(errs.plan).slice(0, 120)})`);
+      if (d > 0) break;
+      continue;
+    }
+    if (Object.keys(errs).length) throw new Error('API-Football: ' + JSON.stringify(errs).slice(0, 200));
     const list = (Array.isArray(json && json.response) ? json.response : []).map((x) => [
       x.fixture && x.fixture.id,
       Date.parse(x.fixture && x.fixture.date) || 0,
@@ -237,6 +244,7 @@ async function fikstur() {
     await sleep(6500); // ücretsiz plan: dakikada 10 istek
   }
   console.log(`Fikstür: ${Object.keys(days).length} gün, ${n} maç`);
+  if (!Object.keys(days).length) throw new Error('hiç gün alınamadı');
   await write('fikstur.json', { v: 1, at: now, alanlar: ['id', 't', 'durum', 'ligNo', 'lig', 'ulke', 'tur', 'ev', 'dep', 'evGol', 'depGol', 'evLogo', 'depLogo'], days });
 }
 
