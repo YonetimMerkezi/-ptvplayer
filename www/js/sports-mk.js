@@ -123,7 +123,7 @@ export async function loadMackolikDay({ net, dayMs, now = Date.now(), base = MK_
 // tamamlar. Dosya yoksa (sunucuda anahtar tanımlı değil) ya da eskiyse (2 günden) kullanılmaz.
 // Satır: [kimlik, zaman (ms), durum, lig no, lig, ülke, tur, ev, deplasman, ev gol, deplasman gol, ev logo, deplasman logo]
 export const FIKSTUR_URLS = ['https://raw.githubusercontent.com/YonetimMerkezi/-ptvplayer/veri-data/fikstur.json', 'https://cdn.jsdelivr.net/gh/YonetimMerkezi/-ptvplayer@veri-data/fikstur.json'];
-const AF_COUNTRY = { Turkey: 'Türkiye', England: 'İngiltere', Spain: 'İspanya', Italy: 'İtalya', Germany: 'Almanya', France: 'Fransa', Netherlands: 'Hollanda', Portugal: 'Portekiz', World: 'Dünya', Europe: 'Avrupa' };
+export const AF_COUNTRY = { Turkey: 'Türkiye', England: 'İngiltere', Spain: 'İspanya', Italy: 'İtalya', Germany: 'Almanya', France: 'Fransa', Netherlands: 'Hollanda', Portugal: 'Portekiz', World: 'Dünya', Europe: 'Avrupa' };
 const AF_LIVE = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'SUSP', 'INT', 'LIVE']);
 const AF_DONE = new Set(['FT', 'AET', 'PEN']);
 const AF_OFF = { PST: 'Ert.', CANC: 'İptal', ABD: 'Yarıda', AWD: 'Hükmen', WO: 'Hükmen' };

@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { createNet } from '../www/js/net.js';
 import { WDQS, WIKI_UA, rowsOf as wdRows } from '../www/js/wdqs.js';
 import { norm, teamKeys, AMBIG_WORDS } from '../www/js/sports.js';
+import { AF_COUNTRY } from '../www/js/sports-mk.js';
 import { chanKey } from '../www/js/epg-free.js';
 import { createAI } from './yz.mjs';
 import { resolveTeams, fixtureNames, CACHE_FILE as TEAM_CACHE } from './yz-takim.mjs';
@@ -230,7 +231,7 @@ async function fikstur() {
       x.teams && x.teams.home && x.teams.home.name, x.teams && x.teams.away && x.teams.away.name,
       x.goals && x.goals.home, x.goals && x.goals.away,
       x.teams && x.teams.home && x.teams.home.logo, x.teams && x.teams.away && x.teams.away.logo,
-    ]).filter((r) => r[0] && r[1]);
+    ]).filter((r) => r[0] && r[1] && AF_COUNTRY[r[5]]); // yalnız uygulamanın gösterdiği ülkeler (dosya küçük kalsın)
     days[date] = list;
     n += list.length;
     await sleep(6500); // ücretsiz plan: dakikada 10 istek
