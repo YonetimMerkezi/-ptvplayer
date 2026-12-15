@@ -56,16 +56,28 @@ export function keysOf(name) {
 const commonsThumb = (file) => (file ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(String(file).replace(/^.*\/Special:FilePath\//, '').replace(/^.*\//, ''))}?width=120` : '');
 
 async function kulupler() {
-  const q = `SELECT ?club ?lname ?lbl ?logo WHERE {
+  const wd = (q) => net.json(`${WDQS}?format=json&query=${encodeURIComponent(q)}`, { headers: { Accept: 'application/sparql-results+json', 'User-Agent': WIKI_UA } });
+  // 1) Lig kimlikleri (küçük sorgu): etiket + spor dalı futbol. Tek sorguda birleştirmek WDQS'te zaman aşımına düşüyordu.
+  const lj = await wd(`SELECT ?league ?lname WHERE {
   VALUES ?lname { ${LEAGUES_EN.map((l) => `"${l}"@en`).join(' ')} }
-  ?league rdfs:label ?lname ;
-          wdt:P641 wd:Q2736 .
+  ?league rdfs:label ?lname ; wdt:P641 wd:Q2736 .
+}`);
+  const leagues = new Map();
+  for (const r of wdRows(lj)) {
+    const id = String(r.league || '').split('/').pop();
+    if (/^Q\d+$/.test(id)) leagues.set(id, r.lname);
+  }
+  console.log(`Wikidata: ${leagues.size} lig`);
+  if (leagues.size < 10) throw new Error(`çok az lig (${leagues.size})`);
+  // 2) Bu liglerde oynamış kulüpler. P118 oyunculara da yazılır: insanlar (Q5) atılır.
+  const json = await wd(`SELECT ?club ?league ?lbl ?logo WHERE {
+  VALUES ?league { ${[...leagues.keys()].map((id) => `wd:${id}`).join(' ')} }
   ?club wdt:P118 ?league .
+  FILTER NOT EXISTS { ?club wdt:P31 wd:Q5 }
   { ?club rdfs:label ?lbl } UNION { ?club skos:altLabel ?lbl }
   FILTER(LANG(?lbl) IN (${LANGS.map((l) => `"${l}"`).join(', ')}))
   OPTIONAL { ?club wdt:P154 ?logo }
-}`;
-  const json = await net.json(`${WDQS}?format=json&query=${encodeURIComponent(q)}`, { headers: { Accept: 'application/sparql-results+json', 'User-Agent': WIKI_UA } });
+}`);
   const clubs = new Map(); // QID → { id, names: Set, label, logo, leagues: Set }
   for (const r of wdRows(json)) {
     const id = String(r.club || '').split('/').pop();
@@ -74,7 +86,7 @@ async function kulupler() {
     if (!c) clubs.set(id, (c = { id, names: new Set(), logo: '', leagues: new Set() }));
     if (r.lbl) c.names.add(r.lbl);
     if (r.logo && !c.logo) c.logo = commonsThumb(r.logo);
-    c.leagues.add(r.lname);
+    c.leagues.add(leagues.get(String(r.league || '').split('/').pop()) || '');
   }
   const perLeague = {};
   for (const c of clubs.values()) for (const l of c.leagues) perLeague[l] = (perLeague[l] || 0) + 1;
