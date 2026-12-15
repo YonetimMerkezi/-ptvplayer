@@ -2,7 +2,7 @@ name: Veri derle
 
 # Uygulamanın dış veri dosyaları her gün `veri-data` dalına yazılır (APK derlemesini tetiklemez), uygulama oradan okur:
 # kulupler.json (kulüp sözlüğü: Wikidata + TheSportsDB), logolar.json (iptv-org kanal logoları), fikstur.json (API_FOOTBALL_KEY tanımlıysa maç takvimi yedeği),
-# yz-takim.json (yapay zekâ anahtarı tanımlıysa fikstürdeki tanınmayan takım adlarının kulüp eşleşmeleri).
+# yz-takim.json (yapay zekâ anahtarı tanımlıysa puan durumu, maç programı ve fikstürdeki tanınmayan takım adlarının kulüp eşleşmeleri).
 # Bir bölüm üretilemezse o dosyanın önceki hali korunur.
 on:
   schedule:

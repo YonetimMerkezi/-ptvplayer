@@ -1,4 +1,4 @@
-// Kulüp sözlüğünde karşılığı bulunamayan takım adlarını (fikstürdeki İngilizce/kısaltılmış adlar: "Besiktas JK", "Istanbul Basaksehir",
+// Kulüp sözlüğünde karşılığı bulunamayan takım adlarını (puan durumu, maç programı ve fikstürdeki İngilizce/kısaltılmış adlar: "Besiktas JK", "Istanbul Basaksehir",
 // "Fatih Karagümrük") yapay zekâyla sözlükteki kulübe bağlar (veri işi, scripts/veri-derle.mjs → yzTakim bölümü).
 // Yapay zekâ kulüp uyduramaz: yalnız sözlükten seçilmiş aday listesinden birini (ya da "hiçbiri") seçebilir. Seçilen kulübe adın anahtarları
 // takma ad olarak eklenir; uygulama bu adı da aynı kulübe (arma, takım takibi) bağlar. Kararlar yz-takim.json'da saklanır, her ad bir kez sorulur.
@@ -42,7 +42,7 @@ export function teamCandidates(name, dict, limit = LIMIT) {
 
 export function buildPrompt(items) {
   return [
-    'Futbol maç listelerindeki takım adlarını bir kulüp sözlüğüyle eşleştiriyorum. Her ad için verilen adaylardan aynı kulübü seç.',
+    'Futbol puan durumu ve maç listelerindeki takım adlarını bir kulüp sözlüğüyle eşleştiriyorum. Her ad için verilen adaylardan aynı kulübü seç.',
     'Kurallar: yalnız adayların içinden seç; aynı kulüp değilse ya da emin değilsen -1 yaz. Kadın, genç (U19, U21) ve B/II takımları',
     'ana kulüple eşleşmez: -1. Aynı şehirden farklı kulüpleri karıştırma; adı değişmiş kulüp aynı kulüptür (Erzurum BB = Erzurumspor FK).',
     'Yanıt yalnız JSON dizisi: [{"i":0,"secim":2}, …] — secim adayın sıra numarası (0\'dan başlar) ya da -1.',

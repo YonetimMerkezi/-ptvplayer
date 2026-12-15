@@ -4,7 +4,8 @@
 //                  Kaynaklar aynı kulübü farklı yazar ("Kızılyıldız" / "Crvena zvezda" / "Red Star Belgrade"): eşleştirme kulüp kimliğine bağlanır.
 //  logolar.json  — kanal logosu eşlemi: iptv-org kanal ve logo veritabanından Türkiye kanalları (kanal adı anahtarı → logo adresi).
 //  fikstur.json  — maç takvimi yedeği: API_FOOTBALL_KEY tanımlıysa API-Football'dan dünden 6 gün sonrasına (her gün tek istek; ücretsiz planda dün–yarın).
-//  yz-takim.json — fikstürde sözlükte karşılığı olmayan takım adlarının yapay zekâ eşleşmeleri (scripts/yz-takim.mjs); eşleşenler kulupler.json'a takma ad olur.
+//  yz-takim.json — uygulamanın gösterdiği puan durumu (ESPN, TheSportsDB, LiveScore), maç programı (ESPN) ve fikstürdeki takım adlarından sözlükte
+//                  karşılığı olmayanların yapay zekâ eşleşmeleri (scripts/yz-takim.mjs); eşleşenler kulupler.json'a takma ad olur.
 // Bir bölüm alınamazsa o dosyanın önceki hali korunur (iş akışı önceki dalın dosyalarını çıktı klasörüne kopyalar).
 // Kullanım: node scripts/veri-derle.mjs [çıktı-klasörü] [bölüm,…]
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
@@ -16,6 +17,8 @@ import { AF_COUNTRY } from '../www/js/sports-mk.js';
 import { chanKey } from '../www/js/epg-free.js';
 import { createAI } from './yz.mjs';
 import { resolveTeams, fixtureNames, CACHE_FILE as TEAM_CACHE } from './yz-takim.mjs';
+import { loadMatches } from '../www/js/sports.js';
+import { loadStandings, TABLE_LEAGUES_ALL } from '../www/js/sports-table.js';
 
 const OUT = process.argv[2] || 'veri-out';
 const ONLY = new Set(String(process.argv[3] || '').split(',').filter(Boolean));
@@ -251,12 +254,36 @@ async function fikstur() {
 // ---------------------------------------------------------------- takım adı eşleştirme (yapay zekâ, isteğe bağlı)
 // Kulüp sözlüğü ve fikstür hazırlandıktan sonra: önbellekteki eşleşmeler her gün uygulanır, yeni adlar yalnız anahtar tanımlıysa sorulur.
 const readJson = async (name) => JSON.parse(await readFile(`${OUT}/${name}`, 'utf8').catch(() => 'null'));
+// Uygulamanın ekranlarında görünen takım adları: cihazların kullandığı yükleyicilerle aynı kaynaklardan (puan durumları ve ESPN maç programı)
+async function screenNames() {
+  const names = [];
+  let tablo = 0;
+  for (const lg of TABLE_LEAGUES_ALL) {
+    try {
+      for (const g of await loadStandings({ net, slug: lg.id, now, timeoutMs: 20000 })) for (const r of g.rows) names.push(r.name);
+      tablo++;
+    } catch (e) {
+      console.log(`  puan durumu ${lg.id} alınamadı: ${(e && (e.detail || e.message)) || e}`);
+    }
+  }
+  let mac = 0;
+  try {
+    const { matches } = await loadMatches({ net, now, back: 3, ahead: 7, timeoutMs: 20000, budgetMs: 120000 });
+    for (const m of matches) names.push(m.home && m.home.name, m.away && m.away.name);
+    mac = matches.length;
+  } catch (e) {
+    console.log(`  maç programı alınamadı: ${(e && e.message) || e}`);
+  }
+  console.log(`Takım adları: ${tablo}/${TABLE_LEAGUES_ALL.length} puan durumu, ${mac} maç`);
+  return names.filter((n) => typeof n === 'string' && n.trim());
+}
+
 async function yzTakim() {
   const [dict, fx, prev] = await Promise.all([readJson('kulupler.json'), readJson('fikstur.json'), readJson(TEAM_CACHE)]);
   if (!dict || !Array.isArray(dict.c)) throw new Error('kulupler.json yok');
-  const names = fixtureNames(fx);
+  const names = [...fixtureNames(fx), ...(await screenNames())];
   if (!names.length) {
-    console.log('Takım eşleştirme: fikstür yok, atlandı.');
+    console.log('Takım eşleştirme: takım adı toplanamadı, atlandı.');
     return;
   }
   const ai = createAI({ env: process.env, budget: 20, log: console.log });
