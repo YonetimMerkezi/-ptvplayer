@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { mkUrl, parseMkTime, mkStatus, parseMackolik, loadMackolikDay } from '../www/js/sports-mk.js';
 import { mergeSources } from '../www/js/sports-ls.js';
 import { mergeSe, seInfoFor } from '../www/js/sports-se.js';
@@ -130,4 +131,34 @@ test('canlı maç: dakika ve güncel skor; saati geçmiş ama durumsuz 0-0 kayı
   assert.deepEqual([l.home.score, l.away.score], [1, 0]);
   const stale = row(11, 'Kırklarelispor', 'Serik Spor', 0, '', [0, 0], '08:00', '19/11/2026', BNG[36]);
   assert.equal(parseMackolik({ m: [stale] }, { now: NOW })[0].state, 'pre');
+});
+
+test('sunucu fikstürü (API-Football): seçili günün maçları, durum ve skor; eski ya da biçimsiz dosya kullanılmaz', async () => {
+  const { parseFikstur, loadFiksturDay } = await import('../www/js/sports-mk.js');
+  const D = new Date(2026, 11, 15).getTime();
+  const T = D + 20 * 3600e3;
+  const json = {
+    v: 1,
+    at: D,
+    days: {
+      '2026-12-15': [
+        [1, T, 'NS', 203, 'Süper Lig', 'Turkey', 'Regular Season - 16', 'Galatasaray', 'Fenerbahce', null, null, 'https://media.api-sports.io/g.png', ''],
+        [2, T - 3600e3, 'FT', 39, 'Premier League', 'England', 'Regular Season - 16', 'Arsenal', 'Chelsea', 2, 1, '', ''],
+        [3, T, 'PST', 140, 'La Liga', 'Spain', '', 'Real Madrid', 'Barcelona', null, null, '', ''],
+        [4, T, 'NS', 71, 'Serie A', 'Brazil', '', 'Flamengo', 'Santos', null, null, '', ''],
+        [5, T, 'NS', 203, 'Süper Lig', 'Turkey', '', 'Galatasaray U19', 'Fenerbahce U19', null, null, '', ''],
+      ],
+      '2026-12-16': [[6, T + 864e5, 'NS', 203, 'Süper Lig', 'Turkey', '', 'Besiktas', 'Trabzonspor', null, null, '', '']],
+    },
+  };
+  const m = parseFikstur(json, D, { now: D + 3600e3 });
+  assert.deepEqual(m.map((x) => x.id), ['af:1', 'af:2', 'af:3'], 'yalnız o gün; Brezilya ve gençler yok');
+  assert.equal(m[0].grp, 'tr');
+  assert.equal(m[0].home.logo, 'https://media.api-sports.io/g.png');
+  assert.deepEqual([m[1].state, m[1].home.score, m[1].away.score, m[1].text], ['post', 2, 1, 'MS']);
+  assert.deepEqual([m[2].off, m[2].text], [true, 'Ert.']);
+  assert.equal(parseFikstur(json, D, { now: D + 3 * 864e5 }).length, 0, '2 günden eski dosya kullanılmaz');
+  await assert.rejects(loadFiksturDay({ net: { json: async () => { throw new Error('HTTP 404'); } }, dayMs: D, now: D }), /fikstürü alınamadı/);
+  const app = readFileSync(new URL('../www/js/sports-ui.js', import.meta.url), 'utf8');
+  assert.match(app, /mkDays\.set\(d, \{ at: now\(\), matches: \[\.\.\.r\.matches, \.\.\.af\] \}\);/, 'LiveScore yoksa Mackolik + fikstür');
 });

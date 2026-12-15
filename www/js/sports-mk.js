@@ -117,3 +117,78 @@ export async function loadMackolikDay({ net, dayMs, now = Date.now(), base = MK_
     throw err;
   }
 }
+
+// ---- Sunucudaki maç takvimi yedeği (veri-data/fikstur.json; scripts/veri-derle.mjs API-Football'dan üretir, anahtar yalnız sunucuda) ----
+// LiveScore alınamazsa Mackolik'in yanında son yedek: Mackolik yalnız Türkiye liglerini verir, bu dosya büyük Avrupa ligleri, UEFA ve milli maçları da
+// tamamlar. Dosya yoksa (sunucuda anahtar tanımlı değil) ya da eskiyse (2 günden) kullanılmaz.
+// Satır: [kimlik, zaman (ms), durum, lig no, lig, ülke, tur, ev, deplasman, ev gol, deplasman gol, ev logo, deplasman logo]
+export const FIKSTUR_URLS = ['https://raw.githubusercontent.com/YonetimMerkezi/-ptvplayer/veri-data/fikstur.json', 'https://cdn.jsdelivr.net/gh/YonetimMerkezi/-ptvplayer@veri-data/fikstur.json'];
+const AF_COUNTRY = { Turkey: 'Türkiye', England: 'İngiltere', Spain: 'İspanya', Italy: 'İtalya', Germany: 'Almanya', France: 'Fransa', Netherlands: 'Hollanda', Portugal: 'Portekiz', World: 'Dünya', Europe: 'Avrupa' };
+const AF_LIVE = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'SUSP', 'INT', 'LIVE']);
+const AF_DONE = new Set(['FT', 'AET', 'PEN']);
+const AF_OFF = { PST: 'Ert.', CANC: 'İptal', ABD: 'Yarıda', AWD: 'Hükmen', WO: 'Hükmen' };
+export function parseFikstur(json, dayMs, { now = Date.now() } = {}) {
+  const out = [];
+  if (!json || json.v !== 1 || !json.days || now - Number(json.at || 0) > 2 * 864e5) return out;
+  const from = dayMs;
+  const to = dayMs + 864e5;
+  const seen = new Set();
+  for (const list of Object.values(json.days)) {
+    for (const r of Array.isArray(list) ? list : []) {
+      try {
+        const [id, t, st, lgNo, lig, ulke, tur, ev, dep, eg, dg, el, dl] = r;
+        if (!id || !(t >= from && t < to) || !AF_COUNTRY[ulke] || seen.has(id)) continue;
+        if (!ev || !dep || isWomenTeam(ev) || isWomenTeam(dep) || isYouthText(ev) || isYouthText(dep) || isYouthText(lig) || women(norm(lig))) continue;
+        seen.add(id);
+        const off = AF_OFF[st] || '';
+        const state = off ? 'pre' : AF_DONE.has(st) ? 'post' : AF_LIVE.has(st) ? 'in' : 'pre';
+        const played = state !== 'pre' && Number.isFinite(eg) && Number.isFinite(dg);
+        const side = (name, v, logo) => ({ name, label: teamLabel(name), abbr: '', logo: /^https:\/\//.test(logo || '') ? logo : '', score: played ? v : null, pen: null });
+        const grp = ulke === 'Turkey' ? 'tr' : ulke === 'World' ? 'int' : 'eu';
+        out.push({
+          id: `af:${id}`,
+          lg: `af:${lgNo}`,
+          lgName: `${AF_COUNTRY[ulke]} · ${lig}`,
+          grp,
+          ord: grp === 'tr' ? orderOf(norm(lig)) : 5,
+          src: 'af',
+          t,
+          state,
+          text: off || (st === 'HT' ? 'İY' : state === 'post' ? 'MS' : ''),
+          off: !!off,
+          home: side(ev, eg, el),
+          away: side(dep, dg, dl),
+          venue: '',
+          intl: [],
+          round: String(tur || ''),
+        });
+      } catch {
+        /* bozuk satır atlanır */
+      }
+    }
+  }
+  return out;
+}
+// Dosya oturumda en çok 10 dakikada bir indirilir (bütün günler tek dosyada). Döner: { matches, url }; yoksa hata atar.
+let afMemo = null;
+export async function loadFiksturDay({ net, dayMs, now = Date.now(), urls = FIKSTUR_URLS, timeoutMs = 15000 } = {}) {
+  if (!afMemo || now - afMemo.at > 10 * 60e3) {
+    let json = null;
+    let why = '';
+    for (const url of urls) {
+      try {
+        json = await withTimeout(net.json(`${url}?t=${Math.floor(now / 600e3)}`, { fast: true }), timeoutMs);
+        if (json && json.v === 1) break;
+      } catch (e) {
+        why = String((e && e.message) || e || 'hata');
+      }
+    }
+    if (!json || json.v !== 1) {
+      const err = new Error('Sunucu fikstürü alınamadı.');
+      err.detail = why || 'dosya yok';
+      throw err;
+    }
+    afMemo = { at: now, json };
+  }
+  return { matches: parseFikstur(afMemo.json, dayMs, { now }), url: urls[0] };
+}

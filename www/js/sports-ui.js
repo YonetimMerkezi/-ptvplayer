@@ -14,7 +14,7 @@ import { HAFTALI_LIGLER, ligMaci, ikinciLigMi, gruplu, ligGrubu, grupHaritasi, G
 import { turCoz, turEtiketi, turNoKomsu, turNoTablodan, gunEkle, ayniMac } from './sports-tur.js';
 import { haftaCoz, eslestir } from './sports-hafta.js';
 import { TABLE_IDS, TABLE_LEAGUES_ALL, TABLE_CACHE_KEY, loadStandings } from './sports-table.js';
-import { loadMackolikDay } from './sports-mk.js';
+import { loadMackolikDay, loadFiksturDay } from './sports-mk.js';
 import { broadcastGroups } from './sports-detail.js';
 import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName, yerliKanal } from './sports-tv.js';
 import { SCHED_BASES, SCHED_CACHE_KEY, loadSchedDay, loadSchedDayIkili, havuz, seInfoFor, mergeSe } from './sports-se.js';
@@ -1168,10 +1168,12 @@ export function openSports(env) {
         }
       }
       if (!lsOk) {
+        // Yedekler: Mackolik (Türkiye ligleri) + sunucudaki fikstür (API-Football: büyük ligler, UEFA, milli maçlar; dosya varsa). Çift maçlar recompute'ta tek olur.
+        const af = await loadFiksturDay({ net, dayMs: d, now: now() }).then((r) => r.matches, () => []);
         try {
           const r = await loadMackolikDay({ net, dayMs: d, now: now() });
           mkDays.delete(d);
-          mkDays.set(d, { at: now(), matches: r.matches });
+          mkDays.set(d, { at: now(), matches: [...r.matches, ...af] });
           mkErr = '';
           mkDetail = '';
           try {
@@ -1182,6 +1184,10 @@ export function openSports(env) {
         } catch (e) {
           mkErr = (e && e.message) || 'Mackolik verisi alınamadı';
           mkDetail = (e && e.detail) || '';
+          if (af.length) {
+            mkDays.delete(d);
+            mkDays.set(d, { at: now(), matches: af });
+          }
         }
       }
     })().finally(() => {
