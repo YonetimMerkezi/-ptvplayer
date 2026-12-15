@@ -37,17 +37,20 @@ const LEAGUES_EN = [
 ];
 const LANGS = ['tr', 'en', 'de', 'es', 'it', 'fr', 'pt', 'nl', 'sr', 'hr', 'cs', 'pl', 'ro', 'hu', 'sv', 'da', 'nb', 'az'];
 // Tek sözcüklü anahtar ancak ayırt ediciyse: şehir/genel sözcük değil, en az 6 harf
+// Çok sözcüklü anahtar yalnız bunlardan oluşuyorsa atılır ("united city", "sport club"); şehir adları sayılmaz ("manchester united" geçerli)
+const GENERIC_W = new Set(['club', 'football', 'futbol', 'sport', 'spor', 'kulubu', 'united', 'city', 'fc', 'sc', 'ac', 'cf', 'fk', 'sk', 'afc', 'the']);
 const CITY = new Set(['istanbul', 'ankara', 'izmir', 'london', 'madrid', 'milan', 'milano', 'roma', 'manchester', 'liverpool', 'glasgow', 'lisbon', 'lizbon', 'paris', 'munich', 'munih', 'moscow', 'moskova', 'kiev', 'kyiv', 'belgrade', 'belgrad', 'prague', 'prag', 'athens', 'atina', 'bucharest', 'budapest', 'vienna', 'viyana', 'sevilla', 'seville', 'valencia', 'genoa', 'turin', 'torino', 'napoli', 'lyon', 'marseille', 'porto', 'braga', 'club', 'football', 'futbol', 'sport', 'spor', 'kulubu', 'united', 'city']);
 export const keyOk = (k) => {
   const w = k.split(' ');
   if (k.length < 4) return false;
   if (w.length === 1) return k.length >= 6 && !CITY.has(k) && !AMBIG_WORDS.has(k);
-  return !w.every((x) => CITY.has(x) || AMBIG_WORDS.has(x));
+  return !w.every((x) => GENERIC_W.has(x));
 };
 // Adın eşleştirme anahtarları: uygulamanın kesin anahtarları (teamKeys) + "futbol kulübü / football club" gibi eklerin atıldığı biçim
 const LONG_SUFFIX = /\b(futbol kulubu|spor kulubu|football club|fussball club|futebol clube|futbol club|calcio|sportclub|sport club|jimnastik kulubu)\b/g;
 export function keysOf(name) {
   const out = new Set();
+  name = String(name || '').replace(/\./g, ''); // "F.C." → "FC"
   const plain = norm(name).replace(LONG_SUFFIX, ' ').replace(/\s+/g, ' ').trim();
   for (const n of new Set([name, plain])) for (const k of teamKeys(n).strong) if (keyOk(k)) out.add(k);
   if (plain && keyOk(plain)) out.add(plain);
@@ -82,14 +85,20 @@ async function kulupler() {
   if (loose.length) console.log(`Spor dalı yazılı olmayan ligler (bütün eşleşmeler alındı): ${loose.join(', ')}`);
   console.log(`Wikidata: ${leagues.size} lig`);
   if (leagues.size < 10) throw new Error(`çok az lig (${leagues.size})`);
-  // 2) Bu liglerde oynamış kulüpler; WDQS'i yormamak için 8'er liglik parçalar, her parça en çok 3 deneme.
-  // P118 oyunculara da yazılır: insanlar (Q5) atılır.
+  // 2) Bu liglerde oynamış kulüpler: lig bilgisi (P118, bütün sıralar; eski ligler de) ya da 1990'dan beri lig sezonlarının katılımcısı
+  // (P3450 sezonu, P1923 katılan takım; İtalyan kulüplerinde lig bilgisi çoğu kez yok). WDQS'i yormamak için 6'şar liglik parçalar,
+  // her parça en çok 3 deneme. P118 oyunculara da yazılır: insanlar (Q5) atılır.
   const ids = [...leagues.keys()];
   const rows = [];
-  for (let i = 0; i < ids.length; i += 8) {
+  const STEP = 6;
+  for (let i = 0; i < ids.length; i += STEP) {
     const q = `SELECT ?club ?league ?lbl ?lg ?main ?afc ?logo WHERE {
-  VALUES ?league { ${ids.slice(i, i + 8).map((id) => `wd:${id}`).join(' ')} }
-  ?club wdt:P118 ?league .
+  VALUES ?league { ${ids.slice(i, i + STEP).map((id) => `wd:${id}`).join(' ')} }
+  { ?club p:P118/ps:P118 ?league } UNION {
+    ?season wdt:P3450 ?league ; wdt:P1923 ?club .
+    OPTIONAL { ?season wdt:P580 ?st }
+    FILTER(!BOUND(?st) || YEAR(?st) >= 1990)
+  }
   FILTER NOT EXISTS { ?club wdt:P31 wd:Q5 }
   { ?club rdfs:label ?lbl BIND("1" AS ?main) } UNION { ?club skos:altLabel ?lbl }
   FILTER(LANG(?lbl) IN (${LANGS.map((l) => `"${l}"`).join(', ')}))
@@ -103,7 +112,7 @@ async function kulupler() {
         break;
       } catch (e) {
         if (n >= 3) throw e;
-        console.log(`  parça ${i / 8 + 1}: ${(e && e.message) || e}, yeniden deneniyor`);
+        console.log(`  parça ${i / STEP + 1}: ${(e && e.message) || e}, yeniden deneniyor`);
         await sleep(5000 * n);
       }
     }

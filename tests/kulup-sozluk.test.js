@@ -30,7 +30,9 @@ test('kulüp sözlüğü: farklı dillerdeki adlar aynı kulüp kimliğine bağl
 test('sözlük anahtarları: şehir ve genel sözcükler tek başına anahtar olmaz', () => {
   assert.equal(keyOk('istanbul'), false);
   assert.equal(keyOk('united'), false);
-  assert.equal(keyOk('manchester united'), false);
+  assert.equal(keyOk('manchester united'), true, 'şehir + ayırt edici sözcük geçerli');
+  assert.equal(keyOk('united city'), false, 'yalnız genel sözcükler');
+  assert.ok(keysOf('Manchester United F.C.').has('manchester united'), 'noktalı kısaltma atılır');
   assert.equal(keyOk('kizilyildiz'), true);
   assert.ok(keysOf('Galatasaray Spor Kulübü').has('galatasaray'));
   assert.ok(!keysOf('İstanbul').size);
