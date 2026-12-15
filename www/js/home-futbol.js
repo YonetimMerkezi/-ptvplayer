@@ -1,12 +1,12 @@
 // Ana sayfadaki Futbol satırı ve maç vitrini için maçlar: Spor sayfasının kayıtlı verisi (ESPN, LiveScore/Mackolik, yayın akışı) okunur;
 // ESPN verisi eskiyse bugünün ve yarının maçları arka planda yeniden alınır (ayrı önbellek: Spor sayfasının geniş gün aralığına dokunulmaz).
 // Kapsam Spor sayfasıyla aynıdır (önemli ligler + takip edilen takımlar). Yayın kanalı: yayın akışının kanalı kullanıcının listesinde varsa o kanal.
-import { loadMatches, isYouthMatch, matchRank } from './sports.js';
+import { loadMatches, isYouthMatch, matchRank, findPrograms } from './sports.js';
 import { mergeSources, collapseDuplicates } from './sports-ls.js';
 import { mergeSe, seInfoFor, SCHED_CACHE_KEY } from './sports-se.js';
 import { isImportant } from './sports-kapsam.js';
 import { hasFavMatch } from './sports-fav.js';
-import { channelsByName } from './sports-tv.js';
+import { channelsByName, yerliKanal } from './sports-tv.js';
 import { homeOrder, heroPick, leagueLogos } from './mac-tema.js';
 
 const ESPN_KEY = 'sports:v1';
@@ -33,8 +33,36 @@ async function espnOf(store, key, now) {
   }
 }
 
+const EPG_BEFORE = 90 * 60000;
+const EPG_AFTER = 20 * 60000;
+// Maçın oynatılacak kanalı — Spor sayfasıyla aynı kural, tahmin yok:
+//  1) rehberde maç saatinde iki takımın adı geçen program, 2) yayın akışının söylediği kanal adına uyan kanallardan rehberde maç saatini
+//  kapsayan uzun program olan, 3) yayın akışının adına uyan tek bir kanal varsa o. Birden çok aday ("S Sport Plus" → Plus 1, Plus 2…) ve rehber
+//  doğrulaması yoksa kanal seçilmez: kart yayıncının adını gösterir, basınca Spor sayfası açılır (yanlış kanaldaki başka maç açılmaz).
+// → { name, id } (oynatılır) | { name, id: '' } (yalnız bilgi) | null
+export function matchChannel(m, { items = [], names = [], epgBetween = null }) {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  let hits = [];
+  if (byId.size && epgBetween) {
+    try {
+      hits = (epgBetween(m.t - EPG_BEFORE, m.t + EPG_AFTER) || []).filter((h) => byId.has(h.id) && yerliKanal(byId.get(h.id)));
+    } catch {
+      hits = [];
+    }
+  }
+  const found = findPrograms(m, hits)[0];
+  if (found) return { name: byId.get(found.id).name, id: found.id };
+  if (!names.length) return null;
+  const cands = channelsByName(items, names, 6);
+  const ids = new Set(cands.map((i) => i.id));
+  const onAir = hits.find((h) => ids.has(h.id) && h.p.s >= m.t - 30 * 60e3 && h.p.s <= m.t + 15 * 60e3 && h.p.e > m.t && h.p.e - h.p.s >= 60 * 60e3);
+  if (onAir) return { name: byId.get(onAir.id).name, id: onAir.id };
+  if (cands.length === 1) return { name: cands[0].name, id: cands[0].id };
+  return { name: names[0], id: '' };
+}
+
 // → { list: sıralı maçlar, hero: vitrindeki maç, lgLogo(m), channelOf(m), at }
-export async function homeMatches({ store, favs = [], liveItems = () => [], now = Date.now(), tvKey = SCHED_CACHE_KEY }) {
+export async function homeMatches({ store, favs = [], liveItems = () => [], epgBetween = null, now = Date.now(), tvKey = SCHED_CACHE_KEY }) {
   const a = await espnOf(store, ESPN_KEY, now);
   const b = await espnOf(store, HOME_KEY, now);
   const fresh = [a, b].filter(Boolean).sort((x, y) => y.at - x.at)[0];
@@ -52,12 +80,8 @@ export async function homeMatches({ store, favs = [], liveItems = () => [], now 
   const chCache = new Map();
   const channelOf = (m) => {
     if (chCache.has(m.id)) return chCache.get(m.id);
-    let hit = null;
     const names = m.channels && m.channels.length ? m.channels : seInfoFor(m, rows).channels;
-    if (names.length && items.length) {
-      const it = channelsByName(items, names, 1)[0];
-      if (it) hit = { name: it.name, id: it.id };
-    }
+    const hit = items.length ? matchChannel(m, { items, names, epgBetween }) : names.length ? { name: names[0], id: '' } : null;
     chCache.set(m.id, hit);
     return hit;
   };

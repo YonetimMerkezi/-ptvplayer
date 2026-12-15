@@ -69,9 +69,11 @@ export function matchCardHtml(m, o) {
   const has = m.home.score != null && m.away.score != null;
   const row = (side, other) =>
     `<span class="mt-tr">${crest(side, other, esc, o.badgeOf)}<b>${esc(side.label || side.name)}</b>${o.fav && o.fav(side) ? '<i class="mt-fv" aria-label="Takip ediliyor">★</i>' : ''}<span class="mt-g">${has ? esc(side.score) : ''}</span></span>`;
-  const ch = o.channel
+  const ch = o.channel && o.channel.id
     ? `<span class="mt-ch ok"><b>${esc(o.channel.name)}</b><i aria-hidden="true">✓</i></span>`
-    : done
+    : o.channel && !done
+      ? `<span class="mt-ch">${esc(o.channel.name)}</span>` // yayıncı belli, listedeki kanalı kesin değil: Spor sayfasında seçilir
+      : done
       ? ''
       : '<span class="mt-ch">Listende yayın yok</span>';
   return `<button class="mt-card${live ? ' live' : ''}${done ? ' done' : ''}" data-mid="${esc(m.id)}" style="--c1:${cardColor(m.home)};--c2:${cardColor(m.away)}" aria-label="${esc(`${m.home.label} – ${m.away.label}, ${whenText(m, o.now)}`)}">
@@ -92,8 +94,9 @@ export function matchHeroHtml(m, o) {
   const until = untilText(m, o.now);
   const head = `<span class="mh-k">${lgImg(o.lgLogo(m), esc)}${live ? '<i class="mt-dot"></i>' : ''}${esc([lg, whenText(m, o.now)].filter(Boolean).join(' · ').toLocaleUpperCase('tr'))}</span>${until ? `<span class="mh-u">${esc(until)}</span>` : ''}`;
   const line = (side) => `<span class="mh-tl"><b>${esc(side.label || side.name)}</b>${has ? `<em>${esc(side.score)}</em>` : ''}</span>`;
-  const ch = o.channel ? `<span class="mh-ch">${esc(o.channel.name)} ✓</span>` : '';
-  const btn = o.channel ? `<span class="mh-b play">▶ İzle</span>` : `<span class="mh-b">Maç günü</span>`;
+  const ok = !!(o.channel && o.channel.id);
+  const ch = o.channel ? `<span class="mh-ch${ok ? '' : ' no'}">${esc(o.channel.name)}${ok ? ' ✓' : ''}</span>` : '';
+  const btn = ok ? `<span class="mh-b play">▶ İzle</span>` : `<span class="mh-b">Maç günü</span>`;
   return `<div class="mh" style="--c1:${cardColor(m.home)};--c2:${cardColor(m.away)}">
     <div class="mh-x">${head}${line(m.home)}<span class="mh-vs">vs</span>${line(m.away)}<span class="mh-f">${btn}${ch}</span></div>
     <div class="mh-cr"><span class="mh-c h">${crest(m.home, m.away, esc, o.badgeOf)}</span><span class="mh-v">v</span><span class="mh-c a">${crest(m.away, m.home, esc, o.badgeOf)}</span></div>

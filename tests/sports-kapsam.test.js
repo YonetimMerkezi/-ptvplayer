@@ -50,3 +50,17 @@ test('API-Football ve yayın akışı yazımları', () => {
   assert.ok(isImportant({ lg: 'se:x', lgName: 'Hazırlık Maçı', grp: 'int', src: 'se', home: { name: 'Galatasaray' }, away: { name: 'X' } }), 'Türkiye’de yayınlanan hazırlık maçı');
   assert.ok(!isImportant(m('Dünya · Club Friendlies', 'int')));
 });
+
+test('ana sayfa maç kanalı: aynı adla birden çok aday ve rehber doğrulaması yoksa kanal seçilmez; rehberdeki maç programı kazanır', async () => {
+  const { matchChannel } = await import('../www/js/home-futbol.js');
+  const t = Date.UTC(2026, 11, 15, 19, 30);
+  const m = { id: 'x', t, home: { name: 'Manchester City' }, away: { name: 'Bradford City' } };
+  const items = [{ id: 'a', name: 'TR: S Sport Plus 1 SD' }, { id: 'b', name: 'TR: S Sport Plus 2 SD' }];
+  assert.deepEqual(matchChannel(m, { items, names: ['S Sport Plus'] }), { name: 'S Sport Plus', id: '' });
+  const epg = () => [
+    { id: 'a', p: { s: t - 10 * 60e3, e: t + 110 * 60e3, t: 'EuroLeague: Valencia - Dubai' } },
+    { id: 'b', p: { s: t - 5 * 60e3, e: t + 115 * 60e3, t: 'Manchester City - Bradford City' } },
+  ];
+  assert.equal(matchChannel(m, { items, names: ['S Sport Plus'], epgBetween: epg }).id, 'b');
+  assert.equal(matchChannel(m, { items: [items[1]], names: ['S Sport Plus'] }).id, 'b', 'tek aday');
+});

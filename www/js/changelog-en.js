@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  303: {
+    title: 'Football row: the right channel, no trailer behind',
+    items: [
+      'Home Football row: the match channel is now confirmed against the guide; when a broadcaster has several channels (S Sport Plus 1, 2…) it no longer guesses and the card opens the Sports page',
+      'When the match showcase opens, the film showcase trailer behind it stops instead of playing sound with no picture',
+    ],
+  },
   302: {
     title: 'Player: “Skip intro” button stays in place',
     items: ['Player: when selected, the “Skip intro” button jumped from the right to the left and the press was lost; it now stays put and skips on the first press'],

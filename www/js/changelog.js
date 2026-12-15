@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 303,
+    title: 'Futbol satırı: doğru kanal, arkada fragman yok',
+    items: [
+      'Ana sayfa Futbol satırı: maçın kanalı artık rehberle doğrulanıyor; yayıncının birden çok kanalı varsa (S Sport Plus 1, 2…) tahmin edilmez, kart Spor sayfasını açar',
+      'Maç vitrini açılınca arkadaki film vitrininin fragmanı durur; görüntüsüz sesli oynamıyor',
+    ],
+  },
+  {
     id: 302,
     title: 'Oynatıcı: “Intro atla” düğmesi yerinde kalıyor',
     items: ['Oynatıcı: “Intro atla” düğmesi seçilince sağdan sola kayıyor ve basış boşa gidiyordu; artık yerinde kalıyor ve ilk basışta introyu atlıyor'],

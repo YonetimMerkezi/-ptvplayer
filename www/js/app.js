@@ -1766,8 +1766,8 @@ $('#hero-snd-float')?.addEventListener('click', (e) => {
 const heroTrailer = createHeroTrailer({
   dwell: () => autoDelay().trailer,
   prefetch: () => Math.round(autoDelay().trailer / 3),
-  enabled: (it) => heroTrailerOn() && !(it && it.kind === 'live'), // canlı kanalın fragmanı olmaz (yayın penceresi var)
-  allowed: (it) => heroTrailerCan() && proOk('trailer') && !(it && it.kind === 'live'),
+  enabled: (it) => heroTrailerOn() && !(it && it.kind === 'live') && !matchVitrinOn(), // canlı kanalın fragmanı olmaz (yayın penceresi var); maç vitrini açıkken film vitrini gizli: fragman başlamaz
+  allowed: (it) => heroTrailerCan() && proOk('trailer') && !(it && it.kind === 'live') && !matchVitrinOn(),
   notFound: () => { toast('Bu yapım için fragman bulunamadı', 2600); syncHeroTrailerBtn(); },
   resolve: heroTrailerIds,
   start: (ids) => heroStage.start(ids, { muted: !isTvUi() }),
@@ -3254,12 +3254,21 @@ function paintMatchHero(m, top = false) {
   if (top && box) {
     box.hidden = false;
     document.documentElement.classList.add('mt-vit');
+    // Film vitrini gizlendi: onun fragmanı ve canlı yayın önizlemesi durur (yoksa görüntüsüz, sesli oynamaya devam ediyordu)
+    heroTrailer.cancel();
+    heroPvCtl.stop();
   }
 }
+function matchVitrinOn() {
+  return document.documentElement.classList.contains('mt-vit');
+}
 function leaveMatchHero() {
+  if (!matchVitrinOn()) return;
   document.documentElement.classList.remove('mt-vit');
   const box = $('#mt-vitrin');
   if (box) box.hidden = true;
+  // Film vitrini geri geldi: odaktaki yapımda bekleme (fragman) yeniden başlar; sayfa açıksa heroTrailerCan engeller
+  if (document.documentElement.classList.contains('hero-on') && hero.current) heroTrailer.focus(hero.current);
 }
 async function fillHomeFutbol() {
   const box = $('#home-futbol');
@@ -3267,7 +3276,7 @@ async function fillHomeFutbol() {
   const favs = homeFavs();
   let r;
   try {
-    r = await homeMatches({ store, favs, liveItems: () => visibleAll('live') });
+    r = await homeMatches({ store, favs, liveItems: () => visibleAll('live'), epgBetween: (a, b) => S.epg.between(a, b) });
   } catch {
     return;
   }
