@@ -60,8 +60,8 @@ const commonsThumb = (file) => (file ? `https://commons.wikimedia.org/wiki/Speci
 
 async function kulupler() {
   const wd = (q) => net.json(`${WDQS}?format=json&query=${encodeURIComponent(q)}`, { headers: { Accept: 'application/sparql-results+json', 'User-Agent': WIKI_UA } });
-  // 1) Lig kimlikleri (küçük sorgu). Spor dalı futbol (P641) yazılı olan tercih edilir; bazı liglerde (Serie A gibi) bu bilgi yok,
-  // o adlarda anlam ayrımı sayfaları dışındaki bütün eşleşmeler alınır. Tek sorguda birleştirmek WDQS'te zaman aşımına düşüyordu.
+  // 1) Lig kimlikleri (küçük sorgu). Spor dalı futbol (P641) yazılı olan alınır; bazı liglerde (Serie A gibi) bu bilgi yok,
+  // onlarda bilinen kimlik kullanılır (aynı adlı basketbol/voleybol ligleri karışmasın). Tek sorguda birleştirmek WDQS'te zaman aşımına düşüyordu.
   const lj = await wd(`SELECT ?league ?lname ?fb WHERE {
   VALUES ?lname { ${LEAGUES_EN.map((l) => `"${l}"@en`).join(' ')} }
   ?league rdfs:label ?lname .
@@ -75,14 +75,16 @@ async function kulupler() {
     if (!byName.has(r.lname)) byName.set(r.lname, []);
     byName.get(r.lname).push({ id, fb: r.fb === true || r.fb === 'true' });
   }
+  const KNOWN = { 'Serie A': 'Q15804' };
   const leagues = new Map();
   const loose = [];
   for (const [name, list] of byName) {
     const fb = list.filter((x) => x.fb);
-    if (!fb.length) loose.push(name);
-    for (const x of fb.length ? fb : list) leagues.set(x.id, name);
+    if (fb.length) for (const x of fb) leagues.set(x.id, name);
+    else loose.push(name);
   }
-  if (loose.length) console.log(`Spor dalı yazılı olmayan ligler (bütün eşleşmeler alındı): ${loose.join(', ')}`);
+  for (const [name, id] of Object.entries(KNOWN)) if (![...leagues.values()].includes(name)) leagues.set(id, name);
+  if (loose.length) console.log(`Spor dalı yazılı olmayan ligler: ${loose.join(', ')} (bilinen kimlik: ${loose.map((n) => KNOWN[n] || 'yok').join(', ')})`);
   console.log(`Wikidata: ${leagues.size} lig`);
   if (leagues.size < 10) throw new Error(`çok az lig (${leagues.size})`);
   // 2) Bu liglerde oynamış kulüpler: lig bilgisi (P118, bütün sıralar; eski ligler de) ya da 1990'dan beri lig sezonlarının katılımcısı
@@ -130,7 +132,7 @@ async function kulupler() {
     if (r.logo && !c.logo) c.logo = commonsThumb(r.logo);
     const lname = leagues.get(String(r.league || '').split('/').pop()) || '';
     c.leagues.add(lname);
-    if (!loose.includes(lname)) c.strict = true;
+    if (!(lname in KNOWN)) c.strict = true;
   }
   const perLeague = {};
   for (const c of clubs.values()) for (const l of c.leagues) perLeague[l] = (perLeague[l] || 0) + 1;
@@ -167,6 +169,8 @@ async function kulupler() {
   const show = (i) => `${c[i][0]} ${c[i][1]} (${score[i]})`;
   for (const [key, list] of amb.slice(0, 30)) console.log(`  belirsiz: ${key} → ${list.slice(0, 3).map(show).join(' | ')}`);
   console.log(`Puanla seçilen anahtar: ${chosen}`);
+  const probe = ['galatasaray', 'fenerbahce', 'juventus', 'internazionale', 'ac milan', 'napoli', 'ajax', 'fc porto', 'paris saint germain', 'shakhtar donetsk', 'red bull salzburg'];
+  console.log(`Örnek denetim: ${probe.map((x) => `${x}=${k[x] === undefined ? 'YOK' : c[k[x]][1]}`).join(', ')}`);
   console.log(`Kulüp sözlüğü: ${c.length} kulüp, ${Object.keys(k).length} anahtar (${amb.length} belirsiz anahtar atıldı)`);
   if (c.length < 100) throw new Error(`çok az kulüp (${c.length})`);
   await write('kulupler.json', { v: 1, at: now, k, c });
