@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  298: {
+    title: 'New match schedule backup, bigger club dictionary',
+    items: [
+      'Sports: if LiveScore can’t be reached, the server’s match schedule is used next to Mackolik, adding the big European leagues, UEFA and national team matches',
+      'The club dictionary now covers about 1,400 clubs (Italian clubs included); club names in different languages are matched in fixtures and channel lookups',
+    ],
+  },
   297: {
     title: 'No duplicate films, M3U series grouped correctly',
     items: [

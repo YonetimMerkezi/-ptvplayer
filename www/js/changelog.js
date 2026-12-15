@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 298,
+    title: 'Maç takviminde yeni yedek, kulüp sözlüğü genişledi',
+    items: [
+      'Spor: LiveScore alınamazsa Mackolik’in yanında sunucudaki maç takvimi de kullanılır; büyük Avrupa ligleri, UEFA ve milli maçlar da gelir',
+      'Kulüp sözlüğü yaklaşık 1.400 kulübe çıktı (İtalyan kulüpleri dahil); farklı dillerdeki kulüp adları maçlarda ve kanal eşleştirmede birleşiyor',
+    ],
+  },
+  {
     id: 297,
     title: 'Film listesi tekrarsız, M3U dizileri doğru',
     items: [
