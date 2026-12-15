@@ -68,7 +68,7 @@ test('ana ekran: "Son eklenen" bölümü filmlerin yanında son eklenen dizileri
 });
 
 test('yeni arayüz: kendi bölümleri, varsayılan sırası ve kayıt anahtarı var; klasik sıra etkilenmez', () => {
-  assert.deepEqual(defaultOrderOf('nui'), ['continue', 'live', 'fresh', 'new', 'picks', 'radio']);
+  assert.deepEqual(defaultOrderOf('nui'), ['football', 'continue', 'live', 'fresh', 'new', 'picks', 'radio']);
   assert.deepEqual(defaultOrderOf('classic'), DEFAULT_ORDER);
   assert.deepEqual(defaultOrderOf(), DEFAULT_ORDER);
   assert.deepEqual(sectionsOf('nui').map((s) => s.id).sort(), [...defaultOrderOf('nui')].sort(), 'sayfada gösterilen bölümler varsayılan sıradakilerle aynı');
@@ -80,9 +80,9 @@ test('yeni arayüz: kendi bölümleri, varsayılan sırası ve kayıt anahtarı 
   assert.equal(homeOrderKey(), 'set.homeOrder');
   assert.ok(HOME_SECTIONS.every((s) => s.label && s.hint));
   assert.deepEqual(normalizeOrder(null, 'nui'), defaultOrderOf('nui'));
-  assert.deepEqual(normalizeOrder(['radio', 'new', 'explore', 'continue', 'zzz', 'radio'], 'nui'), ['radio', 'new', 'picks', 'continue', 'live', 'fresh'], 'klasik kimlikler yeni arayüz sırasına girmez; eksikler varsayılan komşusunun arkasına');
-  assert.deepEqual(moveSection(null, 'new', 'top', 'nui'), ['new', 'continue', 'live', 'fresh', 'picks', 'radio']);
-  assert.deepEqual(moveSection(null, 'live', 'down', 'nui').slice(0, 3), ['continue', 'fresh', 'live']);
+  assert.deepEqual(normalizeOrder(['radio', 'new', 'explore', 'continue', 'zzz', 'radio'], 'nui'), ['football', 'radio', 'new', 'picks', 'continue', 'live', 'fresh'], 'klasik kimlikler yeni arayüz sırasına girmez; eksikler varsayılan komşusunun arkasına');
+  assert.deepEqual(moveSection(null, 'new', 'top', 'nui'), ['new', 'football', 'continue', 'live', 'fresh', 'picks', 'radio']);
+  assert.deepEqual(moveSection(null, 'live', 'down', 'nui').slice(0, 4), ['football', 'continue', 'fresh', 'live']);
   assert.equal(isDefaultOrder(null, 'nui'), true);
   assert.equal(isDefaultOrder(moveSection(null, 'radio', 'top', 'nui'), 'nui'), false);
   assert.equal(isDefaultOrder(defaultOrderOf('nui'), 'classic'), false, 'yeni arayüz sırası klasik için varsayılan değildir');

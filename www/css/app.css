@@ -1706,7 +1706,7 @@ html[data-lite].kbd .lk-k:focus, html[data-lite].kbd .lk-x:focus { box-shadow: 0
 html[data-lite] .mq { text-overflow: ellipsis; }
 
 /* spor (futbol) ekranı */
-.sp-pg, .sd-pg { background: linear-gradient(180deg, rgba(4, 10, 18, 0.7) 0%, rgba(4, 10, 18, 0.62) 40%, rgba(4, 10, 18, 0.86) 100%), url(../img/mac/stadyum.webp) center 70% / cover no-repeat, #050b14; } /* maç teması: gece stadyumu (özgün çizim) */
+.sp-pg, .sd-pg { background: linear-gradient(180deg, rgba(4, 10, 18, 0.78) 0%, rgba(4, 10, 18, 0.6) 40%, rgba(4, 10, 18, 0.82) 100%), url(../img/mac/stadyum-bos.webp) center / cover no-repeat, #050b14; } /* maç teması: gece stadyumu fotoğrafı (Unsplash Lisansı) */
 .sp-pg .pg-body { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
 .sp-top { display: flex; align-items: center; gap: 8px; flex: none; }
 .sp-top small { flex: none; max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.75rem; cursor: pointer; }
@@ -1796,7 +1796,7 @@ html.kbd .sp-stab:focus { outline: none; position: relative; z-index: 3; box-sha
 .sp-stb td.t { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-stb td.t img { width: 14px; height: 14px; margin-right: 5px; object-fit: contain; vertical-align: middle; }
 .sp-stb tr.hi { background: rgba(255, 255, 255, 0.12); font-weight: 700; }
-.sp-scard { flex: none; padding: 8px 10px 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(4, 14, 8, 0.45), rgba(4, 14, 8, 0.7)), url(../img/mac/saha.svg) center / cover; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); color: #fff; }
+.sp-scard { flex: none; padding: 8px 10px 12px; border-radius: 12px; background: linear-gradient(180deg, rgba(4, 14, 8, 0.45), rgba(4, 14, 8, 0.7)), url(../img/mac/saha.webp) center / cover; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); color: #fff; }
 .sp-slg { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: rgba(255, 255, 255, 0.78); font-size: 0.6875rem; font-weight: 650; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
 .sp-slg .lg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-st3 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 8px; }
@@ -1919,7 +1919,7 @@ html.kbd .sp-stab:focus { outline: none; position: relative; z-index: 3; box-sha
 .sd.two { max-width: 920px; }
 #sd-body { display: contents; }
 /* başlık: lig satırı (yenile düğmesi sağda) + tek satırlık yatay skor kartı */
-.sd-head { padding: 4px 12px 14px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; background: linear-gradient(180deg, rgba(4, 14, 8, 0.5), rgba(4, 14, 8, 0.72)), url(../img/mac/saha.svg) center / cover; color: #fff; } /* maç teması: saha zemini */
+.sd-head { padding: 4px 12px 14px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; background: linear-gradient(180deg, rgba(4, 14, 8, 0.5), rgba(4, 14, 8, 0.72)), url(../img/mac/saha.webp) center / cover; color: #fff; } /* maç teması: saha zemini */
 .sd-hl { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
 .sd-lg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #f3d27a; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
 .sd-hl .icon-btn { flex: none; width: 34px; height: 34px; min-height: 0; }
@@ -4257,7 +4257,7 @@ html[data-theme="lumina"][data-light] .home-row.hp-picks { border-color: rgba(67
 html[data-theme="lumina"][data-light] .dt-m span { background: rgba(255, 255, 255, 0.85); color: var(--muted); }
 
 /* ---- Maç teması: ana sayfa Futbol satırı ve maç vitrini (mac-tema.js) ---- */
-#mt-bg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; background: linear-gradient(180deg, rgba(4, 10, 18, 0.88) 0%, rgba(4, 10, 18, 0.45) 26%, rgba(4, 10, 18, 0.4) 42%, rgba(4, 10, 18, 0.9) 72%), url(../img/mac/stadyum.webp) center 62% / cover no-repeat, #050b14; } /* üstte koyu: ışıklar menünün arkasında kalmaz */
+#mt-bg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; background: linear-gradient(180deg, rgba(4, 10, 18, 0.95) 0%, rgba(4, 10, 18, 0.8) 13%, rgba(4, 10, 18, 0.25) 26%, rgba(4, 10, 18, 0.3) 44%, rgba(4, 10, 18, 0.9) 70%), linear-gradient(90deg, rgba(4, 10, 18, 0.75) 0%, rgba(4, 10, 18, 0) 55%), url(../img/mac/stadyum.webp) center 55% / cover no-repeat, #050b14; } /* gece stadyumu fotoğrafı; üstte ve solda koyu: menü ve yazılar okunur */
 html.mt-vit #mt-bg { opacity: 1; }
 html.mt-vit #hero-bg, html.mt-vit #hero-dim, html.mt-vit #hero-tr { opacity: 0 !important; }
 #mt-vitrin[hidden] { display: none; }
@@ -4272,10 +4272,10 @@ html.tv #mt-vitrin .mh-f { margin-top: 8px; }
 html.tv #mt-vitrin .mh-c .sp-flag { width: 128px; height: 128px; }
 html.tv .mt-hero { display: none; } /* TV: vitrin sayfanın üstünde (#mt-vitrin) */
 .mt-sec { position: relative; }
-.mt-hero { position: relative; margin: 0 0 10px; border-radius: 18px; overflow: hidden; background: #07111c url(../img/mac/stadyum-k.webp) center 88% / cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); color: #fff; }
+.mt-hero { position: relative; margin: 0 0 10px; border-radius: 18px; overflow: hidden; background: #07111c url(../img/mac/stadyum-k.webp) center 60% / cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); color: #fff; }
 .mt-hero:empty { display: none; }
 .mh { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; min-height: 200px; cursor: pointer; }
-.mh::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 63% 55%, color-mix(in srgb, var(--c1) 38%, transparent) 0, transparent 26%), radial-gradient(circle at 90% 55%, color-mix(in srgb, var(--c2) 38%, transparent) 0, transparent 26%), linear-gradient(90deg, rgba(3, 8, 15, 0.94) 0%, rgba(3, 8, 15, 0.72) 48%, rgba(3, 8, 15, 0.2) 100%); }
+.mh::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: radial-gradient(circle at 63% 55%, color-mix(in srgb, var(--c1) 38%, transparent) 0, transparent 26%), radial-gradient(circle at 90% 55%, color-mix(in srgb, var(--c2) 38%, transparent) 0, transparent 26%), linear-gradient(90deg, rgba(3, 8, 15, 0.94) 0%, rgba(3, 8, 15, 0.72) 48%, rgba(3, 8, 15, 0.2) 100%); }
 .mh > * { position: relative; }
 .mh-x { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px 10px 16px 22px; min-width: 0; }
 .mh-k { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; color: #f3d27a; }
@@ -4295,7 +4295,7 @@ html.tv .mt-hero { display: none; } /* TV: vitrin sayfanın üstünde (#mt-vitri
 .mh-k .mt-lgi { width: 22px; height: 22px; margin-left: 2px; }
 .mt-dot { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #ff5c60; box-shadow: 0 0 0 3px rgba(255, 92, 96, 0.28); }
 .mt-card, .mt-day { position: relative; flex: none; width: 236px; min-height: 136px; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 15px; background: rgba(10, 19, 30, 0.9); color: #fff; font: inherit; text-align: left; overflow: hidden; cursor: pointer; }
-.mt-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--c1) 42%, transparent) 0%, transparent 48%), linear-gradient(315deg, color-mix(in srgb, var(--c2) 42%, transparent) 0%, transparent 48%); pointer-events: none; }
+.mt-card::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(135deg, color-mix(in srgb, var(--c1) 42%, transparent) 0%, transparent 48%), linear-gradient(315deg, color-mix(in srgb, var(--c2) 42%, transparent) 0%, transparent 48%); pointer-events: none; }
 .mt-card > * { position: relative; }
 .mt-card.live { border-color: rgba(255, 92, 96, 0.5); }
 .mt-card.done { opacity: 0.86; }
@@ -4311,7 +4311,7 @@ html.tv .mt-hero { display: none; } /* TV: vitrin sayfanın üstünde (#mt-vitri
 .mt-ch { margin-top: auto; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.6875rem; font-weight: 650; color: rgba(255, 255, 255, 0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mt-ch.ok { color: #fff; }
 .mt-ch.ok i { font-style: normal; margin-left: 5px; color: #b7e35a; }
-.mt-day { width: 150px; align-items: center; justify-content: center; text-align: center; gap: 4px; background: linear-gradient(180deg, rgba(5, 12, 20, 0.55), rgba(5, 12, 20, 0.88)), url(../img/mac/stadyum-k.webp) center 100% / cover; }
+.mt-day { width: 150px; align-items: center; justify-content: center; text-align: center; gap: 4px; background: linear-gradient(180deg, rgba(5, 12, 20, 0.55), rgba(5, 12, 20, 0.88)), url(../img/mac/saha-alcak.webp) center / cover; }
 .mt-dk { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 800; color: #f3d27a; }
 .mt-ball::before { content: '⚽'; font-size: 2rem; line-height: 1.2; }
 .mt-day b { font-size: 1rem; font-weight: 800; }

@@ -4009,9 +4009,9 @@ async function openSportsPage(opts = {}) {
   try {
     const m = await import('./sports-ui.js');
     m.openSports({
+      nui: nuiOn(),
       focus: opts.focus || '', // ana sayfadaki maç kartından: o maç seçili ve odakta açılır
       focusT: opts.focusT || 0,
-      nui: nuiOn(),
       net,
       store,
       toast,

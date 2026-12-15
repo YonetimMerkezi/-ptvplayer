@@ -50,7 +50,8 @@ test('TV sağ panel: sekmeler, gömülü ayrıntı, puan durumu; ayrıntı modü
 
 test('Spor (yeni arayüz): sayfaya girişte odak ilk maçta; gün çiplerinde data-autofocus yok', () => {
   assert.match(ui, /function nrowHtml\(m, first = false\)/);
-  assert.match(ui, /data-id="\$\{esc\(m\.id\)\}"\$\{first \? ' data-autofocus' : ''\}>/);
+  assert.match(ui, /const focus = focusOnce \? focusOnce === m\.id : first;/, 'ana sayfadan gelinen maç yoksa ilk satır');
+  assert.match(ui, /data-id="\$\{esc\(m\.id\)\}"\$\{focus \? ' data-autofocus' : ''\}/);
   assert.match(ui, /nrowHtml\(e\[0\], n\+\+ === 0\)/, 'listenin yalnız ilk satırı işaretlenir');
   // gün seçici (nui): ne kısa gün çipleri ne tarih düğmesi odağı çeker
   const nuiDay = ui.slice(ui.indexOf('// Kompakt gün seçici'), ui.indexOf('    } else {\n      const strip = dayStrip(t);')); // klasik gün şeridi (nui dışı) ayrı dal
