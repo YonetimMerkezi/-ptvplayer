@@ -87,12 +87,14 @@ async function kulupler() {
   const ids = [...leagues.keys()];
   const rows = [];
   for (let i = 0; i < ids.length; i += 8) {
-    const q = `SELECT ?club ?league ?lbl ?logo WHERE {
+    const q = `SELECT ?club ?league ?lbl ?lg ?main ?afc ?logo WHERE {
   VALUES ?league { ${ids.slice(i, i + 8).map((id) => `wd:${id}`).join(' ')} }
   ?club wdt:P118 ?league .
   FILTER NOT EXISTS { ?club wdt:P31 wd:Q5 }
-  { ?club rdfs:label ?lbl } UNION { ?club skos:altLabel ?lbl }
+  { ?club rdfs:label ?lbl BIND("1" AS ?main) } UNION { ?club skos:altLabel ?lbl }
   FILTER(LANG(?lbl) IN (${LANGS.map((l) => `"${l}"`).join(', ')}))
+  BIND(LANG(?lbl) AS ?lg)
+  BIND(EXISTS { ?club wdt:P31 wd:Q476028 } AS ?afc)
   OPTIONAL { ?club wdt:P154 ?logo }
 }`;
     for (let n = 1; ; n++) {
@@ -107,38 +109,56 @@ async function kulupler() {
     }
     await sleep(1500);
   }
-  const clubs = new Map(); // QID → { id, names: Set, label, logo, leagues: Set }
+  const clubs = new Map(); // QID → { id, names: Set, main: { dil: ad }, afc, logo, leagues: Set, strict }
   for (const r of rows) {
     const id = String(r.club || '').split('/').pop();
     if (!/^Q\d+$/.test(id)) continue;
     let c = clubs.get(id);
-    if (!c) clubs.set(id, (c = { id, names: new Set(), logo: '', leagues: new Set() }));
+    if (!c) clubs.set(id, (c = { id, names: new Set(), main: {}, afc: false, logo: '', leagues: new Set(), strict: false }));
     if (r.lbl) c.names.add(r.lbl);
+    if (r.lbl && r.main && !c.main[r.lg]) c.main[r.lg] = r.lbl;
+    if (r.afc === 'true') c.afc = true;
     if (r.logo && !c.logo) c.logo = commonsThumb(r.logo);
-    c.leagues.add(leagues.get(String(r.league || '').split('/').pop()) || '');
+    const lname = leagues.get(String(r.league || '').split('/').pop()) || '';
+    c.leagues.add(lname);
+    if (!loose.includes(lname)) c.strict = true;
   }
   const perLeague = {};
   for (const c of clubs.values()) for (const l of c.leagues) perLeague[l] = (perLeague[l] || 0) + 1;
   console.log(`Wikidata: ${clubs.size} kulüp`);
   for (const l of LEAGUES_EN) console.log(`  ${l}: ${perLeague[l] || 0}`);
 
-  // Anahtar → kulüp; birden çok kulübe düşen anahtar belirsizdir, atılır
+  // Anahtar → kulüp. Bir anahtar birden çok kulübe düşerse puanla seçilir: kadın/genç/yedek takımı geride, "futbol kulübü" (Q476028)
+  // türündeki öne, spor dalı yazılı ligde oynamış öne. Puanlar eşitse anahtar belirsizdir, atılır.
+  const WEAK = /(women|woman|kadin|femminile|femenino|feminino|feminin|frauen|damen|ladies|w\.?\s?f\.?\s?c|\bu-?\d\d\b|reserves?\b|primavera|\bii\b|\bb team)/;
   const c = [];
-  const k = {};
-  const amb = new Set();
+  const score = [];
+  const cand = new Map(); // anahtar → Set(sıra)
   for (const club of clubs.values()) {
     const i = c.length;
-    const label = [...club.names][0] || club.id;
+    const main = Object.values(club.main);
+    const label = club.main.tr || club.main.en || main[0] || [...club.names][0] || club.id;
     c.push([club.id, label, club.logo || '', club.badge || '']);
+    score.push((main.some((n) => WEAK.test(norm(n))) ? -4 : 0) + (club.afc ? 2 : 0) + (club.strict ? 1 : 0));
     for (const n of club.names) for (const key of keysOf(n)) {
-      if (amb.has(key)) continue;
-      if (k[key] !== undefined && k[key] !== i) {
-        delete k[key];
-        amb.add(key);
-      } else k[key] = i;
+      if (!cand.has(key)) cand.set(key, new Set());
+      cand.get(key).add(i);
     }
   }
-  console.log(`Kulüp sözlüğü: ${c.length} kulüp, ${Object.keys(k).length} anahtar (${amb.size} belirsiz anahtar atıldı)`);
+  const k = {};
+  const amb = [];
+  let chosen = 0;
+  for (const [key, set] of cand) {
+    const list = [...set].sort((a, b) => score[b] - score[a]);
+    if (list.length === 1 || score[list[0]] > score[list[1]]) {
+      k[key] = list[0];
+      if (list.length > 1) chosen++;
+    } else amb.push([key, list]);
+  }
+  const show = (i) => `${c[i][0]} ${c[i][1]} (${score[i]})`;
+  for (const [key, list] of amb.slice(0, 30)) console.log(`  belirsiz: ${key} → ${list.slice(0, 3).map(show).join(' | ')}`);
+  console.log(`Puanla seçilen anahtar: ${chosen}`);
+  console.log(`Kulüp sözlüğü: ${c.length} kulüp, ${Object.keys(k).length} anahtar (${amb.length} belirsiz anahtar atıldı)`);
   if (c.length < 100) throw new Error(`çok az kulüp (${c.length})`);
   await write('kulupler.json', { v: 1, at: now, k, c });
 }
