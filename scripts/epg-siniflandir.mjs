@@ -4,7 +4,7 @@
 //   1) TVmaze: Türkiye kanalında/Türkçe yapım, ad birebir → kurgu 'Dizi', spor 'Spor', yarışma/söyleşi/haber… 'Program'
 //   2) Film uzunluğunda (75–200 dk) ve iki günde aynı kanalda aynı saatte tekrarlanmayan program → film-lookup (Wikidata, Cinemeta, çeviri): 'Film' / 'Dizi'
 //   3) Hâlâ karar yoksa ve yapay zekâ anahtarı tanımlıysa (scripts/yz.mjs) kalan adlar toplu sorulur; yalnız emin yanıt yazılır (yz-tur.mjs).
-//      Bu kararlar önbellekte üçüncü alanla ('yz') işaretlenir: aynı ad süre dolana kadar yeniden sorulmaz.
+//      Bu kararlar önbellekte üçüncü alanla ('yz2') işaretlenir: aynı ad süre dolana kadar yeniden sorulmaz.
 // Kararlar başlık anahtarıyla siniflar.json'da saklanır (bulunan 60 gün, bulunamayan 5 gün); her çalışmada yalnız yeni adlar sorulur.
 import { channelKind, kindOf, knownOther } from '../www/js/today.js';
 import { keyOf, searchText, lookupFilm, tvmazeVerdict, TVMAZE_SEARCH, FILM_TTL } from '../www/js/film-lookup.js';
@@ -16,6 +16,7 @@ const NONE_TTL = 5 * 864e5;
 const FILM_MIN = 75 * 60e3;
 const FILM_MAX = 200 * 60e3;
 const SHOW_MIN = 25 * 60e3;
+const AI_MARK = 'yz2';
 const CATEGORY = { film: 'Film', series: 'Dizi', sport: 'Spor', program: 'Program' };
 
 export const titleKey = (t) => keyOf(seriesTitle(t));
@@ -26,6 +27,7 @@ export function readCache(json, now) {
   const k = json && json.v === 1 && json.k && typeof json.k === 'object' ? json.k : {};
   for (const [key, row] of Object.entries(k)) {
     if (!Array.isArray(row) || typeof row[0] !== 'string' || typeof row[1] !== 'number') continue;
+    if (row[2] && row[2] !== AI_MARK) continue; // eski yapay zekâ kararları (ilk sürümün gevşek kuralları) yeniden sorulur
     if (now - row[1] < (row[0] ? FILM_TTL : NONE_TTL)) map.set(key, row);
   }
   return map;
@@ -123,14 +125,15 @@ export async function classify(data, { net, prev = null, now = Date.now(), tvmaz
   if (ai && ai.enabled && left.length) {
     left.sort((a, b) => b[1].refs.length - a[1].refs.length);
     const items = left.map(([key, x]) => {
-      const r = x.refs[0];
-      return { key, title: x.title, channel: x.ch, minutes: (r[1] - r[0]) / 60e3, desc: r[3] || '', repeat: x.repeat };
+      const r = x.refs.find((q) => q[3]) || x.refs[0];
+      const minutes = Math.max(...x.refs.map((q) => (q[1] - q[0]) / 60e3));
+      return { key, title: x.title, channel: x.ch, minutes, desc: r[3] || '', repeat: x.repeat };
     });
     const got = await classifyTypes(ai, items);
     const byKey = new Map(left);
     for (const [key, v] of got) {
       stats.yz++;
-      cache.set(key, [v, now, 'yz']);
+      cache.set(key, [v, now, AI_MARK]);
       apply(byKey.get(key), v);
     }
   }

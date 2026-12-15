@@ -6,13 +6,13 @@
 //   GEMINI_API_KEY                       → Google Gemini (ücretsiz katman; Türkçe adlarda daha isabetli)
 //   CF_ACCOUNT_ID + CF_AI_TOKEN          → Cloudflare Workers AI (günde 10.000 Neuron ücretsiz; jeton izni: Workers AI Read + Edit)
 //   YZ_SAGLAYICI=gemini|cloudflare       → ikisi de tanımlıysa seçim (varsayılan gemini)
-//   YZ_MODEL                             → model adı (varsayılan: gemini-flash-latest / @cf/meta/llama-3.1-8b-instruct)
+//   YZ_MODEL                             → model adı (varsayılan: gemini-flash-latest / @cf/meta/llama-3.3-70b-instruct-fp8-fast)
 // Hiçbiri yoksa istemci kapalıdır (enabled: false) ve işler yapay zekâsız eskisi gibi çalışır.
 
 const GEMINI_URL = (m) => `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
 const CF_URL = (acc, m) => `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(acc)}/ai/run/${m}`;
 const GEMINI_FALLBACK = ['gemini-flash-latest', 'gemini-2.5-flash'];
-const CF_DEFAULT = '@cf/meta/llama-3.1-8b-instruct';
+const CF_DEFAULT = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'; // 8B model adları tanımadan fazla emin yanıt veriyordu
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

@@ -66,7 +66,7 @@ async function main() {
   let kinds = { cache: prevKinds || { v: 1, at: now, k: {} }, stats: null };
   if (verdict.ok) {
     try {
-      kinds = await classify(data, { net: web, prev: prevKinds, now, ai: createAI({ env: process.env, budget: 40, log: console.log }), log: console.log });
+      kinds = await classify(data, { net: web, prev: prevKinds, now, ai: createAI({ env: process.env, budget: 20, log: console.log }), log: console.log });
     } catch (e) {
       console.log('Sınıflandırma yapılamadı:', e.message);
     }

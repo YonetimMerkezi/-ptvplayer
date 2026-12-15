@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createAI, parseJson } from '../scripts/yz.mjs';
 import { buildPrompt as typePrompt, parseAnswer as typeAnswer, classifyTypes } from '../scripts/yz-tur.mjs';
 import { teamCandidates, parseAnswer as teamAnswer, resolveTeams, fixtureNames } from '../scripts/yz-takim.mjs';
-import { classify, titleKey } from '../scripts/epg-siniflandir.mjs';
+import { classify, titleKey, readCache } from '../scripts/epg-siniflandir.mjs';
 
 const fakeAI = (answer) => {
   const prompts = [];
@@ -50,15 +50,17 @@ test('createAI (Gemini): model bulunamazsa sıradaki denenir, yanıt metni JSON 
 });
 
 test('tür yanıtı: düşük güven ve tanınmayan tür boş karar; geçersiz sıra atılır', () => {
-  const m = typeAnswer([{ i: 0, tur: 'film', emin: 0.95 }, { i: 1, tur: 'dizi', emin: 0.4 }, { i: 2, tur: 'bilinmiyor', emin: 1 }, { i: 9, tur: 'spor', emin: 1 }, { i: 3, tur: 'Spor', emin: 0.8 }], 4);
+  const m = typeAnswer([{ i: 0, tur: 'film', emin: 0.95 }, { i: 1, tur: 'dizi', emin: 0.4 }, { i: 2, tur: 'bilinmiyor', emin: 1 }, { i: 9, tur: 'spor', emin: 1 }, { i: 3, tur: 'Spor', emin: 0.85 }], 4);
   assert.deepEqual([...m], [[0, 'film'], [1, ''], [2, ''], [3, 'sport']]);
   assert.match(typePrompt([{ title: 'Dönüş Yükü', channel: 'atv', minutes: 110 }]), /"ad":"Dönüş Yükü"/);
 });
 
 test('classifyTypes: anahtar başına karar; kapalı istemci hiçbir şey sormaz', async () => {
   const ai = fakeAI(() => [{ i: 0, tur: 'film', emin: 0.9 }, { i: 1, tur: 'program', emin: 0.8 }]);
-  const got = await classifyTypes(ai, [{ key: 'a', title: 'A' }, { key: 'b', title: 'B' }]);
+  const got = await classifyTypes(ai, [{ key: 'a', title: 'A', minutes: 110 }, { key: 'b', title: 'B' }]);
   assert.deepEqual([...got], [['a', 'film'], ['b', 'program']]);
+  const short = await classifyTypes(fakeAI(() => [{ i: 0, tur: 'film', emin: 0.95 }, { i: 1, tur: 'film', emin: 0.95 }]), [{ key: 'k', title: 'Castle', minutes: 50 }, { key: 'r', title: 'X', minutes: 110, repeat: true }]);
+  assert.deepEqual([...short], [['k', ''], ['r', '']], 'kısa ya da tekrarlanan program film sayılmaz');
   assert.equal((await classifyTypes({ enabled: false }, [{ key: 'a' }])).size, 0);
 });
 
@@ -68,11 +70,12 @@ test('classify: TVmaze ve arama karar veremeyince yapay zekâ sorulur, karar yaz
   const data = { ch: { atv: { n: 'atv', p: [[at(20), at(20) + 50 * 60e3, 'Gizemli Yeni Yapım', '', '']] } } };
   const net = { json: async () => [] }; // TVmaze: sonuç yok
   const ai = fakeAI(() => [{ i: 0, tur: 'dizi', emin: 0.85 }]);
+  assert.equal(readCache({ v: 1, k: { eski: ['film', D0, 'yz'] } }, D0).size, 0, 'ilk sürümün kararları atılır');
   const { cache, stats } = await classify(data, { net, now: D0, ai });
   assert.equal(data.ch.atv.p[0][4], 'Dizi');
   assert.equal(stats.yz, 1);
   assert.match(ai.prompts[0], /"kanal":"atv"/);
-  assert.deepEqual(cache.k[titleKey('Gizemli Yeni Yapım')], ['series', D0, 'yz']);
+  assert.deepEqual(cache.k[titleKey('Gizemli Yeni Yapım')], ['series', D0, 'yz2']);
   // ikinci çalışma: önbellekten, yapay zekâ yeniden sorulmaz
   const ai2 = fakeAI(() => assert.fail('sorulmamalı'));
   const data2 = { ch: { atv: { n: 'atv', p: [[at(20), at(20) + 50 * 60e3, 'Gizemli Yeni Yapım', '', '']] } } };

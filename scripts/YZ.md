@@ -4,14 +4,14 @@ Uygulama cihazda yapay zekâ çalıştırmaz. Yapay zekâ yalnız GitHub Actions
 
 | İş | Ne yapar | Çıktı |
 |---|---|---|
-| **epg-build** (3 saatte bir) | Rehberde türü olmayan programları sınıflandırır. Önce uygulamanın kuralları, TVmaze ve film araması denenir. Hiçbiri karar veremezse yapay zekâ program adını, kanalı, süreyi ve açıklamayı değerlendirip film, dizi, spor ya da program der. | `siniflar.json` (karar `[tür, zaman, 'yz']` olarak işaretlenir) |
+| **epg-build** (3 saatte bir) | Rehberde türü olmayan programları sınıflandırır. Önce uygulamanın kuralları, TVmaze ve film araması denenir. Hiçbiri karar veremezse yapay zekâ program adını, kanalı, süreyi ve açıklamayı değerlendirip film, dizi, spor ya da program der. | `siniflar.json` (karar `[tür, zaman, 'yz2']` olarak işaretlenir) |
 | **veri-derle** (her gün) | Fikstürde olup kulüp sözlüğünde karşılığı bulunmayan takım adını, sözlükten seçilmiş adaylardan biriyle eşleştirir ("hiçbiri" de diyebilir). Eşleşen ad kulübe takma ad olarak eklenir; arma ve takım takibi bu adla da çalışır. | `yz-takim.json`, `kulupler.json` |
 
 Güvenlik kuralları:
 
-- Yapay zekâ yalnız emin olduğu türü yazar (güven ≥ 0,7). Emin değilse program türsüz kalır.
+- Yapay zekâ yalnız emin olduğu türü yazar (güven ≥ 0,8; film kararı ayrıca yalnız 75–200 dk ve tekrarlanmayan programda). Emin değilse program türsüz kalır.
 - Takım eşleştirmede kulüp uyduramaz, yalnız verilen adaylardan birini seçebilir. Var olan bir anahtar asla başka kulübe çevrilmez.
-- Her çalışmanın istek bütçesi vardır: rehber işinde 40, veri işinde 20 istek. Ücretsiz kotalar aşılmaz.
+- Her çalışmanın istek bütçesi vardır: rehber işinde 20, veri işinde 20 istek. Ücretsiz kotalar aşılmaz.
 - Anahtar tanımlı değilse işler eskisi gibi, yapay zekâsız çalışır.
 
 ## Kurulum (biri yeterli)
@@ -34,7 +34,7 @@ GitHub → depo → Settings → Secrets and variables → Actions → **New rep
 İsteğe bağlı değişkenler (Variables sekmesi):
 
 - `YZ_SAGLAYICI`: `gemini` ya da `cloudflare`; ikisi de tanımlıysa hangisinin kullanılacağını seçer.
-- `YZ_MODEL`: model adı. Varsayılanlar: `gemini-flash-latest` (bulunamazsa `gemini-2.5-flash`) ve `@cf/meta/llama-3.1-8b-instruct`.
+- `YZ_MODEL`: model adı. Varsayılanlar: `gemini-flash-latest` (bulunamazsa `gemini-2.5-flash`) ve `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
 
 ## Gizlilik
 
