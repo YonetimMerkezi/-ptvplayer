@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 304,
+    title: 'Canlı maç dakikası güncel',
+    items: [
+      'Spor: Süper Lig, Şampiyonlar Ligi ve büyük liglerde canlı dakika ve skor dakikada bir taze adresten alınıyor (önceki kaynak 8 dakikaya kadar eski veri veriyordu; devre arasında 37\' görünüyordu)',
+      'Ana sayfa Futbol satırı: canlı maç varken skor ve dakika dakikada bir tazeleniyor (EFL Cup, Kral Kupası gibi LiveScore maçları dahil)',
+    ],
+  },
+  {
     id: 303,
     title: 'Futbol satırı: doğru kanal, arkada fragman yok',
     items: [

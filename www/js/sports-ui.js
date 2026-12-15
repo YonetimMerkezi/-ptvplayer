@@ -7,7 +7,7 @@ import { $, icon, openPage, openSheet } from './ui.js';
 import { MATCH_LEADS, MATCH_LEAD_DEFAULT, leadLabel, matchPlanId, canRemind, makeMatchPlan } from './plan.js';
 import {
   ESPN_BASE, ESPN_BASES, leagueOf, findPrograms, lgLine, loadMatches, matchRank, findProgram, slicePrograms, dayStrip, dayStart, dayLabel,
-  matchesOnDay, sections, chipsFor, capSections, hasLive, noScore, isYouthMatch, DAY, loadClubDict,
+  matchesOnDay, sections, chipsFor, capSections, hasLive, noScore, isYouthMatch, DAY, loadClubDict, patchLive,
 } from './sports.js';
 import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates, sameTeam, rankOf } from './sports-ls.js';
 import { HAFTALI_LIGLER, ligMaci, ikinciLigMi, gruplu, ligGrubu, grupHaritasi, GRUPLAR, grupAdiOf } from './sports-lig.js';
@@ -1144,7 +1144,7 @@ export function openSports(env) {
   async function loadEspn() {
     try {
       const r = await loadMatches({ net, now: now(), base: env.base || ESPN_BASES });
-      espn = r.matches;
+      espn = await patchLive({ net, matches: r.matches, now: now(), base: env.base || ESPN_BASES }); // canlı maçlar günlük (taze) adresten
       failed = r.failed;
       fetchedAt = now();
       espnErr = '';

@@ -3228,13 +3228,28 @@ function fillHomeNew() {
 let homeFut = null;
 let futBusy = false;
 let futAt = 0;
+let futTimer = 0;
 function ensureHomeFutbol() {
   if (kidActive() || !nuiOn() || !$('#home-futbol')) return;
   fillHomeFutbol();
-  if (futBusy || Date.now() - futAt < 5 * 60e3) return;
+  futRefresh(3500);
+  // Ana sayfa açık kaldıkça dakikada bir: canlı maç varsa skor/dakika tazelenir (refreshHomeMatches eski değilse ağa çıkmaz)
+  if (!futTimer) {
+    futTimer = setInterval(() => {
+      if (!$('#home-futbol')) {
+        clearInterval(futTimer);
+        futTimer = 0;
+        return;
+      }
+      if (document.visibilityState === 'visible' && !document.querySelector('#sheets > *')) futRefresh(0);
+    }, 60e3);
+  }
+}
+function futRefresh(wait) {
+  if (futBusy || Date.now() - futAt < 50e3) return;
   futBusy = true;
   futAt = Date.now();
-  afterBoot(3500)
+  afterBoot(wait)
     .then(() => refreshHomeMatches({ store, net }))
     .then((changed) => changed && fillHomeFutbol())
     .catch(() => {})

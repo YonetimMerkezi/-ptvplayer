@@ -64,3 +64,18 @@ test('ana sayfa maç kanalı: aynı adla birden çok aday ve rehber doğrulamas�
   assert.equal(matchChannel(m, { items, names: ['S Sport Plus'], epgBetween: epg }).id, 'b');
   assert.equal(matchChannel(m, { items: [items[1]], names: ['S Sport Plus'] }).id, 'b', 'tek aday');
 });
+
+test('patchLive: canlı maç günlük ESPN adresinden tazelenir (aralıklı yanıt önbellekte eski kalıyordu)', async () => {
+  const { patchLive } = await import('../www/js/sports.js');
+  const t = Date.UTC(2026, 11, 15, 20, 0);
+  const ev = (state, detail) => ({ events: [{ id: '9', date: new Date(t).toISOString(), status: { type: { state, name: state === 'in' ? 'STATUS_HALFTIME' : 'STATUS_SCHEDULED', shortDetail: detail } }, competitions: [{ competitors: [{ homeAway: 'home', score: '2', team: { displayName: 'Manchester City' } }, { homeAway: 'away', score: '0', team: { displayName: 'Bradford City' } }] }] }] });
+  const urls = [];
+  const net = { json: async (u) => (urls.push(u), ev('in', 'HT')) };
+  const old = { id: 'eng.1:9', lg: 'eng.1', t, state: 'in', text: "37'", home: { name: 'Manchester City', score: 2 }, away: { name: 'Bradford City', score: 0 } };
+  const out = await patchLive({ net, matches: [old], now: t + 50 * 60e3, base: 'https://x/' });
+  assert.equal(urls[0], 'https://x/eng.1/scoreboard?dates=20261215');
+  assert.equal(out[0].text, 'Devre arası');
+  const none = await patchLive({ net, matches: [{ ...old, state: 'post' }], now: t, base: 'https://x/' });
+  assert.equal(urls.length, 1, 'canlı maç yoksa istek yok');
+  assert.equal(none[0].state, 'post');
+});

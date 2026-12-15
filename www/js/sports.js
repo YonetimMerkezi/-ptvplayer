@@ -341,6 +341,30 @@ export function scoreboardLadder(slug, fromMs, toMs, base = ESPN_BASE) {
   return [scoreboardUrl(slug, fromMs, toMs, base), `${base}${slug}/scoreboard?dates=${ymd(fromMs)}-${ymd(toMs)}`, `${base}${slug}/scoreboard`];
 }
 
+// Canlı maçların taze durumu. ESPN'in tarih aralıklı yanıtı ~8 dakika önbellekte kalıyor (canlı dakika ve skor eski görünüyordu: maç devre arasındayken
+// 37' yazıyordu); tek günlük adres saniyeler içinde tazelenir. Canlı (ya da başlamış olması gereken) maçların ligi ve günü için günlük adres alınır,
+// o maçlar yenisiyle değiştirilir. Alınamayan lig olduğu gibi kalır.
+export async function patchLive({ net, matches, now = Date.now(), base = ESPN_BASES, timeoutMs = 9000 }) {
+  const due = (m) => leagueOf(m.lg) && !m.off && (m.state === 'in' || (m.state === 'pre' && m.t <= now + 10 * 60e3 && m.t > now - 3 * 3600e3));
+  const want = new Map();
+  for (const m of matches || []) if (due(m)) want.set(`${m.lg}|${ymd(m.t)}`, [m.lg, ymd(m.t)]);
+  if (!want.size) return matches;
+  const fresh = new Map();
+  const bases = Array.isArray(base) ? base : [base];
+  await Promise.all([...want.values()].map(async ([lg, day]) => {
+    for (const b of bases) {
+      try {
+        const json = await withTimeout(net.json(`${b}${lg}/scoreboard?dates=${day}`, { fast: true, proje: 'espn-canli' }), timeoutMs);
+        for (const m of parseScoreboard(json, lg)) fresh.set(m.id, m);
+        return;
+      } catch {
+        /* sıradaki sunucu */
+      }
+    }
+  }));
+  return fresh.size ? matches.map((m) => fresh.get(m.id) || m) : matches;
+}
+
 // ESPN durum nesnesi → { state: 'pre'|'in'|'post', text } (text: ekrandaki kısa yazı; 'pre'de boş = saat gösterilir)
 export function statusOf(st) {
   const type = (st && st.type) || {};

@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  304: {
+    title: 'Live match minute up to date',
+    items: [
+      'Sports: live minute and score for the Süper Lig, Champions League and major leagues come from a fresh address every minute (the previous source could be up to 8 minutes old and showed 37\' at half-time)',
+      'Home Football row: while a match is live, score and minute refresh every minute (LiveScore matches such as the EFL Cup and Copa del Rey included)',
+    ],
+  },
   303: {
     title: 'Football row: the right channel, no trailer behind',
     items: [
