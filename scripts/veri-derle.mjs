@@ -4,14 +4,17 @@
 //                  Kaynaklar aynı kulübü farklı yazar ("Kızılyıldız" / "Crvena zvezda" / "Red Star Belgrade"): eşleştirme kulüp kimliğine bağlanır.
 //  logolar.json  — kanal logosu eşlemi: iptv-org kanal ve logo veritabanından Türkiye kanalları (kanal adı anahtarı → logo adresi).
 //  fikstur.json  — maç takvimi yedeği: API_FOOTBALL_KEY tanımlıysa API-Football'dan dünden 6 gün sonrasına (her gün tek istek).
+//  yz-takim.json — fikstürde sözlükte karşılığı olmayan takım adlarının yapay zekâ eşleşmeleri (scripts/yz-takim.mjs); eşleşenler kulupler.json'a takma ad olur.
 // Bir bölüm alınamazsa o dosyanın önceki hali korunur (iş akışı önceki dalın dosyalarını çıktı klasörüne kopyalar).
 // Kullanım: node scripts/veri-derle.mjs [çıktı-klasörü] [bölüm,…]
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { createNet } from '../www/js/net.js';
 import { WDQS, WIKI_UA, rowsOf as wdRows } from '../www/js/wdqs.js';
 import { norm, teamKeys, AMBIG_WORDS } from '../www/js/sports.js';
 import { chanKey } from '../www/js/epg-free.js';
+import { createAI } from './yz.mjs';
+import { resolveTeams, fixtureNames, CACHE_FILE as TEAM_CACHE } from './yz-takim.mjs';
 
 const OUT = process.argv[2] || 'veri-out';
 const ONLY = new Set(String(process.argv[3] || '').split(',').filter(Boolean));
@@ -236,7 +239,25 @@ async function fikstur() {
   await write('fikstur.json', { v: 1, at: now, alanlar: ['id', 't', 'durum', 'ligNo', 'lig', 'ulke', 'tur', 'ev', 'dep', 'evGol', 'depGol', 'evLogo', 'depLogo'], days });
 }
 
-const PARTS = { kulupler, logolar, fikstur };
+// ---------------------------------------------------------------- takım adı eşleştirme (yapay zekâ, isteğe bağlı)
+// Kulüp sözlüğü ve fikstür hazırlandıktan sonra: önbellekteki eşleşmeler her gün uygulanır, yeni adlar yalnız anahtar tanımlıysa sorulur.
+const readJson = async (name) => JSON.parse(await readFile(`${OUT}/${name}`, 'utf8').catch(() => 'null'));
+async function yzTakim() {
+  const [dict, fx, prev] = await Promise.all([readJson('kulupler.json'), readJson('fikstur.json'), readJson(TEAM_CACHE)]);
+  if (!dict || !Array.isArray(dict.c)) throw new Error('kulupler.json yok');
+  const names = fixtureNames(fx);
+  if (!names.length) {
+    console.log('Takım eşleştirme: fikstür yok, atlandı.');
+    return;
+  }
+  const ai = createAI({ env: process.env, budget: 20, log: console.log });
+  if (!ai.enabled) console.log('Takım eşleştirme: yapay zekâ anahtarı tanımlı değil, yalnız önceki eşleşmeler uygulanır.');
+  const { cache, stats } = await resolveTeams(dict, names, { ai, prev, now, log: console.log });
+  await write(TEAM_CACHE, cache);
+  if (stats.takma) await write('kulupler.json', dict);
+}
+
+const PARTS = { kulupler, logolar, fikstur, yzTakim };
 async function main() {
   await mkdir(OUT, { recursive: true });
   let failed = 0;

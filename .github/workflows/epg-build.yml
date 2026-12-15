@@ -65,6 +65,13 @@ jobs:
       - name: Kaynakları sına ve birleştir
         if: steps.taze.outputs.atla != 'true'
         run: node scripts/epg-build.mjs epg-out
+        env:
+          # Yapay zekâ (isteğe bağlı; tanımlı değilse adım atlanır): scripts/YZ.md
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          YZ_SAGLAYICI: ${{ vars.YZ_SAGLAYICI }}
+          YZ_MODEL: ${{ vars.YZ_MODEL }}
       - name: epg-data dalına yaz
         if: always() && steps.taze.outputs.atla != 'true'
         working-directory: epg-out
