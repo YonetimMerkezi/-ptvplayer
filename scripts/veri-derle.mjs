@@ -36,14 +36,14 @@ const LEAGUES_EN = [
   'Israeli Premier League', 'Cypriot First Division', 'Azerbaijan Premier League', 'Saudi Pro League', 'Liga I', 'Nemzeti Bajnokság I', 'Kazakhstan Premier League',
 ];
 const LANGS = ['tr', 'en', 'de', 'es', 'it', 'fr', 'pt', 'nl', 'sr', 'hr', 'cs', 'pl', 'ro', 'hu', 'sv', 'da', 'nb', 'az'];
-// Tek sözcüklü anahtar ancak ayırt ediciyse: şehir/genel sözcük değil, en az 6 harf
 // Çok sözcüklü anahtar yalnız bunlardan oluşuyorsa atılır ("united city", "sport club"); şehir adları sayılmaz ("manchester united" geçerli)
 const GENERIC_W = new Set(['club', 'football', 'futbol', 'sport', 'spor', 'kulubu', 'united', 'city', 'fc', 'sc', 'ac', 'cf', 'fk', 'sk', 'afc', 'the']);
-const CITY = new Set(['istanbul', 'ankara', 'izmir', 'london', 'madrid', 'milan', 'milano', 'roma', 'manchester', 'liverpool', 'glasgow', 'lisbon', 'lizbon', 'paris', 'munich', 'munih', 'moscow', 'moskova', 'kiev', 'kyiv', 'belgrade', 'belgrad', 'prague', 'prag', 'athens', 'atina', 'bucharest', 'budapest', 'vienna', 'viyana', 'sevilla', 'seville', 'valencia', 'genoa', 'turin', 'torino', 'napoli', 'lyon', 'marseille', 'porto', 'braga', 'club', 'football', 'futbol', 'sport', 'spor', 'kulubu', 'united', 'city']);
+// Birden çok kulübün şehri ya da genel sözcük: tek başına anahtar olmaz. Kulübün yaygın kısa adı olan şehirler (Napoli, Porto, Lyon…) burada değil.
+const CITY = new Set(['istanbul', 'ankara', 'izmir', 'london', 'madrid', 'milan', 'milano', 'manchester', 'glasgow', 'lisbon', 'lizbon', 'paris', 'munich', 'munih', 'moscow', 'moskova', 'kiev', 'kyiv', 'belgrade', 'belgrad', 'prague', 'prag', 'athens', 'atina', 'bucharest', 'budapest', 'vienna', 'viyana', 'turin', 'club', 'football', 'futbol', 'sport', 'spor', 'kulubu', 'united', 'city', 'inter', 'union', 'royal', 'stade', 'metro', 'liga', 'real']);
 export const keyOk = (k) => {
   const w = k.split(' ');
   if (k.length < 4) return false;
-  if (w.length === 1) return k.length >= 6 && !CITY.has(k) && !AMBIG_WORDS.has(k);
+  if (w.length === 1) return k.length >= 5 && !CITY.has(k) && !AMBIG_WORDS.has(k); // tek sözcük: en az 5 harf, şehir/genel sözcük değil
   return !w.every((x) => GENERIC_W.has(x));
 };
 // Adın eşleştirme anahtarları: uygulamanın kesin anahtarları (teamKeys) + "futbol kulübü / football club" gibi eklerin atıldığı biçim

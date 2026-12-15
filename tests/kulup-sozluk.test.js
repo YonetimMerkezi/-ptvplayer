@@ -34,6 +34,9 @@ test('sözlük anahtarları: şehir ve genel sözcükler tek başına anahtar ol
   assert.equal(keyOk('united city'), false, 'yalnız genel sözcükler');
   assert.ok(keysOf('Manchester United F.C.').has('manchester united'), 'noktalı kısaltma atılır');
   assert.equal(keyOk('kizilyildiz'), true);
+  assert.equal(keyOk('napoli'), true, 'kulübün yaygın kısa adı olan şehir');
+  assert.equal(keyOk('lazio'), true);
+  assert.equal(keyOk('inter'), false, 'Inter Milan / Inter Miami');
   assert.ok(keysOf('Galatasaray Spor Kulübü').has('galatasaray'));
   assert.ok(!keysOf('İstanbul').size);
 });
