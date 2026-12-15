@@ -648,4 +648,12 @@ export const EN_D = [
   ["Patlamadı", "Did not fire"],
   ["Duvar kâğıdı ayarlandı", "Wallpaper set"],
   ["İşlem yapılamadı", "Couldn’t do that"],
+  // Oynatıcı: canlı maç paneli
+  ["Maç", "Match"],
+  ["Son olaylar", "Latest events"],
+  ["İstatistikler yükleniyor…", "Loading statistics…"],
+  ["Maç istatistikleri", "Match statistics"],
+  ["İstatistikler alınamadı", "Statistics could not be loaded"],
+  ["Maç başlayınca istatistikler burada görünür.", "Statistics appear here once the match starts."],
+  ["Bu maç için istatistik yok.", "No statistics for this match."],
 ];

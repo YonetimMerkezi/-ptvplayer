@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  305: {
+    title: 'Live stats while watching a match',
+    items: [
+      'Player: on a match broadcast a “Match” button appears in the toolbar; it opens score, minute, statistics (possession, shots, corners, fouls…) and latest events on the right, updated every minute',
+      'The match is known when the channel was opened from the Sports page or the Football row, otherwise from the guide; Back closes the panel first',
+    ],
+  },
   304: {
     title: 'Live match minute up to date',
     items: [

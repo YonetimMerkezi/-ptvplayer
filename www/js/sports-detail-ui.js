@@ -373,7 +373,7 @@ export function openMatchDetail(env, m, opts = {}) {
     const r = e.target.closest('[data-ch]');
     if (r) {
       const g = groups[Number(r.dataset.g)];
-      if (g) env.play(g.channels.map((c) => c.item), Number(r.dataset.ch));
+      if (g) env.play(g.channels.map((c) => c.item), Number(r.dataset.ch), m); // maç da verilir: oynatıcıdaki Maç paneli bu maçı gösterir
     }
   });
   root.addEventListener('keydown', (e) => {

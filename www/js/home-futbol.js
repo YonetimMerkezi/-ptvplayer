@@ -63,7 +63,7 @@ export function matchChannel(m, { items = [], names = [], epgBetween = null }) {
 }
 
 // → { list: sıralı maçlar, hero: vitrindeki maç, lgLogo(m), channelOf(m), at }
-export async function homeMatches({ store, favs = [], liveItems = () => [], epgBetween = null, now = Date.now(), tvKey = SCHED_CACHE_KEY }) {
+export async function homeMatches({ store, favs = [], liveItems = () => [], epgBetween = null, now = Date.now(), tvKey = SCHED_CACHE_KEY, max = 14 }) {
   const a = await espnOf(store, ESPN_KEY, now);
   const b = await espnOf(store, HOME_KEY, now);
   const fresh = [a, b].filter(Boolean).sort((x, y) => y.at - x.at)[0];
@@ -76,7 +76,7 @@ export async function homeMatches({ store, favs = [], liveItems = () => [], epgB
   const base = other.length ? mergeSources(espn, other).matches : espn;
   const all = collapseDuplicates(rows.length ? mergeSe(base, rows) : base).filter((m) => !isYouthMatch(m) && (isImportant(m) || hasFavMatch(favs, m)));
   const fav = (m) => hasFavMatch(favs, m);
-  const list = homeOrder(all, { fav, rank: matchRank, now });
+  const list = homeOrder(all, { fav, rank: matchRank, now, max });
   const items = liveItems() || [];
   const chCache = new Map();
   const channelOf = (m) => {

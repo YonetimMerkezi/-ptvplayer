@@ -120,6 +120,7 @@ try { var nv = performance.getEntriesByType('navigation')[0]; if (nv && nv.type 
         <button id="pl-dl" class="tool" hidden><svg class="ic"><use href="#i-dl"/></svg><span>İndir</span></button>
         <button id="pl-rec" class="tool" hidden><svg class="ic"><use href="#i-rec"/></svg><span id="pl-rec-l">Kaydet</span></button>
         <button id="pl-golive" class="tool" data-short="Canlı" hidden><svg class="ic"><use href="#i-tv"/></svg><span>Canlıya dön</span></button>
+        <button id="pl-match" class="tool" hidden aria-pressed="false"><svg class="ic"><use href="#i-ball"/></svg><span>Maç</span></button>
         <button id="pl-chs" class="tool" hidden><svg class="ic"><use href="#i-list"/></svg><span>Kanallar</span></button>
         <button id="pl-last" class="tool" hidden><svg class="ic"><use href="#i-swap"/></svg><span>Son kanal</span></button>
         <button id="pl-stats" class="tool" aria-pressed="false"><svg class="ic"><use href="#i-activity"/></svg><span>Bilgi</span></button>
@@ -155,6 +156,8 @@ try { var nv = performance.getEntriesByType('navigation')[0]; if (nv && nv.type 
   </div>
   <div id="pl-num" class="pl-num" hidden aria-live="polite"></div>
   <div id="pl-nextup" class="pl-nextup" hidden><div class="nu-t"><span id="nu-h">Sonraki bölüm</span><b id="nu-name"></b></div><div class="nu-btns"><button id="nu-now" class="btn sm"><svg class="ic"><use href="#i-next"/></svg><span id="nu-l">Şimdi oynat · </span><span id="nu-s"></span></button><button id="nu-no" class="btn sm ghost">İptal</button></div></div>
+  <!-- Canlı maç paneli (mac-panel.js): maç izlerken sağda skor, istatistik ve son olaylar -->
+  <aside id="pl-macp" class="pl-macp" hidden aria-label="Maç istatistikleri"></aside>
   <button id="pl-intro" class="btn pl-intro" hidden><svg class="ic"><use href="#i-fwd"/></svg>Intro atla</button>
   <button id="pl-unlock" class="pl-unlock" hidden aria-label="Kilidi aç"><svg class="ic"><use href="#i-lock-open"/></svg><span>Kilitli · Açmak için dokunun</span></button>
   <div id="pl-stats-box" class="pl-stats" hidden><div class="pls-head"><b>Yayın bilgisi</b><button id="pl-stats-x" class="icon-btn" aria-label="Yayın bilgisini kapat"><svg class="ic"><use href="#i-close"/></svg></button></div><div id="pl-stats-rows" class="pls-rows" tabindex="0" aria-label="Yayın bilgisi ayrıntıları"></div></div>

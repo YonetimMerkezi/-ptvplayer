@@ -24,7 +24,7 @@ test('TV düzeni: canlı sayaç, sütun geçişi, kanal Tamam ve odak korunumu',
   assert.match(ui, /class="lv"/);
   assert.match(ui, /if \(inLg\) to = q\('\.sp-m\.sel'\)/);
   assert.match(ui, /\(tvUi \|\| \(nui && sideOn\(\)\)\) && \(e\.key === 'ArrowRight'/); // yeni arayüzde de satır ↔ panel geçişi
-  assert.match(ui, /play\(g\.channels\.map\(\(c\) => c\.item\), ci\)/);
+  assert.match(ui, /play\(g\.channels\.map\(\(c\) => c\.item\), ci, findMatch\(selId\)\)/);
   assert.match(ui, /sch: a\.dataset\.sch/);
 });
 

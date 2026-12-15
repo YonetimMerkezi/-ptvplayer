@@ -349,6 +349,8 @@ const pui = createPlayerUI({
   player,
   env: {
     native: !!nativePlugin,
+    matchFor: (it) => matchForChannel(it), // canlı maç paneli: oynayan kanaldaki maç
+    matchData: (m, mod) => mod.loadPanelData({ net, match: m }),
     canRecord: !!engine.rec,
     recStart: (item, maxMs) => (needPro('rec') ? engine.rec.start(item.name, maxMs) : Promise.reject(new Error('Kayıt Pro üyelikle açılır'))),
     recStop: () => engine.rec.stop(),
@@ -3328,6 +3330,32 @@ async function fillHomeFutbol() {
     });
   }
 }
+// Oynatıcıdaki canlı maç paneli için kanaldaki maç: Spor sayfasından ya da maç kartından açıldıysa o maç; değilse rehberle doğrulanmış eşleşme
+// (Futbol satırıyla aynı kural: rehberde iki takımın adı geçen program ya da yayın akışının tek adayı). Bulunamazsa null (Maç düğmesi görünmez).
+let playHint = null;
+let futPanel = null; // { at, r } oynatıcı için son maç listesi (ana sayfa çizilmemiş olsa da)
+async function matchForChannel(it) {
+  if (kidActive() || !it) return null;
+  const now = Date.now();
+  if (!futPanel || now - futPanel.at > 60e3) {
+    try {
+      futPanel = { at: now, r: await homeMatches({ store, favs: homeFavs(), liveItems: () => visibleAll('live'), epgBetween: (a, b) => S.epg.between(a, b), max: 60 }) };
+    } catch {
+      futPanel = futPanel || { at: now, r: null };
+    }
+  }
+  const r = futPanel.r;
+  const list = (r && r.list) || [];
+  if (playHint && playHint.chId === it.id && now - playHint.at < 4 * 3600e3) return list.find((x) => x.id === playHint.id) || playHint.match;
+  const near = (m) => m.state === 'in' || (m.state === 'pre' && !m.off && m.t - now < 15 * 60e3) || ((m.state === 'post' || m.off) && now - m.t < 3.5 * 3600e3);
+  for (const m of list) {
+    if (!near(m)) continue;
+    const ch = r.channelOf(m);
+    if (ch && ch.id === it.id) return m;
+  }
+  return null;
+}
+
 // Maç kartı: maçın yayın kanalı listede varsa kanal açılır; yoksa Spor sayfası o maç seçili açılır
 function openHomeMatch(id) {
   const m = homeFut && homeFut.list.find((x) => x.id === id);
@@ -3335,7 +3363,10 @@ function openHomeMatch(id) {
   const ch = m.state !== 'post' && !m.off ? homeFut.channelOf(m) : null;
   const items = visibleAll('live');
   const i = ch ? items.findIndex((x) => x.id === ch.id) : -1;
-  if (i >= 0) return playLive(items, i);
+  if (i >= 0) {
+    playHint = { chId: items[i].id, id: m.id, match: m, at: Date.now() }; // oynatıcıdaki Maç paneli bu maçı gösterir
+    return playLive(items, i);
+  }
   return openSportsPage({ focus: m.id, focusT: m.t });
 }
 
@@ -4042,7 +4073,10 @@ async function openSportsPage(opts = {}) {
       liveItems: () => visibleAll('live'),
       liveAllItems: () => S.cat[CAT_KEY.live], // gizli/kilitli kategoriler dahil: maç kanalı oradaysa nedeni söylenir
       epgBetween: (from, to) => S.epg.between(from, to),
-      play: (items, index) => playLive(items, index),
+      play: (items, index, m) => {
+        if (m && items[index]) playHint = { chId: items[index].id, id: m.id, match: m, at: Date.now() }; // oynatıcıdaki Maç paneli bu maçı gösterir
+        playLive(items, index);
+      },
       sourceId: () => sid(),
       // Maç hatırlatıcıları, program hatırlatıcılarıyla aynı plan listesinde durur (Planlananlar ekranında görünür, alarm uygulama kapalıyken de çalışır)
       reminders: planApi,

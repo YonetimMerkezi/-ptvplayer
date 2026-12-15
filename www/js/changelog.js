@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 305,
+    title: 'Maç izlerken canlı istatistik',
+    items: [
+      'Oynatıcı: maç yayınında araç çubuğunda “Maç” düğmesi; basınca sağda skor, dakika, istatistikler (topa sahip olma, şut, korner, faul…) ve son olaylar açılır, dakikada bir güncellenir',
+      'Maç kanalı Spor sayfasından ya da Futbol satırından açıldıysa o maç, değilse rehberde maçın göründüğü kanal tanınır; Geri tuşu önce paneli kapatır',
+    ],
+  },
+  {
     id: 304,
     title: 'Canlı maç dakikası güncel',
     items: [

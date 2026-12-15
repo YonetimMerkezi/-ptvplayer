@@ -924,6 +924,76 @@ export function createPlayerUI({ engine, player, env }) {
     q('#nu-s').textContent = r.movie ? '' : r.secs + ' sn';
     q('#nu-no').textContent = r.movie ? 'Kapat' : 'İptal';
   }
+  // ---- Canlı maç paneli: oynayan kanalda canlı (ya da az önce bitmiş) maç varsa "Maç" düğmesi görünür; panel açıkken dakikada bir tazelenir ----
+  let mpMatch = null; // { match } oynayan kanaldaki maç
+  let mpTimer = 0;
+  let mpFor = 0; // eşzamanlı yüklemelerde yalnız sonuncu yazar
+  let mpItem = null;
+  async function syncMatch(item) {
+    mpItem = item;
+    const btn = q('#pl-match');
+    let m = null;
+    try {
+      m = item && env.matchFor ? await env.matchFor(item) : null;
+    } catch {
+      m = null;
+    }
+    if (mpItem !== item) return; // bu arada kanal değişti
+    const changed = (mpMatch && mpMatch.id) !== (m && m.id);
+    mpMatch = m;
+    btn.hidden = !m;
+    if (layoutTools) layoutTools();
+    if (!m) return closeMatchPanel();
+    if (changed && !q('#pl-macp').hidden) loadMatchPanel(true);
+  }
+  let mpLayer = false; // Geri tuşu önce paneli kapatır
+  function closeMatchPanel() {
+    clearInterval(mpTimer);
+    mpTimer = 0;
+    if (mpLayer) {
+      mpLayer = false;
+      popLayer('pl-match');
+    }
+    q('#pl-macp').hidden = true;
+    q('#pl-match').setAttribute('aria-pressed', 'false');
+    root.classList.remove('macp-on');
+  }
+  async function loadMatchPanel(first) {
+    const box = q('#pl-macp');
+    const m = mpMatch;
+    if (!m || box.hidden) return;
+    const id = ++mpFor;
+    let mod;
+    try {
+      mod = await import('./mac-panel.js');
+    } catch {
+      return;
+    }
+    if (first) box.innerHTML = mod.panelHtml(m, null, { esc });
+    try {
+      const d = await env.matchData(m, mod);
+      if (id === mpFor && !box.hidden) box.innerHTML = mod.panelHtml(m, d, { esc });
+    } catch (e) {
+      if (id === mpFor && !box.hidden && first) box.innerHTML = mod.panelHtml(m, null, { esc, err: (e && e.message) || 'İstatistikler alınamadı' });
+    }
+  }
+  function toggleMatchPanel() {
+    const box = q('#pl-macp');
+    if (!box.hidden) return closeMatchPanel();
+    if (!mpMatch) return;
+    box.hidden = false;
+    root.classList.add('macp-on');
+    mpLayer = true;
+    pushLayer('pl-match', () => {
+      mpLayer = false;
+      closeMatchPanel();
+    });
+    q('#pl-match').setAttribute('aria-pressed', 'true');
+    loadMatchPanel(true);
+    clearInterval(mpTimer);
+    mpTimer = setInterval(() => (document.visibilityState === 'visible' ? loadMatchPanel(false) : null), 60e3);
+  }
+
   function renderIntro(st) {
     const b = q('#pl-intro');
     const r = epKey(st) === introDone ? { show: false } : introSkip(st, { sec: env.intro ? env.intro() : DEFAULT_INTRO });
@@ -1643,6 +1713,8 @@ export function createPlayerUI({ engine, player, env }) {
     q('#pl-hud').hidden = true;
     q('#pl-nextup').hidden = true;
     q('#pl-intro').hidden = true;
+    q('#pl-match').hidden = true;
+    syncMatch(item && !item.audio && !item.radio && item.kind === 'live' ? item : null);
     q('#pl-pip').hidden = engine.kind !== 'native' || onTv() || !!(item && item.audio); // TV'de ve müzikte resim içinde resim yok
     applyResize(resizeIdx);
     loadLevels();
@@ -1895,6 +1967,8 @@ export function createPlayerUI({ engine, player, env }) {
     layerOpen = false;
     hideTip();
     setStats(false);
+    closeMatchPanel();
+    mpItem = null;
     clearTimeout(hideTimer);
     num.cancel();
     sleep.cancel();
@@ -2179,7 +2253,7 @@ export function createPlayerUI({ engine, player, env }) {
   root.addEventListener('click', (e) => {
     // Düğme tıklamaları (geri oku, kapat vb.) kök dinleyiciye de ulaşır; düğme oynatıcıyı bölmeli ekran önizlemesine
     // döndürmüşse, aynı tıklama önizlemeyi hemen yeniden tam ekran yapmasın.
-    if (playerLocked || e.target.closest('button, input, #pl-status .btn, #pl-below, #pl-mp')) return;
+    if (playerLocked || e.target.closest('button, input, #pl-status .btn, #pl-below, #pl-mp, #pl-macp')) return;
     if (previewing) return expand();
     if (gest.swallow) {
       gest.swallow = false; // kaydırmadan sonra gelen tıklama arayüzü açıp kapatmasın
@@ -2374,6 +2448,7 @@ export function createPlayerUI({ engine, player, env }) {
     nextDismissed = epKey(player.state());
     q('#pl-nextup').hidden = true;
   });
+  q('#pl-match').addEventListener('click', () => toggleMatchPanel());
   q('#pl-intro').addEventListener('click', () => {
     const st = player.state();
     const to = Number(q('#pl-intro').dataset.to);

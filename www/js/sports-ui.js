@@ -1582,7 +1582,7 @@ export function openSports(env) {
       // sağ panel: kanala dokununca (Tamam) yayın açılır
       const [gi, ci] = sch.dataset.sch.split('.').map(Number);
       const g = sideGroups[gi];
-      if (g && g.channels[ci]) play(g.channels.map((c) => c.item), ci);
+      if (g && g.channels[ci]) play(g.channels.map((c) => c.item), ci, findMatch(selId)); // maç da verilir: oynatıcıdaki Maç paneli bu maçı gösterir
       return;
     }
     if (e.target.closest('[data-sdet]')) {
