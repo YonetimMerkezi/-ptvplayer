@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  299: {
+    title: 'Erzurumspor FK crest up to date in the standings too',
+    items: [
+      'Sports: Erzurumspor FK shows its current crest everywhere, standings included; spellings such as “Erzurum BB”, “Erzurum FK” and “Erzurumspor F.K.” are all recognised and the crest ships inside the app',
+    ],
+  },
   298: {
     title: 'New match schedule backup, bigger club dictionary',
     items: [

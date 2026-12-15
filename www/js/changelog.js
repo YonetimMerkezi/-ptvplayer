@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 299,
+    title: 'Erzurumspor FK arması puan durumunda da güncel',
+    items: [
+      'Spor: Erzurumspor FK’nın güncel arması puan durumu dahil her yerde; “Erzurum BB”, “Erzurum FK”, “Erzurumspor F.K.” gibi bütün yazımlar tanınıyor ve arma uygulamanın içinden geliyor',
+    ],
+  },
+  {
     id: 298,
     title: 'Maç takviminde yeni yedek, kulüp sözlüğü genişledi',
     items: [

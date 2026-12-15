@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { teamLabel, teamKeys, clubLogo } from '../www/js/sports.js';
 import { sideLogo } from '../www/js/sports-logos.js';
 
-const ARMA = 'https://erzurumsporfk.org/wp-content/uploads/2025/08/cropped-erzurumsporfklogo-270x270.png';
+const ARMA = 'img/kulup/erzurumspor-fk.png';
 
 test('Erzurum BB ile Erzurumspor FK aynı kulüp: güncel ad ve arma', () => {
-  for (const n of ['Erzurum BB', 'Erzurumspor FK', 'BB Erzurumspor', 'Erzurumspor']) {
+  for (const n of ['Erzurum BB', 'Erzurumspor FK', 'BB Erzurumspor', 'Erzurumspor', 'Erzurum FK', 'Erzurumspor F.K.', 'Erzurum Büyükşehir Belediyespor', 'ERZURUM BB']) {
     assert.equal(teamLabel(n), 'Erzurumspor FK', n);
     assert.equal(clubLogo(n), ARMA, n);
   }
@@ -20,3 +20,16 @@ test('Erzurum BB ile Erzurumspor FK aynı kulüp: güncel ad ve arma', () => {
   assert.equal(teamLabel('Kasimpasa'), 'Kasimpasa');
   assert.equal(clubLogo('Kasimpasa'), '');
 });
+
+test('arma uygulamanın içinde: dosya var', async () => {
+  const { existsSync } = await import('node:fs');
+  assert.ok(existsSync(new URL('../www/' + ARMA, import.meta.url)));
+});
+
+test('sözlükteki kulüp kimliğiyle de güncel arma', async () => {
+  const { setClubDict } = await import('../www/js/sports.js');
+  setClubDict({ v: 1, k: { 'erzurum buyuksehir bld': 0 }, c: [['Q2426819', 'Erzurumspor FK', '', '']] });
+  assert.equal(clubLogo('Erzurum Buyuksehir Bld.'), ARMA);
+  setClubDict({ v: 1, k: {}, c: [] });
+});
+

@@ -198,14 +198,29 @@ export function loadClubDict({ net, cache = null, now = Date.now() } = {}) {
   return dictLoad;
 }
 
-// Adı ya da arması değişmiş kulüpler: kaynak eski adı/armayı verse de güncel ad ve arma gösterilir. [güncel ad, arma adresi, eski/başka yazımlar…]
+// Adı ya da arması değişmiş kulüpler: kaynak eski adı/armayı verse de güncel ad ve arma gösterilir.
+// [güncel ad, arma (uygulama içinde: dış siteye bağlı kalmaz), Wikidata kimliği, eski/başka yazımlar…]
 const CLUBS = [
-  ['Erzurumspor FK', 'https://erzurumsporfk.org/wp-content/uploads/2025/08/cropped-erzurumsporfklogo-270x270.png', 'Erzurumspor', 'Erzurum BB', 'BB Erzurumspor', 'Büyükşehir Belediye Erzurumspor'],
+  ['Erzurumspor FK', 'img/kulup/erzurumspor-fk.png', 'Q2426819', 'Erzurumspor', 'Erzurum FK', 'Erzurum BB', 'BB Erzurumspor', 'Erzurum BBSK', 'Büyükşehir Belediye Erzurumspor', 'Erzurum Büyükşehir Belediyespor', 'Erzurum Büyükşehir Belediyesi Spor'],
 ];
 const CLUB = new Map();
-for (const [label, logo, ...names] of CLUBS) for (const n of [label, ...names]) CLUB.set(norm(n), { label, logo });
+const CLUB_QID = new Map();
+for (const [label, logo, qid, ...names] of CLUBS) {
+  CLUB_QID.set(qid, { label, logo });
+  for (const n of [label, ...names]) CLUB.set(norm(n), { label, logo });
+}
+// Kaynaklar aynı kulübü farklı yazar ("Erzurum BB", "Erzurumspor F.K.", "Erzurum Büyükşehir…"): önce ad, sonra adın kesin anahtarları, sonra kulüp sözlüğü kimliği
+const clubFix = (name) => {
+  const core = norm(name).replace(/\b([a-z]) (?=[a-z]\b)/g, '$1'); // "F.K." → "fk"
+  if (!core) return null;
+  const hit = CLUB.get(core) || CLUB.get(core.split(' ').filter((w) => !GENERIC.has(w)).join(' '));
+  if (hit) return hit;
+  for (const k of ALIAS[core] || []) if (CLUB.has(k)) return CLUB.get(k);
+  const club = clubOf(name);
+  return (club && CLUB_QID.get(club.id)) || null;
+};
 // Kulübün güncel arması ('' = bilinen bir değişiklik yok; kaynağın logosu kullanılır)
-export const clubLogo = (name) => (CLUB.get(norm(name)) || {}).logo || '';
+export const clubLogo = (name) => (clubFix(name) || {}).logo || '';
 
 const TR_NAME = new Map();
 const NATION_ALIAS = new Map();
@@ -214,8 +229,8 @@ for (const [en, tr, ...extra] of NATIONS) {
   NATION_ALIAS.set(norm(en), [norm(tr), ...extra.map(norm)].filter(Boolean));
 }
 
-// Ekranda gösterilecek ad: milli takımlar Türkçe, kulüpler ESPN'deki gibi.
-export const teamLabel = (name) => TR_NAME.get(norm(name)) || (CLUB.get(norm(name)) || {}).label || String(name || '?');
+// Ekranda gösterilecek ad: milli takımlar Türkçe, kulüpler ESPN'deki gibi (adı değişmiş kulüp güncel adıyla).
+export const teamLabel = (name) => TR_NAME.get(norm(name)) || (clubFix(name) || {}).label || String(name || '?');
 
 const phraseCache = new Map();
 // Takımın rehber başlığında geçebileceği sözcük öbekleri.
