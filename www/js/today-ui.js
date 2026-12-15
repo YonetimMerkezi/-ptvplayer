@@ -4,7 +4,8 @@ import { needPro } from './membership.js';
 import { loc, lang } from './i18n.js';
 import { esc, fmtClock, fold } from './util.js';
 import { $, icon, logo, chanAlt, openPage, openSheet } from './ui.js';
-import { KINDS, todayRows, todaySlots, dayStart, normalizeChannels, channelKind, kindOf, knownOther, sportsKeys, seriesTitleKey } from './today.js';
+import { KINDS, todayRows, todaySlots, dayStart, normalizeChannels, channelKind, kindOf, knownOther, sportsKeys, mergeFilmSources, seriesTitleKey } from './today.js';
+import { tokensOf, dice } from './title-match.js';
 import { SCHED_CACHE_KEY, loadSchedDay } from './sports-se.js';
 import { loadClubDict } from './sports.js';
 import { keyOf } from './film-lookup.js';
@@ -336,8 +337,10 @@ export function openToday(env) {
       ? sourceFilmEntries.filter((x) => x.sourceOnly || !sel.length || sel.includes(String(x.id)))
         .filter((x) => filmSel == null || filmSel.includes(String(x.id)))
       : [];
+    // Sitenin film listesi ile rehberdeki aynı film tek kayıt (aynı kanal, ±10 dk, benzer ad): rehberin gerçek saati ve açıklaması alınır
+    const merged = mergeFilmSources(selectedExternalFilms, allEntries, (a, b) => dice(tokensOf(a), tokensOf(b)));
     const filmKey = (x) => `${String(x.id)}|${Number(x.p && x.p.s)}|${fold(String(x.p && x.p.t || ''))}`;
-    const filmEntries = [...new Map([...selectedEpgFilms, ...selectedExternalFilms].filter(match).map((x) => [filmKey(x), x])).values()];
+    const filmEntries = [...new Map([...selectedEpgFilms.filter((x) => !merged.dup.has(x)), ...merged.ext].filter(match).map((x) => [filmKey(x), x])).values()];
     const resAll = ready ? todayRows({ entries: typedEntries, kind, now: t, day, includePast: past && day === 0, seriesTitles }) : { rows: [], counts: { spor: 0, film: 0, dizi: 0 }, truncated: false };
     const resFilm = ready ? todayRows({ entries: filmEntries, kind: 'film', now: t, day, includePast: past && day === 0, seriesTitles }) : { rows: [], counts: { spor: 0, film: 0, dizi: 0 }, truncated: false };
     const res = {

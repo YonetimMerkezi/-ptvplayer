@@ -103,3 +103,25 @@ test('adreste kalmış tek "%" listeyi çökertmez (bozuk yüzde kodu olduğu gi
   assert.deepEqual(r.items[2].headers, { 'User-Agent': '100%' });
   assert.equal(r.items[1].name, 'Normal');
 });
+
+test('Türkçe bölüm adları (yalnız tr seçeneğiyle): "1. Sezon 5. Bölüm", "5. Bölüm", "S2 B3", "2x05" dizi olur; seçeneksiz davranış aynı', async () => {
+  const { trEpisode, classify, groupSeries, M3UParser } = await import('../www/js/m3u.js');
+  assert.deepEqual(trEpisode('Kızılcık Şerbeti 2. Sezon 45. Bölüm'), ['Kızılcık Şerbeti', 2, 45]);
+  assert.deepEqual(trEpisode('Yalı Çapkını 12. Bölüm'), ['Yalı Çapkını', 1, 12]);
+  assert.deepEqual(trEpisode('Ezel Sezon 2 Bölüm 3'), ['Ezel', 2, 3]);
+  assert.deepEqual(trEpisode('Ezel S2 B3'), ['Ezel', 2, 3]);
+  assert.deepEqual(trEpisode('Ezel 2x05'), ['Ezel', 2, 5]);
+  assert.equal(trEpisode('Bölümler Arası'), null);
+  assert.equal(classify('http://x/a.mp4', 'Ezel 12. Bölüm', 'Yerli'), 'movie', 'seçeneksiz (webOS) değişmez');
+  assert.equal(classify('http://x/a.mp4', 'Ezel 12. Bölüm', 'Yerli', { tr: true }), 'series');
+  assert.equal(classify('http://x/a/index.m3u8', 'Ezel 12. Bölüm', 'Diziler', { tr: true }), 'series', 'HLS arşiv dizisi');
+  assert.equal(classify('http://x/b/index.m3u8', 'Babam ve Oğlum (2005)', 'Filmler', { tr: true }), 'movie');
+  assert.equal(classify('http://x/c/index.m3u8', 'TRT 1 HD', 'Ulusal', { tr: true }), 'live');
+  const g = groupSeries([{ id: 'a', name: 'Ezel 1. Sezon 2. Bölüm', url: 'u2' }, { id: 'b', name: 'Ezel 1. Sezon 1. Bölüm', url: 'u1' }], { tr: true });
+  assert.equal(g.series.length, 1);
+  assert.deepEqual(g.series[0].seasons[0].episodes.map((e) => e.episodeNum), [1, 2]);
+  assert.equal(groupSeries([{ id: 'a', name: 'Ezel 1. Sezon 2. Bölüm', url: 'u2' }]).movies.length, 1, 'seçeneksiz: film');
+  const p = new M3UParser({ tr: true });
+  p.push('#EXTM3U\n#EXTINF:-1 group-title="Yerli Diziler",Ezel 3. Bölüm\nhttp://x/e3.mkv\n');
+  assert.equal(p.end().items[0].kind, 'series');
+});

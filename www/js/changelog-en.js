@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  297: {
+    title: 'No duplicate films, M3U series grouped correctly',
+    items: [
+      'Today on TV › Movies: a film found both in the guide and in the film schedule is shown once, with the guide’s time and description',
+      'Film schedule durations are no longer a fixed 2 hours: the guide’s real end time or the next programme’s start is used',
+      'In M3U lists Turkish episode names such as season and episode numbers written in Turkish are grouped as series',
+    ],
+  },
   296: {
     title: 'Fallbacks for logos and actor photos',
     items: [

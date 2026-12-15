@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 297,
+    title: 'Film listesi tekrarsız, M3U dizileri doğru',
+    items: [
+      'Bugün TV’de › Film: aynı film hem rehberde hem film akışında varsa tek satır; saat ve açıklama rehberden',
+      'Film akışında süre artık sabit 2 saat değil: rehberdeki gerçek bitiş ya da sonraki programın başlangıcı',
+      'M3U listelerinde “1. Sezon 5. Bölüm”, “12. Bölüm”, “S2 B3” gibi Türkçe bölüm adları dizi olarak gruplanıyor',
+    ],
+  },
+  {
     id: 296,
     title: 'Logolar ve oyuncu fotoğrafları için yedekler',
     items: [

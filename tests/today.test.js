@@ -232,3 +232,18 @@ test('sportsKeys: maçın kanalında maç saatini kapsayan uzun program ve iki t
   assert.deepEqual([...keys].sort(), [`atv|${T}`, `bein1|${T - 15 * 60e3}`]);
   assert.equal(sportsKeys(entries, [], ids).size, 0);
 });
+
+test('mergeFilmSources: aynı kanal ±10 dk ve benzer ad tek kayıt (rehberin saati/açıklaması); karşılığı yoksa bitiş sonraki programdan', async () => {
+  const { mergeFilmSources } = await import('../www/js/today.js');
+  const { tokensOf, dice } = await import('../www/js/title-match.js');
+  const T = Date.UTC(2026, 11, 15, 18, 0);
+  const P = (id, s, e, t, d = '') => ({ id, p: { s: T + s * 60e3, e: T + e * 60e3, t, d, c: '' } });
+  const epg = [P('stv', 2, 98, 'Köstebek ve Dostları', 'Rehber açıklaması'), P('stv', 98, 160, 'Ana Haber'), P('trt2', 0, 60, 'Belgesel'), P('trt2', 135, 200, 'Gece Programı')];
+  const ext = [P('stv', 0, 120, 'Köstebek & Dostları'), P('trt2', 15, 135, 'Dönüş Yükü'), P('x', 0, 120, 'Başka')];
+  const r = mergeFilmSources(ext, epg, (a, b) => dice(tokensOf(a), tokensOf(b)));
+  assert.equal(r.dup.size, 1);
+  assert.ok(r.dup.has(epg[0]));
+  assert.deepEqual([r.ext[0].p.s, r.ext[0].p.e, r.ext[0].p.d], [T + 2 * 60e3, T + 98 * 60e3, 'Rehber açıklaması']);
+  assert.equal(r.ext[1].p.e, T + 135 * 60e3, 'bitiş: sonraki program');
+  assert.equal(r.ext[2].p.e, T + 120 * 60e3, 'rehberde kanal yok: +2 saat');
+});

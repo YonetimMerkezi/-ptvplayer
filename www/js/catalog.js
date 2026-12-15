@@ -117,7 +117,7 @@ export async function loadCatalog(source, net, { onStage = () => {}, onProgress 
     cat.movies = X.mapVod(out[3], out[2]);
     cat.series = X.mapSeries(out[5], out[4]);
   } else {
-    const parser = new M3UParser();
+    const parser = new M3UParser({ tr: true }); // Türkçe bölüm adları ("1. Sezon 5. Bölüm") dizi sayılır
     if (source.text != null || source.local) {
       onStage('Dosya okunuyor…');
       const text = source.text != null ? source.text : await readFile(source.id);
@@ -131,7 +131,7 @@ export async function loadCatalog(source, net, { onStage = () => {}, onProgress 
     const { items, epgUrls } = parser.end();
     cat.epgUrls = epgUrls;
     cat.live = items.filter((i) => i.kind === 'live');
-    const g = groupSeries(items.filter((i) => i.kind === 'series'));
+    const g = groupSeries(items.filter((i) => i.kind === 'series'), { tr: true });
     cat.movies = [...items.filter((i) => i.kind === 'movie'), ...g.movies];
     cat.series = g.series;
   }

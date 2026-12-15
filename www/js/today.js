@@ -124,6 +124,35 @@ export function sportsKeys(entries, matches, chanIds = () => new Set()) {
   return keys;
 }
 
+// Film yayın akışı (sitenin listesi) ile rehberdeki aynı film tek kayıt olur: aynı kanal, başlangıç ±10 dk, ad aynı ya da çok benzer
+// (dice ≥ 0,75; "Köstebek & Dostları" ↔ "Köstebek ve Dostları"). Eşleşen rehber kaydı film listesinden çıkar; sitenin kaydı rehberin gerçek
+// başlangıç/bitiş saatini ve açıklamasını alır. Rehberde karşılığı yoksa bitiş: o kanalda sonraki programın başlangıcı (1–4 saat içindeyse), yoksa +2 saat.
+// ext, epg: [{ id, p: { s, e, t, d } }]. Dönen: { ext: zenginleşmiş site kayıtları, dup: listeden çıkacak rehber kayıtları (Set) }
+export function mergeFilmSources(ext, epg, sim = () => 0) {
+  const byCh = new Map();
+  for (const y of epg || []) {
+    const k = String(y.id);
+    if (!byCh.has(k)) byCh.set(k, []);
+    byCh.get(k).push(y);
+  }
+  for (const list of byCh.values()) list.sort((a, b) => a.p.s - b.p.s);
+  const key = (t) => fold(String(t || '')).replace(/[^a-z0-9]+/g, '');
+  const same = (a, b) => key(a) === key(b) || sim(a, b) >= 0.75;
+  const dup = new Set();
+  const out = (ext || []).map((x) => {
+    const list = byCh.get(String(x.id)) || [];
+    const hit = list.find((y) => !dup.has(y) && Math.abs(y.p.s - x.p.s) <= 10 * 60e3 && same(y.p.t, x.p.t));
+    if (hit) {
+      dup.add(hit);
+      return { ...x, p: { ...x.p, s: hit.p.s, e: hit.p.e, d: hit.p.d || x.p.d || '' } };
+    }
+    const next = list.find((y) => y.p.s >= x.p.s + 60 * 60e3);
+    const e = next && next.p.s <= x.p.s + 4 * 3600e3 ? next.p.s : x.p.s + 120 * 60e3;
+    return { ...x, p: { ...x.p, e } };
+  });
+  return { ext: out, dup };
+}
+
 // Yerel takvim gününün başlangıcı; offset: 0 bugün, 1 yarın
 export function dayStart(now, offset = 0) {
   const d = new Date(now);

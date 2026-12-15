@@ -3,6 +3,28 @@ import { hashId } from './util.js';
 
 const VIDEO_EXT = /\.(mp4|mkv|avi|mov|wmv|flv|webm|m4v|mpg|mpeg)(\?|$)/i;
 const SERIES_NAME = /^(.*?)[\s._\-–]*S(\d{1,2})\s?E(\d{1,3})\b/i;
+// Türkçe bölüm adları (yalnız tr seçeneğiyle; Android açar, webOS'un davranışı değişmez): "Dizi 1. Sezon 5. Bölüm", "Dizi 5. Bölüm" (sezon 1),
+// "Dizi Sezon 2 Bölüm 3", "Dizi S2 B3", "Dizi 2x05". Dönen: [başlık, sezon, bölüm] ya da null.
+const TR_EP = [/\bb[oö]l[uü]m\s*(\d{1,4})\b/i, /(\d{1,4})\s*\.?\s*b[oö]l[uü]m\b/i, /\bS\s?(?:\d{1,2})\s*B\s?(\d{1,4})\b/i, /\b(?:\d{1,2})x(\d{1,3})\b/i];
+const TR_SEASON = [/(\d{1,2})\s*\.?\s*sezon\b/i, /\bsezon\s*(\d{1,2})\b/i, /\bS\s?(\d{1,2})\s*B\s?\d{1,4}\b/i, /\b(\d{1,2})x\d{1,3}\b/i];
+export function trEpisode(name) {
+  const s = String(name || '');
+  let ep = null;
+  for (const re of TR_EP) if ((ep = re.exec(s))) break;
+  if (!ep) return null;
+  let se = null;
+  for (const re of TR_SEASON) if ((se = re.exec(s))) break;
+  const cut = Math.min(ep.index, se ? se.index : Infinity);
+  const title = s.slice(0, cut).replace(/[\s._\-–:|,]+$/, '').trim();
+  if (!title) return null;
+  return [title, se ? parseInt(se[1], 10) : 1, parseInt(ep[1], 10)];
+}
+// tr: dizi bölümü adı (S01E02 ya da Türkçe) → [başlık, sezon, bölüm] ya da null
+const episodeOf = (name, tr) => {
+  const m = SERIES_NAME.exec(name || '');
+  if (m && m[1].trim()) return [m[1].trim(), parseInt(m[2], 10), parseInt(m[3], 10)];
+  return tr ? trEpisode(name) : null;
+};
 
 // Adreste kalmış tek bir "%" (örn. "50%.ts") decodeURIComponent'i patlatır; bozuk dizilerde metin olduğu gibi kalır.
 function safeDecode(s) {
@@ -58,20 +80,27 @@ export function splitPipeHeaders(url) {
   return { url: url.slice(0, i), headers: Object.keys(headers).length ? headers : null };
 }
 
-export function classify(url, name, group) {
+// tr (Android): Türkçe bölüm adları dizi sayılır; HLS (.m3u8) adresli kayıt, grubu film/dizi arşivi diyorsa ve adı bölüm ya da yıl taşıyorsa VOD'dur.
+export function classify(url, name, group, { tr = false } = {}) {
   const u = String(url);
   if (/\/series\/[^/]+\/[^/]+\/\d+/i.test(u)) return 'series';
   if (/\/movie\/[^/]+\/[^/]+\/\d+/i.test(u)) return 'movie';
+  if (tr && /\.m3u8?(\?|$)/i.test(u) && /\b(vod|filmler|film arsivi|film arşivi|movies|diziler|series)\b/i.test(group || '')) {
+    if (trEpisode(name) || SERIES_NAME.test(name || '')) return 'series';
+    if (/\b(?:19|20)\d{2}\b/.test(name || '')) return 'movie';
+  }
   if (/\/live\//i.test(u) || /\.m3u8?(\?|$)/i.test(u)) return 'live';
   if (VIDEO_EXT.test(u)) {
-    if (SERIES_NAME.test(name || '') || /dizi|series|sezon/i.test(group || '')) return 'series';
+    if (SERIES_NAME.test(name || '') || (tr && trEpisode(name)) || /dizi|series|sezon/i.test(group || '')) return 'series';
     return 'movie';
   }
   return 'live';
 }
 
+// cfg: { tr } — Türkçe bölüm adlarını dizi say (Android; webOS seçeneksiz kullanır, davranışı değişmez)
 export class M3UParser {
-  constructor() {
+  constructor(cfg = {}) {
+    this._cfg = { tr: !!(cfg && cfg.tr) };
     this.items = [];
     this.epgUrls = [];
     this._tail = '';
@@ -146,7 +175,7 @@ export class M3UParser {
       tvgId: a['tvg-id'] || '',
       tvgName: a['tvg-name'] || '',
       num: parseInt(a['tvg-chno'] || a['channel-number'] || '', 10) || 0,
-      kind: classify(url, name, group),
+      kind: classify(url, name, group, this._cfg),
       headers,
     });
     this._pending = null;
@@ -160,16 +189,16 @@ export function parseM3U(text) {
 }
 
 // Bölüm adlarından ("Dizi S01E02") dizi/sezon/bölüm ağacı çıkarır; eşleşmeyenler film olur.
-export function groupSeries(items) {
+export function groupSeries(items, { tr = false } = {}) {
   const movies = [];
   const map = new Map();
   for (const it of items) {
-    const m = SERIES_NAME.exec(it.name);
-    if (!m || !m[1].trim()) {
+    const m = episodeOf(it.name, tr);
+    if (!m) {
       movies.push({ ...it, kind: 'movie' });
       continue;
     }
-    const title = m[1].trim();
+    const title = m[0];
     const key = title.toLocaleLowerCase('tr');
     let s = map.get(key);
     if (!s) {
@@ -177,8 +206,8 @@ export function groupSeries(items) {
       map.set(key, s);
     }
     if (!s.logo && it.logo) s.logo = it.logo;
-    const sn = parseInt(m[2], 10);
-    const en = parseInt(m[3], 10);
+    const sn = m[1];
+    const en = m[2];
     if (!s.seasons.has(sn)) s.seasons.set(sn, []);
     s.seasons.get(sn).push({ id: it.id, title: `Bölüm ${en}`, episodeNum: en, url: it.url, headers: it.headers, ext: '' });
   }
