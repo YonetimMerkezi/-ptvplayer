@@ -2,6 +2,10 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  302: {
+    title: 'Player: “Skip intro” button stays in place',
+    items: ['Player: when selected, the “Skip intro” button jumped from the right to the left and the press was lost; it now stays put and skips on the first press'],
+  },
   301: {
     title: 'Match theme: stadium backdrop, big crests, Football row',
     items: [

@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 302,
+    title: 'Oynatıcı: “Intro atla” düğmesi yerinde kalıyor',
+    items: ['Oynatıcı: “Intro atla” düğmesi seçilince sağdan sola kayıyor ve basış boşa gidiyordu; artık yerinde kalıyor ve ilk basışta introyu atlıyor'],
+  },
+  {
     id: 301,
     title: 'Maç teması: stadyum zemini, büyük armalar, Futbol satırı',
     items: [
