@@ -44,7 +44,7 @@ export function buildPrompt(items) {
   return [
     'Futbol maç listelerindeki takım adlarını bir kulüp sözlüğüyle eşleştiriyorum. Her ad için verilen adaylardan aynı kulübü seç.',
     'Kurallar: yalnız adayların içinden seç; aynı kulüp değilse ya da emin değilsen -1 yaz. Kadın, genç (U19, U21) ve B/II takımları',
-    'ana kulüple eşleşmez: -1. Aynı şehirden farklı kulüpleri karıştırma (Erzurumspor FK ile Erzurum Büyükşehir farklı kulüplerdir).',
+    'ana kulüple eşleşmez: -1. Aynı şehirden farklı kulüpleri karıştırma; adı değişmiş kulüp aynı kulüptür (Erzurum BB = Erzurumspor FK).',
     'Yanıt yalnız JSON dizisi: [{"i":0,"secim":2}, …] — secim adayın sıra numarası (0\'dan başlar) ya da -1.',
     JSON.stringify(items.map((x, i) => ({ i, ad: x.name, adaylar: x.cands.map((c) => c.label) }))),
   ].join('\n');
