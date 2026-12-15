@@ -2,6 +2,15 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 301,
+    title: 'Maç teması: stadyum zemini, büyük armalar, Futbol satırı',
+    items: [
+      'Ana sayfa: yeni Futbol satırı; canlı ve yaklaşan maçlar takım renkli büyük kartlarda, yayın kanalı listende varsa karttan doğrudan açılır',
+      'Ana sayfa (TV): Futbol satırına inince üstte büyük armalı maç vitrini ve stadyum fotoğrafı',
+      'Spor sayfası ve maç ayrıntısı: gece stadyumu arka planı, saha zeminli skor kartı, büyük armalar ve lig logoları',
+    ],
+  },
+  {
     id: 300,
     title: 'Maçlar: yalnız önemli ligler ve turnuvalar',
     items: [

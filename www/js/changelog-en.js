@@ -2,6 +2,14 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  301: {
+    title: 'Match theme: stadium backdrop, big crests, Football row',
+    items: [
+      'Home: new Football row; live and upcoming matches on big team-coloured cards, opening the channel straight from the card when it is in your list',
+      'Home (TV): moving to the Football row shows a big match showcase with crests over a stadium photo',
+      'Sports page and match details: night stadium backdrop, score card on a pitch, big crests and league logos',
+    ],
+  },
   300: {
     title: 'Matches: major leagues and tournaments only',
     items: [
