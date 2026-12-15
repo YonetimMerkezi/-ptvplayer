@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 300,
+    title: 'Maçlar: yalnız önemli ligler ve turnuvalar',
+    items: [
+      'Spor: Türkiye’nin bütün resmî maçları, Şampiyonlar Ligi, Avrupa ve Konferans Ligi, büyük 5 lig ve kupaları, Hollanda, Portekiz, Belçika, İskoçya ve Suudi Arabistan birinci ligleri, Dünya Kupası, EURO, Uluslar Ligi ve Copa América listeleniyor',
+      'Yabancı alt ligler, küçük ülke ligleri ve diğer kıtaların kulüp maçları artık listeye girmiyor; takip ettiğin takımın maçı hangi ligde olursa olsun görünür',
+    ],
+  },
+  {
     id: 299,
     title: 'Erzurumspor FK arması puan durumunda da güncel',
     items: [

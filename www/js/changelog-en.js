@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  300: {
+    title: 'Matches: major leagues and tournaments only',
+    items: [
+      'Sports: all official Turkish matches, the Champions League, Europa and Conference League, the big five leagues and their cups, the top flights of the Netherlands, Portugal, Belgium, Scotland and Saudi Arabia, the World Cup, EURO, Nations League and Copa América are listed',
+      'Foreign lower leagues, small national leagues and club matches from other continents no longer appear; a team you follow always shows, whatever its league',
+    ],
+  },
   299: {
     title: 'Erzurumspor FK crest up to date in the standings too',
     items: [

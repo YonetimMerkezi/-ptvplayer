@@ -17,6 +17,7 @@ import { TABLE_IDS, TABLE_LEAGUES_ALL, TABLE_CACHE_KEY, loadStandings } from './
 import { loadMackolikDay, loadFiksturDay } from './sports-mk.js';
 import { broadcastGroups } from './sports-detail.js';
 import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName, yerliKanal } from './sports-tv.js';
+import { isImportant } from './sports-kapsam.js';
 import { SCHED_BASES, SCHED_CACHE_KEY, loadSchedDay, loadSchedDayIkili, havuz, seInfoFor, mergeSe } from './sports-se.js';
 import { BADGE_HOST, badgeSearchUrl, pickBadge, sideLogo, logoHtml, nationFlags, makeLogoIndex } from './sports-logos.js';
 import { FAV_CHIP, FAV_KEY, LEAD_KEY, cleanFavs, isFavSide, hasFavMatch, toggleFav, applyAutoRemind, readDone as readDoneOf } from './sports-fav.js';
@@ -1017,7 +1018,9 @@ export function openSports(env) {
     const base = ls.length ? mergeSources(espn, ls).matches : espn;
     const rows = [];
     for (const v of tvDays.values()) if (v.src === 'se') rows.push(...v.rows);
-    matches = collapseDuplicates(rows.length ? mergeSe(base, rows) : base).filter((m) => !isYouthMatch(m)); // genç takım (U19…) maçları gösterilmez; kaynaklar arası yazım farkıyla çift kalan maçlar tek olur
+    // genç takım (U19…) maçları gösterilmez; kaynaklar arası yazım farkıyla çift kalan maçlar tek olur.
+    // Kapsam: Türkiye, Avrupa kulüp turnuvaları, büyük ligler ve milli turnuvalar (sports-kapsam.js); takip edilen takımın maçı her zaman.
+    matches = collapseDuplicates(rows.length ? mergeSe(base, rows) : base).filter((m) => !isYouthMatch(m) && (isImportant(m) || hasFavMatch(favs, m)));
   }
 
   // Yayın akışındaki kanal adlarını maçlara eşler (yalnız oynanmamış maçlar). Yayın akışından gelen maçların kanalı kendi üzerindedir.
