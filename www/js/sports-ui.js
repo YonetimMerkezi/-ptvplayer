@@ -9,7 +9,7 @@ import {
   ESPN_BASE, ESPN_BASES, leagueOf, findPrograms, lgLine, loadMatches, matchRank, findProgram, slicePrograms, dayStrip, dayStart, dayLabel,
   matchesOnDay, sections, chipsFor, capSections, hasLive, noScore, isYouthMatch, DAY, loadClubDict, patchLive,
 } from './sports.js';
-import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates, sameTeam, rankOf } from './sports-ls.js';
+import { LS_HOSTS, loadLiveScoreDay, mergeSources, collapseDuplicates, sameTeam, rankOf, patchLiveLs } from './sports-ls.js';
 import { HAFTALI_LIGLER, ligMaci, ikinciLigMi, gruplu, ligGrubu, grupHaritasi, GRUPLAR, grupAdiOf } from './sports-lig.js';
 import { turCoz, turEtiketi, turNoKomsu, turNoTablodan, gunEkle, ayniMac } from './sports-tur.js';
 import { haftaCoz, eslestir } from './sports-hafta.js';
@@ -1256,6 +1256,14 @@ export function openSports(env) {
   const bayatMi = (m) => m.state === 'pre' && !m.off && m.t - now() < 10 * 60e3 && m.t - now() > -BAYAT_MS;
   const lsLiveDay = (d) => matchesOnDay(matches, d).some((m) => (m.src === 'ls' || m.src === 'mk') && (m.state === 'in' || bayatMi(m)));
 
+  // Kayıtlı bütün LiveScore günlerindeki canlı maçların durumu/skoru tazelenir (gece yarısını geçen maçlar dünün listesindedir)
+  async function patchLsDays() {
+    for (const [d, v] of lsDays) {
+      const next = await patchLiveLs({ net, matches: v.matches, now: now(), hosts: lsHosts });
+      if (next !== v.matches) lsDays.set(d, { ...v, matches: next });
+    }
+  }
+
   async function refresh({ quiet = false } = {}) {
     if (loading) return;
     loading = true;
@@ -1267,6 +1275,7 @@ export function openSports(env) {
     const lsDue = !quiet || (lsLiveDay(d0) && now() - ((dayList(d0) || {}).at || 0) >= LS_LIVE_MS);
     try {
       await Promise.all([loadEspn(), lsDue ? loadLs(d0) : null]);
+      await patchLsDays(); // canlı LiveScore maçları maçın küçük skor tablosundan (gün listesi alınamasa ya da başka günde kalsa da)
     } finally {
       loading = false;
     }

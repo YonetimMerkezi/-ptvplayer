@@ -2,6 +2,10 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  306: {
+    title: 'Live matches: minute and result no longer stuck',
+    items: ['Sports and home: LiveScore matches (EFL Cup, Copa del Rey, Coppa Italia…) now update every minute from the match’s own small scoreboard; even when the large day list cannot be fetched or the match sits in yesterday’s list, minute, score and “FT” stay right'],
+  },
   305: {
     title: 'Live stats while watching a match',
     items: [

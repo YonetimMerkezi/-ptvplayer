@@ -79,3 +79,19 @@ test('patchLive: canlı maç günlük ESPN adresinden tazelenir (aralıklı yan�
   assert.equal(urls.length, 1, 'canlı maç yoksa istek yok');
   assert.equal(none[0].state, 'post');
 });
+
+test('patchLiveLs: canlı LiveScore maçı küçük skor tablosundan güncellenir; biten maç MS olur', async () => {
+  const { patchLiveLs } = await import('../www/js/sports-ls.js');
+  const now = Date.UTC(2026, 11, 15, 21, 55);
+  const urls = [];
+  const net = { json: async (u) => (urls.push(u), { Eps: 'FT', Tr1: '5', Tr2: '0' }) };
+  const live = { id: 'ls:1:1925000', eid: '1925000', src: 'ls', t: now - 115 * 60e3, state: 'in', text: "70'", home: { name: 'Manchester City', score: 3 }, away: { name: 'Bradford City', score: 0 } };
+  const done = { ...live, id: 'ls:1:1925001', eid: '1925001', state: 'post', text: 'MS' };
+  const out = await patchLiveLs({ net, matches: [live, done], now, hosts: ['https://h'] });
+  assert.equal(urls.length, 1, 'yalnız canlı maç sorulur');
+  assert.match(urls[0], /scoreboard\/soccer\/1925000/);
+  assert.equal(out[0].state, 'post');
+  assert.equal(out[0].text, 'MS');
+  assert.equal(out[0].home.score, 5);
+  assert.equal(out[1], done);
+});

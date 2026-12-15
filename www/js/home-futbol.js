@@ -1,8 +1,8 @@
 // Ana sayfadaki Futbol satırı ve maç vitrini için maçlar: Spor sayfasının kayıtlı verisi (ESPN, LiveScore/Mackolik, yayın akışı) okunur;
 // ESPN verisi eskiyse bugünün ve yarının maçları arka planda yeniden alınır (ayrı önbellek: Spor sayfasının geniş gün aralığına dokunulmaz).
 // Kapsam Spor sayfasıyla aynıdır (önemli ligler + takip edilen takımlar). Yayın kanalı: yayın akışının kanalı kullanıcının listesinde varsa o kanal.
-import { loadMatches, patchLive, isYouthMatch, matchRank, findPrograms, dayStart } from './sports.js';
-import { mergeSources, collapseDuplicates, loadLiveScoreDay } from './sports-ls.js';
+import { loadMatches, patchLive, isYouthMatch, matchRank, findPrograms } from './sports.js';
+import { mergeSources, collapseDuplicates, patchLiveLs } from './sports-ls.js';
 import { mergeSe, seInfoFor, SCHED_CACHE_KEY } from './sports-se.js';
 import { isImportant } from './sports-kapsam.js';
 import { hasFavMatch } from './sports-fav.js';
@@ -89,38 +89,45 @@ export async function homeMatches({ store, favs = [], liveItems = () => [], epgB
   return { list, hero: heroPick(list, { fav, now }), lgLogo: leagueLogos(all), channelOf, at: fresh ? fresh.at : 0 };
 }
 
-// Veri eskiyse yeniden alınır; yenilendiyse true. Canlı maç varken dakikada bir: ESPN canlı maçları günlük (taze) adresten, LiveScore'un canlı günü yeniden.
-// Canlı maç yoksa 10 dakikada bir bugünün ve yarının ESPN maçları.
+// Veri eskiyse yeniden alınır; yenilendiyse true. Canlı maç varken dakikada bir: ESPN canlı maçları günlük (taze) adresten, LiveScore canlı maçları
+// maçın küçük skor tablosundan (Spor sayfasının kaydı da güncellenir). Canlı maç yoksa 10 dakikada bir bugünün ve yarının ESPN maçları.
+let lsPatchAt = 0;
 export async function refreshHomeMatches({ store, net, now = Date.now(), lsHosts }) {
   if (!net) return false;
   const a = await espnOf(store, ESPN_KEY, now);
   const b = await espnOf(store, HOME_KEY, now);
   const cur = [a, b].filter(Boolean).sort((x, y) => y.at - x.at)[0] || null;
+  const espnLive = !!cur && cur.matches.some((m) => m.state === 'in' || (m.state === 'pre' && !m.off && m.t <= now && m.t > now - 3 * 3600e3));
+  const espnAge = now - ((cur && cur.at) || 0);
+  const espnDue = espnAge >= (espnLive ? LIVE_FRESH : FRESH);
   const ls = await days(store, LS_KEY, now);
-  const lsLive = ls.filter(([, v]) => (v.matches || []).some((m) => m.state === 'in' || (m.state === 'pre' && !m.off && m.t <= now && m.t > now - 3 * 3600e3)));
-  const live = (cur && cur.matches.some((m) => m.state === 'in')) || lsLive.length > 0;
-  const age = now - ((cur && cur.at) || 0);
-  if (age < (live ? LIVE_FRESH : FRESH)) return false;
+  const lsLive = ls.some(([, v]) => (v.matches || []).some((m) => m.state === 'in' || (m.state === 'pre' && !m.off && m.t <= now && m.t > now - 3 * 3600e3)));
+  const lsDue = lsLive && now - lsPatchAt >= LIVE_FRESH;
   let changed = false;
-  try {
-    const base = cur && age < FRESH ? cur.matches : (await loadMatches({ net, now, back: 0, ahead: 1, budgetMs: 25000, timeoutMs: 9000 })).matches || [];
-    const matches = await patchLive({ net, matches: base, now });
-    await store.cache.set(HOME_KEY, { at: now, matches });
-    changed = true;
-  } catch {
-    /* ESPN alınamadı: kayıtlı veri kalır */
+  if (espnDue) {
+    try {
+      const base = cur && espnAge < FRESH ? cur.matches : (await loadMatches({ net, now, back: 0, ahead: 1, budgetMs: 25000, timeoutMs: 9000 })).matches || [];
+      await store.cache.set(HOME_KEY, { at: now, matches: await patchLive({ net, matches: base, now }) });
+      changed = true;
+    } catch {
+      /* ESPN alınamadı: kayıtlı veri kalır */
+    }
   }
-  // LiveScore: canlı maçı olan günler (Spor sayfasının kaydı güncellenir; o sayfa açılınca da taze veriyle başlar)
-  if (lsLive.length) {
+  if (lsDue) {
+    lsPatchAt = now;
     try {
       const c = (await store.cache.get(LS_KEY)) || { days: [] };
-      const map = new Map((c.days || []).map(([d, v]) => [Number(d), v]));
-      for (const [d] of lsLive) {
-        const r = await loadLiveScoreDay({ net, dayMs: dayStart(d), now, hosts: lsHosts });
-        map.set(d, { at: now, matches: r.matches });
+      let any = false;
+      const daysNext = [];
+      for (const [d, v] of c.days || []) {
+        const next = v && Array.isArray(v.matches) ? await patchLiveLs({ net, matches: v.matches, now, hosts: lsHosts }) : null;
+        if (next && next !== v.matches) any = true;
+        daysNext.push([d, next && next !== v.matches ? { ...v, matches: next } : v]); // gün listesinin zamanı (at) değişmez: Spor sayfası tam listeyi yine kendi zamanında alır
       }
-      await store.cache.set(LS_KEY, { ...c, at: now, days: [...map] });
-      changed = true;
+      if (any) {
+        await store.cache.set(LS_KEY, { ...c, days: daysNext });
+        changed = true;
+      }
     } catch {
       /* LiveScore alınamadı */
     }

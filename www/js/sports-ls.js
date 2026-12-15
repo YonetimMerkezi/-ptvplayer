@@ -571,6 +571,37 @@ function arrange(events, { ht, ft, status }) {
 
 // Maçın canlı ayrıntısını indirir: durum + skor (scoreboard), olaylar (incidents; olmazsa scoreboard'daki goller), kadro + oyuncu değişiklikleri (lineups), istatistik (statistics).
 // lineups/stats: false ise o uç hiç sorulmaz (kotayı korumak için ekran bunları seyrek ister). Döner: { events, note, warn, status, home, away, lineups?, stats? }. Hata atmaz.
+// Canlı LiveScore maçlarının taze durumu: günün tam listesi büyük bir yanıttır (TV kutusunda zaman aşımına uğrayınca 10 dakika yeniden denenmiyor,
+// dakika ve skor eski kalıyordu: biten maç 70' görünüyordu). Canlı ya da başlamış olması gereken maçlar için maçın küçük skor tablosu alınır;
+// durum, dakika ve skor güncellenir. Alınamayan maç olduğu gibi kalır. En çok max maç.
+export async function patchLiveLs({ net, matches, now = Date.now(), hosts = LS_HOSTS, timeoutMs = 8000, max = 24 }) {
+  const due = (m) => (m.src === 'ls' || m.eid) && !m.off && lsEidOf(m) && (m.state === 'in' || (m.state === 'pre' && m.t <= now + 5 * 60e3 && m.t > now - 3 * 3600e3));
+  const list = (matches || []).filter(due).slice(0, max);
+  if (!list.length) return matches;
+  const fresh = new Map();
+  let i = 0;
+  const worker = async () => {
+    for (let m = list[i++]; m; m = list[i++]) {
+      for (const url of lsDetailUrls(lsEidOf(m), hosts, 'scoreboard')) {
+        try {
+          const sj = await withTimeout(net.json(url, { fast: true, proje: 'ls-canli' }), timeoutMs);
+          if (!sj || typeof sj !== 'object' || !sj.Eps) throw new Error('Boş yanıt');
+          const h = intOrNull(sj.Tr1);
+          const a = intOrNull(sj.Tr2);
+          const st = lsStatus(sj.Eps, { t: m.t || 0, now, scored: h != null && a != null });
+          const pre = st.state === 'pre';
+          fresh.set(m.id, { ...m, state: st.state, text: st.text, off: !!st.off, home: { ...m.home, score: pre ? null : h }, away: { ...m.away, score: pre ? null : a } });
+          break;
+        } catch {
+          /* sıradaki adres */
+        }
+      }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return fresh.size ? matches.map((m) => fresh.get(m.id) || m) : matches;
+}
+
 export async function loadLsEvents({ net, match, hosts = LS_HOSTS, timeoutMs = 15000, lineups = true, stats = true, incidents = true } = {}) {
   const eid = lsEidOf(match);
   if (!eid) return { events: [], note: 'Maç kimliği yok' };
