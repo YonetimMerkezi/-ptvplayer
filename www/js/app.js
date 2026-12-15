@@ -97,6 +97,9 @@ import { LOCAL_SRC, buildPlaylist } from './local-media.js';
 import { createLibrary } from './library-ui.js';
 import { homeContinue, homeRecent, statusText, RECENT_TABS, recentLatest, recentTabPick } from './home-extras.js';
 import { normalizeOrder, moveSection, isDefaultOrder, sectionLabel, sectionsOf, homeOrderKey } from './home-order.js';
+import { homeMatches, refreshHomeMatches } from './home-futbol.js';
+import { matchCardHtml, matchHeroHtml, dayTileHtml } from './mac-tema.js';
+import { FAV_KEY, cleanFavs, isFavSide } from './sports-fav.js';
 import { cleanTitle } from './titleclean.js';
 import { hueOf } from './music-order.js';
 import { PRO_FEATURES, PREVIEWS, TIERS, TRIAL_DAYS, BILLING_READY, setBillingReady, enforced, memberState, canUse, canUseApp, proFeature, stateText, normalizePreview, setProGate, needPro } from './membership.js';
@@ -841,6 +844,7 @@ function pushTabLayer() {
 }
 
 function setTab(tab) {
+  if (tab !== 'home') leaveMatchHero(); // TV'de maç vitrini ve stadyum zemini yalnız ana sayfada
   if (tab === 'sources' && kidActive()) return kidExit(); // çocuk modunda Ayarlar yerine çıkış şifresi sorulur
   if (tab === 'multi' && kidActive()) return;
   if (tab === 'multi' && !needPro('multi')) return;
@@ -3220,6 +3224,97 @@ function fillHomeNew() {
   const el = $('#home-new');
   if (el) el.innerHTML = kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f));
 }
+// ---- Yeni arayüz: Futbol satırı ve maç vitrini (home-futbol.js veri, mac-tema.js görünüm). Spor sayfasının kayıtlı verisi okunur, eskiyse arka planda tazelenir.
+let homeFut = null;
+let futBusy = false;
+let futAt = 0;
+function ensureHomeFutbol() {
+  if (kidActive() || !nuiOn() || !$('#home-futbol')) return;
+  fillHomeFutbol();
+  if (futBusy || Date.now() - futAt < 5 * 60e3) return;
+  futBusy = true;
+  futAt = Date.now();
+  afterBoot(3500)
+    .then(() => refreshHomeMatches({ store, net }))
+    .then((changed) => changed && fillHomeFutbol())
+    .catch(() => {})
+    .finally(() => (futBusy = false));
+}
+const homeFavs = () => cleanFavs(store.pref(FAV_KEY, []));
+function futOpts(r, favs) {
+  return { esc, now: Date.now(), lgLogo: r.lgLogo, fav: (side) => favs.length > 0 && isFavSide(favs, side) };
+}
+// Maç vitrini: telefonda Futbol satırının üstünde; TV'de odak Futbol satırına inince sayfanın üstündeki film vitrininin yerini alır (stadyum zemini tüm ekranı kaplar)
+function paintMatchHero(m, top = false) {
+  if (!homeFut || !m) return;
+  homeFut.heroId = m.id;
+  const html = matchHeroHtml(m, { ...futOpts(homeFut, homeFavs()), channel: homeFut.channelOf(m) });
+  const box = $(top ? '#mt-vitrin' : '#mt-hero');
+  if (box && box.innerHTML !== html) box.innerHTML = html;
+  if (top && box) {
+    box.hidden = false;
+    document.documentElement.classList.add('mt-vit');
+  }
+}
+function leaveMatchHero() {
+  document.documentElement.classList.remove('mt-vit');
+  const box = $('#mt-vitrin');
+  if (box) box.hidden = true;
+}
+async function fillHomeFutbol() {
+  const box = $('#home-futbol');
+  if (!box) return;
+  const favs = homeFavs();
+  let r;
+  try {
+    r = await homeMatches({ store, favs, liveItems: () => visibleAll('live') });
+  } catch {
+    return;
+  }
+  if (!box.isConnected) return;
+  homeFut = r;
+  if (!r.list.length) {
+    box.innerHTML = '';
+    return;
+  }
+  const o = futOpts(r, favs);
+  const liveN = r.list.filter((m) => m.state === 'in').length;
+  const cards = r.list.map((m) => matchCardHtml(m, { ...o, channel: r.channelOf(m) })).join('');
+  const html = `<section class="home-row mt-sec" data-reveal><div class="mt-hero" id="mt-hero"></div><div class="home-row-h"><b>⚽ Futbol</b></div><div class="home-row-s" data-hrow>${dayTileHtml(liveN, r.list.length, esc)}${cards}</div></section>`;
+  if (box.dataset.sig === html && box.firstElementChild) return; // aynıysa DOM'a dokunulmaz (odak korunur)
+  const had = box.contains(document.activeElement) ? document.activeElement.dataset.mid || '' : '';
+  box.dataset.sig = html;
+  box.innerHTML = html;
+  paintMatchHero(r.list.find((m) => m.id === r.hero.id) || r.list[0]);
+  if (!had) leaveMatchHero();
+  if (had) {
+    const el = box.querySelector(`[data-mid="${CSS.escape(had)}"]`);
+    if (el) el.focus({ preventScroll: true });
+  }
+  if (!box.dataset.bound) {
+    box.dataset.bound = '1';
+    // Odaktaki maç kartı vitrinde gösterilir (kumandada satırda gezerken vitrin değişir)
+    box.addEventListener('focusin', (e) => {
+      const c = e.target.closest('[data-mid]');
+      const m = c && homeFut && homeFut.list.find((x) => x.id === c.dataset.mid);
+      if (m) paintMatchHero(m, isTvUi());
+    });
+    box.addEventListener('focusout', (e) => {
+      if (!box.contains(e.relatedTarget)) leaveMatchHero();
+    });
+  }
+}
+// Maç kartı: maçın yayın kanalı listede varsa kanal açılır; yoksa Spor sayfası o maç seçili açılır
+function openHomeMatch(id) {
+  const m = homeFut && homeFut.list.find((x) => x.id === id);
+  if (!m) return openSportsPage();
+  const ch = m.state !== 'post' && !m.off ? homeFut.channelOf(m) : null;
+  const items = visibleAll('live');
+  const i = ch ? items.findIndex((x) => x.id === ch.id) : -1;
+  if (i >= 0) return playLive(items, i);
+  return openSportsPage({ focus: m.id, focusT: m.t });
+}
+
 function ensureHomeNew() {
   if (kidActive() || newBusy) return;
   if (newHome && (!newHome.stale || newTried)) return fillHomeNew();
@@ -3910,10 +4005,12 @@ function verTap() {
 }
 
 // Spor (futbol): maç takvimi ve skorlar; maçın kanalı TV rehberinden bulunur. Modül ilk kullanımda yüklenir.
-async function openSportsPage() {
+async function openSportsPage(opts = {}) {
   try {
     const m = await import('./sports-ui.js');
     m.openSports({
+      focus: opts.focus || '', // ana sayfadaki maç kartından: o maç seçili ve odakta açılır
+      focusT: opts.focusT || 0,
       nui: nuiOn(),
       net,
       store,
@@ -4549,6 +4646,7 @@ function renderHome(v) {
   </div>`;
   ensureHomeRadio();
   ensureHomeNew();
+  ensureHomeFutbol();
   v.onclick = (e) => {
     if (e.target.closest('[data-refresh]')) {
       e.stopPropagation();
@@ -4590,6 +4688,9 @@ function renderHome(v) {
       const it = S.idx[CAT_KEY[hc.dataset.hk]].get(hc.dataset.hid);
       if (it) return hc.dataset.hk === 'live' ? playLiveVitrin([it], 0) : hc.dataset.hk === 'series' ? openSeries(it) : openMovie(it);
     }
+    const mc = e.target.closest('[data-mid], #mt-hero .mh, #mt-vitrin .mh');
+    if (mc) return openHomeMatch(mc.dataset.mid || (homeFut && homeFut.heroId) || '');
+    if (e.target.closest('[data-mgo]')) return openSportsPage();
     if (e.target.closest('#h-set')) return setTab('sources');
     if (e.target.closest('#h-bell')) return plansSheet();
     if (e.target.closest('#h-src, #h-pill')) return kidActive() ? undefined : store.sources().length ? sourceSwitcher() : sourceForm();
@@ -4809,6 +4910,7 @@ function nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status 
   const live = liveRowItems(recentItems('live'), visLive, NUI_ROW_MAX, favLive);
   // Satır sırası Ayarlar → Genel → “Bölüm sırası”ndan değişir (yeni arayüzün kendi sırası; durum çubuğu ve alt bilgi hep sabit)
   const sections = {
+    football: kidActive() ? '' : '<div id="home-futbol"></div>',
     continue: homeRow('▶️ Kaldığın yerden devam et', cap(cont), 'continue'),
     live: homeRow('🔴 Canlı TV', live, 'live'),
     fresh: homeRow('✨ Son eklenen filmler', cap(fresh), 'movies') + homeRow('📺 Son eklenen diziler', cap(freshSeries), 'series'),
@@ -4830,7 +4932,7 @@ function nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status 
   const foot =
     `<div class="home-status">${icon('check')}<span><b>Bağlantı ve liste durumu</b><small>${esc(src.name)} · ${esc(status)}</small></span></div>` +
     `<div class="home-foot"><span${expInfo && expInfo.level !== 'ok' ? ' class="exp-warn"' : ''}>${exp ? 'Bitiş Tarihi: ' + esc(exp) + (expInfo ? ' · ' + expiryText(expInfo) : '') : ''}</span><button id="h-src">${icon('down')}<span>${esc(src.name)}</span></button><span>Giriş: ${esc(who)}</span></div>`;
-  return `<div class="home nui-home">${top}<div id="hero" hidden></div><div id="hero-dots" aria-hidden="true"></div><div class="nui-rows">${rows}${bar}${foot}</div></div>`;
+  return `<div class="home nui-home">${top}<div id="hero" hidden></div><div id="mt-vitrin" hidden></div><div id="hero-dots" aria-hidden="true"></div><div class="nui-rows">${rows}${bar}${foot}</div></div>`;
 }
 
 // Alt çubuktaki “Diğer”: yeni arayüzde dikey telefonda yan menü olmadığından alt çubukta olmayan sayfalar burada listelenir.

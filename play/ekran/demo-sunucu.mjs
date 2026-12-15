@@ -199,15 +199,18 @@ export function crest(i) {
   const ini = TEAMS[i].split(' ').map((w) => w[0]).join('').slice(0, 2).toLocaleUpperCase('tr');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 110"><path d="M50 4 L92 18 V52 C92 80 72 98 50 106 C28 98 8 80 8 52 V18 Z" fill="hsl(${h},75%,45%)" stroke="#fff" stroke-width="5"/><path d="M50 4 L92 18 V40 H8 V18 Z" fill="hsl(${(h + 180) % 360},70%,92%)" opacity="0.9"/><text x="50" y="80" text-anchor="middle" font-family="Montserrat, Arial Black, sans-serif" font-weight="900" font-size="30" fill="#fff">${ini}</text></svg>`;
 }
+// Uydurma lig logosu (kupa)
+const LIG_LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#0b2a4a" stroke="#f3d27a" stroke-width="5"/><path d="M32 26h36v10c0 12-8 20-18 22-10-2-18-10-18-22z" fill="#f3d27a"/><path d="M32 30h-8c0 8 4 13 10 14M68 30h8c0 8-4 13-10 14" fill="none" stroke="#f3d27a" stroke-width="4"/><rect x="45" y="57" width="10" height="10" fill="#f3d27a"/><rect x="36" y="67" width="28" height="7" rx="2" fill="#f3d27a"/></svg>';
 export function scoreboard(base, now = Date.now()) {
   const day = 86400e3;
   const at = (d, h, m = 0) => { const x = new Date(now + d * day); x.setHours(h, m, 0, 0); return x.toISOString(); };
   const games = [
-    [-1, 19, 0, 1, 2, 1, 'post'], [-1, 20, 0, 3, 4, 3, 'post'], [0, 16, 0, 5, 6, 0, 'in'], [0, 19, 0, 7, 8, null, 'pre'], [0, 21, 45, 0, 9, null, 'pre'],
+    [-1, 19, 0, 1, 2, 1, 'post'], [-1, 20, 0, 3, 4, 3, 'post'], [0, 16, 0, 5, 6, 0, 'in'], [0, 17, 0, 1, 3, 2, 'in'], [0, 19, 0, 7, 8, null, 'pre'], [0, 21, 45, 0, 9, null, 'pre'],
     [1, 17, 0, 10, 11, null, 'pre'], [1, 20, 0, 2, 5, null, 'pre'], [2, 19, 0, 4, 7, null, 'pre'],
   ];
-  const team = (i, score, home) => ({ homeAway: home ? 'home' : 'away', score: score == null ? '' : String(score), team: { id: String(100 + i), displayName: TEAMS[i], shortDisplayName: TEAMS[i], logo: `${base}/crest/${i}.svg` } });
-  return { events: games.map(([d, h, m, a, b, g, st], k) => ({ id: String(9000 + k), date: at(d, h, m), competitions: [{ date: at(d, h, m), competitors: [team(a, st === 'pre' ? null : g, true), team(b, st === 'pre' ? null : (g + k) % 3, false)], status: { type: { state: st, completed: st === 'post', shortDetail: st === 'in' ? "63'" : st === 'post' ? 'MS' : '' }, displayClock: st === 'in' ? "63'" : '' }, venue: { fullName: TEAMS[a] + ' Stadyumu' } }] })) };
+  const hex = (i) => { const h = ((i * 67) % 360) / 360; const f = (n) => { const k = (n + h * 12) % 12; const a = 0.75 * Math.min(0.45, 1 - 0.45); return Math.round(255 * (0.45 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return f(0) + f(8) + f(4); };
+  const team = (i, score, home) => ({ homeAway: home ? 'home' : 'away', score: score == null ? '' : String(score), team: { id: String(100 + i), displayName: TEAMS[i], shortDisplayName: TEAMS[i], logo: `${base}/crest/${i}.svg`, color: hex(i) } });
+  return { leagues: [{ logos: [{ href: `${base}/lig/1.svg` }] }], events: games.map(([d, h, m, a, b, g, st], k) => ({ id: String(9000 + k), date: at(d, h, m), competitions: [{ date: at(d, h, m), competitors: [team(a, st === 'pre' ? null : g, true), team(b, st === 'pre' ? null : (g + k) % 3, false)], status: { type: { state: st, completed: st === 'post', shortDetail: st === 'in' ? (k === 3 ? "34'" : "63'") : st === 'post' ? 'MS' : '' }, displayClock: st === 'in' ? (k === 3 ? "34'" : "63'") : '' }, venue: { fullName: TEAMS[a] + ' Stadyumu' } }] })) };
 }
 
 // ---- Rehber
@@ -287,6 +290,7 @@ export function startDemo(port = 0) {
     if (p === '/xmltv.php' || p === '/epg.xml') return res.writeHead(200, { 'Content-Type': 'application/xml' }).end(epg || (epg = xmltv()));
     let m;
     if ((m = /^\/crest\/(\d+)\.svg$/.exec(p))) return svg(crest(Number(m[1]) % TEAMS.length));
+    if (p === '/lig/1.svg') return svg(LIG_LOGO);
     if (p === '/espn') return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(scoreboard(base)));
     if ((m = /^\/logo\/(\d+)\.svg$/.exec(p))) return svg(logo(CHANNELS[Number(m[1]) - 1] || CHANNELS[0]));
     if ((m = /^\/(?:poster|backdrop)\/m(\d+)\.svg$/.exec(p))) {

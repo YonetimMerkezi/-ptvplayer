@@ -12,10 +12,11 @@ export const HOME_SECTIONS = [
   { id: 'new', label: 'Şu an sinemalarda', hint: 'Sinemada gösterilen filmler; listende olmayabilir' },
   { id: 'radio', label: 'Radyo & Müzik', hint: 'Favori radyolarınız' },
   { id: 'live', label: 'Canlı TV', hint: 'Favori kanallar önde, sonra son izlenenler', ui: 'nui' },
+  { id: 'football', label: 'Futbol', hint: 'Maç vitrini · canlı ve yaklaşan maçlar · takip ettiğin takımlar önde', ui: 'nui' },
 ];
 
-// Yeni arayüzün bugünkü sırası: devam, canlı, filmler ve diziler, vizyon, karar veremedin, radyo.
-const NUI_ORDER = ['continue', 'live', 'fresh', 'new', 'picks', 'radio'];
+// Yeni arayüzün bugünkü sırası: futbol, devam, canlı, filmler ve diziler, vizyon, karar veremedin, radyo.
+const NUI_ORDER = ['football', 'continue', 'live', 'fresh', 'new', 'picks', 'radio'];
 const inUi = (s, ui) => !s.ui || s.ui === ui;
 export const DEFAULT_ORDER = HOME_SECTIONS.filter((s) => inUi(s, 'classic')).map((s) => s.id);
 export const defaultOrderOf = (ui = 'classic') => (ui === 'nui' ? NUI_ORDER : DEFAULT_ORDER);

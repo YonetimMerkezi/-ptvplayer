@@ -407,6 +407,7 @@ function side(c, played) {
     label: teamLabel(raw),
     abbr: String(team.abbreviation || '').slice(0, 4),
     logo: typeof team.logo === 'string' && /^https?:\/\//i.test(team.logo) ? team.logo : '',
+    color: /^[0-9a-f]{6}$/i.test(String(team.color || '')) ? '#' + team.color : '', // maç kartının takım rengi
     score: played ? intOrNull(c && c.score) : null,
     pen: c && c.shootoutScore != null ? intOrNull(c.shootoutScore) : null,
   };
@@ -443,6 +444,8 @@ export function parseBroadcasts(obj) {
 export function parseScoreboard(json, leagueId) {
   const out = [];
   const events = json && Array.isArray(json.events) ? json.events : [];
+  const lgObj = json && Array.isArray(json.leagues) ? json.leagues[0] : null;
+  const lgLogo = ((lgObj && Array.isArray(lgObj.logos) && lgObj.logos.map((l) => l && l.href).find((h) => /^https?:\/\//i.test(h || ''))) || ''); // lig logosu (maç kartı ve bölüm başlığı)
   for (const ev of events) {
     try {
       const comp = ev && Array.isArray(ev.competitions) ? ev.competitions[0] : null;
@@ -458,6 +461,7 @@ export function parseScoreboard(json, leagueId) {
       out.push({
         id: `${leagueId}:${ev.id || t}`,
         lg: leagueId,
+        lgLogo,
         t,
         state: status.state,
         text: status.text,

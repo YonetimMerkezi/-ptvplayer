@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice">
+<!-- Zevora: özgün saha çizimi (telifsiz) -->
+<defs><radialGradient id="v" cx="0.5" cy="0.5" r="0.75"><stop offset="0.45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></radialGradient></defs>
+<rect x="0" y="0" width="100" height="500" fill="#23793d"/><rect x="100" y="0" width="100" height="500" fill="#1e6e37"/><rect x="200" y="0" width="100" height="500" fill="#23793d"/><rect x="300" y="0" width="100" height="500" fill="#1e6e37"/><rect x="400" y="0" width="100" height="500" fill="#23793d"/><rect x="500" y="0" width="100" height="500" fill="#1e6e37"/><rect x="600" y="0" width="100" height="500" fill="#23793d"/><rect x="700" y="0" width="100" height="500" fill="#1e6e37"/><rect x="800" y="0" width="100" height="500" fill="#23793d"/><rect x="900" y="0" width="100" height="500" fill="#1e6e37"/><rect x="1000" y="0" width="100" height="500" fill="#23793d"/><rect x="1100" y="0" width="100" height="500" fill="#1e6e37"/>
+<g fill="none" stroke="#eaf5ec" stroke-opacity="0.5" stroke-width="4"><rect x="30" y="25" width="1140" height="450"/><line x1="600.0" y1="25" x2="600.0" y2="475"/><circle cx="600.0" cy="250.0" r="70"/>
+<rect x="30" y="110" width="150" height="280"/><rect x="30" y="185" width="55" height="130"/><rect x="1020" y="110" width="150" height="280"/><rect x="1115" y="185" width="55" height="130"/>
+<path d="M180,195 A70,70 0 0 1 180,305"/><path d="M1020,195 A70,70 0 0 0 1020,305"/></g>
+<circle cx="600.0" cy="250.0" r="5" fill="#eaf5ec" fill-opacity="0.6"/>
+<rect width="1200" height="500" fill="url(#v)"/>
+</svg>

@@ -18,6 +18,7 @@ import { loadMackolikDay, loadFiksturDay } from './sports-mk.js';
 import { broadcastGroups } from './sports-detail.js';
 import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName, yerliKanal } from './sports-tv.js';
 import { isImportant } from './sports-kapsam.js';
+import { leagueLogos, cardColor } from './mac-tema.js';
 import { SCHED_BASES, SCHED_CACHE_KEY, loadSchedDay, loadSchedDayIkili, havuz, seInfoFor, mergeSe } from './sports-se.js';
 import { BADGE_HOST, badgeSearchUrl, pickBadge, sideLogo, logoHtml, nationFlags, makeLogoIndex } from './sports-logos.js';
 import { FAV_CHIP, FAV_KEY, LEAD_KEY, cleanFavs, isFavSide, hasFavMatch, toggleFav, applyAutoRemind, readDone as readDoneOf } from './sports-fav.js';
@@ -94,7 +95,7 @@ export function openSports(env) {
   let err = '';
   let errDetail = '';
   let loading = false;
-  let day = dayStart(now());
+  let day = dayStart(env.focusT || now()); // ana sayfadaki maç kartından gelindiyse o maçın günü
   let lg = '';
   let grup = ''; // TFF 2. Lig'de seçili grup ('beyaz' | 'kirmizi'); öteki liglerde ''
   // Lig görünümü (HAFTALI liglerden biri seçiliyken): gün şeridi yerine ‹ hafta ›; hedef = hangi turun aranacağı, tur = bulunan tur, turRef = numara çıkarmak için komşu tur
@@ -508,7 +509,9 @@ export function openSports(env) {
       chips.filter((c) => !HAFTALI.has(c.id)).map((c) => item(c.id, c.name, c.count, liveIn(c.id.startsWith('g:') ? (m) => !leagueOf(m.lg) && (m.grp || 'oth') === c.id.slice(2) : (m) => m.lg === c.id))).join('');
   }
 
-  let selId = ''; // sağ panelde gösterilen maç (odak bir satıra gelince o maç seçilir)
+  let selId = env.focus || ''; // sağ panelde gösterilen maç (odak bir satıra gelince o maç seçilir); ana sayfadaki maç kartından gelindiyse o maç
+  let focusOnce = env.focus || ''; // ana sayfadan gelinen maçın satırına ilk çizimde bir kez odaklanılır
+  let lgLogoOf = () => '';
   let selT = 0;
   let tvRows = []; // ortadaki listede çizilen maçlar
   let sideGroups = []; // sağ paneldeki kanal grupları (tıklanınca bunlardan açılır)
@@ -940,14 +943,26 @@ export function openSports(env) {
     const has = m.home.score != null && m.away.score != null;
     const st = live ? `<b class="sx-live"><i></i>${esc(m.text || 'Canlı')}</b>` : done ? `<b>${esc(m.text || 'MS')}</b>` : noScore(m, now()) ? '<b>Skor yok</b>' : `<b>${fmtClock(m.t)}</b>`;
     const team = (side, other) => `<span class="sx-tn">${favs.length && isFavSide(favs, side) ? '<i class="sp-fv" aria-label="Takip ediliyor">★</i>' : ''}${logoHtml(sideLogo(side, other, (n) => badgeOf(n, 'small')), side.label, esc)}<b>${esc(side.label)}</b></span>`;
-    return `<div class="sp-nm${live ? ' on' : ''}${done ? ' done' : ''}" role="button" tabindex="0" data-id="${esc(m.id)}"${first ? ' data-autofocus' : ''}><span class="sx-t">${st}</span><span class="sx-tm">${team(m.home, m.away)}${team(m.away, m.home)}</span><span class="sx-sc">${has ? `<b>${esc(m.home.score)}</b><b>${esc(m.away.score)}</b>` : ''}</span>${chBox(m)}${bellHtml(m)}</div>`;
+    const focus = focusOnce ? focusOnce === m.id : first;
+    return `<div class="sp-nm${live ? ' on' : ''}${done ? ' done' : ''}" role="button" tabindex="0" data-id="${esc(m.id)}"${focus ? ' data-autofocus' : ''} style="--c1:${cardColor(m.home)};--c2:${cardColor(m.away)}"><span class="sx-t">${st}</span><span class="sx-tm">${team(m.home, m.away)}${team(m.away, m.home)}</span><span class="sx-sc">${has ? `<b>${esc(m.home.score)}</b><b>${esc(m.away.score)}</b>` : ''}</span>${chBox(m)}${bellHtml(m)}</div>`;
   }
+  // Bölüm başlığındaki lig logosu (gün başlıklarında yok: bir günde farklı ligler var)
+  const lgHead = (m) => {
+    const src = m && lgLogoOf(m);
+    return src ? `<img class="sp-lgl" src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+  };
   function drawNuiList(list, secs, tail = '') {
     let n = 0; // listenin ilk satırı (n === 0): sayfaya girişte odak buraya gelir (gün/lig çiplerine değil)
     const body = secs
-      .map((x) => `<h4 class="sp-dh">${esc(x.name)}<small>${x.matches.length}</small></h4>${x.matches.map((m, i) => [m, i]).sort((a, b) => stateRank(a[0]) - stateRank(b[0]) || a[1] - b[1]).map((e) => nrowHtml(e[0], n++ === 0)).join('')}`)
+      .map((x) => `<h4 class="sp-dh">${lgHead(x.matches[0])}<span>${esc(x.name)}</span><small>${x.matches.length}</small></h4>${x.matches.map((m, i) => [m, i]).sort((a, b) => stateRank(a[0]) - stateRank(b[0]) || a[1] - b[1]).map((e) => nrowHtml(e[0], n++ === 0)).join('')}`)
       .join('');
     put(list, sourceNote() + body + tail + (favs.length ? '' : '<p class="hint sp-more">Bir maça dokunup takım adının yanındaki ★ ile takımı takip edebilirsiniz; maçları için hatırlatıcı otomatik kurulur.</p>'));
+    const row = focusOnce && list.querySelector(`[data-id="${CSS.escape(focusOnce)}"]`);
+    if (row) {
+      focusOnce = '';
+      row.focus({ preventScroll: true });
+      row.scrollIntoView({ block: 'center' });
+    }
   }
 
   function draw() {
@@ -1021,6 +1036,7 @@ export function openSports(env) {
     // genç takım (U19…) maçları gösterilmez; kaynaklar arası yazım farkıyla çift kalan maçlar tek olur.
     // Kapsam: Türkiye, Avrupa kulüp turnuvaları, büyük ligler ve milli turnuvalar (sports-kapsam.js); takip edilen takımın maçı her zaman.
     matches = collapseDuplicates(rows.length ? mergeSe(base, rows) : base).filter((m) => !isYouthMatch(m) && (isImportant(m) || hasFavMatch(favs, m)));
+    lgLogoOf = leagueLogos(matches);
   }
 
   // Yayın akışındaki kanal adlarını maçlara eşler (yalnız oynanmamış maçlar). Yayın akışından gelen maçların kanalı kendi üzerindedir.

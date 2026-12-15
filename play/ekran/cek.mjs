@@ -90,6 +90,7 @@ const SCENES = {
   'tel-rehber': () => tel('tel-rehber', async (p) => { await telMore(p, 'guide'); await wait(1000); await byText(p, 'button', 'Tümü'); await wait(2500); }),
   'tel-bugun': () => tel('tel-bugun', async (p) => { await telMore(p, 'today'); await wait(2000); }),
   'tel-spor': () => tel('tel-spor', async (p) => { await telMore(p, 'sport'); await wait(4000); }),
+  'tel-futbol': () => tel('tel-futbol', async (p) => { await wait(6000); await scrollTo(p, '#home-futbol', 'start'); await wait(1500); }),
   'tel-ne-izlesem': () => tel('tel-ne-izlesem', async (p) => { await wait(2500); await p.evaluate(() => { const e = [...document.querySelectorAll('h2, h3, .home-row-h, b, span')].find((x) => /karar veremedin/i.test(x.textContent)); if (e) { e.scrollIntoView({ block: 'start' }); const sc = e.closest('.home, #view, main') || document.scrollingElement; (function up(n) { let x = e.parentElement; while (x && x.scrollHeight <= x.clientHeight + 4) x = x.parentElement; (x || document.scrollingElement).scrollBy(0, -n); })(70); } }); await wait(1500); }),
   'tel-tema': () => tel('tel-tema', async (p) => { await click(p, '[data-tab="sources"]'); await wait(2000); await click(p, '[data-set="theme"]'); await wait(2500); }),
   'tel-ayarlar': () => tel('tel-ayarlar', async (p) => { await click(p, '[data-tab="sources"]'); await wait(2500); }),
@@ -100,6 +101,8 @@ const SCENES = {
   'tv-canli': () => tv('tv-canli', async (p) => { await tvRail(p, 'live'); await fakePreview(p); await key(p, 'ArrowDown'); await wait(2000); }),
   'tv-rehber': () => tv('tv-rehber', async (p) => { await tvRail(p, 'guide'); await wait(1000); await byText(p, 'button', 'Tümü'); await wait(2500); }),
   'tv-spor': () => tv('tv-spor', async (p) => { await tvRail(p, 'sport'); await wait(4000); }),
+  'tv-futbol': () => tv('tv-futbol', async (p) => { await wait(6000); await scrollTo(p, '#home-futbol', 'center'); await wait(1500); await p.evaluate(() => { const c = document.querySelector('#home-futbol .mt-card'); if (c) c.focus(); }); await wait(800); }),
+  'tv-mac-detay': () => tv('tv-mac-detay', async (p) => { await tvRail(p, 'sport'); await wait(3500); await click(p, '[data-sdet]'); await wait(3500); }),
 };
 
 const want = process.argv.slice(2);

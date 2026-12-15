@@ -57,3 +57,32 @@ export function isImportant(m) {
   const { country, rest } = splitCountry(comp);
   return COUNTRY.some(([names, re]) => (!country || names.includes(country)) && re.test(rest));
 }
+
+// Maçın ESPN lig karşılığı (lig logosu için: diğer kaynakların maçı da ESPN'den gelen lig logosunu kullanır). Bilinmiyorsa ''.
+const ESPN_OF = [
+  ['tur.1', /(^| )(super lig|trendyol super lig)$/, ['turkiye', 'turkey', '']],
+  ['eng.1', /^premier (league|lig)$/, ['ingiltere', 'england', '']],
+  ['esp.1', /^(la ?liga|laliga ea sports|primera division)$/, ['ispanya', 'spain']],
+  ['ita.1', /^serie a$/, ['italya', 'italy']],
+  ['ger.1', /^bundesliga$/, ['almanya', 'germany']],
+  ['fra.1', /^(ligue 1|ligue 1 mcdonald s)$/, ['fransa', 'france']],
+];
+const ESPN_INTL = [
+  ['uefa.champions', /(uefa )?(champions league|sampiyonlar ligi)/],
+  ['uefa.europa.conf', /(conference league|konferans ligi)/],
+  ['uefa.europa', /(europa league|avrupa ligi)/],
+  ['uefa.nations', /(nations league|uluslar ligi)/],
+];
+export function espnLeagueOf(m) {
+  if (!m) return '';
+  if (leagueOf(m.lg)) return m.lg;
+  const name = String(m.lgName || '');
+  const text = norm(name);
+  if (!KONF.has(m.grp || '')) for (const [id, re] of ESPN_INTL) if (re.test(text)) return id;
+  const parts = name.split(' · ');
+  const head = parts.length > 1 ? norm(parts[0]) : '';
+  const comp = parts.length > 1 ? norm(parts[1]) : splitCountry(text).rest;
+  const country = head || splitCountry(text).country;
+  for (const [id, re, cs] of ESPN_OF) if (cs.includes(country) && re.test(comp)) return id;
+  return '';
+}
