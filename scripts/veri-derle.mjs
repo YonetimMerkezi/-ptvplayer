@@ -57,16 +57,29 @@ const commonsThumb = (file) => (file ? `https://commons.wikimedia.org/wiki/Speci
 
 async function kulupler() {
   const wd = (q) => net.json(`${WDQS}?format=json&query=${encodeURIComponent(q)}`, { headers: { Accept: 'application/sparql-results+json', 'User-Agent': WIKI_UA } });
-  // 1) Lig kimlikleri (küçük sorgu): etiket + spor dalı futbol. Tek sorguda birleştirmek WDQS'te zaman aşımına düşüyordu.
-  const lj = await wd(`SELECT ?league ?lname WHERE {
+  // 1) Lig kimlikleri (küçük sorgu). Spor dalı futbol (P641) yazılı olan tercih edilir; bazı liglerde (Serie A gibi) bu bilgi yok,
+  // o adlarda anlam ayrımı sayfaları dışındaki bütün eşleşmeler alınır. Tek sorguda birleştirmek WDQS'te zaman aşımına düşüyordu.
+  const lj = await wd(`SELECT ?league ?lname ?fb WHERE {
   VALUES ?lname { ${LEAGUES_EN.map((l) => `"${l}"@en`).join(' ')} }
-  ?league rdfs:label ?lname ; wdt:P641 wd:Q2736 .
+  ?league rdfs:label ?lname .
+  FILTER NOT EXISTS { ?league wdt:P31 wd:Q4167410 }
+  BIND(EXISTS { ?league wdt:P641 wd:Q2736 } AS ?fb)
 }`);
-  const leagues = new Map();
+  const byName = new Map(); // ad → [{ id, fb }]
   for (const r of wdRows(lj)) {
     const id = String(r.league || '').split('/').pop();
-    if (/^Q\d+$/.test(id)) leagues.set(id, r.lname);
+    if (!/^Q\d+$/.test(id)) continue;
+    if (!byName.has(r.lname)) byName.set(r.lname, []);
+    byName.get(r.lname).push({ id, fb: r.fb === true || r.fb === 'true' });
   }
+  const leagues = new Map();
+  const loose = [];
+  for (const [name, list] of byName) {
+    const fb = list.filter((x) => x.fb);
+    if (!fb.length) loose.push(name);
+    for (const x of fb.length ? fb : list) leagues.set(x.id, name);
+  }
+  if (loose.length) console.log(`Spor dalı yazılı olmayan ligler (bütün eşleşmeler alındı): ${loose.join(', ')}`);
   console.log(`Wikidata: ${leagues.size} lig`);
   if (leagues.size < 10) throw new Error(`çok az lig (${leagues.size})`);
   // 2) Bu liglerde oynamış kulüpler. P118 oyunculara da yazılır: insanlar (Q5) atılır.
