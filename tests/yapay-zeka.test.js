@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAI, parseJson } from '../scripts/yz.mjs';
 import { buildPrompt as typePrompt, parseAnswer as typeAnswer, classifyTypes } from '../scripts/yz-tur.mjs';
-import { teamCandidates, parseAnswer as teamAnswer, resolveTeams, fixtureNames } from '../scripts/yz-takim.mjs';
+import { teamCandidates, parseAnswer as teamAnswer, resolveTeams, fixtureNames, verifyMatch, isSideTeam } from '../scripts/yz-takim.mjs';
 import { classify, titleKey, readCache } from '../scripts/epg-siniflandir.mjs';
 
 const fakeAI = (answer) => {
@@ -116,3 +116,27 @@ test('resolveTeams: tanınan ad sorulmaz; seçim takma ad olur, var olan anahtar
   assert.equal(again.stats.onbellek, 1);
   assert.equal(d2.k['erzurum bb'], 3, 'yapay zekâ kapalıyken de önbellekteki eşleşme uygulanır');
 });
+
+test('takım denetimi: genç/kadın takımı sorulmaz; ayırt edici parçası kulüpte geçmeyen seçim reddedilir', async () => {
+  for (const n of ['Wolves U21', 'Chelsea W', 'Borussia Dortmund II', 'Bolton Wanderers Res.', 'Benfica B', 'Genoa U20']) assert.ok(isSideTeam(n), n);
+  assert.ok(!isSideTeam('Erzurum BB'));
+  const d = {
+    k: { 'real madrid': 0, 'real madrid cf': 0, inegolspor: 1, adanaspor: 2, ankaragucu: 3, 'mke ankaragucu': 3, 'stade brestois 29': 4, 'vanspor fk': 5, vanspor: 5 },
+    c: [['Q1', 'Real Madrid CF'], ['Q2', 'İnegölspor'], ['Q3', 'Adanaspor'], ['Q4', 'MKE Ankaragücü'], ['Q5', 'Stade Brestois 29'], ['Q6', 'Vanspor FK']],
+  };
+  assert.equal(verifyMatch('Real Bedford', 0, d), false);
+  assert.equal(verifyMatch('Inegol Kafkas', 1, d), false);
+  assert.equal(verifyMatch('Adana 1954', 2, d), false);
+  assert.equal(verifyMatch('Ankaragucu', 3, d), true);
+  assert.equal(verifyMatch('Brest', 4, d), true);
+  assert.equal(verifyMatch('Van Spor Kulubu', 5, d), true);
+  // yapay zekâ yanlış seçse de takma ad eklenmez
+  const ai = fakeAI(() => [{ i: 0, secim: 0 }]);
+  const dd = { v: 1, k: { 'real madrid': 0 }, c: [['Q1', 'Real Madrid CF', '', '']] };
+  const r = await resolveTeams(dd, ['Real Bedford', 'Real Madrid U19'], { ai, now: 1 });
+  assert.equal(r.stats.reddedilen, 1);
+  assert.equal(dd.k['real bedford'], undefined);
+  assert.match(ai.prompts[0], /Real Bedford/);
+  assert.doesNotMatch(ai.prompts[0], /"ad":"Real Madrid U19"/);
+});
+

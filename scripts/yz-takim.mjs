@@ -5,6 +5,7 @@
 import { norm, setClubDict, clubOf } from '../www/js/sports.js';
 
 export const CACHE_FILE = 'yz-takim.json';
+const VERSION = 2; // 1. sürümün kararları (genç/kadın takımlar, yanlış eşleşmeler) atılır
 const FOUND_TTL = 120 * 864e5;
 const NONE_TTL = 20 * 864e5;
 const BATCH = 15;
@@ -12,18 +13,35 @@ const LIMIT = 6;
 const WEAK = new Set(['fc', 'fk', 'sk', 'jk', 'as', 'cf', 'sc', 'ac', 'afc', 'club', 'clube', 'spor', 'sport', 'kulubu', 'united', 'city', 'de', 'the']);
 
 const words = (s) => norm(s).split(' ').filter((w) => w.length >= 3 && !WEAK.has(w));
+// Genç, kadın, B/II takımları: ana kulüple aynı değil, hiç sorulmaz
+const SIDE_TEAM = /(?:^| )(w|women|womens|ladies|femenino|feminin|frauen|kadin|u ?\d{2}|sub ?\d{2}|youth|primavera|ii|iii|b|reserves|res|academy|akademi)(?= |$)/;
+export const isSideTeam = (name) => SIDE_TEAM.test(norm(name));
+// Yapay zekânın seçimi ancak adın bütün ayırt edici parçaları (sayılar, 2+ harfli sözcükler) kulübün adlarında geçiyorsa kabul edilir:
+// "Real Bedford" ≠ Real Madrid ("bedford" yok), "İnegöl Kafkas" ≠ İnegölspor ("kafkas" yok), "Adana 1954" ≠ Adanaspor ("1954" yok)
+const parts = (s) => norm(s).replace(/\b([a-z]) (?=[a-z]\b)/g, '$1').split(' ').filter((w) => w && (w.length >= 2 || /\d/.test(w)) && !WEAK.has(w));
+export function verifyMatch(name, i, dict) {
+  const pool = new Set([norm((dict.c[i] || [])[1] || '')]);
+  for (const [key, j] of Object.entries(dict.k || {})) if (j === i) pool.add(key);
+  const have = [...pool].flatMap((k) => k.split(' ')).filter(Boolean);
+  // baş harf kısaltmaları: "erzurum buyuksehir belediyespor" → "ebb", "bb" ("Erzurum BB")
+  const initials = [...pool].map((k) => k.split(' ').map((x) => x[0]).join(''));
+  const ps = parts(name);
+  if (!ps.length) return false;
+  return ps.every((w) => have.some((x) => x === w || (w.length >= 3 && x.length > w.length && x.startsWith(w)) || (x.length >= 4 && w.length > x.length && w.startsWith(x)))
+    || (/^[a-z]{2,4}$/.test(w) && initials.some((ini) => ini.length > 1 && ini.includes(w))));
+}
 
 // Önceki kararlar: { v: 1, k: { ad: [QID | '', zaman] } } → Map (süresi dolanlar atılır)
 export function readCache(json, now) {
   const map = new Map();
-  const k = json && json.v === 1 && json.k && typeof json.k === 'object' ? json.k : {};
+  const k = json && json.v === VERSION && json.k && typeof json.k === 'object' ? json.k : {};
   for (const [name, row] of Object.entries(k)) {
     if (!Array.isArray(row) || typeof row[0] !== 'string' || typeof row[1] !== 'number') continue;
     if (now - row[1] < (row[0] ? FOUND_TTL : NONE_TTL)) map.set(name, row);
   }
   return map;
 }
-export const writeCache = (map, now) => ({ v: 1, at: now, k: Object.fromEntries(map) });
+export const writeCache = (map, now) => ({ v: VERSION, at: now, k: Object.fromEntries(map) });
 
 // Sözcük ortaklığıyla aday kulüpler (dict: kulupler.json). Ortak sözcük ön ekleşmesi de sayılır ("besiktas" ~ "besiktasjk").
 // Dönen: [{ i: kulüp sırası, label }] en çok LIMIT, puana göre.
@@ -78,7 +96,7 @@ export function addAlias(dict, name, i) {
 // Dönen: { cache: yeni yz-takim.json, stats }
 export async function resolveTeams(dict, names, { ai = null, prev = null, now = Date.now(), log = () => {} } = {}) {
   const cache = readCache(prev, now);
-  const stats = { ad: 0, cozulu: 0, onbellek: 0, sorulan: 0, eslesen: 0, takma: 0 };
+  const stats = { ad: 0, cozulu: 0, onbellek: 0, sorulan: 0, eslesen: 0, reddedilen: 0, takma: 0 };
   const qidIndex = new Map(dict.c.map((c, i) => [c[0], i]));
   setClubDict(dict);
   const ask = [];
@@ -88,11 +106,12 @@ export async function resolveTeams(dict, names, { ai = null, prev = null, now = 
       stats.cozulu++;
       continue;
     }
+    if (isSideTeam(name)) continue;
     const hit = cache.get(name);
     if (hit) {
       stats.onbellek++;
       const i = qidIndex.get(hit[0]);
-      if (i !== undefined) stats.takma += addAlias(dict, name, i);
+      if (i !== undefined && verifyMatch(name, i, dict)) stats.takma += addAlias(dict, name, i);
       continue;
     }
     const cands = teamCandidates(name, dict);
@@ -109,7 +128,11 @@ export async function resolveTeams(dict, names, { ai = null, prev = null, now = 
       stats.sorulan += part.length;
       for (const [i, s] of parseAnswer(json, part)) {
         const x = part[i];
-        const club = s >= 0 ? x.cands[s].i : -1;
+        let club = s >= 0 ? x.cands[s].i : -1;
+        if (club >= 0 && !verifyMatch(x.name, club, dict)) {
+          stats.reddedilen++;
+          club = -1;
+        }
         cache.set(x.name, [club >= 0 ? dict.c[club][0] : '', now]);
         if (club < 0) continue;
         stats.eslesen++;
@@ -118,7 +141,7 @@ export async function resolveTeams(dict, names, { ai = null, prev = null, now = 
     }
   }
   setClubDict(dict);
-  log(`Takım eşleştirme: ${stats.ad} ad (${stats.cozulu} zaten tanınıyor, ${stats.onbellek} önbellekten), yapay zekâya ${stats.sorulan} soruldu, ${stats.eslesen} eşleşti → ${stats.takma} takma ad`);
+  log(`Takım eşleştirme: ${stats.ad} ad (${stats.cozulu} zaten tanınıyor, ${stats.onbellek} önbellekten), yapay zekâya ${stats.sorulan} soruldu, ${stats.eslesen} eşleşti (${stats.reddedilen} seçim denetimden geçmedi) → ${stats.takma} takma ad`);
   return { cache: writeCache(cache, now), stats };
 }
 
