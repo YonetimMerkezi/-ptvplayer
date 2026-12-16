@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 309,
+    title: 'Maç paneli: kırmızı kartlar ve 30 saniyede bir tazeleme',
+    items: [
+      'Maç olaylarında kırmızı kartlar da var (ikinci sarıdan olanlar belirtiliyor); Spor sayfasındaki maç ayrıntısında da',
+      'Oynatıcıdaki maç paneli 30 saniyede bir tazeleniyor; en altta son güncelleme saati yazıyor. Önizlemeden tam ekrana geçince panel kapanmıyor',
+    ],
+  },
+  {
     id: 308,
     title: 'Oynatıcı: bütün düğmeler görünür, maç paneli dikeyde kayar',
     items: [

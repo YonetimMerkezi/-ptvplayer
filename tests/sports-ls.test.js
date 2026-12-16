@@ -363,7 +363,7 @@ test('parseLsIncidents: gol, kendi kalesine gol, sarı kart; asist golün ayrın
   assert.deepEqual([last.minute, last.score, last.side], ["90+2'", '4–3', 'away']);
   assert.equal(r.ht, '2–0');
   // iç içe olay + tanınmayan kod + oyuncusuz kayıt
-  const nested = { Incs: { 1: [{ Min: 5, Nm: 2, Sc: [0, 1], Incs: [P(5, 2, 36, 'Y', 'Başaytaç', [0, 1])] }, { Min: 37, Nm: 2, IT: 44 }, { Min: 12, Nm: 1, IT: 99, Pn: 'X' }] } };
+  const nested = { Incs: { 1: [{ Min: 5, Nm: 2, Sc: [0, 1], Incs: [P(5, 2, 36, 'Y', 'Başaytaç', [0, 1])] }, { Min: 37, Nm: 2, IT: 98 }, { Min: 12, Nm: 1, IT: 99, Pn: 'X' }] } };
   assert.deepEqual(parseLsIncidents(nested).events.map((e) => [e.kind, e.player, e.side]), [['goal', 'Y Başaytaç', 'away']]);
   for (const j of [null, {}, { Incs: null }, { Incs: [] }, { Incs: { 1: [null, 5, 'x'] } }]) assert.deepEqual(parseLsIncidents(j).events, []);
 });

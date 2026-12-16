@@ -982,7 +982,7 @@ export function createPlayerUI({ engine, player, env }) {
     if (first) box.innerHTML = mod.panelHtml(m, null, { esc, all: dockedNow() });
     try {
       const d = await env.matchData(m, mod);
-      if (id === mpFor && !box.hidden) box.innerHTML = mod.panelHtml(m, d, { esc, all: dockedNow() });
+      if (id === mpFor && !box.hidden) box.innerHTML = mod.panelHtml(m, d, { esc, all: dockedNow(), at: Date.now() });
     } catch (e) {
       if (id === mpFor && !box.hidden && first) box.innerHTML = mod.panelHtml(m, null, { esc, all: dockedNow(), err: (e && e.message) || 'İstatistikler alınamadı' });
     }
@@ -1002,7 +1002,7 @@ export function createPlayerUI({ engine, player, env }) {
     q('#pl-match').setAttribute('aria-pressed', 'true');
     loadMatchPanel(true);
     clearInterval(mpTimer);
-    mpTimer = setInterval(() => (document.visibilityState === 'visible' ? loadMatchPanel(false) : null), 60e3);
+    mpTimer = setInterval(() => (document.visibilityState === 'visible' ? loadMatchPanel(false) : null), 30e3); // 30 sn'de bir tazelenir (kaynaklar 10 sn önbellekli)
   }
 
   function renderIntro(st) {
@@ -1724,8 +1724,13 @@ export function createPlayerUI({ engine, player, env }) {
     q('#pl-hud').hidden = true;
     q('#pl-nextup').hidden = true;
     q('#pl-intro').hidden = true;
-    q('#pl-match').hidden = true;
-    syncMatch(item && !item.audio && !item.radio && item.kind === 'live' ? item : null);
+    {
+      const it = item || player.state().item; // önizlemeden büyütünce öğe verilmez: oynayan öğe (panel kapanmaz, tazeleme sürer)
+      if (!(it && mpItem && it === mpItem && mpMatch)) {
+        q('#pl-match').hidden = true;
+        syncMatch(it && !it.audio && !it.radio && it.kind === 'live' ? it : null);
+      }
+    }
     q('#pl-pip').hidden = engine.kind !== 'native' || onTv() || !!(item && item.audio); // TV'de ve müzikte resim içinde resim yok
     applyResize(resizeIdx);
     loadLevels();

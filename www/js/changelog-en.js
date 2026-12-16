@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  309: {
+    title: 'Match panel: red cards and refresh every 30 seconds',
+    items: [
+      'Match events now include red cards (second yellows are marked), in the Sports page match details too',
+      'The match panel in the player refreshes every 30 seconds and shows the last update time at the bottom. Going from preview to full screen no longer closes it',
+    ],
+  },
   308: {
     title: 'Player: all buttons visible, match panel scrolls in portrait',
     items: [

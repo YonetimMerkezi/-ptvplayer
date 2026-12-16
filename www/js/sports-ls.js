@@ -264,6 +264,8 @@ const IT_GOALISH = new Set([36, 37, 39]);
 const IT_GOAL = new Set([36, 37]);
 const IT_OWN = 39;
 const IT_YELLOW = 43;
+const IT_RED2 = 44; // ikinci sarıdan kırmızı
+const IT_RED = 45; // doğrudan kırmızı
 const IT_ASSIST = 63;
 const IT_SUB_ON = 5;
 const IT_SUB_OFF = 4;
@@ -419,7 +421,7 @@ export function parseLsIncidents(json) {
     const it = Number(ev.IT);
     const nm = sideNo(ev.Nm);
     if (it === IT_ASSIST) return void assists.push({ ev, nm });
-    const kind = IT_GOAL.has(it) ? 'goal' : it === IT_OWN ? 'own' : it === IT_YELLOW ? 'yellow' : '';
+    const kind = IT_GOAL.has(it) ? 'goal' : it === IT_OWN ? 'own' : it === IT_YELLOW ? 'yellow' : it === IT_RED || it === IT_RED2 ? 'red' : ''; // kırmızı kartlar da olaylarda
     if (!kind || !nm) return;
     events.push({
       kind,
@@ -430,8 +432,8 @@ export function parseLsIncidents(json) {
       side: nm, // kendi kalesine gol de golü alan takımın sütununda: sütun ve skor aynı takımı sayar
       player: fullName(ev) || str(ev.Pn).slice(0, 60),
       other: '',
-      detail: '',
-      score: kind === 'yellow' ? '' : scoreText(ev.Sc),
+      detail: it === IT_RED2 ? 'ikinci sarıdan' : '',
+      score: kind === 'yellow' || kind === 'red' ? '' : scoreText(ev.Sc),
       text: '',
       _sc: scoreText(ev.Sc),
       _nm: nm,

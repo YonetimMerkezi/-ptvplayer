@@ -58,3 +58,11 @@ test('dikey: panel kayar ve hepsini gösterir; yatay: sığacak kadarı', () => 
   assert.equal((all.match(/<li>/g) || []).length, 9);
   assert.equal((few.match(/<li>/g) || []).length, 6);
 });
+
+test('LiveScore kırmızı kartları olaylarda (45 doğrudan, 44 ikinci sarıdan)', async () => {
+  const { parseLsIncidents } = await import('../www/js/sports-ls.js');
+  const j = { Incs: { 2: [{ Min: 90, IT: 45, Nm: 2, Fn: 'Viery', Ln: 'Viery' }, { Min: 88, IT: 44, Nm: 1, Fn: 'Scott', Ln: 'McTominay' }] } };
+  const ev = parseLsIncidents(j).events;
+  assert.equal(ev.filter((e) => e.kind === 'red').length, 2);
+  assert.equal(ev.find((e) => e.detail === 'ikinci sarıdan').side, 'home');
+});

@@ -4365,6 +4365,7 @@ html.kbd .mt-card:focus, html.kbd .mt-day:focus { outline: none; box-shadow: 0 0
 .mcp-k.red { color: #ff6b6b; }
 .mcp-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(255, 255, 255, 0.8); }
 .mcp-note { margin: 0.6vh 0 0; font-size: 0.9em; color: rgba(255, 255, 255, 0.75); }
+.mcp-at { flex: none; order: 99; margin: auto 0 0; font-size: 0.75em; color: rgba(255, 255, 255, 0.55); } /* en altta: son tazeleme saati */
 @media (orientation: portrait) {
   /* Dikey: videonun altındaki alanın alt kısmında, opak (arkadaki yayın akışı karışmaz) ve kendi içinde parmakla kayar; bütün istatistik ve olaylar okunur */
   .pl-macp { top: auto; left: 8px; right: 8px; bottom: calc(8px + var(--safe-b, 0px)); width: auto; max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #0b111a; font-size: 0.875rem; gap: 6px; padding: 12px 14px; }

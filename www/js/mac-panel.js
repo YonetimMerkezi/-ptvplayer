@@ -38,7 +38,7 @@ const SHOW_EVENTS = 6;
 
 // m: maç (listeden), d: loadPanelData çıktısı ya da null (yükleniyor), o: { esc, err }
 // all: dikeyde panel kayar, bütün istatistik ve olaylar gösterilir; yatayda ekran boyuna sığacak kadarı
-export function panelHtml(m, d, { esc, err = '', all = false }) {
+export function panelHtml(m, d, { esc, err = '', all = false, at = 0 }) {
   const st = (d && d.status) || { state: m.state, text: m.text };
   const hs = d && d.home && d.home.score != null ? d.home.score : m.home.score;
   const as = d && d.away && d.away.score != null ? d.away.score : m.away.score;
@@ -57,12 +57,13 @@ export function panelHtml(m, d, { esc, err = '', all = false }) {
   };
   const evs = (d.events || []).filter((e) => !e.mark && e.kind).slice(all ? 0 : -SHOW_EVENTS).reverse();
   const ev = (e) => {
-    const who = e.kind === 'sub' && e.other ? `${e.player} ⇄ ${e.other}` : e.player;
+    const who = (e.kind === 'sub' && e.other ? `${e.player} ⇄ ${e.other}` : e.player) + (e.kind === 'red' && e.detail ? ` (${e.detail})` : '');
     const team = e.side === 'home' ? m.home.label || m.home.name : e.side === 'away' ? m.away.label || m.away.name : '';
     return `<li><span class="mcp-min">${esc(e.minute || '')}</span><span class="mcp-k ${esc(e.kind)}">${esc(KIND_LABEL[e.kind] || '')}</span><span class="mcp-w">${esc([who, team].filter(Boolean).join(' · '))}</span></li>`;
   };
   return `${head}
     ${stats.length ? `<h5>İstatistik</h5>${stats.map(bar).join('')}` : ''}
     ${evs.length ? `<h5>Son olaylar</h5><ul class="mcp-ev">${evs.map(ev).join('')}</ul>` : ''}
+    ${at ? `<p class="mcp-at">Güncellendi ${esc(new Date(at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))} · 30 sn'de bir yenilenir</p>` : ''}
     ${!stats.length && !evs.length ? `<p class="mcp-note">${esc(err || (st.state === 'pre' ? 'Maç başlayınca istatistikler burada görünür.' : 'Bu maç için istatistik yok.'))}</p>` : err ? `<p class="mcp-note">${esc(err)}</p>` : ''}`;
 }
