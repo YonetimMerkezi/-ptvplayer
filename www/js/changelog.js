@@ -2,6 +2,11 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 307,
+    title: 'Maç paneli: tam ekran boyu ve takım renkleri',
+    items: ['Oynatıcıdaki maç paneli ekranın sağında tüm yüksekliği kullanıyor; istatistikler ve son olaylar kesilmeden sığıyor. Her takımın sayıları ve çubukları kendi renginde; renkler birbirine yakınsa ayırt edilebilir iki renk kullanılıyor'],
+  },
+  {
     id: 306,
     title: 'Canlı maçlar: dakika ve sonuç takılı kalmıyor',
     items: ['Spor ve ana sayfa: LiveScore maçları (EFL Cup, Kral Kupası, İtalya Kupası…) artık dakikada bir maçın kendi küçük skor tablosundan güncelleniyor; günün büyük listesi alınamasa ya da maç dünün listesinde kalsa da dakika, skor ve “MS” doğru görünür'],

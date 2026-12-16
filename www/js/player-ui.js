@@ -969,6 +969,9 @@ export function createPlayerUI({ engine, player, env }) {
     } catch {
       return;
     }
+    const [c1, c2] = mod.panelColors(m);
+    box.style.setProperty('--c1', c1); // iki takımın ayırt edilebilir renkleri (sayılar, çubuklar)
+    box.style.setProperty('--c2', c2);
     if (first) box.innerHTML = mod.panelHtml(m, null, { esc });
     try {
       const d = await env.matchData(m, mod);

@@ -33,3 +33,12 @@ test('bağlantı: Maç düğmesi, panel ve Geri katmanı; kanal bilgisi Spor say
   assert.match(app, /matchFor: \(it\) => matchForChannel\(it\)/);
   assert.match(app, /playHint = \{ chId: items\[i\]\.id/);
 });
+
+test('panel renkleri: benzer ya da çok koyu takım renklerinde ayırt edilebilir sabit çift', async () => {
+  const { panelColors } = await import('../www/js/mac-panel.js');
+  const m = (c1, c2) => ({ home: { name: 'A', color: c1 }, away: { name: 'B', color: c2 } });
+  assert.deepEqual(panelColors(m('#1565c0', '#1666c2')), ['#f3c74f', '#4fd1e8'], 'iki mavi');
+  const [a, b] = panelColors(m('#c62828', '#2e7d32'));
+  assert.notEqual(a, b);
+  assert.ok(!['#f3c74f'].includes(a), 'kırmızı ve yeşil ayırt edilebilir: takım renkleri kalır');
+});
