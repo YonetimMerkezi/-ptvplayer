@@ -42,3 +42,19 @@ test('panel renkleri: benzer ya da çok koyu takım renklerinde ayırt edilebili
   assert.notEqual(a, b);
   assert.ok(!['#f3c74f'].includes(a), 'kırmızı ve yeşil ayırt edilebilir: takım renkleri kalır');
 });
+
+test('dikey: panel kayar ve hepsini gösterir; yatay: sığacak kadarı', () => {
+  const css = readFileSync(new URL('../www/css/app.css', import.meta.url), 'utf8');
+  assert.match(css, /\.pl-macp \{ touch-action: pan-y;/);
+  assert.match(css, /max-height: 46vh; overflow-y: auto;/);
+  const ui = readFileSync(new URL('../www/js/player-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /e\.target\.closest\('#pl-macp'\)\) \{\n\s+gest\.id = null;/);
+  const ev = Array.from({ length: 9 }, (_, i) => ({ kind: 'yellow', minute: `${i + 1}'`, side: 'home', player: `P${i}` }));
+  const d = { stats: Array.from({ length: 10 }, (_, i) => ({ label: `S${i}`, home: 1, away: 1 })), events: ev };
+  const all = panelHtml(m, d, { esc, all: true });
+  const few = panelHtml(m, d, { esc });
+  assert.equal((all.match(/class="mcp-r"/g) || []).length, 10);
+  assert.equal((few.match(/class="mcp-r"/g) || []).length, 8);
+  assert.equal((all.match(/<li>/g) || []).length, 9);
+  assert.equal((few.match(/<li>/g) || []).length, 6);
+});

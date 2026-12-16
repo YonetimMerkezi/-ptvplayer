@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  308: {
+    title: 'Player: all buttons visible, match panel scrolls in portrait',
+    items: [
+      'Player (landscape): every button sits on the bar; only those that do not fit go to “More”. With the match panel open, buttons, title and guide strip stay to the left of the panel instead of underneath it',
+      'Player (portrait): the match panel is opaque and scrolls with your finger, so all statistics and events can be read',
+    ],
+  },
   307: {
     title: 'Match panel: full height and team colours',
     items: ['The match panel in the player uses the full height on the right; statistics and latest events fit without being cut. Each team’s numbers and bars use its own colour; when the colours are too close, two distinct colours are used'],

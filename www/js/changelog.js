@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 308,
+    title: 'Oynatıcı: bütün düğmeler görünür, maç paneli dikeyde kayar',
+    items: [
+      'Oynatıcı (yatay): bütün düğmeler çubukta; yalnız sığmayanlar “Diğer”de. Maç paneli açıkken düğmeler, başlık ve rehber şeridi panelin solunda kalır, altında kalmaz',
+      'Oynatıcı (dikey): maç paneli opak ve parmakla kayar; bütün istatistikler ve olaylar okunur',
+    ],
+  },
+  {
     id: 307,
     title: 'Maç paneli: tam ekran boyu ve takım renkleri',
     items: ['Oynatıcıdaki maç paneli ekranın sağında tüm yüksekliği kullanıyor; istatistikler ve son olaylar kesilmeden sığıyor. Her takımın sayıları ve çubukları kendi renginde; renkler birbirine yakınsa ayırt edilebilir iki renk kullanılıyor'],

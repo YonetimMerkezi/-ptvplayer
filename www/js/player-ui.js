@@ -244,6 +244,10 @@ export function createPlayerUI({ engine, player, env }) {
 
   function gestureStart(e) {
     gest.swallow = false;
+    if (e.target && e.target.closest && e.target.closest('#pl-macp')) {
+      gest.id = null; // maç paneli kendi içinde kayar: ses/parlaklık hareketi başlamaz
+      return;
+    }
     if (mpView.shown) {
       gest.id = null; // müzik/radyo ekranı kendi hareketlerini yönetir (music-ui.js)
       return;
@@ -596,7 +600,7 @@ export function createPlayerUI({ engine, player, env }) {
     const vis = tools.filter((b) => !b.hidden);
     const audio = q('#pl-audio');
     const strip = port && !audio.hidden && audio.classList.contains('warn'); // dikeyde ses uyarısı satırın üstünde tam genişlik şerittir
-    const pinned = vis.filter((b) => b.classList.contains('rec-on') || b.classList.contains('st') || b.id === 'pl-golive' || (!port && b.classList.contains('warn'))).map(toolId);
+    const pinned = vis.filter((b) => b.classList.contains('rec-on') || b.classList.contains('st') || b.id === 'pl-golive' || b.id === 'pl-match' || (!port && b.classList.contains('warn'))).map(toolId); // Maç düğmesi görünürse hep çubukta
     const avail = vis.map(toolId).filter((id) => !(strip && id === 'audio'));
     const w = bar.clientWidth;
     const sig = [port, live, w, avail.join(','), pinned.join(','), vis.map((b) => b.className + ':' + b.textContent.trim()).join('/')].join('|');
@@ -604,7 +608,7 @@ export function createPlayerUI({ engine, player, env }) {
     toolSig = sig;
     const base = port
       ? { prio: live ? BAR_PORT_LIVE : BAR_PORT_VOD, rank: live ? RANK_PORT_LIVE : RANK_PORT_VOD, max: PORT_SLOTS, fill: true }
-      : { prio: BAR_LAND, rank: RANK_LAND };
+      : { prio: BAR_LAND, rank: RANK_LAND, fill: true }; // yatay: hepsi çubukta, yalnız sığmayanlar Diğer'e
     const apply = (plan) => {
       toolPlan = plan;
       const order = new Map(plan.bar.map((id, i) => [id, i + 1]));
@@ -956,7 +960,10 @@ export function createPlayerUI({ engine, player, env }) {
     }
     q('#pl-macp').hidden = true;
     q('#pl-match').setAttribute('aria-pressed', 'false');
-    root.classList.remove('macp-on');
+    if (root.classList.contains('macp-on')) {
+      root.classList.remove('macp-on');
+      requestAnimationFrame(() => layoutTools(true));
+    }
   }
   async function loadMatchPanel(first) {
     const box = q('#pl-macp');
@@ -972,12 +979,12 @@ export function createPlayerUI({ engine, player, env }) {
     const [c1, c2] = mod.panelColors(m);
     box.style.setProperty('--c1', c1); // iki takımın ayırt edilebilir renkleri (sayılar, çubuklar)
     box.style.setProperty('--c2', c2);
-    if (first) box.innerHTML = mod.panelHtml(m, null, { esc });
+    if (first) box.innerHTML = mod.panelHtml(m, null, { esc, all: dockedNow() });
     try {
       const d = await env.matchData(m, mod);
-      if (id === mpFor && !box.hidden) box.innerHTML = mod.panelHtml(m, d, { esc });
+      if (id === mpFor && !box.hidden) box.innerHTML = mod.panelHtml(m, d, { esc, all: dockedNow() });
     } catch (e) {
-      if (id === mpFor && !box.hidden && first) box.innerHTML = mod.panelHtml(m, null, { esc, err: (e && e.message) || 'İstatistikler alınamadı' });
+      if (id === mpFor && !box.hidden && first) box.innerHTML = mod.panelHtml(m, null, { esc, all: dockedNow(), err: (e && e.message) || 'İstatistikler alınamadı' });
     }
   }
   function toggleMatchPanel() {
@@ -986,6 +993,7 @@ export function createPlayerUI({ engine, player, env }) {
     if (!mpMatch) return;
     box.hidden = false;
     root.classList.add('macp-on');
+    requestAnimationFrame(() => layoutTools(true)); // denetimler panelin solundaki alana sığar; sığmayan Diğer'e geçer
     mpLayer = true;
     pushLayer('pl-match', () => {
       mpLayer = false;

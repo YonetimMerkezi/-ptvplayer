@@ -4333,6 +4333,10 @@ html.kbd .mt-card:focus, html.kbd .mt-day:focus { outline: none; box-shadow: 0 0
 /* ---- Oynatıcı: canlı maç paneli (mac-panel.js) — sağda, ekranın tüm yüksekliğinde; boyutlar ekran yüksekliğine göre (vh) ölçeklenir: her şey sığar ---- */
 .pl-macp { position: absolute; top: calc(1.5vh + var(--na-t, 0px)); right: 1.2vw; bottom: 1.5vh; z-index: 5; width: min(34vw, 400px); display: flex; flex-direction: column; gap: 0.6vh; padding: 1.6vh 1.4vw; overflow: hidden; border-radius: 16px; background: rgba(6, 12, 20, 0.82); border: 1px solid rgba(255, 255, 255, 0.1); color: #fff; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); font-size: clamp(0.625rem, 2.6vh, 0.9375rem); }
 .pl-macp[hidden] { display: none; }
+.pl-macp { touch-action: pan-y; overscroll-behavior: contain; } /* #player dokunma hareketlerini kapatıyor (touch-action: none): panel parmakla kayar */
+@media (orientation: landscape) {
+  #player.macp-on #pl-ui { right: calc(min(34vw, 400px) + 2.4vw); } /* panel açıkken oynatıcı denetimleri (üst satır, düğmeler, araç çubuğu) panelin solunda kalır */
+}
 .mcp-h { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.85em; font-weight: 700; color: rgba(255, 255, 255, 0.78); }
 .mcp-lg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mcp-st { flex: none; display: inline-flex; align-items: center; gap: 6px; }
@@ -4362,6 +4366,9 @@ html.kbd .mt-card:focus, html.kbd .mt-day:focus { outline: none; box-shadow: 0 0
 .mcp-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(255, 255, 255, 0.8); }
 .mcp-note { margin: 0.6vh 0 0; font-size: 0.9em; color: rgba(255, 255, 255, 0.75); }
 @media (orientation: portrait) {
-  .pl-macp { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 45vh; font-size: 0.8125rem; }
+  /* Dikey: videonun altındaki alanın alt kısmında, opak (arkadaki yayın akışı karışmaz) ve kendi içinde parmakla kayar; bütün istatistik ve olaylar okunur */
+  .pl-macp { top: auto; left: 8px; right: 8px; bottom: calc(8px + var(--safe-b, 0px)); width: auto; max-height: 46vh; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #0b111a; font-size: 0.875rem; gap: 6px; padding: 12px 14px; }
+  .pl-macp .mcp-ev { flex: none; overflow: visible; }
+  .pl-macp .mcp-bar { height: 5px; }
   .mcp-t .sp-flag { width: 36px; height: 36px; }
 }

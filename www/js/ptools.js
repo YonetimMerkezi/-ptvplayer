@@ -17,6 +17,7 @@ export const PLAYER_TOOLS = [
   ['night', 'Gece modu'],
   ['sleep', 'Uyku'],
   ['aspect', 'Sığdır'],
+  ['match', 'Maç'],
 ];
 
 const KNOWN = new Set(PLAYER_TOOLS.map(([id]) => id));
@@ -31,9 +32,9 @@ export function normalizeLabels(v) {
 // ---- Çubuk ve "Diğer" (yana kaydırma yok) ----
 // Sık kullanılanlar çubukta küçük düğmeler olarak durur; az kullanılanlar ve sığmayanlar en sondaki Diğer (⋯) düğmesinin açtığı küçük pencerededir.
 // prio: çubuktaki gösterim sırası; rank: yer azken hangisinin kalacağı (önce gelen kalır).
-// Yatay (ve TV): ekrana sığmayan en alttaki (rank) düğme Diğer'e geçer (ölçüm player-ui.js'te).
-export const BAR_LAND = ['text', 'audio', 'chs', 'last', 'rec', 'pip', 'dl', 'settings', 'sync'];
-export const RANK_LAND = ['settings', 'text', 'chs', 'audio', 'sync', 'last', 'rec', 'dl', 'pip'];
+// Yatay (ve TV): bütün düğmeler çubuktadır (fill); ekrana sığmayan en alttaki (rank, sonra MORE_ORDER) düğme Diğer'e geçer (ölçüm player-ui.js'te).
+export const BAR_LAND = ['match', 'text', 'audio', 'chs', 'last', 'rec', 'pip', 'dl', 'settings', 'sync'];
+export const RANK_LAND = ['match', 'settings', 'text', 'chs', 'audio', 'sync', 'last', 'rec', 'dl', 'pip'];
 // Dikey (videonun altı): tek satır, 6 eşit sütun = 5 düğme + Diğer
 export const BAR_PORT_LIVE = ['chs', 'text', 'sync', 'rec', 'settings'];
 export const RANK_PORT_LIVE = ['chs', 'text', 'settings', 'sync', 'rec'];
@@ -41,7 +42,7 @@ export const BAR_PORT_VOD = ['text', 'audio', 'sync', 'dl', 'settings'];
 export const RANK_PORT_VOD = ['text', 'settings', 'audio', 'sync', 'dl'];
 export const PORT_SLOTS = 5;
 // Diğer penceresinin sırası; dikeyde boş kalan sütunlar da bu sırayla dolar
-export const MORE_ORDER = ['last', 'stats', 'pip', 'night', 'aspect', 'sleep', 'lock', 'tv', 'external', 'golive', 'fix', 'dl', 'audio', 'text', 'chs', 'rec', 'sync', 'settings'];
+export const MORE_ORDER = ['match', 'last', 'stats', 'pip', 'night', 'aspect', 'sleep', 'lock', 'tv', 'external', 'golive', 'fix', 'dl', 'audio', 'text', 'chs', 'rec', 'sync', 'settings'];
 
 // avail: görünür araçlar; pinned: durumu olan araçlar (kayıt sürüyor, ses senkronu ayarlı, uyku kurulu…) her zaman çubukta;
 // max: çubukta Diğer dışındaki yer; fill: boş yerler Diğer'dekilerle doldurulur (dikey). Diğer'e tek araç kalacaksa o da çubuğa çıkar (Diğer düğmesi gerekmez).

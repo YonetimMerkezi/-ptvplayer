@@ -37,7 +37,8 @@ export function panelColors(m) {
 const SHOW_EVENTS = 6;
 
 // m: maç (listeden), d: loadPanelData çıktısı ya da null (yükleniyor), o: { esc, err }
-export function panelHtml(m, d, { esc, err = '' }) {
+// all: dikeyde panel kayar, bütün istatistik ve olaylar gösterilir; yatayda ekran boyuna sığacak kadarı
+export function panelHtml(m, d, { esc, err = '', all = false }) {
   const st = (d && d.status) || { state: m.state, text: m.text };
   const hs = d && d.home && d.home.score != null ? d.home.score : m.home.score;
   const as = d && d.away && d.away.score != null ? d.away.score : m.away.score;
@@ -47,14 +48,14 @@ export function panelHtml(m, d, { esc, err = '' }) {
   const head = `<div class="mcp-h" style="--c1:${c1};--c2:${c2}"><span class="mcp-lg">${esc(m.lgName || '')}</span><span class="mcp-st${live ? ' live' : ''}">${live ? '<i class="mt-dot"></i>' : ''}${esc(st.text || (st.state === 'post' ? 'MS' : ''))}</span></div>
     <div class="mcp-sc">${side(m.home, m.away, true)}<em>${hs != null && as != null ? `${esc(hs)} – ${esc(as)}` : 'vs'}</em>${side(m.away, m.home, false)}</div>`;
   if (!d) return `${head}<p class="mcp-note">${esc(err || 'İstatistikler yükleniyor…')}</p>`;
-  const stats = (d.stats || []).filter((r) => r.home + r.away > 0).slice(0, SHOW_STATS);
+  const stats = (d.stats || []).filter((r) => r.home + r.away > 0).slice(0, all ? undefined : SHOW_STATS);
   const bar = (r) => {
     const tot = r.home + r.away || 1;
     const hp = Math.round((r.home / tot) * 100);
     const fmt = (v) => (r.pct ? `${v}%` : String(v));
     return `<div class="mcp-r"><div class="mcp-rl"><b>${esc(fmt(r.home))}</b><span>${esc(r.label)}</span><b>${esc(fmt(r.away))}</b></div><div class="mcp-bar"><i style="width:${hp}%"></i><i style="width:${100 - hp}%"></i></div></div>`;
   };
-  const evs = (d.events || []).filter((e) => !e.mark && e.kind).slice(-SHOW_EVENTS).reverse();
+  const evs = (d.events || []).filter((e) => !e.mark && e.kind).slice(all ? 0 : -SHOW_EVENTS).reverse();
   const ev = (e) => {
     const who = e.kind === 'sub' && e.other ? `${e.player} ⇄ ${e.other}` : e.player;
     const team = e.side === 'home' ? m.home.label || m.home.name : e.side === 'away' ? m.away.label || m.away.name : '';
