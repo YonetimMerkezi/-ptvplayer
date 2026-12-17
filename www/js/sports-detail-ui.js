@@ -8,6 +8,7 @@ import { ESPN_BASE, LEAGUES, findPrograms, dayStart, dayLabel, noScore } from '.
 import { LS_HOSTS, loadLsEvents, loadLiveScoreDay } from './sports-ls.js';
 import { findLsMatch } from './sports-se.js';
 import { loadMackolikDay } from './sports-mk.js';
+import { TABLE_LEAGUES_ALL } from './sports-table.js';
 import { loadSummary, KIND_LABEL, broadcastGroups, shouldPoll } from './sports-detail.js';
 import { sideLogo, logoHtml } from './sports-logos.js';
 
@@ -92,7 +93,7 @@ export function openMatchDetail(env, m, opts = {}) {
 
   const embed = !!opts.mount;
   const markup = `<div class="sd">
-      <div class="sd-head"><div class="sd-hl"><div class="sd-lg" id="sd-lg"></div><button class="icon-btn" id="sd-ref" aria-label="Ayrıntıyı yenile">${icon('refresh')}</button></div><div id="sd-top"></div><div class="sd-rem" id="sd-rem"></div></div>
+      <div class="sd-head"><div class="sd-hl"><div class="sd-lg" id="sd-lg"></div>${env.openTable && TABLE_LEAGUES_ALL.some((l) => l.id === m.lg) ? `<button class="sp-table-btn" id="sd-tab" aria-label="Puan durumu" title="Puan durumu">${icon('list')}<span>Puan durumu</span></button>` : ''}<button class="icon-btn" id="sd-ref" aria-label="Ayrıntıyı yenile">${icon('refresh')}</button></div><div id="sd-top"></div><div class="sd-rem" id="sd-rem"></div></div>
       <section class="sd-sec" id="sd-bc"></section>
       <div id="sd-body"></div>
       <small class="sd-upd" id="sd-upd" aria-live="polite"></small>
@@ -355,6 +356,7 @@ export function openMatchDetail(env, m, opts = {}) {
   }
 
   root.addEventListener('click', (e) => {
+    if (e.target.closest('#sd-tab')) return env.openTable(m);
     if (e.target.closest('#sd-ref') || e.target.closest('#sd-retry')) return refresh(true);
     const fol = env.fav && e.target.closest('[data-follow]');
     if (fol) {

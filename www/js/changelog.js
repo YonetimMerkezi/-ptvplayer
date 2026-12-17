@@ -2,6 +2,17 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 310,
+    title: 'Kumanda gezintisi, kilit, vitrin okunabilirliği ve Arayüz ayarları',
+    items: [
+      'Oynatıcı kilitliyken kumandada oklar ve Tamam kilit açma düğmesine gider; odakta simge ve yazı birlikte görünür',
+      'Üst menüden aşağı ok önce arama, mikrofon, sıralama ve kumanda düğmelerine, tekrar aşağı listelere iner; listenin üstünden yukarı ok önce vitrindeki Oynat, Fragman ve Sesi aç düğmelerine uğrar',
+      'Odak kenarlığı vitrinde, menüde ve spor ekranında kesilmiyor; vitrin açıklaması açık renkli afişlerde de okunuyor',
+      'Maç ayrıntısı ve oynatıcıdaki maç panelinde Puan durumu düğmesi var',
+      'Ayarlar > Arayüz: yeni/klasik düzen seçimi, vitrin dönüşü ve süresi, odak halkası rengi, yazı boyutu, bölüm sırası',
+    ],
+  },
+  {
     id: 309,
     title: 'Maç paneli: kırmızı kartlar ve 30 saniyede bir tazeleme',
     items: [

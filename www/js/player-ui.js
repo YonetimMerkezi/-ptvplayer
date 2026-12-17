@@ -982,7 +982,7 @@ export function createPlayerUI({ engine, player, env }) {
     if (first) box.innerHTML = mod.panelHtml(m, null, { esc, all: dockedNow() });
     try {
       const d = await env.matchData(m, mod);
-      if (id === mpFor && !box.hidden) box.innerHTML = mod.panelHtml(m, d, { esc, all: dockedNow(), at: Date.now() });
+      if (id === mpFor && !box.hidden) box.innerHTML = mod.panelHtml(m, d, { esc, all: dockedNow(), at: Date.now(), tab: !!env.matchTable });
     } catch (e) {
       if (id === mpFor && !box.hidden && first) box.innerHTML = mod.panelHtml(m, null, { esc, all: dockedNow(), err: (e && e.message) || 'İstatistikler alınamadı' });
     }
@@ -2465,6 +2465,9 @@ export function createPlayerUI({ engine, player, env }) {
     q('#pl-nextup').hidden = true;
   });
   q('#pl-match').addEventListener('click', () => toggleMatchPanel());
+  q('#pl-macp').addEventListener('click', (e) => {
+    if (e.target.closest('[data-mcp-tab]') && env.matchTable && mpMatch) env.matchTable(mpMatch).catch(() => toast('Puan durumu açılamadı'));
+  });
   q('#pl-intro').addEventListener('click', () => {
     const st = player.state();
     const to = Number(q('#pl-intro').dataset.to);
@@ -2507,6 +2510,15 @@ export function createPlayerUI({ engine, player, env }) {
     if (!open && !(previewing && MEDIA_KEYS.has(e.key))) return;
     if (e.target.matches && e.target.matches('input[type=search], input[type=text]')) return;
     if (open && playerLocked) lockHint(); // kumandada da kilit yazısı tuşa basınca yeniden görünür
+    if (open && playerLocked && !document.getElementById('lock') && (e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ')) {
+      // kilitliyken tek hedef kilit açma düğmesi: oklar ona odaklar, Tamam odaktayken onu açar; gizli denetimler açılmaz
+      const un = q('#pl-unlock');
+      if (document.activeElement !== un) {
+        un.focus({ preventScroll: true });
+        e.preventDefault();
+      }
+      return;
+    }
     const st = player.state();
     const live = st.live;
     const k = e.key;

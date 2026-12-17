@@ -1459,6 +1459,7 @@ export function openSports(env) {
   // Maç ayrıntısı ortamı: ayrı sayfa (embed=false) ve TV sağ paneline gömülü (embed=true; takip ve hatırlatıcı yok)
   const detailEnv = (embed) => ({
       net, toast, liveItems, liveAllItems: env.liveAllItems, epgBetween, play, base, now, lsHosts,
+      openTable: (x) => openTable(x && x.lg),
       badgeOf: (name) => badgeOf(name, 'small'),
       tvOf: (x) => tvFor.get(x.id) || [],
       ensureTv: embed ? undefined : (x) => ensureTv(dayStart(x.t)),
@@ -1487,10 +1488,10 @@ export function openSports(env) {
   }
 
   // Puan durumu: ayrı modül, ilk dokunuşta yüklenir
-  async function openTable() {
+  async function openTable(leagueId = lg) {
     try {
       const mod = await import('./sports-table-ui.js');
-      mod.openStandings({ net, store, toast, base, now, favs: () => favs, toggleTeam, leagueId: lg, grupOf: () => grupFn() });
+      mod.openStandings({ net, store, toast, base, now, favs: () => favs, toggleTeam, leagueId, grupOf: () => grupFn() });
     } catch (e) {
       toast('Puan durumu açılamadı: ' + ((e && e.message) || e), 3000);
     }
@@ -1567,7 +1568,7 @@ export function openSports(env) {
       if (ligMod()) turYukle();
       return;
     }
-    if (e.target.closest('#sp-tab')) return openTable();
+    if (e.target.closest('#sp-tab')) return openTable(lg);
     if (e.target.closest('#sp-retry') && ligMod() && !tur) {
       lsDownAt = 0; // elle yeniden denemede ikinci kaynak da yeniden denenir
       return turYukle();

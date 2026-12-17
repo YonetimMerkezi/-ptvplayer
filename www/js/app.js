@@ -148,6 +148,14 @@ function applyFontScale() {
   document.documentElement.style.setProperty('--fs', String(fontScale()));
 }
 applyFontScale();
+// Odak halkası rengi (Ayarlar › Arayüz): "auto" temanın rengini bırakır
+const RING_COLORS = [['auto', 'Tema rengi (varsayılan)'], ['#ffffff', 'Beyaz'], ['#ffd400', 'Sarı'], ['#22d3ee', 'Turkuaz'], ['#fb923c', 'Turuncu'], ['#4ade80', 'Yeşil']];
+function applyRing() {
+  const c = String(store.pref('ui.ring', 'auto'));
+  if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--ring', c);
+  else document.documentElement.style.removeProperty('--ring');
+}
+applyRing();
 // ---- Üyelik (membership.js): deneme → Standart → Pro. Satın alma bağlanana kadar kilitler kapalıdır; yönetici açıkken Ayarlar > Üyelik'teki
 // önizleme seçimi kilitli hâli yalnız bu cihazda dener.
 const memPreview = () => (store.pref('adm.on', false) ? normalizePreview(store.pref('mem.preview', '')) : '');
@@ -351,6 +359,11 @@ const pui = createPlayerUI({
     native: !!nativePlugin,
     matchFor: (it) => matchForChannel(it), // canlı maç paneli: oynayan kanaldaki maç
     matchData: (m, mod) => mod.loadPanelData({ net, match: m }),
+    matchTable: async (m) => {
+      // oynatıcıdaki maç panelinden ligin puan durumu (oynatıcının üstünde açılır)
+      const mod = await import('./sports-table-ui.js');
+      mod.openStandings({ net, store, toast, now: () => Date.now(), favs: homeFavs, leagueId: m && m.lg });
+    },
     canRecord: !!engine.rec,
     recStart: (item, maxMs) => (needPro('rec') ? engine.rec.start(item.name, maxMs) : Promise.reject(new Error('Kayıt Pro üyelikle açılır'))),
     recStop: () => engine.rec.stop(),
@@ -1587,9 +1600,10 @@ function heroRotStop() {
   heroRot.timer = 0;
   heroRot.list = [];
 }
-function heroRotArm(ms = HERO_ROTATE_MS) {
+const heroMs = () => Math.max(3000, Number(store.pref('set.heroMs', HERO_ROTATE_MS)) || HERO_ROTATE_MS); // Ayarlar › Arayüz: vitrin dönüş süresi
+function heroRotArm(ms = heroMs()) {
   clearTimeout(heroRot.timer);
-  heroRot.timer = heroRot.list.length > 1 ? setTimeout(heroRotTick, Math.max(300, ms)) : 0;
+  heroRot.timer = heroRot.list.length > 1 && setting('heroRotate') ? setTimeout(heroRotTick, Math.max(300, ms)) : 0;
 }
 function heroRotTick() {
   heroRot.timer = 0;
@@ -1601,7 +1615,7 @@ function heroRotTick() {
   // Odak bir film/dizi kutusundayken vitrin o kutuyu gösterir: dönüş durur (fragmanı yoksa yalnız afişi kalır; ilk yapımların fragmanı başlamaz)
   const fc = document.activeElement && document.activeElement.closest && document.activeElement.closest('.nui-home [data-hid]');
   if (fc && heroFollowsFocus({ hk: fc.dataset.hk, id: fc.dataset.hid }, hero.current)) return heroRotArm();
-  if (idle < HERO_ROTATE_MS) return heroRotArm(HERO_ROTATE_MS - idle); // dokunulduktan sonra tam süre beklenir
+  if (idle < heroMs()) return heroRotArm(heroMs() - idle); // dokunulduktan sonra tam süre beklenir
   const nx = nextHero(heroRot.list, hero.current);
   if (nx) hero.focus(nx);
   heroRotArm();
@@ -4021,7 +4035,7 @@ function renderSources(v) {
       return `<div class="src ${act ? 'active' : ''}"><h4>${esc(s.name)}${act ? '<span class="badge">Etkin</span>' : ''}</h4>${lines.map((l) => `<p>${l}</p>`).join('')}<div class="btns">${act ? '<button class="btn sm" data-a="refresh">Yenile</button>' : `<button class="btn sm" data-a="use" data-id="${esc(s.id)}">Kullan</button>`}${s.managed ? '' : `<button class="btn sm ghost" data-a="edit" data-id="${esc(s.id)}">Düzenle</button>`}<button class="btn sm danger" data-a="del" data-id="${esc(s.id)}">Sil</button></div></div>`;
     })
     .join('');
-  const grid = `<div class="set-grid"><button class="set-tile" data-set="general">${icon('sliders')}<span>Genel ayarlar</span></button><button class="set-tile" data-set="theme">${icon('palette')}<span>Uygulama teması</span></button><button class="set-tile" data-set="motion">${icon('activity')}<span>Görünüm ve animasyonlar</span></button><button class="set-tile" data-set="player">${icon('play')}<span>Oynatıcı ayarları</span></button><button class="set-tile" data-set="epg">${icon('cal')}<span>TV rehberi (EPG)</span></button><button class="set-tile" data-set="health">${icon('activity')}<span>Yayın kalitesi</span></button><button class="set-tile" data-set="speedtest">${icon('activity')}<span>İnternet hız testi</span></button><button class="set-tile" data-set="plans">${icon('bell')}<span>Planlananlar</span></button><button class="set-tile" data-set="auto">${icon('timer')}<span>Otomasyon</span></button><button class="set-tile" data-set="kid">${icon('lock')}<span>Çocuk profili</span></button><button class="set-tile" data-set="news">${icon('info')}<span>Yenilikler</span></button>${nativePlugin ? `<button class="set-tile" data-set="rec">${icon('rec')}<span>Kayıtlar</span></button><button class="set-tile" data-set="dl">${icon('dl')}<span>İndirilenler</span></button><button class="set-tile" data-set="cast">${icon('cast')}<span>Telefondan oynat</span></button>` : ''}${kidActive() ? '' : `<button class="set-tile" data-set="profiles">${icon('home')}<span>${store.profileId() ? `Profil: ${esc(store.profile().name)}` : 'Profiller'}</span></button>`}${memOn() || store.pref('adm.on', false) ? `<button class="set-tile" data-set="member">${icon('star-on')}<span>Üyelik</span></button>` : ''}${store.pref('adm.on', false) && !isPlay() ? `<button class="set-tile" data-set="admin">${icon('lock')}<span>Yönetici</span></button>` : ''}${isPlay() ? '' : `<button class="set-tile" data-set="update">${icon('refresh')}<span>${upd && upd.status === 'available' ? 'Yeni sürüm var' : 'Güncellemeyi denetle'}</span></button>`}</div>`;
+  const grid = `<div class="set-grid"><button class="set-tile" data-set="general">${icon('sliders')}<span>Genel ayarlar</span></button><button class="set-tile" data-set="theme">${icon('palette')}<span>Uygulama teması</span></button><button class="set-tile" data-set="ui">${icon('home')}<span>Arayüz</span></button><button class="set-tile" data-set="motion">${icon('activity')}<span>Görünüm ve animasyonlar</span></button><button class="set-tile" data-set="player">${icon('play')}<span>Oynatıcı ayarları</span></button><button class="set-tile" data-set="epg">${icon('cal')}<span>TV rehberi (EPG)</span></button><button class="set-tile" data-set="health">${icon('activity')}<span>Yayın kalitesi</span></button><button class="set-tile" data-set="speedtest">${icon('activity')}<span>İnternet hız testi</span></button><button class="set-tile" data-set="plans">${icon('bell')}<span>Planlananlar</span></button><button class="set-tile" data-set="auto">${icon('timer')}<span>Otomasyon</span></button><button class="set-tile" data-set="kid">${icon('lock')}<span>Çocuk profili</span></button><button class="set-tile" data-set="news">${icon('info')}<span>Yenilikler</span></button>${nativePlugin ? `<button class="set-tile" data-set="rec">${icon('rec')}<span>Kayıtlar</span></button><button class="set-tile" data-set="dl">${icon('dl')}<span>İndirilenler</span></button><button class="set-tile" data-set="cast">${icon('cast')}<span>Telefondan oynat</span></button>` : ''}${kidActive() ? '' : `<button class="set-tile" data-set="profiles">${icon('home')}<span>${store.profileId() ? `Profil: ${esc(store.profile().name)}` : 'Profiller'}</span></button>`}${memOn() || store.pref('adm.on', false) ? `<button class="set-tile" data-set="member">${icon('star-on')}<span>Üyelik</span></button>` : ''}${store.pref('adm.on', false) && !isPlay() ? `<button class="set-tile" data-set="admin">${icon('lock')}<span>Yönetici</span></button>` : ''}${isPlay() ? '' : `<button class="set-tile" data-set="update">${icon('refresh')}<span>${upd && upd.status === 'available' ? 'Yeni sürüm var' : 'Güncellemeyi denetle'}</span></button>`}</div>`;
   v.innerHTML = `<div class="page">${grid}<div class="sect">Kaynaklar</div>${cards}<button class="btn" id="src-add">${icon('plus')}Kaynak ekle</button><div class="sect">Diğer</div><button class="btn ghost sm" id="clr-rec">Son izlenenleri temizle</button><a class="btn ghost sm" id="privacy-link" href="https://github.com/YonetimMerkezi/-ptvplayer/blob/main/gizlilik-politikasi.md" target="_blank" rel="noopener">Gizlilik politikası</a><p style="color:var(--muted);font-size:.75rem;margin-top:18px">Zevora IPTV bir yayın hizmeti değildir ve içerik sağlamaz. Yalnızca yasal olarak erişim hakkınız olan kaynakları kullanın.</p><p id="ver-tap" style="color:var(--muted);font-size:.75rem">Sürüm ${esc(VERSION)}</p></div>`;
   v.addEventListener('click', onSourcesClick);
   paintConnections();
@@ -4259,6 +4273,67 @@ function motionSettingsSheet() {
   return sh;
 }
 
+// Ayarlar › Arayüz: düzen seçimi (klasik / vitrinli yeni arayüz) ve özelleştirme (vitrin, odak halkası, yazı boyutu, bölüm sırası)
+function uiSettingsSheet() {
+  const nui = nuiOn();
+  const card = (k, name, desc, on) => `<button class="theme-choice ui-choice${on ? ' on' : ''}" type="button" data-ui-choice="${k}" aria-pressed="${on}"><span class="ui-shot">${icon(k === 'nui' ? 'grid' : 'list')}</span><b>${esc(name)}</b><small>${esc(desc)}</small></button>`;
+  const sh = openSheet({
+    title: 'Arayüz',
+    html:
+      noteRow('Uygulamanın genel düzenini seç ve kendine göre ayarla. Değişiklikler hemen uygulanır.') +
+      setCard('Düzen', 'home', [
+        `<div class="theme-choice-grid" id="ui-choice-grid">${card('nui', 'Yeni arayüz', 'Üst menü, vitrin ve yatay kayan satırlar. TV ve tablet için önerilir.', nui)}${card('classic', 'Klasik', 'Sekmeli, liste ağırlıklı sade düzen.', !nui)}</div>`,
+      ]) +
+      setCard('Özelleştir', 'sliders', [
+        chkRow('newUiHideHome', 'Ana sayfada menüyü gizle', 'Yeni arayüzde TV ana sayfasında menü görünmez; sol okla açılır'),
+        chkRow('heroRotate', 'Vitrin kendiliğinden dönsün', 'Kapalıyken vitrin yalnız sen değiştirince değişir'),
+        selRow('ui-hms', 'Vitrin dönüş süresi', '', optionsHtml([[5000, '5 saniye'], [8000, '8 saniye'], [12000, '12 saniye'], [20000, '20 saniye']], heroMs())),
+        selRow('ui-ring', 'Odak halkası rengi', 'Kumandayla seçili öğenin çerçevesi', optionsHtml(RING_COLORS, String(store.pref('ui.ring', 'auto')))),
+        selRow('ui-fs', 'Yazı boyutu', '', optionsHtml(FONT_SCALES, Math.round(fontScale() * 100))),
+        btnRow('ui-ord', 'Ana sayfa bölüm sırası', 'Satırları istediğin sıraya diz', 'Düzenle'),
+      ]),
+    mount: (body) => {
+      body.addEventListener('click', (e) => {
+        const ch = e.target.closest('[data-ui-choice]');
+        if (ch) {
+          const want = ch.dataset.uiChoice === 'nui';
+          if (want && !needPro('rows')) return; // yeni arayüz Pro kapısındadır
+          store.setPref('set.newUi', want);
+          body.querySelectorAll('[data-ui-choice]').forEach((b) => {
+            const on = (b.dataset.uiChoice === 'nui') === want;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', String(on));
+          });
+          return renderTab();
+        }
+        const c = e.target.closest('.chk');
+        if (c) {
+          const on = !setting(c.dataset.k);
+          store.setPref('set.' + c.dataset.k, on);
+          c.classList.toggle('on', on);
+          if (c.dataset.k === 'heroRotate') heroRotArm();
+          return renderTab();
+        }
+        if (e.target.closest('#ui-ord')) homeOrderSheet();
+      });
+      $('#ui-hms', body).addEventListener('change', (e) => {
+        store.setPref('set.heroMs', Number(e.target.value));
+        heroRotArm();
+      });
+      $('#ui-ring', body).addEventListener('change', (e) => {
+        store.setPref('ui.ring', e.target.value);
+        applyRing();
+      });
+      $('#ui-fs', body).addEventListener('change', (e) => {
+        store.setPref('set.fontScale', Number(e.target.value));
+        applyFontScale();
+        renderTab();
+      });
+    },
+  });
+  return sh;
+}
+
 function onSourcesClick(e) {
   if (e.target.closest('#ver-tap')) return verTap();
   const t = e.target.closest('[data-set]');
@@ -4267,6 +4342,7 @@ function onSourcesClick(e) {
     if (k === 'general') return generalSheet();
     if (k === 'theme') return themeSheet();
     if (k === 'motion') return motionSettingsSheet();
+    if (k === 'ui') return uiSettingsSheet();
     if (k === 'admin') return openAdmin();
     if (k === 'player') return playerSheet();
     if (k === 'epg') return epgSettingsSheet();

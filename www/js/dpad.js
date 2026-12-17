@@ -308,6 +308,12 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
   };
 
   function move(dir, from) {
+    // Oynatıcı kilitliyken tek hedef kilit açma düğmesidir: oklar gizli denetimlere değil ona odaklar
+    const unlock = doc.body.classList.contains('player-open') && doc.querySelector('#player.locked #pl-unlock:not([hidden])');
+    if (unlock && !doc.getElementById('lock')) {
+      if (doc.activeElement !== unlock) unlock.focus({ preventScroll: true });
+      return true;
+    }
     const scope = scopeEl();
     if (!scope) return false;
     const cur = from && (scope.contains(from) || (from.closest && from.closest('#rail') && railOf(scope))) ? from : null;
@@ -339,10 +345,57 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     // Yeni arayüzün üst menüsü (#rail): menüdeyken aşağı ok içerikte kaldığın yere döner; içeriğin en üstünde yukarı ok menüye çıkar.
     const rail = railEl;
     const railOn = !!rail && visible(rail);
-    if (railOn && dir === 'down' && rail.contains(cur)) {
+    // Üst menü → alt satırdaki araç düğmeleri (mikrofon, ara, sırala, kumanda…) → içerik. Menüden aşağı ok önce o satıra iner, tekrar aşağı listeye geçer;
+    // listenin en üstünden yukarı ok önce vitrindeki düğmelere (Oynat, Fragman, Sesi aç), oradan araç satırına, sonra menüye çıkar.
+    const toolRow = railOn ? list.filter((e) => !rail.contains(e) && e.closest && e.closest('.nui-top, #bar') && !e.closest('#searchbar')) : [];
+    const heroRow = railOn ? list.filter((e) => !rail.contains(e) && e.closest && e.closest('#hero') && !e.closest('.nui-top')) : [];
+    const nearX = (arr) => {
+      const x = (curRect.l + curRect.r) / 2;
+      let best = arr[0];
+      let bd = Infinity;
+      for (const e of arr) {
+        const r = rectOf(e);
+        const d = Math.abs((r.l + r.r) / 2 - x);
+        if (d < bd) {
+          bd = d;
+          best = e;
+        }
+      }
+      return best;
+    };
+    const railTo = () => {
+      const items = list.filter((e) => rail.contains(e));
+      const on = items.find((e) => e.classList.contains('cur')) || items[0];
+      if (on) focusEl(on, scope);
+      return true;
+    };
+    if (railOn && dir === 'down' && rail.contains(cur) && toolRow.length) {
+      focusEl(nearX(toolRow), scope);
+      return true;
+    }
+    if (railOn && dir === 'up' && toolRow.includes(cur)) return railTo();
+    if (railOn && dir === 'up' && heroRow.includes(cur)) {
+      const above = pass(heroRow.filter((e) => e !== cur));
+      if (above && beyond(rectOf(above), curRect, 'up')) focusEl(above, scope);
+      else if (toolRow.length) focusEl(nearX(toolRow), scope);
+      else return railTo();
+      return true;
+    }
+    if (railOn && dir === 'up' && !rail.contains(cur) && !toolRow.includes(cur) && !heroRow.includes(cur) && heroRow.length) {
+      // içerikteyken yukarı ok menüye ya da araç satırına atlamadan önce vitrin düğmelerine uğrar
+      const up = pass(list.filter((e) => e !== cur && !e.contains(cur) && reachable(e, scope)));
+      const over = !up || rail.contains(up) || toolRow.includes(up);
+      const hb = heroRow.filter((e) => rectOf(e).b <= curRect.t + 2);
+      if (over && hb.length) {
+        const play = hb.find((e) => e.classList.contains('hero-b-play')) || hb[hb.length - 1];
+        focusEl(play, scope);
+        return true;
+      }
+    }
+    if (railOn && dir === 'down' && (rail.contains(cur) || toolRow.includes(cur))) {
       const back = memory.get(scope);
       const to = back && back.isConnected && !rail.contains(back) && visible(back) ? back : initialIn(scope);
-      if (to && !rail.contains(to)) focusEl(to, scope);
+      if (to && !rail.contains(to) && !toolRow.includes(to)) focusEl(to, scope);
       return true;
     }
     // Menünün sağ ucunda ▶: ana sayfanın sağ üst simgelerine (mikrofon, arama, bildirim, kumanda) geçer; ilk simgede ◀ menüye döner

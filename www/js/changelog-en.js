@@ -2,6 +2,16 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  310: {
+    title: 'Remote navigation, lock and Interface settings',
+    items: [
+      'Locked player: arrows and OK reach the unlock button',
+      'Down from the top menu visits the tool buttons first; up from lists visits the hero buttons',
+      'Focus outline no longer clipped; hero text readable on light posters',
+      'Standings button in match details and player panel',
+      'Settings > Interface: layout, hero, focus colour, text size',
+    ],
+  },
   309: {
     title: 'Match panel: red cards and refresh every 30 seconds',
     items: [

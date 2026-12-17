@@ -2144,6 +2144,9 @@ html.kbd .sp-top .sp-table-btn:focus{position:relative;z-index:3;transform:scale
 #player.locked.lock-hint .pl-unlock { opacity: 1; pointer-events: auto; }
 .pl-unlock { position: absolute; z-index: 12; left: 50%; top: 50%; transform: translate(-50%,-50%); align-items: center; gap: 10px; padding: 14px 20px; border-radius: 28px; color: #fff; background: rgba(15,23,42,.82); border: 1px solid transparent; box-shadow: 0 8px 28px #0008; }
 .pl-unlock .ic { width: 24px; height: 24px; }
+.pl-unlock span { display: inline; }
+html.kbd #player.locked .pl-unlock:focus { opacity: 1; pointer-events: auto; background: #fff; color: #0b1020; outline: none; box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); } /* kumanda odağı: simge ve yazı birlikte, koyu ink */
+html.kbd #player.locked .pl-unlock:focus .ic { color: #0b1020; opacity: 1; }
 @media (orientation: portrait) {
   #player:not(.preview) .pl-top { padding-top: max(10px,var(--safe-t)); }
   #player:not(.preview) .pl-bot { padding-bottom: max(16px,var(--safe-b)); }
@@ -2754,6 +2757,8 @@ html[data-motion="off"] .sheet { animation:none !important; transition:none !imp
 .motion-preview small { color:var(--muted); margin-top:3px; }
 html[data-multi] .set-tile[data-set=motion] { --tc: var(--p4); }
 html[data-multi] .set-tile[data-set=motion] .ic { color:var(--tc,var(--accent)); }
+html[data-multi] .set-tile[data-set=ui] { --tc: var(--p2); }
+html[data-multi] .set-tile[data-set=ui] .ic { color:var(--tc,var(--accent)); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
@@ -4365,6 +4370,8 @@ html.kbd .mt-card:focus, html.kbd .mt-day:focus { outline: none; box-shadow: 0 0
 .mcp-k.red { color: #ff6b6b; }
 .mcp-w { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(255, 255, 255, 0.8); }
 .mcp-note { margin: 0.6vh 0 0; font-size: 0.9em; color: rgba(255, 255, 255, 0.75); }
+.mcp-tab { flex: none; order: 98; margin: 1vh 0 0; padding: 1vh 0; width: 100%; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; }
+html.kbd .mcp-tab:focus { outline: none; box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); }
 .mcp-at { flex: none; order: 99; margin: auto 0 0; font-size: 0.75em; color: rgba(255, 255, 255, 0.55); } /* en altta: son tazeleme saati */
 @media (orientation: portrait) {
   /* Dikey: videonun altındaki alanın alt kısmında, opak (arkadaki yayın akışı karışmaz) ve kendi içinde parmakla kayar; bütün istatistik ve olaylar okunur */
@@ -4373,3 +4380,22 @@ html.kbd .mt-card:focus, html.kbd .mt-day:focus { outline: none; box-shadow: 0 0
   .pl-macp .mcp-bar { height: 5px; }
   .mcp-t .sp-flag { width: 36px; height: 36px; }
 }
+
+/* Vitrin yazısı: açık renkli afişlerde de okunur (koyu yan perde + güçlü gölge) */
+#hero { background: linear-gradient(90deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.4) 72%, rgba(0, 0, 0, 0) 100%); }
+#hero .hero-t, #hero .hero-p, #hero .hero-m, #hero .hero-c, #hero .hero-d { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 12px rgba(0, 0, 0, 0.8); }
+#hero .hero-c b { color: #dbe6ea; }
+html.mt-vit #hero { background: none; }
+
+/* Odak halkası kırpılmasın: kaydırma/kırpma yapan kutularda halka ve büyüme payı */
+#hero { padding-top: 10px; padding-bottom: 10px; padding-left: 18px; }
+.sp-seg { padding: 6px; }
+.rail-nav { padding: 0.35rem; }
+.sp-c1h, .sp-top, .sp-nh { padding-top: 6px; padding-bottom: 6px; }
+.sp-lgv { padding: 6px 8px 10px; }
+.chips { padding-left: 14px; padding-right: 14px; }
+
+.ui-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 14px; }
+.ui-choice .ui-shot { display: grid; place-items: center; width: 100%; height: 56px; border-radius: 10px; background: var(--ink-soft, rgba(255, 255, 255, 0.08)); }
+.ui-choice .ui-shot .ic { width: 28px; height: 28px; }
+.ui-choice small { opacity: 0.75; line-height: 1.3; }

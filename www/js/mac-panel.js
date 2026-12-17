@@ -38,7 +38,7 @@ const SHOW_EVENTS = 6;
 
 // m: maç (listeden), d: loadPanelData çıktısı ya da null (yükleniyor), o: { esc, err }
 // all: dikeyde panel kayar, bütün istatistik ve olaylar gösterilir; yatayda ekran boyuna sığacak kadarı
-export function panelHtml(m, d, { esc, err = '', all = false, at = 0 }) {
+export function panelHtml(m, d, { esc, err = '', all = false, at = 0, tab = false }) {
   const st = (d && d.status) || { state: m.state, text: m.text };
   const hs = d && d.home && d.home.score != null ? d.home.score : m.home.score;
   const as = d && d.away && d.away.score != null ? d.away.score : m.away.score;
@@ -64,6 +64,7 @@ export function panelHtml(m, d, { esc, err = '', all = false, at = 0 }) {
   return `${head}
     ${stats.length ? `<h5>İstatistik</h5>${stats.map(bar).join('')}` : ''}
     ${evs.length ? `<h5>Son olaylar</h5><ul class="mcp-ev">${evs.map(ev).join('')}</ul>` : ''}
+    ${tab ? `<button class="mcp-tab" data-mcp-tab type="button">Puan durumu</button>` : ''}
     ${at ? `<p class="mcp-at">Güncellendi ${esc(new Date(at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))} · 30 sn'de bir yenilenir</p>` : ''}
     ${!stats.length && !evs.length ? `<p class="mcp-note">${esc(err || (st.state === 'pre' ? 'Maç başlayınca istatistikler burada görünür.' : 'Bu maç için istatistik yok.'))}</p>` : err ? `<p class="mcp-note">${esc(err)}</p>` : ''}`;
 }

@@ -75,7 +75,7 @@ test('Maç ayrıntısı: kompakt yatay skor kartı; olay satırı genel .home/.a
   assert.match(css, /\.sp-stabs \{ flex: none; display: flex; gap: 2px;/); // tek parça sekme şeridi
   assert.match(css, /\.sp-stab \{ flex: 1 1 auto; min-width: 0;/);
   // tam sayfa: lig satırı + yenile düğmesi aynı satırda; takip yalnız yıldız
-  assert.match(det, /<div class="sd-hl"><div class="sd-lg" id="sd-lg"><\/div><button class="icon-btn" id="sd-ref"/);
+  assert.match(det, /<div class="sd-hl"><div class="sd-lg" id="sd-lg"><\/div>[\s\S]*?<button class="icon-btn" id="sd-ref"/);
   assert.match(det, /<div class="sd-team h">\$\{follow\('home'\)\}<span class="sd-tn">/);
   assert.doesNotMatch(det, /<span>\$\{on \? 'Takipte' : 'Takip et'\}<\/span>/);
   // ev sahibi/deplasman olay satırı: .home ana ekran sınıfıdır (padding 10px 28px 16px) — olay satırı sd-h / sd-a kullanır
