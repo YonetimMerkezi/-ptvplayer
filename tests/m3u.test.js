@@ -117,6 +117,11 @@ test('Türkçe bölüm adları (yalnız tr seçeneğiyle): "1. Sezon 5. Bölüm"
   assert.equal(classify('http://x/a/index.m3u8', 'Ezel 12. Bölüm', 'Diziler', { tr: true }), 'series', 'HLS arşiv dizisi');
   assert.equal(classify('http://x/b/index.m3u8', 'Babam ve Oğlum (2005)', 'Filmler', { tr: true }), 'movie');
   assert.equal(classify('http://x/c/index.m3u8', 'TRT 1 HD', 'Ulusal', { tr: true }), 'live');
+  // Bazı sağlayıcılar dizi bölümlerini /movie/ ya da /live/ adresiyle sunar (panel hatası); adından bölüm anlaşılıyorsa yine dizi sayılır.
+  assert.equal(classify('http://x/u/p/movie/u/p/123.mp4', 'Karakuyu 1.bölüm', 'Filmler', { tr: true }), 'series', '/movie/ adresli bölüm');
+  assert.equal(classify('http://x/u/p/movie/u/p/456.mp4', 'Fast X (2023)', 'Filmler', { tr: true }), 'movie', '/movie/ adresli gerçek film değişmez');
+  assert.equal(classify('http://x/live/u/p/789.m3u8', 'Güneşli günler 1.bölüm', 'Yerli Yapımlar', { tr: true }), 'series', '/live/ adresli bölüm');
+  assert.equal(classify('http://x/live/u/p/9.m3u8', 'TRT 1', 'Ulusal', { tr: true }), 'live', '/live/ adresli gerçek kanal değişmez');
   const g = groupSeries([{ id: 'a', name: 'Ezel 1. Sezon 2. Bölüm', url: 'u2' }, { id: 'b', name: 'Ezel 1. Sezon 1. Bölüm', url: 'u1' }], { tr: true });
   assert.equal(g.series.length, 1);
   assert.deepEqual(g.series[0].seasons[0].episodes.map((e) => e.episodeNum), [1, 2]);

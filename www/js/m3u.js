@@ -83,12 +83,15 @@ export function splitPipeHeaders(url) {
 // tr (Android): Türkçe bölüm adları dizi sayılır; HLS (.m3u8) adresli kayıt, grubu film/dizi arşivi diyorsa ve adı bölüm ya da yıl taşıyorsa VOD'dur.
 export function classify(url, name, group, { tr = false } = {}) {
   const u = String(url);
+  // Bazı sağlayıcılar dizi bölümlerini de /movie/ adresiyle sunar (panel hatası): adından bölüm anlaşılıyorsa dizi sayılır.
+  const looksEpisode = () => SERIES_NAME.test(name || '') || (tr && !!trEpisode(name));
   if (/\/series\/[^/]+\/[^/]+\/\d+/i.test(u)) return 'series';
-  if (/\/movie\/[^/]+\/[^/]+\/\d+/i.test(u)) return 'movie';
+  if (/\/movie\/[^/]+\/[^/]+\/\d+/i.test(u)) return looksEpisode() ? 'series' : 'movie';
   if (tr && /\.m3u8?(\?|$)/i.test(u) && /\b(vod|filmler|film arsivi|film arşivi|movies|diziler|series)\b/i.test(group || '')) {
     if (trEpisode(name) || SERIES_NAME.test(name || '')) return 'series';
     if (/\b(?:19|20)\d{2}\b/.test(name || '')) return 'movie';
   }
+  if (/\/live\//i.test(u) && looksEpisode()) return 'series'; // "/live/" üzerinden sunulan bölümler de (ikinci yaygın panel hatası) adından tanınır
   if (/\/live\//i.test(u) || /\.m3u8?(\?|$)/i.test(u)) return 'live';
   if (VIDEO_EXT.test(u)) {
     if (SERIES_NAME.test(name || '') || (tr && trEpisode(name)) || /dizi|series|sezon/i.test(group || '')) return 'series';

@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  314: {
+    title: 'Series episodes no longer miscounted as movies',
+    items: [
+      'Some providers serve series episodes under /movie/ or /live/ URLs; if the name has episode info like "1. Bölüm" it is now still counted as a series, not shown under "Recently added movies"',
+      'Takes effect after refetching the list: Settings > Refresh the source',
+    ],
+  },
   313: {
     title: 'Match panel: focus no longer lost when data arrives',
     items: [

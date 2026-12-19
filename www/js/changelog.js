@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 314,
+    title: 'Dizi bölümleri artık yanlışlıkla film sayılmıyor',
+    items: [
+      'Bazı sağlayıcılar dizi bölümlerini /movie/ ya da /live/ adresiyle gönderiyor; adında "1. Bölüm" gibi bölüm bilgisi varsa artık yine dizi sayılıyor, "Son eklenen filmler" satırına düşmüyor',
+      'Bu düzeltme listeyi yeniden çektiğinde geçerli olur: Ayarlar > kaynağı Yenile',
+    ],
+  },
+  {
     id: 313,
     title: 'Maç paneli: veri gelince odak artık kaybolmuyor',
     items: [
