@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  311: {
+    title: 'Match panel: fixed remote focus and overlap with channel list',
+    items: [
+      "On TV, opening the match panel now moves remote focus into it (close button, Standings if present); closing it returns focus to the Match button",
+      'The channel list no longer overlaps the match panel; opening it now closes the match panel',
+    ],
+  },
   310: {
     title: 'Remote navigation, lock and Interface settings',
     items: [

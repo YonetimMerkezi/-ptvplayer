@@ -952,6 +952,7 @@ export function createPlayerUI({ engine, player, env }) {
   }
   let mpLayer = false; // Geri tuşu önce paneli kapatır
   function closeMatchPanel() {
+    const had = kbdMode() && q('#pl-macp').contains(document.activeElement);
     clearInterval(mpTimer);
     mpTimer = 0;
     if (mpLayer) {
@@ -960,12 +961,13 @@ export function createPlayerUI({ engine, player, env }) {
     }
     q('#pl-macp').hidden = true;
     q('#pl-match').setAttribute('aria-pressed', 'false');
+    if (had) q('#pl-match').focus({ preventScroll: true });
     if (root.classList.contains('macp-on')) {
       root.classList.remove('macp-on');
       requestAnimationFrame(() => layoutTools(true));
     }
   }
-  async function loadMatchPanel(first) {
+  async function loadMatchPanel(first, focus) {
     const box = q('#pl-macp');
     const m = mpMatch;
     if (!m || box.hidden) return;
@@ -979,7 +981,10 @@ export function createPlayerUI({ engine, player, env }) {
     const [c1, c2] = mod.panelColors(m);
     box.style.setProperty('--c1', c1); // iki takımın ayırt edilebilir renkleri (sayılar, çubuklar)
     box.style.setProperty('--c2', c2);
-    if (first) box.innerHTML = mod.panelHtml(m, null, { esc, all: dockedNow() });
+    if (first) {
+      box.innerHTML = mod.panelHtml(m, null, { esc, all: dockedNow() });
+      if (focus) box.querySelector('[data-mcp-close]').focus({ preventScroll: true }); // kumanda: odak panele girer (kapat düğmesi; Puan durumu varsa aşağı okla erişilir)
+    }
     try {
       const d = await env.matchData(m, mod);
       if (id === mpFor && !box.hidden) box.innerHTML = mod.panelHtml(m, d, { esc, all: dockedNow(), at: Date.now(), tab: !!env.matchTable });
@@ -1000,7 +1005,7 @@ export function createPlayerUI({ engine, player, env }) {
       closeMatchPanel();
     });
     q('#pl-match').setAttribute('aria-pressed', 'true');
-    loadMatchPanel(true);
+    loadMatchPanel(true, kbdMode());
     clearInterval(mpTimer);
     mpTimer = setInterval(() => (document.visibilityState === 'visible' ? loadMatchPanel(false) : null), 30e3); // 30 sn'de bir tazelenir (kaynaklar 10 sn önbellekli)
   }
@@ -2078,6 +2083,7 @@ export function createPlayerUI({ engine, player, env }) {
   const chpDismiss = () => chp.open && popLayer('chp');
   function chpOpen() {
     if (!chpAvailable() || chp.open) return;
+    if (!q('#pl-macp').hidden) closeMatchPanel(); // ikisi de sağda aynı şeride açılır: kanal listesi önceliklidir
     const it = player.state().item;
     chp.level = 'ch';
     chp.key = ctx.catKey || null;
@@ -2466,6 +2472,7 @@ export function createPlayerUI({ engine, player, env }) {
   });
   q('#pl-match').addEventListener('click', () => toggleMatchPanel());
   q('#pl-macp').addEventListener('click', (e) => {
+    if (e.target.closest('[data-mcp-close]')) return toggleMatchPanel();
     if (e.target.closest('[data-mcp-tab]') && env.matchTable && mpMatch) env.matchTable(mpMatch).catch(() => toast('Puan durumu açılamadı'));
   });
   q('#pl-intro').addEventListener('click', () => {

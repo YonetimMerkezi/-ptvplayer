@@ -45,7 +45,7 @@ export function panelHtml(m, d, { esc, err = '', all = false, at = 0, tab = fals
   const live = st.state === 'in';
   const side = (s, o, h) => `<span class="mcp-t ${h ? 'h' : 'a'}">${logoHtml(sideLogo(s, o, () => ''), s.label || s.name, esc)}<b>${esc(s.label || s.name)}</b></span>`;
   const [c1, c2] = panelColors(m);
-  const head = `<div class="mcp-h" style="--c1:${c1};--c2:${c2}"><span class="mcp-lg">${esc(m.lgName || '')}</span><span class="mcp-st${live ? ' live' : ''}">${live ? '<i class="mt-dot"></i>' : ''}${esc(st.text || (st.state === 'post' ? 'MS' : ''))}</span></div>
+  const head = `<div class="mcp-h" style="--c1:${c1};--c2:${c2}"><span class="mcp-lg">${esc(m.lgName || '')}</span><span class="mcp-st${live ? ' live' : ''}">${live ? '<i class="mt-dot"></i>' : ''}${esc(st.text || (st.state === 'post' ? 'MS' : ''))}</span><button class="mcp-x" data-mcp-close type="button" aria-label="Maç panelini kapat">✕</button></div>
     <div class="mcp-sc">${side(m.home, m.away, true)}<em>${hs != null && as != null ? `${esc(hs)} – ${esc(as)}` : 'vs'}</em>${side(m.away, m.home, false)}</div>`;
   if (!d) return `${head}<p class="mcp-note">${esc(err || 'İstatistikler yükleniyor…')}</p>`;
   const stats = (d.stats || []).filter((r) => r.home + r.away > 0).slice(0, all ? undefined : SHOW_STATS);

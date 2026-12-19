@@ -4343,6 +4343,9 @@ html.kbd .mt-card:focus, html.kbd .mt-day:focus { outline: none; box-shadow: 0 0
   #player.macp-on #pl-ui { right: calc(min(34vw, 400px) + 2.4vw); } /* panel açıkken oynatıcı denetimleri (üst satır, düğmeler, araç çubuğu) panelin solunda kalır */
 }
 .mcp-h { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.85em; font-weight: 700; color: rgba(255, 255, 255, 0.78); }
+.mcp-x { flex: none; width: 1.8em; height: 1.8em; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 0.8em; line-height: 1; }
+html.kbd .mcp-x:focus { outline: none; box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring); background: #fff; color: #0b1020; }
+
 .mcp-lg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mcp-st { flex: none; display: inline-flex; align-items: center; gap: 6px; }
 .mcp-st.live { color: #ff8a8d; }

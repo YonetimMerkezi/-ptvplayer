@@ -66,3 +66,20 @@ test('LiveScore kırmızı kartları olaylarda (45 doğrudan, 44 ikinci sarıdan
   assert.equal(ev.filter((e) => e.kind === 'red').length, 2);
   assert.equal(ev.find((e) => e.detail === 'ikinci sarıdan').side, 'home');
 });
+
+test('maç panelinde kapat düğmesi var; kumandada odak panele girer ve kapanınca Maç düğmesine döner', async () => {
+  const { panelHtml } = await import('../www/js/mac-panel.js');
+  const html = panelHtml({ lg: 'tur.1', home: { score: 1, name: 'A' }, away: { score: 0, name: 'B' }, state: 'in', text: '45' }, null, { esc: (x) => x });
+  assert.match(html, /data-mcp-close/);
+  const dpad = (await import('fs')).readFileSync(new URL('../www/js/dpad.js', import.meta.url), 'utf8');
+  assert.match(dpad, /macp\.contains\(doc\.activeElement\)\) return macp;/);
+  const ui = (await import('fs')).readFileSync(new URL('../www/js/player-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /loadMatchPanel\(true, kbdMode\(\)\)/);
+  assert.match(ui, /box\.querySelector\('\[data-mcp-close\]'\)\.focus/);
+  assert.match(ui, /if \(had\) q\('#pl-match'\)\.focus/);
+});
+
+test('kanal listesi açılınca maç paneli kapanır (sağda üst üste binmez)', async () => {
+  const ui = (await import('fs')).readFileSync(new URL('../www/js/player-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /if \(!chpAvailable\(\) \|\| chp\.open\) return;\n\s+if \(!q\('#pl-macp'\)\.hidden\) closeMatchPanel\(\);/);
+});

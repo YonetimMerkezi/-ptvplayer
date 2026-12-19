@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 311,
+    title: 'Maç paneli: kumandada odak ve kanal listesiyle çakışma düzeltildi',
+    items: [
+      'TV\'de maç paneli açılınca kumandada odak artık panele giriyor (kapat düğmesi, varsa Puan durumu); Geri ya da kapat panelden çıkınca odak Maç düğmesine dönüyor',
+      'Kanal listesi açılınca maç paneli artık üst üste binmiyor; kanal listesi öncelikli olup maç paneli kapanıyor',
+    ],
+  },
+  {
     id: 310,
     title: 'Kumanda gezintisi, kilit, vitrin okunabilirliği ve Arayüz ayarları',
     items: [

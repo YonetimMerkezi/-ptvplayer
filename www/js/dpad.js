@@ -177,6 +177,8 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       if (chp) return chp;
       const stats = doc.getElementById('pl-stats-box'); // yayın bilgisi penceresi denetimlerin dışındadır: odak içindeyse oklar yalnız onun içinde gezer
       if (stats && !stats.hidden && stats.contains(doc.activeElement)) return stats;
+      const macp = doc.getElementById('pl-macp'); // maç paneli de denetimlerin dışındadır (#pl-ui'nin kardeşi): odak içindeyse oklar yalnız onun içinde gezer
+      if (macp && !macp.hidden && macp.contains(doc.activeElement)) return macp;
       return doc.querySelector('#pl-ui.show');
     }
     return doc.getElementById('app');
