@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  312: {
+    title: 'Remote: down from the top menu now reaches content again',
+    items: [
+      "After moving from the top menu to the tool buttons (search, mic, sort, remote), the down arrow no longer gets stuck; it now reaches Settings, the update button and every other page's content",
+    ],
+  },
   311: {
     title: 'Match panel: fixed remote focus and overlap with channel list',
     items: [

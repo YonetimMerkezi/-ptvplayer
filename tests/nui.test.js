@@ -219,6 +219,7 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   assert.match(app, /window\.zevoraBack = menuBack;/);
   assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /web\.evaluateJavascript\("\(window\.zevoraBack&&window\.zevoraBack\(\)\)\?1:0", \(v\) -> \{\n\s+if \(!"1"\.equals\(v\)\) defaultBack\(web\);/, 'Android geri tuşu önce sayfaya sorar');
   assert.match(dpad, /if \(railOn && dir === 'down' && \(rail\.contains\(cur\) \|\| toolRow\.includes\(cur\)\)\) \{/, 'menüde aşağı ok içerikte kalınan yere döner');
+  assert.match(dpad, /const to = back && back\.isConnected && !rail\.contains\(back\) && !toolRow\.includes\(back\) && visible\(back\) \? back : initialIn\(scope\);/, 'hafızadaki son odak araç satırının kendisiyse yoksayılır (yoksa aşağı ok araç satırında sıkışır)');
   assert.match(dpad, /if \(!target && railOn && dir === 'up' && !rail\.contains\(cur\)\) return toRail\(\);/, 'içeriğin en üstünde yukarı ok menüye çıkar');
   assert.match(dpad, /const ustte = \(e\) => railBox\.contains\(e\) \|\| !!\(e\.closest && e\.closest\('\.nui-top'\)\);\n\s+const inTop = ustte\(cur\);\n\s+list = list\.filter\(\(e\) => ustte\(e\) === inTop\);/, 'sağ/sol ok menü+araçlar ile içerik arasında atlamaz');
   assert.match(dpad, /if \(tools\.length && dir === 'right' && rail\.contains\(cur\)\) \{[\s\S]{0,160}focusEl\(tools\[0\], scope\)/, 'menünün son öğesinde sağ ok mikrofon/arama/kumanda/bildirim düğmelerine geçer');

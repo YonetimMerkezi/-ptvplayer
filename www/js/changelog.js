@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 312,
+    title: 'Kumanda: üst menüden aşağı ok artık içeriğe iniyor',
+    items: [
+      'Üst menüden araç düğmelerine (arama, mikrofon, sıralama, kumanda) inildikten sonra aşağı ok artık takılı kalmıyor; Ayarlar, güncelleme düğmesi ve diğer bütün sayfaların içeriğine iniyor',
+    ],
+  },
+  {
     id: 311,
     title: 'Maç paneli: kumandada odak ve kanal listesiyle çakışma düzeltildi',
     items: [

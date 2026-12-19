@@ -395,8 +395,9 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       }
     }
     if (railOn && dir === 'down' && (rail.contains(cur) || toolRow.includes(cur))) {
+      // Hafızadaki "son odak" araç satırının kendisiyse (az önce menüden oraya inildiği için) yoksayılır; yoksa aşağı ok hep araç satırında sıkışıp kalırdı.
       const back = memory.get(scope);
-      const to = back && back.isConnected && !rail.contains(back) && visible(back) ? back : initialIn(scope);
+      const to = back && back.isConnected && !rail.contains(back) && !toolRow.includes(back) && visible(back) ? back : initialIn(scope);
       if (to && !rail.contains(to) && !toolRow.includes(to)) focusEl(to, scope);
       return true;
     }
