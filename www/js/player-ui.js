@@ -987,9 +987,17 @@ export function createPlayerUI({ engine, player, env }) {
     }
     try {
       const d = await env.matchData(m, mod);
-      if (id === mpFor && !box.hidden) box.innerHTML = mod.panelHtml(m, d, { esc, all: dockedNow(), at: Date.now(), tab: !!env.matchTable });
+      if (id === mpFor && !box.hidden) {
+        const had = box.contains(document.activeElement) ? document.activeElement.getAttribute('data-mcp-tab') != null ? '[data-mcp-tab]' : '[data-mcp-close]' : ''; // veri gelince yenilenen HTML odaklı düğmeyi de siler: aynı türden düğmeye geri odaklanır
+        box.innerHTML = mod.panelHtml(m, d, { esc, all: dockedNow(), at: Date.now(), tab: !!env.matchTable });
+        if (had) (box.querySelector(had) || box.querySelector('[data-mcp-close]')).focus({ preventScroll: true });
+      }
     } catch (e) {
-      if (id === mpFor && !box.hidden && first) box.innerHTML = mod.panelHtml(m, null, { esc, all: dockedNow(), err: (e && e.message) || 'İstatistikler alınamadı' });
+      if (id === mpFor && !box.hidden && first) {
+        const had = box.contains(document.activeElement);
+        box.innerHTML = mod.panelHtml(m, null, { esc, all: dockedNow(), err: (e && e.message) || 'İstatistikler alınamadı' });
+        if (had) box.querySelector('[data-mcp-close]').focus({ preventScroll: true });
+      }
     }
   }
   function toggleMatchPanel() {

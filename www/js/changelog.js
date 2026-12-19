@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 313,
+    title: 'Maç paneli: veri gelince odak artık kaybolmuyor',
+    items: [
+      'Kumandayla maç paneline girilince istatistikler yüklenir yüklenmez odak panelden çıkıp kayboluyordu; artık aynı düğmede (kapat ya da Puan durumu) kalıyor, 30 saniyelik tazelemede de',
+    ],
+  },
+  {
     id: 312,
     title: 'Kumanda: üst menüden aşağı ok artık içeriğe iniyor',
     items: [

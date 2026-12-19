@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  313: {
+    title: 'Match panel: focus no longer lost when data arrives',
+    items: [
+      "After entering the match panel with the remote, focus used to drop out as soon as stats loaded; it now stays on the same button (close or Standings), including on the 30-second refresh",
+    ],
+  },
   312: {
     title: 'Remote: down from the top menu now reaches content again',
     items: [

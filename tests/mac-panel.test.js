@@ -83,3 +83,10 @@ test('kanal listesi açılınca maç paneli kapanır (sağda üst üste binmez)'
   const ui = (await import('fs')).readFileSync(new URL('../www/js/player-ui.js', import.meta.url), 'utf8');
   assert.match(ui, /if \(!chpAvailable\(\) \|\| chp\.open\) return;\n\s+if \(!q\('#pl-macp'\)\.hidden\) closeMatchPanel\(\);/);
 });
+
+test('maç verisi gelince odak kaybolmaz: panel içindeyse aynı düğmeye (kapat/puan durumu) yeniden odaklanılır', async () => {
+  const ui = (await import('fs')).readFileSync(new URL('../www/js/player-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /const had = box\.contains\(document\.activeElement\) \? document\.activeElement\.getAttribute\('data-mcp-tab'\) != null \? '\[data-mcp-tab\]' : '\[data-mcp-close\]' : '';/);
+  assert.match(ui, /if \(had\) \(box\.querySelector\(had\) \|\| box\.querySelector\('\[data-mcp-close\]'\)\)\.focus\(\{ preventScroll: true \}\);/);
+  assert.match(ui, /if \(had\) box\.querySelector\('\[data-mcp-close\]'\)\.focus\(\{ preventScroll: true \}\);\n\s+\}\n\s+\}/);
+});
