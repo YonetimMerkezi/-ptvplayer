@@ -4,7 +4,7 @@
 import { esc, fmtClock } from './util.js';
 import { loc } from './i18n.js';
 import { $, icon, openPage } from './ui.js';
-import { ESPN_BASES, LEAGUES, findPrograms, dayStart, dayLabel, noScore } from './sports.js';
+import { ESPN_BASES, LEAGUES, leagueOf, findPrograms, dayStart, dayLabel, noScore } from './sports.js';
 import { LS_HOSTS, loadLsEvents, loadLiveScoreDay } from './sports-ls.js';
 import { findLsMatch } from './sports-se.js';
 import { loadMackolikDay } from './sports-mk.js';
@@ -332,7 +332,10 @@ export function openMatchDetail(env, m, opts = {}) {
           evWarn: r.warn || '',
         };
         data.empty = !events.length && !lineups.home && !lineups.away && !stats.length;
-      } else data = await loadSummary({ net: env.net, match: m, base });
+      } else if (leagueOf(m.lg)) data = await loadSummary({ net: env.net, match: m, base });
+      // Bilinen 12 ESPN liginin dışındaki bir yarışma (ör. TFF 2. Lig gibi ESPN'in özet uç noktasını desteklemediği bir lig):
+      // LiveScore karşılığı da yoksa ESPN'e sorulmaz (desteklenmeyen liglerde "HTTP 400" ya da zaman aşımıyla sonuçlanırdı).
+      else data = { status: null, home: { score: null }, away: { score: null }, venue: '', city: '', attendance: 0, referee: '', events: [], lineups: {}, intl: [], empty: true, lsOnly: true, evNote: lsNote };
       fetchedAt = now();
     } catch (e) {
       err = (e && e.message) || 'Maç ayrıntısı alınamadı';

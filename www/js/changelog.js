@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 317,
+    title: 'Maç ayrıntısı: ESPN\'in bilmediği liglerde artık boşuna denenmiyor',
+    items: [
+      'TFF 2. Lig gibi ESPN\'in izlemediği bir ligin maçında, LiveScore karşılığı da bulunamayınca ayrıntı ekranı yine de ESPN\'e soruyordu; ESPN bu ligi tanımadığı için "HTTP 400" ya da uzun bir bekleme sonrası zaman aşımıyla sonuçlanıyordu',
+      'Artık ESPN yalnız bildiği 12 ligde denenir, bilinmeyen liglerde "bu maç için ayrıntı verisi bulunamadı" hemen gösterilir',
+    ],
+  },
+  {
     id: 316,
     title: 'Maç ayrıntısı: ESPN\'in ilk adresi ağda hata verince artık ikinci adres deneniyor',
     items: [

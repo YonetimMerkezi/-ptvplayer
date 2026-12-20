@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  317: {
+    title: 'Match details no longer waste time on leagues ESPN doesn\'t track',
+    items: [
+      'For a league ESPN doesn\'t cover (e.g. Turkish 2nd League) with no LiveScore match found either, the detail screen still queried ESPN, which returned "HTTP 400" or hung until timeout since it doesn\'t know that competition',
+      'ESPN is now only tried for its 12 known leagues; otherwise "no details available for this match" shows right away',
+    ],
+  },
   316: {
     title: 'Match details now also retry the second ESPN address',
     items: [
