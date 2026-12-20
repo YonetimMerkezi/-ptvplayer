@@ -177,6 +177,28 @@ test('loadSummary: adres, fast bayrağı, hata ayrıntısı', async () => {
   await assert.rejects(loadSummary({ net: { json: () => new Promise(() => {}) }, match: { id: 'a:1', lg: 'a' }, timeoutMs: 30 }), (e) => /zamanında/.test(e.detail));
 });
 
+test('loadSummary: ilk ESPN adresi bu ağda hata verirse (ör. HTTP 400) ikinci adres otomatik denenir', async () => {
+  // Liste ekranı (loadMatches) zaten iki ESPN adresini de deniyordu; ayrıntı ekranı yalnız ilkini deneyip "HTTP 400" ile
+  // kalıyordu, maç listede doğru görünse de ayrıntısı alınamıyordu. loadSummary artık varsayılan olarak ESPN_BASES dizisini
+  // sırayla dener.
+  const urls = [];
+  const net = {
+    json: async (u) => {
+      urls.push(u);
+      if (u.startsWith('http://kapali/')) throw new Error('HTTP 400');
+      return SUMMARY;
+    },
+  };
+  const d = await loadSummary({ net, match: { id: 'tur.1:42', lg: 'tur.1' }, base: ['http://kapali/soccer/', 'http://acik/soccer/'] });
+  assert.deepEqual(urls, ['http://kapali/soccer/tur.1/summary?event=42', 'http://acik/soccer/tur.1/summary?event=42']);
+  assert.equal(d.events.length, 7);
+  // iki adres de hata verirse son hata bildirilir
+  await assert.rejects(
+    loadSummary({ net: { json: async () => { throw new Error('HTTP 400'); } }, match: { id: 'a:1', lg: 'a' }, base: ['http://x/', 'http://y/'] }),
+    (e) => /ayrıntısı alınamadı/.test(e.message) && e.detail === 'HTTP 400',
+  );
+});
+
 test('parseBroadcasts: broadcasts/geoBroadcasts biçimleri, tekrarsız, sınırlı', () => {
   assert.deepEqual(parseBroadcasts(null), []);
   assert.deepEqual(parseBroadcasts({ broadcasts: ['ESPN', { names: ['Sky Sports', 'ESPN'], region: 'gb' }, { media: { shortName: 'TNT' } }, null] }), [

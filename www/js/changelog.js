@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 316,
+    title: 'Maç ayrıntısı: ESPN\'in ilk adresi ağda hata verince artık ikinci adres deneniyor',
+    items: [
+      'Bazı ağlarda ESPN\'in ilk adresi "HTTP 400" gibi hata veriyordu; maç listesi otomatik ikinci adrese geçtiği için doğru görünüyordu ama maç ayrıntısı (olaylar, kadro, istatistik) hâlâ ilk adresi denediği için alınamıyordu',
+      'Maç ayrıntısı ekranı da artık listeyle aynı şekilde iki ESPN adresini de sırayla dener',
+    ],
+  },
+  {
     id: 315,
     title: 'Anasayfada kumandayla aşağı inerken odak artık kaymıyor',
     items: [

@@ -4,7 +4,7 @@
 import { esc, fmtClock } from './util.js';
 import { loc } from './i18n.js';
 import { $, icon, openPage } from './ui.js';
-import { ESPN_BASE, LEAGUES, findPrograms, dayStart, dayLabel, noScore } from './sports.js';
+import { ESPN_BASES, LEAGUES, findPrograms, dayStart, dayLabel, noScore } from './sports.js';
 import { LS_HOSTS, loadLsEvents, loadLiveScoreDay } from './sports-ls.js';
 import { findLsMatch } from './sports-se.js';
 import { loadMackolikDay } from './sports-mk.js';
@@ -71,7 +71,7 @@ const MARK_LABEL = { ht: 'Devre arası', ft: 'Maç sonu' };
 // env: { net, toast, liveItems, epgBetween, play(items, index), tvOf(m), ensureTv(m), badgeOf?(takım adı), remind?: { leads, label(dk), can(m), get(m), set(m, dk), clear(m), last() }, base?, now? }
 // opts.mount verilirse ayrı sayfa açılmaz: aynı ekran bu kapsayıcının içine çizilir (TV düzeninde sağ panel sekmeleri). Kapsayıcıdan çıkarılınca (başka maç seçilince) yoklama kendiliğinden durur.
 export function openMatchDetail(env, m, opts = {}) {
-  const base = env.base || ESPN_BASE;
+  const base = env.base || ESPN_BASES;
   const now = env.now || (() => Date.now());
   const teamLogo = (side, other) => logoHtml(sideLogo(side, other, env.badgeOf), side.label, esc);
   const lgName = (LEAGUES.find((l) => l.id === m.lg) || {}).name || m.lgName || '';

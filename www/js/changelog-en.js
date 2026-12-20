@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  316: {
+    title: 'Match details now also retry the second ESPN address',
+    items: [
+      'On some networks ESPN\'s first address returned "HTTP 400"; the match list auto-switched to the second address so it looked fine, but match details (events, lineups, stats) still only tried the first and failed',
+      'The match detail screen now tries both ESPN addresses in order, same as the list',
+    ],
+  },
   315: {
     title: 'Focus no longer jitters scrolling down the home page',
     items: [

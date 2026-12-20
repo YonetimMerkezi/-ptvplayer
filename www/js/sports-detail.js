@@ -1,6 +1,6 @@
 // Maç ayrıntısı: ESPN "summary" yanıtını ekran verisine çevirir (olaylar, kadro, takım istatistiği, hakem, yayıncılar).
 // ESPN'in resmî olmayan API'si alanları her maçta vermez; her şey eksik olabilir kabul edilir, hiçbir okuma hata atmaz.
-import { ESPN_BASE, statusOf, parseBroadcasts } from './sports.js';
+import { ESPN_BASE, ESPN_BASES, statusOf, parseBroadcasts } from './sports.js';
 import { channelsByName } from './sports-tv.js';
 
 export const summaryUrl = (slug, eventId, base = ESPN_BASE) => `${base}${slug}/summary?event=${encodeURIComponent(eventId)}`;
@@ -267,23 +267,31 @@ export const PRE_POLL_MS = 90 * 60e3;
 export const shouldPoll = (state, t, nowMs) => state === 'in' || (state === 'pre' && Number(t) - nowMs < PRE_POLL_MS);
 
 // Ayrıntıyı indirir. Döner: parseSummary çıktısı; ağ/biçim hatasında Error (hata.detail: kısa neden).
-export async function loadSummary({ net, match, base = ESPN_BASE, timeoutMs = 12000, proje = '' }) {
-  const url = summaryUrl(match.lg, eventIdOf(match), base);
-  let timer;
-  try {
-    const json = await Promise.race([
-      net.json(url, proje ? { fast: true, proje } : { fast: true }),
-      new Promise((_, rej) => (timer = setTimeout(() => rej(new Error('Sunucu zamanında yanıt vermedi')), timeoutMs))),
-    ]);
-    if (!json || typeof json !== 'object') throw new Error('Boş yanıt');
-    return parseSummary(json, match);
-  } catch (e) {
-    const err = new Error('Maç ayrıntısı alınamadı. İnternet bağlantınızı denetleyin.');
-    err.detail = String((e && e.message) || e || 'hata').slice(0, 140);
-    throw err;
-  } finally {
-    clearTimeout(timer);
+// base: tek adres ya da adres dizisi. Liste ekranı (loadMatches) ilk ESPN adresi bu ağda hata verince (ör. HTTP 400/401/403)
+// otomatik ikinci adrese geçiyordu, ama ayrıntı ekranı yalnız ilk adresi deniyordu: maç listede doğru görünse de ayrıntısı
+// "HTTP 400" ile alınamıyordu. Artık o burada da sırayla denenir.
+export async function loadSummary({ net, match, base = ESPN_BASES, timeoutMs = 12000, proje = '' }) {
+  const eventId = eventIdOf(match);
+  let lastErr = null;
+  for (const b of Array.isArray(base) ? base : [base]) {
+    const url = summaryUrl(match.lg, eventId, b);
+    let timer;
+    try {
+      const json = await Promise.race([
+        net.json(url, proje ? { fast: true, proje } : { fast: true }),
+        new Promise((_, rej) => (timer = setTimeout(() => rej(new Error('Sunucu zamanında yanıt vermedi')), timeoutMs))),
+      ]);
+      if (!json || typeof json !== 'object') throw new Error('Boş yanıt');
+      return parseSummary(json, match);
+    } catch (e) {
+      lastErr = e;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  const err = new Error('Maç ayrıntısı alınamadı. İnternet bağlantınızı denetleyin.');
+  err.detail = String((lastErr && lastErr.message) || lastErr || 'hata').slice(0, 140);
+  throw err;
 }
 
 // Yayın bölümü grupları: Rehberinizde (TV rehberindeki program) ve Yayın kanalları (maçın yayın listesindeki kanalların listenizdeki karşılıkları).
