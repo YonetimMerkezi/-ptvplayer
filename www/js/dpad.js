@@ -269,7 +269,12 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     while (nx && !nx.offsetHeight) nx = nx.nextElementSibling; // boş (gizli) bölümler atlanır
     const nextSeen = !nx || nx.getBoundingClientRect().top + 40 <= c.bottom; // altındaki bölümün başlığı görünüyor
     if (whole && cardIn && nextSeen) return;
-    sc.scrollTop += s.top - (c.top + pad);
+    const delta = s.top - (c.top + pad);
+    // Bölüm ekrandan uzunsa (ör. telefon dikeyinde alt alta dizilen "Ne izleyeceğine karar veremedin mi?" önerileri) başlığı üste
+    // sabitlemek, revealInScrollParents'ın az önce görünür kıldığı odaktaki kartı yeniden ekran dışına itebilir: odaktaki kart zaten
+    // görünüyorsa ve bu düzeltme onu dışarı çıkaracaksa dokunulmaz; başlığın görünmemesi, odağın kaybolmasından iyidir.
+    if (cardIn && (b.top - delta < c.top + pad || b.bottom - delta > c.bottom - pad)) return;
+    sc.scrollTop += delta;
   }
 
   function focusEl(el, scope) {

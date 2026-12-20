@@ -2,6 +2,12 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  315: {
+    title: 'Focus no longer jitters scrolling down the home page',
+    items: [
+      'In sections taller than the screen (e.g. "Can\'t decide what to watch?" stacked in portrait), moving the remote down no longer bounces the view down then back up; the focused card stays put',
+    ],
+  },
   314: {
     title: 'Series episodes no longer miscounted as movies',
     items: [

@@ -29,6 +29,12 @@ test('kumanda: satır içinde sağ-sol satırdan çıkmaz (sonda yutulur); odak 
   assert.match(dpad, /sc\.scrollTop > 0 && sc\.scrollTop <= 48\) sc\.scrollTop = 0;/);
 });
 
+test('kumanda: ekrandan uzun bölümde (ör. telefon dikeyinde alt alta dizilen öneriler) başlığı üste sabitleme, odaktaki kartı tekrar ekran dışına itmez', () => {
+  // "Ne izleyeceğine karar veremedin mi?" bölümü telefon dikeyinde üç kartı alt alta dizer ve ekrandan uzun olabilir; revealInScrollParents
+  // odaktaki kartı görünür kıldıktan hemen sonra revealSection'ın bölüm başlığını üste sabitlemesi bu kartı yeniden kırpıyordu.
+  assert.match(dpad, /if \(cardIn && \(b\.top - delta < c\.top \+ pad \|\| b\.bottom - delta > c\.bottom - pad\)\) return;/, 'odaktaki kart zaten görünüyorsa ve düzeltme onu dışarı itecekse dokunulmaz');
+});
+
 test('CSS: tüm kartlar aynı genişlikte; radyo da; "Şaşırt beni" sonucu afiş solda bilgi sağda', () => {
   assert.match(css, /\.home-row-s \.card \{ flex: 0 0 calc\(var\(--hp-h\) \* 2 \/ 3\);/);
   assert.match(css, /\.home-row-s\.rd-s \{ --rd-w: calc\(var\(--hp-h\) \* 2 \/ 3\); \}/);

@@ -2,6 +2,13 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 315,
+    title: 'Anasayfada kumandayla aşağı inerken odak artık kaymıyor',
+    items: [
+      '"Ne izleyeceğine karar veremedin mi?" gibi telefon dikeyinde alt alta dizilen, ekrandan uzun bölümlerde kumandayla aşağı inince görünüm bir aşağı bir yukarı kaymıyor; odaktaki kart yerinde kalıyor',
+    ],
+  },
+  {
     id: 314,
     title: 'Dizi bölümleri artık yanlışlıkla film sayılmıyor',
     items: [
