@@ -345,11 +345,13 @@ export function openMatchDetail(env, m, opts = {}) {
         const lineups = r.lineups || (prev && prev.lineups) || {};
         const stats = r.stats !== undefined ? r.stats : prev ? prev.stats : [];
         const events = st === 'pre' && prev ? prev.events : r.events;
+        // Ayrıntı isteği (scoreboard/olaylar) zaman aşımına uğrarsa ya da hiç yanıt vermezse: gün listesinden (lm) zaten bilinen
+        // skor ve durum boşa düşmesin. Olay/kadro o zaman yine de gösterilmez, ama "ayrıntı yok" yerine en azından skor görünür.
         data = {
           src: 'ls',
-          status: r.status || (prev && prev.status) || null,
-          home: { score: r.home ? r.home.score : prev ? prev.home.score : null },
-          away: { score: r.away ? r.away.score : prev ? prev.away.score : null },
+          status: r.status || (prev && prev.status) || { state: lm.state, text: lm.text, off: lm.off },
+          home: { score: r.home ? r.home.score : prev ? prev.home.score : lm.home.score },
+          away: { score: r.away ? r.away.score : prev ? prev.away.score : lm.away.score },
           venue: '', city: '', attendance: 0, referee: '', intl: [],
           events, lineups, stats,
           evNote: events.length ? '' : r.note || '',

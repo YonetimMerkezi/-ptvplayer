@@ -28,3 +28,11 @@ test('ayrıntı: LiveScore\'da bulunamayan yayın sitesi maçı için Mackolik d
   // maç LiveScore (ya da Mackolik) karşılığıyla canlıdan bitmişe geçince bir tur daha yenilenir (son skor/istatistik için)
   assert.match(det, /if \(\(m\.src === 'ls' \|\| lsFound \|\| mkFound\) && was === 'in' && live\(\) === 'post' && !err\) setTimeout/);
 });
+
+test('ayrıntı: LiveScore gün listesinde maç bulunsa da ayrıntı (scoreboard/olaylar) isteği zaman aşımına uğrarsa gün listesindeki skor ve durum boşa düşmez', () => {
+  // Gerçek örnek: Ankaraspor-Elazığspor (TFF 2. Lig) gün listesinde 0-3/MS olarak geliyordu ama kullanıcının ağında ayrıntı
+  // isteği zaman aşımına uğruyordu; eskiden bu durumda skor da durum da null kalıp "ayrıntı alınamadı" gösteriliyordu.
+  assert.match(det, /status: r\.status \|\| \(prev && prev\.status\) \|\| \{ state: lm\.state, text: lm\.text, off: lm\.off \},/);
+  assert.match(det, /home: \{ score: r\.home \? r\.home\.score : prev \? prev\.home\.score : lm\.home\.score \},/);
+  assert.match(det, /away: \{ score: r\.away \? r\.away\.score : prev \? prev\.away\.score : lm\.away\.score \},/);
+});

@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 319,
+    title: 'Maç ayrıntısı: LiveScore listede bulunan maçta ayrıntı isteği zaman aşımına uğrarsa skor kaybolmuyor',
+    items: [
+      'Gün listesinde maç bulunup da ayrıntı (olay/istatistik) isteği zaman aşımına uğradığında artık liste skorundan gösterilir',
+      'Örnek: Ankaraspor - Elazığspor gibi alt lig maçlarında olay/kadro gelmese de en azından skor ve durum görünür',
+    ],
+  },
+  {
     id: 318,
     title: 'Maç ayrıntısı: LiveScore\'da da bulunamayan alt lig maçında Mackolik denenir',
     items: [

@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  319: {
+    title: 'Match details: score no longer lost when a found LiveScore match\'s detail request times out',
+    items: [
+      'When a match is found in the day list but the detail (events/stats) request times out, the day-list score is now shown',
+      'E.g. in lower-league matches, even without events or lineups, at least the score and status now appear',
+    ],
+  },
   318: {
     title: 'Match details: Mackolik tried when LiveScore doesn\'t have a lower-league match either',
     items: [
