@@ -314,6 +314,12 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     return out && !out.hidden ? out : null;
   };
 
+  // Menü dikey mi (TiviMate tarzı arayüzde ekranın solunda): yüksekliği genişliğinden belirgin büyükse
+  const railVertical = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.height > r.width * 1.5;
+  };
+
   function move(dir, from) {
     // Oynatıcı kilitliyken tek hedef kilit açma düğmesidir: oklar gizli denetimlere değil ona odaklar
     const unlock = doc.body.classList.contains('player-open') && doc.querySelector('#player.locked #pl-unlock:not([hidden])');
@@ -328,8 +334,27 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const railEl = railOf(scope);
     if (railEl && !scope.contains(railEl)) list = list.concat(candidates(railEl));
     if (!list.length) return false;
+    // Sol menü (TiviMate tarzı arayüz: menü dikey, ekranın solunda): menüdeyken yukarı/aşağı yalnız menü öğelerinde gezer, sağ ok içerikte kaldığın
+    // yere döner; içerikteyken yön tuşları menüye girmez, yalnız içeriğin sol ucunda (solda başka öğe kalmayınca) sol ok menüye çıkar.
+    const sideRail = !!cur && !!railEl && visible(railEl) && railVertical(railEl);
+    if (sideRail && railEl.contains(cur)) {
+      if (dir === 'up' || dir === 'down') {
+        const items = list.filter((e) => e !== cur && railEl.contains(e));
+        const i = pickNext(rectOf(cur), items.map(rectOf), dir);
+        if (i >= 0) focusEl(items[i], scope);
+        return true;
+      }
+      if (dir === 'right') {
+        const back = memory.get(scope);
+        const to = back && back.isConnected && visible(back) && !railEl.contains(back) ? back : initialIn(scope);
+        if (to && !railEl.contains(to)) focusEl(to, scope);
+        return true;
+      }
+      return true; // menünün solunda bir şey yok
+    }
+    if (sideRail) list = list.filter((e) => !railEl.contains(e));
     // Üst menü ile içerik ayrı bölgelerdir: sağ/sol ok menüden içeriğe (ya da içerikten menüye) atlamaz
-    const railBox = cur && railEl;
+    const railBox = !sideRail && cur && railEl;
     if (railBox && (dir === 'left' || dir === 'right') && visible(railBox)) {
       // Ana sayfanın sağ üst simgeleri (mikrofon, arama, bildirim, kumanda) menünün yanı sayılır: menünün sağ ucundan ▶ ile geçilir
       const ustte = (e) => railBox.contains(e) || !!(e.closest && e.closest('.nui-top'));
@@ -351,7 +376,14 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     };
     // Yeni arayüzün üst menüsü (#rail): menüdeyken aşağı ok içerikte kaldığın yere döner; içeriğin en üstünde yukarı ok menüye çıkar.
     const rail = railEl;
-    const railOn = !!rail && visible(rail);
+    const railOn = !sideRail && !!rail && visible(rail);
+    // Sol menüye çıkış: menünün bulunulan bölüm öğesi (yoksa ilk öğesi) odaklanır
+    const toSideRail = () => {
+      const items = candidates(railEl);
+      const on = items.find((e) => e.classList.contains('cur')) || items[0];
+      if (on) focusEl(on, scope);
+      return true;
+    };
     // Üst menü → alt satırdaki araç düğmeleri (mikrofon, ara, sırala, kumanda…) → içerik. Menüden aşağı ok önce o satıra iner, tekrar aşağı listeye geçer;
     // listenin en üstünden yukarı ok önce vitrindeki düğmelere (Oynat, Fragman, Sesi aç), oradan araç satırına, sonra menüye çıkar.
     const toolRow = railOn ? list.filter((e) => !rail.contains(e) && e.closest && e.closest('.nui-top, #bar') && !e.closest('#searchbar')) : [];
@@ -432,6 +464,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       if (hrow && scope.contains(hrow)) {
         const next = pass(list.filter((e) => e !== cur && !e.contains(cur) && hrow.contains(e)));
         if (next) focusEl(next, scope);
+        else if (sideRail && dir === 'left' && !pass(list.filter((e) => e !== cur && !hrow.contains(e) && !e.contains(cur) && reachable(e, scope)))) return toSideRail();
         return true;
       }
     }
@@ -467,6 +500,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
           focusEl(outer, scope);
           return true;
         }
+        if (sideRail && dir === 'left' && !target) return toSideRail(); // içeriğin sol ucu: sol menüye çıkılır
         return true;
       }
     }

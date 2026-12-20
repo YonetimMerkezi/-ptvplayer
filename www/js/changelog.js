@@ -2,6 +2,17 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 322,
+    title: 'Yeni: TiviMate tarzı arayüz',
+    items: [
+      'Ayarlar › Ana ekran › Arayüz: Klasik, Yeni ya da TiviMate tarzı',
+      'Soldan açılan menü; açılınca içerik sağa kayar',
+      'TV: solda gruplar, üstte önizleme, altta EPG ızgarası (eksik rehber kısa EPG ile dolar)',
+      'Film/Dizi: solda kategoriler, üstte bilgi, altta afişler',
+      'Oynatırken Tamam kanal listesini açar; telefonda menü ☰',
+    ],
+  },
+  {
     id: 321,
     title: 'Maçlar sayfası: TFF 3. Lig gibi LiveScore\'da hiç olmayan liglerde artık Mackolik de her zaman denenir',
     items: [

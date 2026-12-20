@@ -1,0 +1,54 @@
+// TiviMate tarzı arayüz: saf mantık (tm.js) ve kritik bağlar (kaynak denetimi).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { UI_MODES, uiModeOf, uiModePrefs, tmMenuItems, tmWindowStart, tmProgress, tmPickAction } from '../www/js/tm.js';
+import { railItems } from '../www/js/nui.js';
+
+const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+
+test('arayüz seçimi: Klasik / Yeni arayüz / TiviMate tarzı iki ayar anahtarına gidip gelir', () => {
+  assert.deepEqual(UI_MODES.map(([k]) => k), ['classic', 'nui', 'tm']);
+  for (const [k] of UI_MODES) assert.equal(uiModeOf(uiModePrefs(k)), k);
+  assert.equal(uiModeOf({ newUi: false, tmUi: true }), 'classic', 'yeni arayüz kapalıyken TiviMate da kapalı');
+  assert.equal(uiModeOf({}), 'nui', 'varsayılan yeni arayüz');
+});
+
+test('menü: Ara en üstte, TV/Film/Dizi, uygulamanın kendi bölümleri (Ana sayfa, Bugün, Spor, Çoklu ekran, Medya, Kayıtlar), Ayarlar en sonda; ayrı Rehber yok', () => {
+  const ids = tmMenuItems(railItems({ native: true }), { native: true }).map((x) => x.id);
+  assert.deepEqual(ids, ['search', 'home', 'live', 'movies', 'series', 'today', 'sport', 'multi', 'local', 'rec', 'favs', 'sources']);
+  const web = tmMenuItems(railItems({}), {}).map((x) => x.id);
+  assert.ok(web.includes('radio') && !web.includes('rec') && !web.includes('local'), 'tarayıcıda radyo var, kayıt ve medya merkezi yok');
+  const kid = tmMenuItems(railItems({ kid: true, native: true }), { kid: true, native: true }).map((x) => x.id);
+  assert.ok(!kid.includes('multi') && !kid.includes('rec'), 'çocuk modunda çoklu ekran ve kayıt yok');
+  assert.equal(tmMenuItems(railItems({}), {}).find((x) => x.id === 'live').label, 'TV');
+});
+
+test('ızgara penceresi ve program seçimi', () => {
+  const t = Date.parse('2026-12-20T20:08:00Z');
+  assert.equal(tmWindowStart(t), Date.parse('2026-12-20T19:30:00Z'), 'şimdiden yarım saat önceki yarım saat');
+  const p = { s: t - 600000, e: t + 3000000 };
+  assert.ok(Math.abs(tmProgress(p, t) - 1 / 6) < 1e-9);
+  assert.equal(tmPickAction(p, t), 'play', 'şimdiki program yayını açar');
+  assert.equal(tmPickAction({ s: t + 60000, e: t + 120000 }, t), 'details', 'gelecek program ayrıntı/hatırlatıcı açar');
+  assert.equal(tmPickAction(null, t), 'play', 'programı bilinmeyen kanal da açılır');
+});
+
+test('bağlar: ekranlar, önizleme penceresi, rehberi olmayan kanallara kısa EPG, oynatıcıda Tamam ile kanal listesi, sol menü kumandası', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /const tmOn = \(\) => nuiOn\(\) && setting\('tmUi'\);/);
+  assert.match(app, /if \(tmLiveTab\) return renderTmLive\(v\);/);
+  assert.match(app, /if \(tmOn\(\) && \(S\.tab === 'movies' \|\| S\.tab === 'series'\)\) return renderTmVod\(v, TAB_KIND\[S\.tab\]\);/);
+  assert.match(app, /if \(el && \(splitOn\(\) \|\| tmOn\(\)\) && S\.tab === 'live'\) \{/, 'önizleme yayını TiviMate penceresinde');
+  assert.match(app, /return l\.length \? l : shortEpgCache\.get\(sid\(\) \+ ':' \+ it\.id\) \|\| \[\];/, 'tam rehberde olmayan kanal kısa EPG ile dolar');
+  assert.match(app, /shortEpgCache\.set\(key, await loadShortEpg\(src, net, it, 12\)\);/);
+  assert.match(app, /if \(tmLive\(\)\) tmDrawGuide\(\); \/\/ TiviMate tarzı: rehber gelince ızgara programlarla dolar/);
+  assert.match(app, /okOpensChannels: \(\) => tmOn\(\),/);
+  assert.match(kaynak('www/js/player-ui.js'), /live && env\.okOpensChannels && env\.okOpensChannels\(\) && chpAvailable\(\)\) chpOpen\(\);/);
+  const dpad = kaynak('www/js/dpad.js');
+  assert.match(dpad, /const sideRail = !!cur && !!railEl && visible\(railEl\) && railVertical\(railEl\);/);
+  assert.match(dpad, /if \(sideRail && dir === 'left' && !target\) return toSideRail\(\);/, 'içeriğin sol ucunda sol ok menüye çıkar');
+  assert.match(kaynak('www/index.html'), /<link rel="stylesheet" href="css\/tm\.css">/);
+  const css = kaynak('www/css/tm.css');
+  assert.equal(/(?<![-\w])inset\s*:/.test(css), false, 'eski WebView: inset kısayolu yok');
+});

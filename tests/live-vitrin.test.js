@@ -50,7 +50,7 @@ test('Canlı TV (yeni arayüz): vitrinli satırlar, favoriler satırı, splitOn,
   const app = kaynak('www/js/app.js');
   assert.match(app, /const splitOn = \(\) => S\.split && !nuiOn\(\);/, 'yeni arayüzde sol listeli önizleme bölmesi yok');
   assert.doesNotMatch(app.replace(/const splitOn = [^\n]*/, ''), /\bS\.split\b[^\n]*(&& S\.tab === 'live'|\.list && S\.pv)/, 'S.split doğrudan değil splitOn() ile okunur');
-  assert.match(app, /const liveVitrin = \(kind\) => kind === 'live' && nuiOn\(\);/);
+  assert.match(app, /const liveVitrin = \(kind\) => kind === 'live' && nuiOn\(\) && !tmOn\(\);/); // TiviMate tarzında Canlı TV kendi ekranıdır
   assert.match(app, /if \(liveVitrin\(kind\)\) return !S\.catEdit && !S\.catFilter \? 'rows' : 'cats';/, 'Canlı TV de film gibi satır kipinde; düzenleme ve kategori süzgeci klasik listeyi açar');
   assert.match(app, /if \(liveVitrin\(kind\)\) return mode === 'rows' \|\| mode === 'items';/, 'kanal vitrini satırlarda ve kategori içinde açık');
   assert.match(app, /if \(kind === 'live'\) \{\s*const n = favLiveItems\(\)\.length;\s*if \(n\) out\.unshift\(\{ id: '__fav', name: 'Favoriler', count: n, special: true \}\);/, 'Favoriler en üst satır');

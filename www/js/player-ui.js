@@ -2612,6 +2612,7 @@ export function createPlayerUI({ engine, player, env }) {
     }
     else if (k === 'Enter' && !e.target.closest('button') && !ui.classList.contains('show') && !q('#pl-intro').hidden) q('#pl-intro').click(); // kumanda: Tamam, görünen intro düğmesine basar
     else if (k === 'Enter' && !e.target.closest('button') && !ui.classList.contains('show') && !q('#pl-nextup').hidden) q('#nu-now').click(); // kumanda: Tamam, sonraki bölümü hemen açar
+    else if (k === 'Enter' && !e.target.closest('button') && !ui.classList.contains('show') && live && env.okOpensChannels && env.okOpensChannels() && chpAvailable()) chpOpen(); // TiviMate tarzı: Tamam kanal listesini açar
     else if (k === 'Enter' && !e.target.closest('button')) {
       if (ui.classList.contains('show')) player.toggle();
       else revealControls();

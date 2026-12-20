@@ -122,10 +122,10 @@ test('vitrin: ilk film/dizi seçilir (devam → film → dizi); canlı kutu vitr
 
 test('bağlantı: ayar varsayılan açık, Pro kapılı; menü kabuğu, ana sayfa satır sırası ve D-pad geçişi yerinde', () => {
   const app = kaynak('www/js/app.js');
-  assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false \};/);
+  assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false, tmUi: false \};/);
   assert.match(app, /const nuiOn = \(\) => setting\('newUi'\) && proOk\('rows'\);/);
-  assert.match(app, /chkRow\('newUi', 'Yeni arayüz', '[^']*', 'rows'\)/);
-  assert.match(app, /if \(nu && !needPro\('rows'\)\) return;/, 'Pro olmadan açılmaz');
+  assert.match(app, /selRow\('g-ui', 'Arayüz', '[^']*', optionsHtml\(UI_MODES, uiModeOf\(\{ newUi: setting\('newUi'\), tmUi: setting\('tmUi'\) \}\)\), true\)/); // Klasik / Yeni arayüz / TiviMate tarzı
+  assert.match(app, /if \(want !== 'classic' && !needPro\('rows'\)\) \{/, 'Pro olmadan açılmaz');
   // satır sırası “Bölüm sırası” ayarından gelir (yeni arayüzün kendi kaydı); varsayılan: devam, canlı, filmler+diziler, vizyon, karar veremedin, radyo
   const body = app.slice(app.indexOf('function nuiHomeHtml'), app.indexOf('// Ana ekran kutuları ve kumanda renkli tuşları'));
   assert.match(body, /normalizeOrder\(store\.pref\(homeOrderKey\('nui'\), \[\]\), 'nui'\)\.map\(\(id\) => sections\[id\] \|\| ''\)\.join\(''\)/);
@@ -177,14 +177,14 @@ test('menü: yatayda her sayfanın üstünde, hep aynı yerde ve boyda hap (simg
   assert.ok(html.indexOf('<nav id="rail"') < html.indexOf('<div id="app">'), 'menü #app dışında: alt sayfaların da üstünde durur');
   assert.match(app, /'<div class="rail-nav" data-hrow>'/, 'menüde ◀▶ yalnız menüde gezer');
   assert.match(app, /<button class="rail-it\$\{x\.wide \? ' lb' : ''\}" type="button" data-rail="\$\{x\.id\}" aria-label="\$\{esc\(x\.label\)\}">\$\{icon\(x\.icon\)\}<span>\$\{esc\(x\.short\)\}<\/span>/, 'tam ad erişilebilirlik etiketinde, kısa ad görünür');
-  assert.match(app, /'<div class="rail-logo brand-logo" aria-hidden="true"><i class="brand-z"><\/i><\/div>'/);
+  assert.match(app, /'<div class="rail-logo brand-logo" aria-hidden="true"><i class="brand-z"><\/i><b class="rail-brand">Zevora<\/b><\/div>'/);
   assert.match(app, /const cur = nav && \$\('\.rail-it\.cur', nav\);\n\s+if \(cur && tasar\)/, 'kayan menüde bulunulan bölüm görünür alanda');
   assert.doesNotMatch(app, /rail\.style\.padding(Left|Right)/, 'menü üst çubuğa ya da simgelere göre kaymaz, daralmaz');
   assert.match(rail, /html\[data-nui\] #app \{ padding-top: calc\(var\(--rail-top\) \+ var\(--rail-h\)\); \}/, 'içerik (üst çubuk dahil) menünün altından başlar');
   assert.match(rail, /html\.tv\[data-nui\] #app \{ padding-top: calc\(var\(--rail-top\) \+ var\(--rail-h\)\); \}/);
   assert.match(kaynak('www/js/dpad.js'), /function railReveal\(el\) \{/, 'kumandada odaklanan menü öğesi görünür alana gelir');
-  assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false \};/);
-  assert.match(app, /root\.toggleAttribute\('data-nui-hide', on && setting\('newUiHideHome'\) && S\.tab === 'home'\)/);
+  assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false, tmUi: false \};/);
+  assert.match(app, /root\.toggleAttribute\('data-nui-hide', on && !tm && setting\('newUiHideHome'\) && S\.tab === 'home'\)/);
   assert.match(app, /chkRow\('newUiHideHome', 'Ana sayfada menüyü gizle'/);
   assert.doesNotMatch(app, /RAIL_MINI_KEY|railMini|data-rail="fold"|classList\.add\('fold'\)/);
   assert.match(app, /for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n      if \(b\.dataset\.rail === 'search'\)/, 'menüden bölüme geçmek açık alt sayfaları kapatır');
@@ -207,8 +207,8 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   const css = kaynak('www/css/app.css');
   const sh = kaynak('www/js/shelves.js');
   const vl = kaynak('www/js/vlist.js');
-  assert.match(app, /for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n\s+if \(b\.dataset\.rail === 'search'\) return globalSearch\(\);\n\s+railOpen = '';\n\s+railOpenPg = null;\n\s+goTo\(b\.dataset\.rail\);\n[^\n]*railOpen = b\.dataset\.rail;[^\n]*\n\s+if \(!dpad\.isKbd\(\)\) b\.blur\(\);/, 'kumandada odak menüde kalır (bölümler arasında hızlı gezilir); alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur');
-  assert.match(app, /const cur = railOpen \|\| railActive\(S\.tab\);/);
+  assert.match(app, /for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n\s+if \(b\.dataset\.rail === 'search'\) \{\n\s+tmMenuClose\(\);\n\s+return globalSearch\(\);\n\s+\}\n\s+railOpen = '';\n\s+railOpenPg = null;\n\s+tmMenuClose\(\);[^\n]*\n\s+goTo\(b\.dataset\.rail\);\n[^\n]*railOpen = b\.dataset\.rail;[^\n]*\n\s+if \(!dpad\.isKbd\(\)\) b\.blur\(\);/, 'kumandada odak menüde kalır (bölümler arasında hızlı gezilir); alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur');
+  assert.match(app, /const cur = railOpen \|\| railActive\(S\.tab\) \|\| \(S\.tab === 'multi' \? 'multi' : ''\);/);
   assert.match(app, /else if \(!railOpenPg\.isConnected \|\| railOpenPg\.classList\.contains\('is-closing'\)\) \{ railOpen = ''; railOpenPg = null; \}/, 'sayfa kapanınca ana sekmeye döner');
   assert.match(app, /new MutationObserver\(\(\) => \{\n\s+syncPg\(\);\n\s+syncRailCur\(\);\n\s+\}\)\.observe\(\$\('#sheets'\)/, 'sayfa açılıp kapanınca menü işareti güncellenir');
   assert.doesNotMatch(dpad, /leaveRail|leaveUntil/, 'menüden içeriğe otomatik geçiş yok');
@@ -323,7 +323,7 @@ test('bağlantı: vitrin dönüşü odaktaki kutu vitrindeyse durur ve zamanlay�
 
 test('varsayılanlar: yeni arayüz açık, “menüyü gizle” kapalı; vitrinli satır görünümü otomatikte açık', () => {
   const app = kaynak('www/js/app.js');
-  assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false \};/);
+  assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false, tmUi: false \};/);
   // film/dizi: görünüm 'auto' iken ve TV vitrini kapatılmamışsa vitrinli satırlar
   assert.match(app, /set\.mvView/);
   assert.match(app, /set\.tvHero/);

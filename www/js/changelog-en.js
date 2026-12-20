@@ -2,6 +2,16 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  322: {
+    title: 'New: TiviMate-style interface',
+    items: [
+      'Settings › Home screen › Interface: Classic, New or TiviMate style',
+      'Left menu; opening it pushes the content right',
+      'TV: groups on the left, preview on top, EPG grid below (missing guide filled with short EPG)',
+      'Movies/Series: categories on the left, info on top, posters below',
+      'During playback OK opens the channel list; on phones the menu is ☰',
+    ],
+  },
   321: {
     title: 'Matches page: Mackolik is now always tried for leagues LiveScore doesn\'t carry (e.g. Turkish 3rd League)',
     items: [
