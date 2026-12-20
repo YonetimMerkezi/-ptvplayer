@@ -1025,10 +1025,14 @@ export function openSports(env) {
   }
 
   function recompute() {
+    // LiveScore ve Mackolik'in o günkü listeleri birlikte kullanılır (yalnız biri değil): LiveScore'un ağ isteği başarılı olsa
+    // bile içeriği her ligi kapsamayabilir (ör. TFF 3. Lig). Çakışan maçlar aşağıdaki collapseDuplicates'te LiveScore lehine tek maça iner.
     const ls = [];
     for (const d of new Set([...lsDays.keys(), ...mkDays.keys()])) {
-      const v = dayList(d);
-      if (v) ls.push(...v.matches);
+      const l = lsDays.get(d);
+      const k = mkDays.get(d);
+      if (l) ls.push(...l.matches);
+      if (k) ls.push(...k.matches);
     }
     const base = ls.length ? mergeSources(espn, ls).matches : espn;
     const rows = [];
@@ -1160,7 +1164,10 @@ export function openSports(env) {
     }
   }
 
-  // Bir günün ikinci kaynak listesi: önce LiveScore; alınamazsa (ya da kısa süre önce alınamamışsa) Türkiye ligleri için Mackolik. Aynı gün için indirme sürüyorsa onu bekler.
+  // Bir günün ikinci kaynak listesi: LiveScore + (Türkiye ligleri için) her zaman ayrıca Mackolik. LiveScore'un ağ isteği başarılı
+  // olması, içeriğinin her ligi kapsadığı anlamına gelmez (ör. TFF 3. Lig LiveScore'da hiç yok): bu yüzden Mackolik yalnız
+  // LiveScore tamamen başarısız olduğunda değil, her seferinde de denenir; recompute() ikisini birleştirir, çakışan maçlarda
+  // LiveScore'unki kalır (collapseDuplicates). Aynı gün için indirme sürüyorsa onu bekler.
   function loadLs(d) {
     if (lsPending.has(d)) return lsPending.get(d);
     lsBusy++;
@@ -1186,9 +1193,10 @@ export function openSports(env) {
           lsDownAt = now();
         }
       }
-      if (!lsOk) {
-        // Yedekler: Mackolik (Türkiye ligleri) + sunucudaki fikstür (API-Football: büyük ligler, UEFA, milli maçlar; dosya varsa). Çift maçlar recompute'ta tek olur.
-        const af = await loadFiksturDay({ net, dayMs: d, now: now() }).then((r) => r.matches, () => []);
+      {
+        // Mackolik (Türkiye ligleri) her zaman; LiveScore başarısızsa ayrıca sunucudaki fikstür (API-Football: büyük ligler, UEFA, milli
+        // maçlar; dosya varsa). Çift maçlar recompute'ta tek olur (collapseDuplicates, LiveScore > Mackolik > fikstür > yayın sitesi).
+        const af = lsOk ? [] : await loadFiksturDay({ net, dayMs: d, now: now() }).then((r) => r.matches, () => []);
         try {
           const r = await loadMackolikDay({ net, dayMs: d, now: now() });
           mkDays.delete(d);

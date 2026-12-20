@@ -57,3 +57,15 @@ test('genel kural sınırları: aynı saatte bir takım iki maç oynayamaz (raki
   const row2 = { ...row, t: T + 3 * 3600e3, title: 'Hatayspor - Alanyaspor Süper Lig' };
   assert.equal(mergeSe([sk('Bolu Belediyespor')], [row2]).length, 2, 'yayın satırı başka saatteki maç');
 });
+
+test('maçlar sayfası: Mackolik artık yalnız LiveScore tamamen başarısız olduğunda değil, her seferinde de denenir (ör. TFF 3. Lig LiveScore\'da hiç yok)', () => {
+  // Gerçek örnek: Bucaspor-Eskişehirspor, Karşıyaka-Akşehirspor (TFF 3. Lig) LiveScore'un o günkü yanıtında hiç yoktu (lig kapsam dışı),
+  // ama LiveScore isteği ağ olarak başarılıydı; eskiden bu durumda Mackolik hiç denenmiyor, bu maçlar skorsuz kalıyordu.
+  assert.match(ui, /const af = lsOk \? \[\] : await loadFiksturDay\(\{ net, dayMs: d, now: now\(\) \}\)\.then\(\(r\) => r\.matches, \(\) => \[\]\);/);
+  assert.doesNotMatch(ui, /if \(!lsOk\) \{\s*\n\s*\/\/ Yedekler: Mackolik/, 'Mackolik artık yalnız !lsOk koşuluna bağlı değil');
+});
+
+test('maçlar sayfası: recompute LiveScore ve Mackolik günlük listelerini birlikte kullanır (yalnız birini değil)', () => {
+  assert.match(ui, /if \(l\) ls\.push\(\.\.\.l\.matches\);/);
+  assert.match(ui, /if \(k\) ls\.push\(\.\.\.k\.matches\);/);
+});

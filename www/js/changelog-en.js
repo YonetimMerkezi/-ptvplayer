@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  321: {
+    title: 'Matches page: Mackolik is now always tried for leagues LiveScore doesn\'t carry (e.g. Turkish 3rd League)',
+    items: [
+      'Even when the LiveScore request itself succeeds, Mackolik is now also tried for a league LiveScore has no data for at all',
+      'Previously Mackolik was only tried when the LiveScore request failed outright, leaving such matches permanently scoreless in the list',
+    ],
+  },
   320: {
     title: 'Matches page: score/logo lookup for broadcast-site matches is no longer a single attempt',
     items: [

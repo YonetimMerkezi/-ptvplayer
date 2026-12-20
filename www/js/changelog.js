@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 321,
+    title: 'Maçlar sayfası: TFF 3. Lig gibi LiveScore\'da hiç olmayan liglerde artık Mackolik de her zaman denenir',
+    items: [
+      'LiveScore isteği ağ olarak başarılı olsa da LiveScore\'da hiç olmayan bir lig (ör. TFF 3. Lig) için artık Mackolik de denir',
+      'Eskiden Mackolik yalnız LiveScore isteği tamamen başarısız olduğunda deneniyordu; bu liglerdeki maçlar listede hep skorsuz kalıyordu',
+    ],
+  },
+  {
     id: 320,
     title: 'Maçlar sayfası: yayın sitesinden gelen maçlar için skor/logo denemesi artık tek seferle sınırlı değil',
     items: [
