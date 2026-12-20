@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 318,
+    title: 'Maç ayrıntısı: LiveScore\'da da bulunamayan alt lig maçında Mackolik denenir',
+    items: [
+      'TFF 2/3. Lig gibi LiveScore\'un da zayıf kaldığı maçlarda artık Mackolik ikinci bir kaynak olarak denenir',
+      'Orada bulunursa olay ve kadro olmasa da en azından skor ve durum "ayrıntı yok" yerine gösterilir',
+    ],
+  },
+  {
     id: 317,
     title: 'Maç ayrıntısı: ESPN\'in bilmediği liglerde artık boşuna denenmiyor',
     items: [

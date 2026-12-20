@@ -14,3 +14,17 @@ test('ayrıntı: ESPN özeti yalnız bilinen 12 ESPN liginde denenir; bilinmeyen
   assert.match(det, /\} else if \(leagueOf\(m\.lg\)\) data = await loadSummary\(\{ net: env\.net, match: m, base \}\);/);
   assert.match(det, /else data = \{ status: null, home: \{ score: null \}, away: \{ score: null \}, venue: '', city: '', attendance: 0, referee: '', events: \[\], lineups: \{\}, intl: \[\], empty: true, lsOnly: true, evNote: lsNote \};/);
 });
+
+test('ayrıntı: LiveScore\'da bulunamayan yayın sitesi maçı için Mackolik de denenir (ör. TFF 2/3. Lig); orada bulunursa en azından skor ve durum gösterilir', () => {
+  // "Farklı bir kaynak bul" geri bildirimi: LiveScore'un da zayıf kaldığı alt liglerde (TFF 2/3. Lig) Mackolik ikinci bir
+  // yedek olarak denenir; bulunursa olay/kadro olmasa da skor ve durum "ayrıntı yok" yerine gösterilir.
+  assert.match(det, /let mkFound = null; \/\/ LiveScore'da da bulunamayan yayın sitesi maçının Mackolik karşılığı/);
+  assert.match(det, /if \(!lm && !mkFound && \(m\.src === 'se' \|\| m\.src === 'tsdb'\) && m\.t - now\(\) < LS_LOOKAHEAD_MS && \(force \|\| !mkTriedAt \|\| now\(\) - mkTriedAt > LS_RETRY_MS\)\) \{/);
+  assert.match(det, /mkFound = findLsMatch\(m, c\.matches\);/);
+  assert.match(det, /\} else if \(!lm && mkFound\) \{/);
+  assert.match(det, /data = \{ status: \{ state: mkFound\.state, text: mkFound\.text, off: mkFound\.off \}, home: \{ score: mkFound\.home\.score \}, away: \{ score: mkFound\.away\.score \},.*lsOnly: true, evNote: '' \};/);
+  // Mackolik'te de bulunamazsa eski "ayrıntı yok" notu Mackolik'in nedenini de kullanabilir
+  assert.match(det, /evNote: lsNote \|\| mkNote \};/);
+  // maç LiveScore (ya da Mackolik) karşılığıyla canlıdan bitmişe geçince bir tur daha yenilenir (son skor/istatistik için)
+  assert.match(det, /if \(\(m\.src === 'ls' \|\| lsFound \|\| mkFound\) && was === 'in' && live\(\) === 'post' && !err\) setTimeout/);
+});

@@ -80,6 +80,9 @@ export function openMatchDetail(env, m, opts = {}) {
   let lsFound = null; // yayın sitesi maçının LiveScore karşılığı: bulunursa skor, olay, kadro ve istatistik oradan gelir
   let lsNote = '';
   let lsTriedAt = 0;
+  let mkFound = null; // LiveScore'da da bulunamayan yayın sitesi maçının Mackolik karşılığı: bulunursa en azından skor ve durum oradan gelir
+  let mkNote = '';
+  let mkTriedAt = 0;
   let nRefresh = 0; // LiveScore yoklama sayacı: kadro ve istatistik her turda değil, seyrek istenir (istek sayısı kontrol altında)
   let data = null;
   let loading = false;
@@ -297,6 +300,24 @@ export function openMatchDetail(env, m, opts = {}) {
           lsNote = `LiveScore: ${(e && (e.detail || e.message)) || 'alınamadı'}`;
         }
       }
+      // LiveScore'da da bulunamadıysa (ör. TFF 2/3. Lig gibi LiveScore'un da zayıf kaldığı bir lig): Mackolik'te aranır.
+      // Mackolik olay/kadro vermez ama Türkiye'deki alt ligleri de kapsar; hiç veri yoktan en azından skor ve durum iyidir.
+      if (!lm && !mkFound && (m.src === 'se' || m.src === 'tsdb') && m.t - now() < LS_LOOKAHEAD_MS && (force || !mkTriedAt || now() - mkTriedAt > LS_RETRY_MS)) {
+        mkTriedAt = now();
+        try {
+          const d = dayStart(m.t);
+          let c = mkDayCache.get(d);
+          if (!c || now() - c.at > MK_DAY_FRESH_MS) {
+            const r = await loadMackolikDay({ net: env.net, dayMs: d, now: now() });
+            c = { at: now(), matches: r.matches };
+            mkDayCache.set(d, c);
+          }
+          mkFound = findLsMatch(m, c.matches);
+          mkNote = mkFound ? '' : 'Mackolik listesinde de bu maç bulunamadı';
+        } catch (e) {
+          mkNote = `Mackolik: ${(e && (e.detail || e.message)) || 'alınamadı'}`;
+        }
+      }
       if (mk) {
         const d = dayStart(m.t);
         let c = mkDayCache.get(d);
@@ -307,8 +328,11 @@ export function openMatchDetail(env, m, opts = {}) {
         }
         const f = c.matches.find((x) => x.id === m.id);
         data = { status: f ? { state: f.state, text: f.text, off: f.off } : null, home: { score: f ? f.home.score : null }, away: { score: f ? f.away.score : null }, venue: '', city: '', attendance: 0, referee: '', events: [], lineups: {}, intl: [], empty: true, lsOnly: true, evNote: '' };
+      } else if (!lm && mkFound) {
+        // Mackolik karşılığı bulundu: olay/kadro/istatistik yok ama skor ve durum güvenilir (mk kaynağındaki doğrudan maçla aynı gösterim).
+        data = { status: { state: mkFound.state, text: mkFound.text, off: mkFound.off }, home: { score: mkFound.home.score }, away: { score: mkFound.away.score }, venue: '', city: '', attendance: 0, referee: '', events: [], lineups: {}, intl: [], empty: true, lsOnly: true, evNote: '' };
       } else if (!lm && lite) {
-        data = { status: null, home: { score: null }, away: { score: null }, venue: '', city: '', attendance: 0, referee: '', events: [], lineups: {}, intl: [], empty: true, lsOnly: true, evNote: lsNote };
+        data = { status: null, home: { score: null }, away: { score: null }, venue: '', city: '', attendance: 0, referee: '', events: [], lineups: {}, intl: [], empty: true, lsOnly: true, evNote: lsNote || mkNote };
       } else if (lm) {
         // LiveScore maçı: durum+skor+olaylar her turda; kadro (oyuncu değişiklikleri dahil) 3 turda bir, istatistik 4 turda bir; başlamamış maçta yalnız kadro.
         const prev = data && data.src === 'ls' ? data : null;
@@ -355,7 +379,7 @@ export function openMatchDetail(env, m, opts = {}) {
     drawBody();
     drawStatus();
     // LiveScore maçı bu turda bitti: yoklama durur; kadro ve istatistiğin son hâli için bir tur daha yenilenir
-    if ((m.src === 'ls' || lsFound) && was === 'in' && live() === 'post' && !err) setTimeout(() => root.isConnected && refresh(), 1500);
+    if ((m.src === 'ls' || lsFound || mkFound) && was === 'in' && live() === 'post' && !err) setTimeout(() => root.isConnected && refresh(), 1500);
   }
 
   root.addEventListener('click', (e) => {

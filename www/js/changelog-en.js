@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  318: {
+    title: 'Match details: Mackolik tried when LiveScore doesn\'t have a lower-league match either',
+    items: [
+      'For matches in leagues LiveScore also covers poorly (e.g. Turkish 2nd/3rd League), Mackolik is now tried as a second source',
+      'If found there, at least the score and status show instead of "no details available", even without events or lineups',
+    ],
+  },
   317: {
     title: 'Match details no longer waste time on leagues ESPN doesn\'t track',
     items: [
