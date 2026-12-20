@@ -2,6 +2,14 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 320,
+    title: 'Maçlar sayfası: yayın sitesinden gelen maçlar için skor/logo denemesi artık tek seferle sınırlı değil',
+    items: [
+      'LiveScore/Mackolik karşılığı ilk denemede ağ hatasıyla bulunamayan maç artık kalkıştan sonraki 3 saat boyunca yeniden denenir',
+      'Eskiden bu tek seferlik hatadan sonra o maç elle yenileyene kadar listede skorsuz ve logosuz kalıyordu',
+    ],
+  },
+  {
     id: 319,
     title: 'Maç ayrıntısı: LiveScore listede bulunan maçta ayrıntı isteği zaman aşımına uğrarsa skor kaybolmuyor',
     items: [

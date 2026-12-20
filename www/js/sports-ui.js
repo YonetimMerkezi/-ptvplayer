@@ -1254,7 +1254,10 @@ export function openSports(env) {
   // bittikten sonra bile "16:00" olarak kalırdı (yalnız kalkıştan sonraki 1 dakika yenileniyordu, uygulama o sırada açık değilse sonuç hiç gelmezdi).
   const BAYAT_MS = 3 * 3600e3;
   const bayatMi = (m) => m.state === 'pre' && !m.off && m.t - now() < 10 * 60e3 && m.t - now() > -BAYAT_MS;
-  const lsLiveDay = (d) => matchesOnDay(matches, d).some((m) => (m.src === 'ls' || m.src === 'mk') && (m.state === 'in' || bayatMi(m)));
+  // Yayın sitesinden gelip henüz LiveScore/Mackolik karşılığı bulunamamış maç (src:'se'/'tsdb') da sayılır: ilk denemede ağ hatasıyla
+  // eşleşemediyse (detay sayfası açılınca ayrı bir deneme ile skorun geldiği görülüyor), liste de kalkıştan sonraki 3 saat boyunca
+  // yeniden dener; yoksa tek seferlik bir ağ hatasından sonra o maç elle yenileyene kadar hiç skor/logo almazdı.
+  const lsLiveDay = (d) => matchesOnDay(matches, d).some((m) => (m.src === 'ls' || m.src === 'mk' || m.src === 'se' || m.src === 'tsdb') && (m.state === 'in' || bayatMi(m)));
 
   // Kayıtlı bütün LiveScore günlerindeki canlı maçların durumu/skoru tazelenir (gece yarısını geçen maçlar dünün listesindedir)
   async function patchLsDays() {
@@ -1449,7 +1452,9 @@ export function openSports(env) {
       clearInterval(timer);
       return;
     }
-    const soon = matches.some((m) => m.src !== 'se' && bayatMi(m));
+    // 'se' (yayın sitesi) kaynaklı maçlar da dahil: ilk denemede LiveScore/Mackolik'e ulaşılamadıysa kalkıştan sonraki 3 saat
+    // boyunca (bayatMi'nin kapsadığı süre) periyodik olarak yeniden denenir; yoksa o maç elle yenileyene kadar skorsuz kalırdı.
+    const soon = matches.some((m) => bayatMi(m));
     if (hasLive(matches) || soon) refresh({ quiet: true });
   }
 

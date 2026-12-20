@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  320: {
+    title: 'Matches page: score/logo lookup for broadcast-site matches is no longer a single attempt',
+    items: [
+      'A match whose LiveScore/Mackolik match failed once due to a network error is now retried for 3 hours after kickoff',
+      'Previously, after that one failure the match stayed scoreless and logo-less in the list until manually refreshed',
+    ],
+  },
   319: {
     title: 'Match details: score no longer lost when a found LiveScore match\'s detail request times out',
     items: [

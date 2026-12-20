@@ -22,8 +22,10 @@ test('Amed SFK / Amedspor / Amed SK / Amed aynı takımdır; iki kaynaktaki kopy
 test('başlamış olması gereken ama "başlamadı" görünen maç: dakikalık yenileme ve LiveScore günü bunu ister (3 saate kadar)', () => {
   assert.match(ui, /const BAYAT_MS = 3 \* 3600e3;/);
   assert.match(ui, /const bayatMi = \(m\) => m\.state === 'pre' && !m\.off && m\.t - now\(\) < 10 \* 60e3 && m\.t - now\(\) > -BAYAT_MS;/);
-  assert.match(ui, /const lsLiveDay = \(d\) => matchesOnDay\(matches, d\)\.some\(\(m\) => \(m\.src === 'ls' \|\| m\.src === 'mk'\) && \(m\.state === 'in' \|\| bayatMi\(m\)\)\);/);
-  assert.match(ui, /const soon = matches\.some\(\(m\) => m\.src !== 'se' && bayatMi\(m\)\);/);
+  // src:'se'/'tsdb' (yayın sitesinden gelip henüz LiveScore/Mackolik karşılığı bulunamamış) maçlar da dahildir: ilk denemede
+  // ağ hatasıyla eşleşemediyse, ayrıntı sayfası gibi liste de kalkıştan sonraki 3 saat boyunca yeniden dener.
+  assert.match(ui, /const lsLiveDay = \(d\) => matchesOnDay\(matches, d\)\.some\(\(m\) => \(m\.src === 'ls' \|\| m\.src === 'mk' \|\| m\.src === 'se' \|\| m\.src === 'tsdb'\) && \(m\.state === 'in' \|\| bayatMi\(m\)\)\);/);
+  assert.match(ui, /const soon = matches\.some\(\(m\) => bayatMi\(m\)\);/);
   assert.doesNotMatch(ui, /m\.t - now\(\) > -60e3/, 'eski 1 dakikalık pencere kalmadı');
 });
 
