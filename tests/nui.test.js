@@ -124,8 +124,10 @@ test('bağlantı: ayar varsayılan açık, Pro kapılı; menü kabuğu, ana sayf
   const app = kaynak('www/js/app.js');
   assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false, tmUi: false \};/);
   assert.match(app, /const nuiOn = \(\) => setting\('newUi'\) && proOk\('rows'\);/);
-  assert.match(app, /selRow\('g-ui', 'Arayüz', '[^']*', optionsHtml\(UI_MODES, uiModeOf\(\{ newUi: setting\('newUi'\), tmUi: setting\('tmUi'\) \}\)\), true\)/); // Klasik / Yeni arayüz / TiviMate tarzı
-  assert.match(app, /if \(want !== 'classic' && !needPro\('rows'\)\) \{/, 'Pro olmadan açılmaz');
+  assert.match(app, /chkRow\('newUi', 'Yeni arayüz', '[^']*', 'rows'\)/);
+  assert.match(app, /card\('tm', 'TiviMate tarzı', '[^']*'\)/, 'Ayarlar › Arayüz: TiviMate tarzı üçüncü kart');
+  assert.match(app, /if \(nu && !needPro\('rows'\)\) return;/, 'Pro olmadan açılmaz');
+  assert.match(app, /if \(want !== 'classic' && !needPro\('rows'\)\) return; \/\/ yeni arayüz ve TiviMate tarzı Pro kapısındadır/);
   // satır sırası “Bölüm sırası” ayarından gelir (yeni arayüzün kendi kaydı); varsayılan: devam, canlı, filmler+diziler, vizyon, karar veremedin, radyo
   const body = app.slice(app.indexOf('function nuiHomeHtml'), app.indexOf('// Ana ekran kutuları ve kumanda renkli tuşları'));
   assert.match(body, /normalizeOrder\(store\.pref\(homeOrderKey\('nui'\), \[\]\), 'nui'\)\.map\(\(id\) => sections\[id\] \|\| ''\)\.join\(''\)/);
@@ -207,14 +209,14 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   const css = kaynak('www/css/app.css');
   const sh = kaynak('www/js/shelves.js');
   const vl = kaynak('www/js/vlist.js');
-  assert.match(app, /for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n\s+if \(b\.dataset\.rail === 'search'\) \{\n\s+tmMenuClose\(\);\n\s+return globalSearch\(\);\n\s+\}\n\s+railOpen = '';\n\s+railOpenPg = null;\n\s+tmMenuClose\(\);[^\n]*\n\s+goTo\(b\.dataset\.rail\);\n[^\n]*railOpen = b\.dataset\.rail;[^\n]*\n\s+if \(!dpad\.isKbd\(\)\) b\.blur\(\);/, 'kumandada odak menüde kalır (bölümler arasında hızlı gezilir); alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur');
+  assert.match(app, /for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n\s+if \(b\.dataset\.rail === 'search'\) \{\n\s+tmMenuClose\(\);\n\s+return globalSearch\(\);\n\s+\}\n\s+railOpen = '';\n\s+railOpenPg = null;\n\s+tmMenuClose\(\);[^\n]*\n(?:[^\n]*\n){2,4}?[^\n]*goTo\(b\.dataset\.rail\);\n\s+if \(tmIn\) requestAnimationFrame\(\(\) => tmEnterSection\(\)\);\n[^\n]*railOpen = b\.dataset\.rail;[^\n]*\n\s+if \(!dpad\.isKbd\(\)\) b\.blur\(\);/, 'kumandada odak menüde kalır (bölümler arasında hızlı gezilir); alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur');
   assert.match(app, /const cur = railOpen \|\| railActive\(S\.tab\) \|\| \(S\.tab === 'multi' \? 'multi' : ''\);/);
   assert.match(app, /else if \(!railOpenPg\.isConnected \|\| railOpenPg\.classList\.contains\('is-closing'\)\) \{ railOpen = ''; railOpenPg = null; \}/, 'sayfa kapanınca ana sekmeye döner');
   assert.match(app, /new MutationObserver\(\(\) => \{\n\s+syncPg\(\);\n\s+syncRailCur\(\);\n\s+\}\)\.observe\(\$\('#sheets'\)/, 'sayfa açılıp kapanınca menü işareti güncellenir');
   assert.doesNotMatch(dpad, /leaveRail|leaveUntil/, 'menüden içeriğe otomatik geçiş yok');
   assert.match(dpad, /if \(!kept && !booted && startInRail\(\) && focusRail\(\)\) return \(booted = true\);/, 'açılışta odak menüde');
   assert.match(dpad, /if \(back && menuBack\(\)\) \{/, 'Geri önce menüye sorar');
-  assert.match(app, /startInRail: \(\) => isTvUi\(\) && nuiOn\(\),/);
+  assert.match(app, /startInRail: \(\) => isTvUi\(\) && nuiOn\(\) && !tmOn\(\),/); // TiviMate tarzında açılışta içerik tam ekran
   assert.match(app, /function menuBack\(\) \{\n\s+if \(heroPvCtl\.cine\) \{\n[^\n]*\n\s+return true;\n\s+\}\n\s+if \(!isTvUi\(\) \|\| !nuiOn\(\) \|\| !dpad\.isKbd\(\) \|\| isPlay\(\)\) return false;\n\s+const l = topLayer\(\);\n\s+if \(l && l !== 'tab'\) return false;\n\s+if \(dpad\.inRail\(\)\) return false;\n\s+return dpad\.focusRail\(\);/, 'alt sayfa, oynatıcı, açık kategori varken Geri eskisi gibi; menüdeyken Geri ana sayfaya / çıkışa');
   assert.match(app, /window\.zevoraBack = menuBack;/);
   assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /web\.evaluateJavascript\("\(window\.zevoraBack&&window\.zevoraBack\(\)\)\?1:0", \(v\) -> \{\n\s+if \(!"1"\.equals\(v\)\) defaultBack\(web\);/, 'Android geri tuşu önce sayfaya sorar');

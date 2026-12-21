@@ -2,6 +2,17 @@
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
   {
+    id: 323,
+    title: 'TiviMate tarzı arayüz: kumanda akışı, küçük ölçek, tema uyumu',
+    items: [
+      'Seçim Ayarlar › Arayüz’de üçüncü kart; açılışta içerik tam ekran',
+      'Sol ok: önce kategoriler (menü simgeli), sonra yazılı menü; içerik sağa kayar',
+      'Menüde sağ ok/Tamam bölümün kategorilerini açar; gezerken içerik anında değişir',
+      'Canlı TV: solda program bilgisi, sağda önizleme; Spor: kategoriler ve maç programı',
+      'Daha küçük ölçek, menü+kategoriler en fazla yarım ekran; tüm temalarla uyumlu',
+    ],
+  },
+  {
     id: 322,
     title: 'Yeni: TiviMate tarzı arayüz',
     items: [

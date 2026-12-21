@@ -52,3 +52,25 @@ test('bağlar: ekranlar, önizleme penceresi, rehberi olmayan kanallara kısa EP
   const css = kaynak('www/css/tm.css');
   assert.equal(/(?<![-\w])inset\s*:/.test(css), false, 'eski WebView: inset kısayolu yok');
 });
+
+test('akış: açılışta içerik tam ekran; sol uçtan kategoriler, sonra yazılı menü; menüden sağ ok bölüme ve kategorilerine; Spor kategorili', () => {
+  const app = kaynak('www/js/app.js');
+  const dpad = kaynak('www/js/dpad.js');
+  const css = kaynak('www/css/tm.css');
+  assert.match(app, /if \(tm && !root\.dataset\.tmz\) root\.dataset\.tmz = 'main'; \/\/ açılışta içerik tam ekran/);
+  assert.match(app, /revealRail: \(\) => tmOn\(\) && tmZone\('rail'\),/);
+  assert.match(app, /railEnter: \(b\) => tmRailEnter\(b\),/);
+  assert.match(dpad, /if \(railEnter\(cur\)\) return true;/);
+  assert.match(dpad, /const toSideRail = \(\) => \{\n\s+revealRail\(\);/);
+  assert.match(app, /if \(!main \|\| !host\.querySelector\('\.tm-cats'\) \|\| !tmAtLeftEdge\(main, t\)\) return;/, 'içeriğin sol ucunda önce kategoriler');
+  assert.match(css, /html\.tm-wide\.tm-k\[data-tmz="main"\]\[data-nui\] #rail \{ width: var\(--tm-hide\);/, 'içerikteyken menü gizli');
+  assert.match(css, /html\.tm-wide\.tm-k\[data-tmz="rail"\]\[data-nui\] #app, [^{]+\{ padding-left: calc\(var\(--safe-l\) \+ var\(--tm-rail-open\)\); \}/, 'menü açılınca içerik sağa kayar');
+  assert.match(css, /--tm-hi: var\(--text\);/, 'odak rengi temadan');
+  assert.match(app, /card\('tm', 'TiviMate tarzı', '[^']*'\)/, 'Ayarlar › Arayüz kartı');
+  const sp = kaynak('www/js/sports-ui.js');
+  assert.match(sp, /const tvUi = tm \|\| /);
+  assert.match(sp, /item\(LIVE_CHIP, 'Canlı maçlar', liveN, 0, ' live'\)/);
+  assert.match(sp, /item\('', 'Günün maçları', all, liveN\)/);
+  assert.match(sp, /data-tmtab="1"><span class="nm">Puan durumu<\/span>/);
+  assert.match(sp, /if \(tm\) return false; \/\/ TiviMate tarzı: sağ panel yok, maçta Tamam ayrıntıyı açar/);
+});

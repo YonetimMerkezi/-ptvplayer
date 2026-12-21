@@ -1,165 +1,201 @@
-/* ===== TiviMate tarzı arayüz (Ayarlar › Genel ayarlar › Ana ekran › Arayüz › TiviMate tarzı; tm.js) =====
-   html[data-tm]: yeni arayüzün (data-nui) TiviMate yerleşimi. html.tm-wide: geniş ekran (TV, yatay tablet/telefon) — menü solda dikey şerit;
-   dar/dikey ekranda menü ☰ ile soldan kayarak açılır. html[data-tmz]: kumanda odağının bölgesi (rail: menü açık, cats: gruplar, main: içerik tam
-   genişlik). Eski Android WebView için `inset` kısayolu kullanılmaz. Sarı/açık zemin üstünde yazı koyu (--accent-ink). */
+/* ===== TiviMate tarzı arayüz (Ayarlar › Arayüz › TiviMate tarzı; tm.js, app.js “TiviMate tarzı arayüz”) =====
+   html[data-tm]: yeni arayüzün (data-nui) TiviMate yerleşimi. html.tm-wide: geniş ekran (TV, yatay tablet/telefon); dar/dikey ekranda menü ☰ ile açılır.
+   html.tm-k: kumanda/klavye ya da TV. html[data-tmz]: odak bölgesi —
+     main  içerik tam ekran (menü ve kategoriler gizli; açılış hâli),
+     cats  kategoriler açık, menü simge şeridi,
+     rail  menü yazılarıyla açık (kategoriler yanında).
+   Sütunlar üst üste binmez: açılan sütun içeriği sağa kaydırır (genişlik/iç boşluk geçişi). Menü + kategoriler en çok ekranın yarısı kadardır.
+   Renkler temadan gelir (--bg, --surface, --raised, --text, --muted, --accent…): açık ve koyu temalarda çalışır. Odaktaki öğe metin renginde
+   zemin, arka plan renginde yazıdır (koyu temada açık zemin koyu yazı; renkli zemin üstünde beyaz yazı yok).
+   Eski Android WebView: `inset`, `:is()`, `color-mix()` kullanılmaz. */
 
 #btn-menu, .rail-brand { display: none; }
-html[data-tm] { --tm-rail: 4.6rem; --tm-rail-open: 15.5rem; --tm-cats: 17rem; --tm-side: #16191d; --tm-cell: #2a2e33; --tm-cell-now: #33383e; --tm-hi: #f1f2f3; --tm-hi-ink: #121417; }
-html.tv[data-tm] { --tm-cats: 19rem; }
+html[data-tm] {
+  --tm-rail: 3.4rem; /* simge şeridi */
+  --tm-rail-open: max(10.5rem, 15vw); /* yazılı menü */
+  --tm-cats: max(11.5rem, 19vw); /* kategoriler: yazılı menüyle birlikte ≈ %34 (en çok yarım ekran) */
+  --tm-hide: 2px; /* gizli menü: kumandanın sol uçta menüyü bulabilmesi için görünmez ince şerit */
+  --tm-cell: var(--raised);
+  --tm-cell-past: var(--surface);
+  --tm-hi: var(--text);
+  --tm-hi-ink: var(--bg);
+  --tm-anim: 0.2s ease;
+}
+/* Küçük ölçek: yazı ve tüm rem ölçüleri ekran genişliğine göre (960 px'lik TV'de 11 px, 1920'de 15 px; Ayarlar'daki yazı boyutu çarpanı geçerli) */
+html.tm-wide[data-tm] { font-size: calc(clamp(11px, 1.05vw, 15px) * var(--fs)); }
 
-/* ---- Menü: geniş ekranda soldaki dikey şerit ---- */
-html.tm-wide[data-nui] #rail { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; top: 0; bottom: 0; left: 0; right: auto; width: calc(var(--safe-l) + var(--tm-rail)); height: auto; padding: calc(var(--safe-t) + 18px) 0 calc(var(--safe-b) + 14px) var(--safe-l); background: var(--tm-side); pointer-events: auto; overflow: hidden; z-index: 40; }
-html.tm-wide[data-nui] #app { padding-top: var(--safe-t); padding-left: calc(var(--safe-l) + var(--tm-rail)); }
+/* ---- Menü (geniş ekran): solda dikey şerit ---- */
+html.tm-wide[data-nui] #rail { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; top: 0; bottom: 0; left: 0; right: auto; width: calc(var(--safe-l) + var(--tm-rail)); height: auto; padding: calc(var(--safe-t) + 1rem) 0 calc(var(--safe-b) + 0.8rem) var(--safe-l); background: var(--surface); border-right: 1px solid var(--line); pointer-events: auto; overflow: hidden; z-index: 40; transition: width var(--tm-anim), opacity var(--tm-anim); }
+html.tm-wide[data-nui] #app { padding-top: var(--safe-t); padding-left: calc(var(--safe-l) + var(--tm-rail)); transition: padding-left var(--tm-anim); }
 html.tv.tm-wide[data-nui] #app { padding-top: var(--safe-t); }
-html.tm-wide[data-nui] .pg:not(.over-player) { padding-top: 0; padding-left: calc(var(--safe-l) + var(--tm-rail)); }
-html.tv.tm-wide[data-nui] .pg:not(.over-player) { padding-top: 0; }
+html.tm-wide[data-nui] .pg:not(.over-player) { padding-top: var(--safe-t); padding-left: calc(var(--safe-l) + var(--tm-rail)); transition: padding-left var(--tm-anim); }
+html.tv.tm-wide[data-nui] .pg:not(.over-player) { padding-top: var(--safe-t); }
 html.tm-wide[data-nui] #bar { padding-top: 0; }
-html[data-tm] .rail-nav { flex: 1; min-height: 0; flex-direction: column; align-items: stretch; gap: 4px; padding: 0 10px; border-radius: 0; background: none; box-shadow: none; overflow-x: hidden; overflow-y: auto; -webkit-mask-image: none; mask-image: none; }
-html[data-tm] .rail-it { flex: none; flex-direction: row; justify-content: flex-start; gap: 16px; min-width: 0; height: 2.75rem; padding: 0 0.95rem; border-radius: 10px; color: #c9ccd1; }
-html[data-tm] .rail-it .ic { width: 1.5rem; height: 1.5rem; }
-html[data-tm] .rail-it span { display: none; font-size: 1.05rem; font-weight: 600; }
-html[data-tm] .rail-it.cur { color: #fff; background: rgba(255, 255, 255, 0.1); }
+html[data-tm] .rail-nav { flex: 1; min-height: 0; flex-direction: column; align-items: stretch; gap: 2px; padding: 0 0.45rem; border-radius: 0; background: none; box-shadow: none; overflow-x: hidden; overflow-y: auto; -webkit-mask-image: none; mask-image: none; scrollbar-width: none; }
+html[data-tm] .rail-nav::-webkit-scrollbar { display: none; }
+html[data-tm] .rail-it { flex: none; flex-direction: row; justify-content: flex-start; gap: 0.9rem; min-width: 0; height: 2.35rem; padding: 0 0.7rem; border-radius: 0.55rem; color: var(--muted); white-space: nowrap; }
+html[data-tm] .rail-it .ic { flex: none; width: 1.2rem; height: 1.2rem; }
+html[data-tm] .rail-it span { display: none; font-size: 0.95rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+html[data-tm] .rail-it.cur { color: var(--text); background: var(--accent-soft); }
 html[data-tm] .rail-it.cur .ic { color: var(--accent); }
-html[data-tm] .rail-it[data-rail="sources"] { margin-top: auto; } /* Ayarlar en altta (TiviMate gibi) */
-html[data-tm] .rail-sep { flex: none; width: auto; height: 1px; margin: 4px 12px; background: rgba(255, 255, 255, 0.1); }
-html[data-tm] .rail-logo { display: block; position: relative; top: auto; left: auto; flex: none; width: 42px; height: 42px; margin: 0 0 14px calc((var(--tm-rail) - 42px) / 2); }
+html[data-tm] .rail-it[data-rail="sources"] { margin-top: auto; } /* Ayarlar en altta */
+html[data-tm] .rail-sep { flex: none; width: auto; height: 1px; margin: 0.25rem 0.7rem; background: var(--line); }
+html[data-tm] .rail-logo { display: block; position: relative; top: auto; left: auto; flex: none; width: 2.2rem; height: 2.2rem; margin: 0 0 0.9rem calc((var(--tm-rail) - 2.2rem) / 2); }
 html[data-tm][data-pg] .rail-logo { display: block; }
-html[data-tm] .rail-brand { position: absolute; left: 56px; top: 50%; transform: translateY(-50%); font-size: 1.7rem; font-weight: 800; letter-spacing: 0.01em; color: #fff; white-space: nowrap; }
-html[data-tm] #rail-now { margin: 8px 0 0; }
+html[data-tm] .rail-brand { position: absolute; left: 2.9rem; top: 50%; transform: translateY(-50%); font-size: 1.35rem; font-weight: 800; color: var(--text); white-space: nowrap; }
+html[data-tm] #rail-now { margin: 0.4rem 0 0; }
 html[data-tm] #rail-now .rn-open span { display: none; }
-/* Menü açık: kumandayla menüdeyken (TiviMate gibi) ya da farenin altında. Üst üste binmez: menü genişleyince gruplar ve içerik sağa kayar */
-html.tm-wide.kbd[data-tmz="rail"] #rail, html.tm-wide:not(.kbd) #rail:hover { width: calc(var(--safe-l) + var(--tm-rail-open)); }
-html.tm-wide.kbd[data-tmz="rail"][data-nui] #app, html.tm-wide:not(.kbd)[data-nui] #rail:hover ~ #app { padding-left: calc(var(--safe-l) + var(--tm-rail-open)); }
-html.tm-wide.kbd[data-tmz="rail"][data-nui] .pg:not(.over-player), html.tm-wide:not(.kbd)[data-nui] #rail:hover ~ #sheets .pg:not(.over-player) { padding-left: calc(var(--safe-l) + var(--tm-rail-open)); }
-html.tm-wide.kbd[data-tmz="rail"] .rail-it span, html.tm-wide:not(.kbd) #rail:hover .rail-it span, html.tm-wide.kbd[data-tmz="rail"] .rail-brand, html.tm-wide:not(.kbd) #rail:hover .rail-brand { display: block; }
-html.tm-wide.kbd[data-tmz="rail"] #rail-now .rn-open span { display: flex; }
-html.kbd[data-tm] .rail-it:focus { color: var(--tm-hi-ink); background: var(--tm-hi); box-shadow: none; }
-html.kbd[data-tm] .rail-it:focus .ic { color: var(--tm-hi-ink); }
-/* İçerikte (ızgara/afişler): menü ve gruplar gizlenir, içerik tam genişlik (TiviMate gibi); sol uçta sol ok gruplara döner */
-html.tm-wide.kbd.tm-page[data-tmz="main"] #rail { display: none; }
-html.tm-wide.kbd.tm-page[data-tmz="main"][data-nui] #app { padding-left: var(--safe-l); }
-html.tm-page #bar, html.tm-page #searchbar:not([hidden]) ~ #bar { display: none; }
-html.tm-page:not(.tm-wide) #bar { display: flex; }
-html[data-tm] #tabs { display: none !important; } /* alt sekmeler yok: menü ☰ / yan şerit */
+html.tm-k[data-tm] .rail-it:focus { color: var(--tm-hi-ink); background: var(--tm-hi); box-shadow: none; outline: none; }
+html.tm-k[data-tm] .rail-it:focus .ic { color: var(--tm-hi-ink); }
 
-/* ---- Menü: dar/dikey ekranda ☰ ile soldan kayan çekmece ---- */
+/* Menü yazılarıyla açık: kumandayla menüdeyken ya da farenin altında; içerik sağa kayar */
+html.tm-wide.tm-k[data-tmz="rail"][data-nui] #rail, html.tm-wide:not(.tm-k)[data-nui] #rail:hover { width: calc(var(--safe-l) + var(--tm-rail-open)); }
+html.tm-wide.tm-k[data-tmz="rail"][data-nui] #app, html.tm-wide:not(.tm-k)[data-nui] #rail:hover ~ #app { padding-left: calc(var(--safe-l) + var(--tm-rail-open)); }
+html.tm-wide.tm-k[data-tmz="rail"][data-nui] .pg:not(.over-player), html.tm-wide:not(.tm-k)[data-nui] #rail:hover ~ #sheets .pg:not(.over-player) { padding-left: calc(var(--safe-l) + var(--tm-rail-open)); }
+html.tm-wide.tm-k[data-tmz="rail"] .rail-it span, html.tm-wide:not(.tm-k) #rail:hover .rail-it span, html.tm-wide.tm-k[data-tmz="rail"] .rail-brand, html.tm-wide:not(.tm-k) #rail:hover .rail-brand { display: block; }
+html.tm-wide.tm-k[data-tmz="rail"] #rail-now .rn-open span { display: flex; }
+/* İçerik tam ekran (açılış hâli): menü görünmez ince şerit, içerik soldan başlar */
+html.tm-wide.tm-k[data-tmz="main"][data-nui] #rail { width: var(--tm-hide); padding-left: 0; padding-right: 0; opacity: 0; border-right: 0; pointer-events: none; }
+html.tm-wide.tm-k[data-tmz="main"][data-nui] #app, html.tm-wide.tm-k[data-tmz="main"][data-nui] .pg:not(.over-player) { padding-left: var(--safe-l); }
+html[data-lite][data-tm] #rail, html[data-lite][data-tm] #app, html[data-lite][data-tm] .pg, html[data-lite][data-tm] .tm-cats { transition: none !important; }
+
+html.tm-page.tm-wide #bar { display: none; } /* TiviMate ekranlarında üst çubuk yok */
+html[data-tm] #tabs { display: none !important; } /* alt sekmeler yok: menü yan şerit / ☰ */
+
+/* ---- Menü (dar/dikey ekran): ☰ ile soldan kayan çekmece ---- */
 html[data-tm]:not(.tm-wide) #btn-menu { display: flex; }
-html[data-tm]:not(.tm-wide) #rail { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; position: fixed; top: 0; bottom: 0; left: 0; right: auto; width: min(19rem, 82vw); height: auto; padding: calc(var(--safe-t) + 16px) 0 calc(var(--safe-b) + 12px) var(--safe-l); background: var(--tm-side); pointer-events: auto; transform: translateX(-105%); transition: transform 0.2s ease; z-index: 60; }
+html[data-tm]:not(.tm-wide) #rail { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; position: fixed; top: 0; bottom: 0; left: 0; right: auto; width: min(17rem, 78vw); height: auto; padding: calc(var(--safe-t) + 14px) 0 calc(var(--safe-b) + 10px) var(--safe-l); background: var(--surface); pointer-events: auto; transform: translateX(-105%); transition: transform 0.2s ease; z-index: 60; }
+html[data-tm]:not(.tm-wide) .rail-it { height: 2.6rem; }
 html[data-tm]:not(.tm-wide) .rail-it span, html[data-tm]:not(.tm-wide) .rail-brand { display: block; }
 html[data-tm]:not(.tm-wide) #rail-now .rn-open span { display: flex; }
 html.tm-menu-open[data-tm]:not(.tm-wide) #rail { transform: none; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55); }
-html[data-lite][data-tm] #rail { transition: none; }
+.nui-top .nui-menu { margin-right: auto; } /* ana sayfa (dar ekran): ☰ üst simge satırının solunda */
+html.tm-wide .nui-top .nui-menu { display: none; }
 
-/* ---- TiviMate ekranları: solda gruplar/kategoriler, sağda içerik ---- */
+/* ---- Kategorili ekranlar (Canlı TV, Film/Dizi, Spor): solda kategoriler, sağda içerik ---- */
 .tm { flex: 1; min-height: 0; display: flex; }
-.tm-cats { flex: none; width: var(--tm-cats); display: flex; flex-direction: column; gap: 2px; padding: 16px 10px 20px; overflow-y: auto; overflow-x: hidden; background: rgba(0, 0, 0, 0.18); scrollbar-width: none; }
+.tm-cats { flex: none; width: var(--tm-cats); display: flex; flex-direction: column; gap: 1px; padding: 0.8rem 0.45rem 1rem; overflow-x: hidden; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); scrollbar-width: none; transition: width var(--tm-anim), padding var(--tm-anim), opacity var(--tm-anim); }
 .tm-cats::-webkit-scrollbar { display: none; }
-.tm-cat { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 2.9rem; padding: 0 14px; border-radius: 10px; color: #e6e8eb; text-align: left; font-size: 1.02rem; font-weight: 500; }
-.tm-cat span { min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tm-cat span .ic { flex: none; width: 1rem; height: 1rem; color: var(--muted); }
-.tm-cat small { flex: none; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-.tm-cat.on { background: rgba(255, 255, 255, 0.11); color: #fff; }
-.tm-cat:hover { background: rgba(255, 255, 255, 0.08); }
-html.kbd .tm-cat:focus { outline: none; color: var(--tm-hi-ink); background: var(--tm-hi); box-shadow: none; }
-html.kbd .tm-cat:focus small, html.kbd .tm-cat:focus span .ic { color: #4a4f57; }
-html.tm-wide.kbd[data-tmz="main"] .tm-cats { display: none; }
+html.tm-wide.tm-k[data-tmz="main"] .tm-cats { width: 0; padding-left: 0; padding-right: 0; opacity: 0; border-right: 0; } /* içerik tam ekran: kategoriler kayarak kapanır */
+.tm-cat { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 2.3rem; padding: 0 0.8rem; border-radius: 0.55rem; color: var(--text); text-align: left; font-size: 0.92rem; font-weight: 500; white-space: nowrap; }
+.tm-cat span { min-width: 0; display: flex; align-items: center; gap: 0.35rem; overflow: hidden; text-overflow: ellipsis; }
+.tm-cat span .ic { flex: none; width: 0.9rem; height: 0.9rem; color: var(--muted); }
+.tm-cat small { flex: none; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.tm-cat.on { background: var(--accent-soft); }
+.tm-cat:hover { background: var(--accent-soft); }
+html.tm-k .tm-cat:focus { outline: none; color: var(--tm-hi-ink); background: var(--tm-hi); box-shadow: none; }
+html.tm-k .tm-cat:focus small, html.tm-k .tm-cat:focus span .ic { color: var(--tm-hi-ink); opacity: 0.7; }
 .tm-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 
-/* ---- Canlı TV: üstte önizleme + program bilgisi, altta EPG ızgarası ---- */
-.tm-top { flex: none; display: flex; align-items: stretch; gap: 24px; padding: 14px 20px 10px; }
-.tm-pv { flex: 0 0 38%; max-width: 38rem; }
-.tm .sp-slot { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #000; cursor: pointer; }
+/* ---- Canlı TV: üstte solda odaktaki programın bilgisi, sağda önizleme; altta EPG ızgarası ---- */
+.tm-top { flex: none; display: flex; align-items: stretch; gap: 1.2rem; padding: 0.8rem 1rem 0.6rem; }
+.tm-info { order: 1; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; overflow: hidden; }
+.tm-pv { order: 2; flex: 0 0 34%; max-width: 30rem; }
+.tm .sp-slot { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 0.6rem; background: #000; cursor: pointer; }
 html.native-preview .tm .sp-slot { background: transparent; }
-.tm-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 2px; overflow: hidden; }
-.tm-i-top { display: flex; align-items: center; gap: 10px; color: var(--muted); }
-.tm-i-ch { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
-.tm-i-ch b { margin-right: 10px; color: var(--text); font-variant-numeric: tabular-nums; }
-.tm-i-fav { flex: none; display: flex; padding: 4px; color: #e6e8eb; }
-.tm-i-fav .ic { width: 1.7rem; height: 1.7rem; }
+.tm-i-top { display: flex; align-items: center; gap: 0.6rem; color: var(--muted); }
+.tm-i-ch { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
+.tm-i-ch b { margin-right: 0.5rem; color: var(--text); font-variant-numeric: tabular-nums; }
+.tm-i-fav { flex: none; display: flex; padding: 2px; color: var(--muted); }
+.tm-i-fav .ic { width: 1.3rem; height: 1.3rem; }
 .tm-i-fav.on { color: var(--accent); }
-.tm-i-t { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
-.tm-i-m { display: flex; align-items: center; gap: 14px; font-size: 1.1rem; font-variant-numeric: tabular-nums; color: #e6e8eb; }
-.tm-i-bar { display: block; flex: none; width: 5rem; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
-.tm-i-bar u { display: block; height: 100%; background: #fff; text-decoration: none; }
-.tm-i-d { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.tm-i-g { margin-top: auto; color: var(--muted); font-size: 0.95rem; text-align: right; }
+.tm-i-t { margin: 0; font-size: 1.45rem; font-weight: 700; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
+.tm-i-m { display: flex; align-items: center; gap: 0.8rem; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.tm-i-bar { display: block; flex: none; width: 4rem; height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.tm-i-bar u { display: block; height: 100%; background: var(--accent); text-decoration: none; }
+.tm-i-d { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tm-i-g { margin-top: auto; color: var(--muted); font-size: 0.8rem; }
 .tm-guide { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .tm-guide > .empty { margin: auto; }
-/* Izgara: TiviMate'in düz koyu kutuları; odaktaki kutu açık renk, koyu yazı */
-.tm .tl { --tl-ch: 18rem; --tl-row: 3.7rem; --tl-ppm: 6; border: 0; border-radius: 0; background: transparent; }
-html.tv .tm .tl { --tl-ch: 19rem; --tl-row: 4rem; --tl-ppm: 7; }
-.tm .tl-scroll { scroll-padding-top: 46px; }
-.tm .tl-head { height: 46px; background: var(--bg); border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
-.tm .tl-corner { display: flex; align-items: center; padding-left: 12px; background: var(--bg); border-right: 0; }
-.tm-date { font-size: 1.05rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tm .tl-tick { padding-top: 11px; border-left: 0; font-size: 1rem; }
-.tm .tl-tick.half { opacity: 1; }
-.tm .tl-tag { display: none; }
-.tm .tl-row { border-bottom: 0; }
-.tm .tl-ch { gap: 12px; padding: 4px 12px 4px 6px; background: var(--bg); border-right: 0; }
-.tl-num { flex: none; width: 2.4rem; text-align: right; color: var(--muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
-.tm .tl-logo { width: 46px; height: 46px; border-radius: 9px; }
-.tm .tl-name { flex: 1; }
-.tm .tl-name b { font-size: 1rem; font-weight: 600; -webkit-line-clamp: 1; }
-.tl-on { display: none; flex: none; width: 0; height: 0; border-left: 11px solid var(--accent); border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
-.tm .tl-row.on .tl-on { display: block; }
-.tm .tl-track { background-image: none; }
-.tm .tl-prog { top: 3px; bottom: 3px; border: 0; border-radius: 6px; background: var(--tm-cell); }
-.tm .tl-prog.now { background: var(--tm-cell-now); border: 0; }
-.tm .tl-prog.past { opacity: 1; background: #212428; color: #9aa0a8; }
-.tm .tl-prog > span { padding: 0 12px; height: 100%; display: flex; flex-direction: column; justify-content: center; }
-.tm .tl-prog b { font-size: 1rem; font-weight: 600; }
-.tm .tl-prog small { font-size: 0.78rem; }
-.tm .tl-prog.gap b { font-weight: 500; color: #c9ccd1; }
-.tm .tl-pr { bottom: 4px; height: 3px; }
-.tm .tl-pr u { background: #fff; }
-html.kbd .tm .tl-prog:focus { outline: none; color: var(--tm-hi-ink); background: var(--tm-hi); box-shadow: none; }
-html.kbd .tm .tl-prog:focus b, html.kbd .tm .tl-prog:focus small { color: var(--tm-hi-ink); }
-html.kbd .tm .tl-prog:focus .tl-pr { background: rgba(0, 0, 0, 0.18); }
-html.kbd .tm .tl-prog:focus .tl-pr u { background: var(--tm-hi-ink); }
-html.kbd .tm .tl-ch:focus { outline: none; color: var(--tm-hi-ink); background: var(--tm-hi); box-shadow: none; border-radius: 6px; }
-html.kbd .tm .tl-ch:focus .tl-num, html.kbd .tm .tl-ch:focus small { color: #4a4f57; }
-.tm .tl-nowline { width: 2px; background: var(--accent); }
-.tm .tl-nowline::before { content: ""; position: absolute; top: -5px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
-.tm .tl-more { margin: 10px 0 16px calc(var(--tl-ch) + 8px); }
+/* Izgara: düz kutular, odaktaki kutu metin renginde zemin */
+html[data-tm] .tm .tl { --tl-ch: 14.5rem; --tl-row: 2.75rem; --tl-ppm: 5; border: 0; border-radius: 0; background: transparent; }
+@media (min-width: 1500px) { html[data-tm] .tm .tl { --tl-ppm: 7; } }
+html[data-tm] .tm .tl-scroll { scroll-padding-top: 2.4rem; }
+html[data-tm] .tm .tl-head { height: 2.4rem; background: var(--bg); border-bottom: 1px solid var(--line); }
+html[data-tm] .tm .tl-corner { display: flex; align-items: center; padding-left: 0.6rem; background: var(--bg); border-right: 0; }
+.tm-date { font-size: 0.85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-tm] .tm .tl-tick { padding-top: 0.6rem; border-left: 0; font-size: 0.82rem; }
+html[data-tm] .tm .tl-tick.half { opacity: 1; }
+html[data-tm] .tm .tl-tag { display: none; }
+html[data-tm] .tm .tl-row { border-bottom: 0; }
+html[data-tm] .tm .tl-ch { gap: 0.6rem; padding: 2px 0.6rem 2px 0.3rem; background: var(--bg); border-right: 0; }
+.tl-num { flex: none; width: 1.9rem; text-align: right; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+html[data-tm] .tm .tl-logo { width: 2.1rem; height: 2.1rem; border-radius: 0.4rem; }
+html[data-tm] .tm .tl-name { flex: 1; }
+html[data-tm] .tm .tl-name b { font-size: 0.85rem; font-weight: 600; -webkit-line-clamp: 1; }
+html[data-tm] .tm .tl-name small { font-size: 0.7rem; }
+.tl-on { display: none; flex: none; width: 0; height: 0; border-left: 0.55rem solid var(--accent); border-top: 0.38rem solid transparent; border-bottom: 0.38rem solid transparent; }
+html[data-tm] .tm .tl-row.on .tl-on { display: block; }
+html[data-tm] .tm .tl-track { background-image: none; }
+html[data-tm] .tm .tl-prog { top: 2px; bottom: 2px; border: 0; border-radius: 0.35rem; background: var(--tm-cell); color: var(--text); }
+html[data-tm] .tm .tl-prog.now { background: var(--tm-cell); border: 0; }
+html[data-tm] .tm .tl-prog.past { opacity: 1; background: var(--tm-cell-past); color: var(--muted); }
+html[data-tm] .tm .tl-prog > span { padding: 0 0.6rem; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+html[data-tm] .tm .tl-prog b { font-size: 0.85rem; font-weight: 600; }
+html[data-tm] .tm .tl-prog small { font-size: 0.68rem; color: var(--muted); }
+html[data-tm] .tm .tl-prog.gap b { font-weight: 500; color: var(--muted); }
+html[data-tm] .tm .tl-pr { bottom: 3px; height: 2px; }
+html[data-tm] .tm .tl-pr u { background: var(--accent); }
+html.tm-k .tm .tl-prog:focus { outline: none; color: var(--tm-hi-ink); background: var(--tm-hi); box-shadow: none; }
+html.tm-k .tm .tl-prog:focus b, html.tm-k .tm .tl-prog:focus small { color: var(--tm-hi-ink); }
+html.tm-k .tm .tl-prog:focus .tl-pr u { background: var(--tm-hi-ink); }
+html.tm-k .tm .tl-ch:focus { outline: none; color: var(--tm-hi-ink); background: var(--tm-hi); box-shadow: none; border-radius: 0.35rem; }
+html.tm-k .tm .tl-ch:focus .tl-num, html.tm-k .tm .tl-ch:focus small { color: var(--tm-hi-ink); opacity: 0.7; }
+html[data-tm] .tm .tl-nowline { width: 2px; background: var(--accent); }
+html[data-tm] .tm .tl-nowline::before { content: ""; position: absolute; top: -4px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+html[data-tm] .tm .tl-more { margin: 0.5rem 0 0.8rem calc(var(--tl-ch) + 0.4rem); }
 
-/* ---- Film/Dizi: üstte odaktaki yapımın bilgisi (vitrin), altında afiş ızgarası ---- */
+/* ---- Film/Dizi: üstte solda odaktaki yapımın konusu, sağ üst köşede kenarları gölgeli görseli; altında afiş ızgarası ---- */
 .tm-vod .tm-main { overflow: hidden; }
 .tm-vod #catbar { display: none !important; }
-.tm-vh { flex: none; display: flex; align-items: baseline; gap: 12px; padding: 4px 22px 8px; font-size: 1.2rem; font-weight: 700; }
-.tm-vh small { margin-left: auto; color: var(--muted); font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tm-vh { flex: none; display: flex; align-items: baseline; gap: 0.7rem; padding: 0.2rem 1rem 0.4rem; font-size: 1rem; font-weight: 700; }
+.tm-vh small { margin-left: auto; color: var(--muted); font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tm-vod #list { flex: 1; min-height: 0; }
 .tm-vod #empty { margin: auto; }
+.tm-vod #hero { padding: 0.8rem 0 0 0.4rem; max-width: 58%; }
+.tm-vod #hero .hero-btns, .tm-vod #hero .hero-trb, .tm-vod #hero .hero-snd { display: none !important; }
+html[data-tm] .tm-vod #hero .hero-t { font-size: 1.7rem; }
+html[data-tm] .tm-vod #hero .hero-p { font-size: 0.88rem; -webkit-line-clamp: 4; }
+html[data-tm].hero-on #hero-bg { left: auto; bottom: auto; width: 56vw; height: 60vh; }
+html[data-tm] #hero-bg i.poster { width: calc(60vh * var(--pr, 0.667)); }
+html[data-tm] #hero-bg::after { background: linear-gradient(90deg, var(--bg) 0%, transparent 42%), linear-gradient(0deg, var(--bg) 0%, transparent 46%); } /* sol ve alt kenar arka plan rengine karışır */
+html.tm-k .tm-vod .card:focus .cap { background: var(--tm-hi); color: var(--tm-hi-ink); }
 
-/* ---- Dar/dikey ekran: gruplar üstte yatay kayan çipler, önizleme tam genişlik ---- */
+/* ---- Spor (TiviMate tarzı): solda kategoriler (Canlı maçlar, Günün maçları, Puan durumu, ligler), sağda maç programı tam genişlik ---- */
+.sp-tmx .sp-tv3 { display: flex; gap: 0; }
+.sp-tmx .sp-c1.tm-cats { border-radius: 0; padding-top: 0.4rem; }
+.sp-tmx .sp-c3 { display: none; }
+.sp-tmx .sp-c2 { flex: 1; padding: 0 0.8rem; }
+.sp-tmx .sp-c1h .sp-table-btn { display: none; } /* Puan durumu kategori olarak listede */
+.sp-tmx .sp-lgv { display: flex; flex-direction: column; gap: 1px; overflow-y: auto; scrollbar-width: none; }
+.sp-tmx .sp-lgb { min-height: 2.3rem; padding: 0 0.8rem; border-radius: 0.55rem; font-size: 0.92rem; white-space: nowrap; }
+.sp-tmx .sp-lgb.on { background: var(--accent-soft); }
+html.tm-k .sp-tmx .sp-lgb:focus { outline: none; transform: none; color: var(--tm-hi-ink); background: var(--tm-hi); box-shadow: none; }
+html.tm-k .sp-tmx .sp-lgb:focus small { color: var(--tm-hi-ink); }
+html.tm-k .sp-tmx .sp-m:focus { outline: none; transform: none; color: var(--tm-hi-ink); background: var(--tm-hi); box-shadow: none; }
+html.tm-k .sp-tmx .sp-m:focus .sp-l2, html.tm-k .sp-tmx .sp-m:focus time { color: var(--tm-hi-ink); }
+
+/* ---- Dar/dikey ekran: kategoriler üstte yatay kayan çipler, önizleme en üstte tam genişlik ---- */
 html[data-tm]:not(.tm-wide) .tm { flex-direction: column; }
-html[data-tm]:not(.tm-wide) .tm-cats { width: auto; flex-direction: row; gap: 6px; padding: 6px 10px 8px; overflow-x: auto; overflow-y: hidden; background: none; }
-html[data-tm]:not(.tm-wide) .tm-cat { min-height: 2.3rem; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); font-size: 0.9rem; }
+html[data-tm]:not(.tm-wide) .tm-cats { width: auto; flex-direction: row; gap: 6px; padding: 6px 10px 8px; overflow-x: auto; overflow-y: hidden; background: none; border-right: 0; }
+html[data-tm]:not(.tm-wide) .tm-cat { min-height: 2.2rem; padding: 0 14px; border-radius: 999px; background: var(--surface); font-size: 0.85rem; }
 html[data-tm]:not(.tm-wide) .tm-cat.on { background: var(--accent); color: var(--accent-ink); }
 html[data-tm]:not(.tm-wide) .tm-cat.on small, html[data-tm]:not(.tm-wide) .tm-cat.on span .ic { color: var(--accent-ink); opacity: 0.75; }
-html[data-tm]:not(.tm-wide) .tm-live .tm-main { display: contents; } /* önizleme en üstte, altında grup çipleri, sonra ızgara */
+html[data-tm]:not(.tm-wide) .tm-live .tm-main { display: contents; }
 html[data-tm]:not(.tm-wide) .tm-live .tm-top { order: 1; }
 html[data-tm]:not(.tm-wide) .tm-live .tm-cats { order: 2; }
 html[data-tm]:not(.tm-wide) .tm-live .tm-guide { order: 3; }
-html[data-tm]:not(.tm-wide) .tm-vh { display: none; } /* kategori adı üst çubukta yazıyor */
+html[data-tm]:not(.tm-wide) .tm-vh { display: none; }
 html[data-tm]:not(.tm-wide) .tm-top { flex-direction: column; gap: 8px; padding: 6px 10px 4px; }
-html[data-tm]:not(.tm-wide) .tm-pv { flex: none; width: 100%; max-width: none; }
-html[data-tm]:not(.tm-wide) .tm-i-t { font-size: 1.15rem; -webkit-line-clamp: 1; }
-html[data-tm]:not(.tm-wide) .tm-i-m { font-size: 0.9rem; }
+html[data-tm]:not(.tm-wide) .tm-pv { order: 0; flex: none; width: 100%; max-width: none; }
+html[data-tm]:not(.tm-wide) .tm-i-t { font-size: 1.1rem; -webkit-line-clamp: 1; }
+html[data-tm]:not(.tm-wide) .tm-i-m { font-size: 0.85rem; }
 html[data-tm]:not(.tm-wide) .tm-i-d, html[data-tm]:not(.tm-wide) .tm-i-g { display: none; }
-html[data-tm]:not(.tm-wide) .tm .tl { --tl-ch: 10rem; --tl-row: 3.2rem; --tl-ppm: 4; }
-html[data-tm]:not(.tm-wide) .tl-num { width: 1.6rem; font-size: 0.78rem; }
-html[data-tm]:not(.tm-wide) .tm .tl-logo { width: 34px; height: 34px; }
-html[data-tm]:not(.tm-wide) .tm .tl-name b { font-size: 0.82rem; -webkit-line-clamp: 2; }
-html[data-tm]:not(.tm-wide) .tm .tl-prog b { font-size: 0.85rem; }
-html[data-tm]:not(.tm-wide) .tm-date { font-size: 0.85rem; }
-html[data-tm]:not(.tm-wide) .tm .tl-tick { font-size: 0.82rem; }
+html[data-tm]:not(.tm-wide) .tm .tl { --tl-ch: 9.5rem; --tl-row: 3rem; --tl-ppm: 4; }
+html[data-tm]:not(.tm-wide) .tl-num { width: 1.5rem; font-size: 0.75rem; }
+html[data-tm]:not(.tm-wide) .tm .tl-logo { width: 30px; height: 30px; }
+html[data-tm]:not(.tm-wide) .tm .tl-name b { font-size: 0.8rem; -webkit-line-clamp: 2; }
+html[data-tm]:not(.tm-wide) .tm .tl-prog b { font-size: 0.82rem; }
 
-/* ---- Oynatıcı: TiviMate tarzında kanal listesi soldan açılır ---- */
-html[data-tm] .pl-chpanel { right: auto; left: 0; width: min(420px, 90vw); padding-left: max(8px, var(--safe-l)); padding-right: 8px; background: linear-gradient(90deg, rgba(10, 12, 15, 0.92), rgba(10, 12, 15, 0.78)); border-left: 0; border-right: 1px solid #ffffff22; text-shadow: none; }
-/* Odaktaki afiş: TiviMate gibi açık zemin, koyu yazı (renkli zemin üstünde beyaz yazı yok) */
-html.kbd .tm-vod .card:focus .cap { background: var(--tm-hi); color: var(--tm-hi-ink); }
-/* Ana sayfa (dar ekran): üst simge satırının solunda ☰; geniş ekranda menü zaten solda */
-.nui-top .nui-menu { margin-right: auto; }
-html.tm-wide .nui-top .nui-menu { display: none; }
-.tm-vod #hero { padding-top: 12px; padding-left: 8px; }
+/* ---- Oynatıcı: kanal listesi soldan açılır ---- */
+html[data-tm] .pl-chpanel { right: auto; left: 0; width: min(380px, 88vw); padding-left: max(8px, var(--safe-l)); padding-right: 8px; background: linear-gradient(90deg, rgba(10, 12, 15, 0.92), rgba(10, 12, 15, 0.78)); border-left: 0; border-right: 1px solid #ffffff22; text-shadow: none; }

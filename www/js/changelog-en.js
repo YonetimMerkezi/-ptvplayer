@@ -2,6 +2,16 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  323: {
+    title: 'TiviMate-style interface: remote flow, compact scale, theme support',
+    items: [
+      'Chosen as a third card in Settings › Interface; content opens full screen',
+      'Left: first categories (icon menu), then the labelled menu; content shifts right',
+      'Right/OK on a menu item opens its categories; content changes as you move',
+      'Live TV: program info left, preview right; Sports: categories and fixtures',
+      'Smaller scale, menu+categories at most half the screen; works with all themes',
+    ],
+  },
   322: {
     title: 'New: TiviMate-style interface',
     items: [

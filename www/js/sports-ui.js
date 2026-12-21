@@ -59,9 +59,12 @@ export function openSports(env) {
   const schedBases = env.schedBases || SCHED_BASES;
   const now = env.now || (() => Date.now());
   // TV düzeni (kumanda): üç sütun — sol lig listesi, orta maç listesi, sağ maç paneli. Telefon düzeni değişmez.
-  const nui = !!env.nui; // yeni arayüz: tek düzen — üstte kompakt gün seçici ve lig çipleri, solda maç listesi, sağda panel (seçili ligin puan durumu / seçili maçın ayrıntısı); dar ekranda panel yok
+  // TiviMate tarzı (geniş ekran): TV düzeninin sol sütunu kategoriler olur (Canlı maçlar, Günün maçları, Takımlarım, Puan durumu, ligler); sağda maç
+  // programı tam genişlikte, sağ panel yok: maçta Tamam doğrudan maç ayrıntısını açar. Kategoride gezerken liste anında o kategoriye geçer.
+  const tm = !!env.tm;
+  const nui = !tm && !!env.nui; // yeni arayüz: tek düzen — üstte kompakt gün seçici ve lig çipleri, solda maç listesi, sağda panel (seçili ligin puan durumu / seçili maçın ayrıntısı); dar ekranda panel yok
   const LIVE_CHIP = '__live'; // yeni arayüz: yalnız canlı maçlar
-  const tvUi = !nui && (env.tv != null ? !!env.tv : document.documentElement.classList.contains('tv'));
+  const tvUi = tm || (!nui && (env.tv != null ? !!env.tv : document.documentElement.classList.contains('tv')));
 
   let matches = []; // birleşik liste (ESPN + diğer kaynaklarda olup ESPN'de olmayanlar)
   let espn = [];
@@ -119,9 +122,9 @@ export function openSports(env) {
   const phoneHtml = `<div class="sp-top"><div class="chips" id="sp-days" role="group" aria-label="Gün"></div><small id="sp-upd" aria-live="polite"></small><button class="sp-table-btn" id="sp-tab" aria-label="Puan durumu" title="Puan durumu">${icon('list')}<span>Puan durumu</span></button><button class="icon-btn" id="sp-ref" aria-label="Skorları yenile">${icon('refresh')}</button></div>
       <div class="chips" id="sp-lgs" role="group" aria-label="Lig"></div>
       <div id="sp-list" class="sp-list"><div class="empty"><p>Maçlar yükleniyor…</p></div></div>`;
-  const tvHtml = `<div class="sp-tv3">
-      <aside class="sp-c1"><div class="sp-c1h"><small id="sp-upd" aria-live="polite"></small><button class="sp-table-btn" id="sp-tab" aria-label="Puan durumu" title="Puan durumu">${icon('list')}<span>Puan durumu</span></button><button class="icon-btn" id="sp-ref" aria-label="Skorları yenile">${icon('refresh')}</button></div><div class="sp-lgv" id="sp-lgs" role="group" aria-label="Lig"></div></aside>
-      <section class="sp-c2"><div class="chips" id="sp-days" role="group" aria-label="Gün"></div><div id="sp-list" class="sp-list"><div class="empty"><p>Maçlar yükleniyor…</p></div></div></section>
+  const tvHtml = `<div class="sp-tv3${tm ? ' tm-host' : ''}">
+      <aside class="sp-c1${tm ? ' tm-cats' : ''}"><div class="sp-c1h"><small id="sp-upd" aria-live="polite"></small><button class="sp-table-btn" id="sp-tab" aria-label="Puan durumu" title="Puan durumu">${icon('list')}<span>Puan durumu</span></button><button class="icon-btn" id="sp-ref" aria-label="Skorları yenile">${icon('refresh')}</button></div><div class="sp-lgv" id="sp-lgs" role="group" aria-label="Lig"></div></aside>
+      <section class="sp-c2${tm ? ' tm-main' : ''}"><div class="chips" id="sp-days" role="group" aria-label="Gün"></div><div id="sp-list" class="sp-list"><div class="empty"><p>Maçlar yükleniyor…</p></div></div></section>
       <aside class="sp-c3" id="sp-side" aria-label="Maç özeti"><div id="sp-sa"></div><div class="sp-sbd" id="sp-sbd"><div id="sp-sk"></div><div class="sp-emb" id="sp-emb" hidden></div></div></aside>
     </div>`;
   // Yeni arayüz: üstte gün seçici (Dün / Bugün / Yarın / tarih), güncelleme durumu ve yenile; altında tek satır lig çipleri; altında liste | panel
@@ -132,7 +135,7 @@ export function openSports(env) {
   // gün çipleri, güncelleme durumu ve yenile düğmesi tek satırda (dar ekranda durum + yenile üstte, günler altta)
   const page = openPage({
     title: 'Spor · Futbol',
-    cls: tvUi ? 'sp-pg sp-tvx' : nui ? 'sp-pg sp-nx' : 'sp-pg',
+    cls: tm ? 'sp-pg sp-tvx sp-tmx' : tvUi ? 'sp-pg sp-tvx' : nui ? 'sp-pg sp-nx' : 'sp-pg',
     html: tvUi ? tvHtml : nui ? nuiHtml : phoneHtml,
     mount: () => {},
   });
@@ -501,7 +504,12 @@ export function openSports(env) {
   function lgsTvHtml(all, chips, favN, sayi) {
     const item = (id, name, n, live, cls = '', g = '') => `<button class="sp-lgb${cls}${lg === id && grup === g ? ' on' : ''}" data-lg="${esc(id)}"${g ? ` data-grup="${g}"` : ''}${lg === id && grup === g ? ' data-autofocus' : ''}><span class="nm">${esc(name)}</span>${live ? `<i class="lv" aria-label="${live} canlı maç">${live}</i>` : ''}${n ? `<small>${n}</small>` : ''}</button>`;
     const lm = ligMod();
-    return item('', 'Tümü', all, liveIn(inAll)) +
+    const liveN = liveIn(inAll);
+    const tmTop = tm
+      ? (liveN ? item(LIVE_CHIP, 'Canlı maçlar', liveN, 0, ' live') : '') + item('', 'Günün maçları', all, liveN) +
+        `<button class="sp-lgb sp-lgtab" data-tmtab="1"><span class="nm">Puan durumu</span></button>`
+      : '';
+    return (tm ? tmTop : item('', 'Tümü', all, liveIn(inAll))) +
       (favs.length ? item(FAV_CHIP, '★ Takımlarım', favN, liveIn((m) => hasFavMatch(favs, m)), ' fav') : '') +
       HAFTALI_LIGLER.map((l) => gruplu(l.id)
         ? GRUPLAR[l.id].map((g) => item(l.id, `${l.name} · ${g.name.replace(' Grup', '')}`, lm ? 0 : sayi(l.id, g.id), liveIn((m) => ligMaci(m, l.id) && grupOfM(m) === g.id), '', g.id)).join('')
@@ -520,6 +528,7 @@ export function openSports(env) {
   const panelUi = tvUi || nui; // sağda maç paneli olan düzenler
   // Yeni arayüzde panel dar ekranda (CSS) gizlidir; gizliyken çizilmez, satıra dokunmak doğrudan ayrıntıyı açar
   const sideOn = () => {
+    if (tm) return false; // TiviMate tarzı: sağ panel yok, maçta Tamam ayrıntıyı açar
     if (tvUi) return true;
     const el = nui ? q('#sp-side') : null;
     return !!el && el.offsetWidth > 0;
@@ -772,7 +781,7 @@ export function openSports(env) {
         .join(''));
     }
     const { all, chips } = chipsFor(dayMs);
-    const liveN = nui ? dayMs.filter((m) => m.state === 'in' && !m.off && inAll(m)).length : 0;
+    const liveN = nui || tm ? dayMs.filter((m) => m.state === 'in' && !m.off && inAll(m)).length : 0;
     if (lg === FAV_CHIP ? !favs.length : lg === LIVE_CHIP ? !liveN : lg && !HAFTALI.has(lg) && !chips.some((c) => c.id === lg)) lg = '';
     const favN = favs.length ? dayMs.filter((m) => hasFavMatch(favs, m)).length : 0;
     // Ligler (maç haftalı) her zaman görünür; sayı seçili günün maçıdır (lig görünümünde sayı gösterilmez). Sonra ülke/diğer grupları.
@@ -1542,6 +1551,34 @@ export function openSports(env) {
   root.addEventListener('pointerdown', () => {
     ptrAt = Date.now();
   }, true);
+  // Lig/kategori seçimi (go: TiviMate tarzında Tamam ile seçilince odak maç listesine iner)
+  function pickLg(l, go) {
+    lg = l.dataset.lg;
+    if (nui) selId = ''; // yeni arayüz: lig değişince panel o ligin puan durumuna (tablosu yoksa öne çıkan maça) döner
+    grup = gruplu(lg) ? l.dataset.grup || grup || GRUPLAR[lg][0].id : '';
+    clearTimeout(turT);
+    ++turN; // önceki yüklemeler sonucu atılır
+    if (ligMod()) {
+      // lig seçilince (ya da seçili ligin düğmesine yeniden basılınca) güncel maç haftası açılır
+      hedef = { merkez: dayStart(now()), yon: 0, no: 0, hafta: 0, sezon: '', guncel: true };
+      turRef = null;
+      tur = null;
+      turHata = '';
+      turYuk = true;
+      draw();
+    } else {
+      turYuk = false;
+      tur = null;
+      draw();
+    }
+    const nl = q(`#sp-lgs [data-lg="${lg}"]${grup ? `[data-grup="${grup}"]` : ''}`);
+    if (nl && nl.focus) nl.focus({ preventScroll: true });
+    if (ligMod()) turYukle();
+    if (go) {
+      const r = q('#sp-list .sp-m');
+      if (r) r.focus({ preventScroll: false });
+    }
+  }
   root.addEventListener('click', (e) => {
     const d = e.target.closest('[data-day]');
     if (d) {
@@ -1556,29 +1593,11 @@ export function openSports(env) {
     }
     const hf = e.target.closest('[data-hafta]');
     if (hf) return haftaDegis(Number(hf.dataset.hafta));
+    if (e.target.closest('[data-tmtab]')) return openTable(lg === LIVE_CHIP || lg === FAV_CHIP ? '' : lg); // TiviMate kategorisi: seçili ligin (yoksa genel) puan durumu
     const l = e.target.closest('[data-lg]');
     if (l) {
-      lg = l.dataset.lg;
-      if (nui) selId = ''; // yeni arayüz: lig değişince panel o ligin puan durumuna (tablosu yoksa öne çıkan maça) döner
-      grup = gruplu(lg) ? l.dataset.grup || grup || GRUPLAR[lg][0].id : '';
-      clearTimeout(turT);
-      ++turN; // önceki yüklemeler sonucu atılır
-      if (ligMod()) {
-        // lig seçilince (ya da seçili ligin düğmesine yeniden basılınca) güncel maç haftası açılır
-        hedef = { merkez: dayStart(now()), yon: 0, no: 0, hafta: 0, sezon: '', guncel: true };
-        turRef = null;
-        tur = null;
-        turHata = '';
-        turYuk = true;
-        draw();
-      } else {
-        turYuk = false;
-        tur = null;
-        draw();
-      }
-      const nl = q(`#sp-lgs [data-lg="${lg}"]${grup ? `[data-grup="${grup}"]` : ''}`);
-      if (nl && nl.focus) nl.focus({ preventScroll: true });
-      if (ligMod()) turYukle();
+      pickLg(l, tm && kbdOn() && !l.dataset.tmAuto);
+      delete l.dataset.tmAuto;
       return;
     }
     if (e.target.closest('#sp-tab')) return openTable(lg);
@@ -1638,6 +1657,22 @@ export function openSports(env) {
       openDetail(m);
     }
   });
+  // TiviMate tarzı: kategorilerde (ligler) aşağı/yukarı gezerken maç programı kısa bir duraksamada o kategoriye geçer; Tamam ayrıca listeye iner
+  let tmLgT = 0;
+  if (tm) {
+    root.addEventListener('focusin', (e) => {
+      const l = e.target.closest && e.target.closest('.sp-c1 [data-lg]');
+      clearTimeout(tmLgT);
+      if (!l || !kbdOn()) return;
+      const same = l.dataset.lg === lg && (l.dataset.grup || '') === (grup || '');
+      if (same) return;
+      tmLgT = setTimeout(() => {
+        if (!l.isConnected || document.activeElement !== l) return;
+        l.dataset.tmAuto = '1';
+        l.click();
+      }, 220);
+    });
+  }
   // TV / kumanda: odak bir maç satırına gelince sağ panel o maçı gösterir (hızlı gezinmede her satır için çizilmez)
   root.addEventListener('focusin', (e) => {
     const row = panelUi && (tvUi || !byPtr()) && sideOn() && e.target.closest && e.target.closest(ROWS); // yeni arayüzde odak gezinmesiyle (kumanda/klavye) seçilir; dokunma ve fare tıklamayla seçer

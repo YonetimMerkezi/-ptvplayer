@@ -8,8 +8,8 @@ const ui = kaynak('www/js/sports-ui.js');
 const css = kaynak('www/css/app.css');
 
 test('TV düzeni yalnız TV kipinde kurulur; telefon sayfası aynı kalır', () => {
-  assert.match(ui, /const tvUi = !nui && \(env\.tv != null \? !!env\.tv : document\.documentElement\.classList\.contains\('tv'\)\);/); // yeni arayüzde sütunlu düzen yok (vitrin)
-  assert.match(ui, /cls: tvUi \? 'sp-pg sp-tvx' : nui \? 'sp-pg sp-nx' : 'sp-pg',/);
+  assert.match(ui, /const tvUi = tm \|\| \(!nui && \(env\.tv != null \? !!env\.tv : document\.documentElement\.classList\.contains\('tv'\)\)\);/); // yeni arayüzde sütunlu düzen yok (vitrin)
+  assert.match(ui, /cls: tm \? 'sp-pg sp-tvx sp-tmx' : tvUi \? 'sp-pg sp-tvx' : nui \? 'sp-pg sp-nx' : 'sp-pg',/);
   assert.match(ui, /html: tvUi \? tvHtml : nui \? nuiHtml : phoneHtml,/);
   assert.match(ui, /const phoneHtml = `<div class="sp-top">/);
 });

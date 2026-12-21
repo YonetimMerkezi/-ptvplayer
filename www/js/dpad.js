@@ -100,7 +100,9 @@ const rectOf = (el) => {
 
 // startInRail(): TV'de uygulama açılınca ilk odak içerik yerine üst menüde (bulunulan bölümün öğesinde) başlasın mı.
 // menuBack(): Geri tuşu önce buna sorulur; true dönerse (odak menüye alındı) katman kapanmaz.
-export function initDpad({ doc = document, win = window, topLayer = () => null, tv = false, startInRail = () => false, menuBack = () => false } = {}) {
+// revealRail(): sol menü gizliyken (TiviMate tarzı: içerik tam ekran) içeriğin sol ucundan menüye çıkılmadan hemen önce çağrılır; menüyü açar.
+// railEnter(el): sol menüdeki öğede sağ ok; true dönerse işi o yapmıştır (sayfaya geçip kategorilere odaklanır).
+export function initDpad({ doc = document, win = window, topLayer = () => null, tv = false, startInRail = () => false, menuBack = () => false, revealRail = () => {}, railEnter = () => false } = {}) {
   const root = doc.documentElement;
   const memory = new WeakMap(); // kapsam -> son odaklanan öğe (katman kapanınca oraya dönülür)
   let kbd = false;
@@ -345,6 +347,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
         return true;
       }
       if (dir === 'right') {
+        if (railEnter(cur)) return true;
         const back = memory.get(scope);
         const to = back && back.isConnected && visible(back) && !railEl.contains(back) ? back : initialIn(scope);
         if (to && !railEl.contains(to)) focusEl(to, scope);
@@ -379,8 +382,10 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const railOn = !sideRail && !!rail && visible(rail);
     // Sol menüye çıkış: menünün bulunulan bölüm öğesi (yoksa ilk öğesi) odaklanır
     const toSideRail = () => {
+      revealRail();
       const items = candidates(railEl);
-      const on = items.find((e) => e.classList.contains('cur')) || items[0];
+      // menü açılış animasyonunun başında öğeler henüz dar olabilir (görünür sayılmaz): bulunulan bölümün öğesi yine de seçilir
+      const on = items.find((e) => e.classList.contains('cur')) || items[0] || railEl.querySelector('.cur[tabindex], button.cur') || railEl.querySelector('button');
       if (on) focusEl(on, scope);
       return true;
     };
