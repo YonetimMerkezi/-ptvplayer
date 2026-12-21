@@ -1,6 +1,11 @@
 // Yenilikler: en yeni üstte. id her sürümde bir artar; güncellemeden sonra görülmemiş kayıtlar bir kez gösterilir.
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
+  { id: 324, title: 'TiviMate tarzı arayüz: daha okunur ölçek', items: [
+    'Yazılar, sol menü ve kategoriler büyütüldü; TV\'de rahat okunur.',
+    'Filmler ve dizilerde arka plan afişi tüm ekranı kaplar.',
+    'Spor sayfasında maç listesi düz zemin üzerinde, daha büyük ve belirgin.',
+  ] },
   {
     id: 323,
     title: 'TiviMate tarzı arayüz: kumanda akışı, küçük ölçek, tema uyumu',
