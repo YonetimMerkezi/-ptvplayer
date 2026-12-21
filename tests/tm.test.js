@@ -47,7 +47,7 @@ test('bağlar: ekranlar, önizleme penceresi, rehberi olmayan kanallara kısa EP
   assert.match(kaynak('www/js/player-ui.js'), /live && env\.okOpensChannels && env\.okOpensChannels\(\) && chpAvailable\(\)\) chpOpen\(\);/);
   const dpad = kaynak('www/js/dpad.js');
   assert.match(dpad, /const sideRail = !!cur && !!railEl && visible\(railEl\) && railVertical\(railEl\);/);
-  assert.match(dpad, /if \(sideRail && dir === 'left' && !target\) return toSideRail\(\);/, 'içeriğin sol ucunda sol ok menüye çıkar');
+  assert.match(dpad, /if \(sideRail && dir === 'left'\) return toSideRail\(\);/, 'içeriğin sol ucunda sol ok menüye çıkar');
   assert.match(kaynak('www/index.html'), /<link rel="stylesheet" href="css\/tm\.css">/);
   const css = kaynak('www/css/tm.css');
   assert.equal(/(?<![-\w])inset\s*:/.test(css), false, 'eski WebView: inset kısayolu yok');
@@ -87,4 +87,12 @@ test('TiviMate akışı: menüde odaklanılan bölüm sağda açılır, kanal od
   const pl = kaynak('www/js/player-ui.js');
   assert.match(pl, /statsFocused\(\) \|\| macpFocused\(\)\)\) return;/, 'maç panelinde oklar Puan durumu düğmesine iner');
   assert.match(kaynak('www/css/app.css'), /\.st-wrap \{ background: var\(--surface\);/, 'puan durumu tablosu düz zeminde');
+});
+
+test('TiviMate önizlemesi "Önizleme oynat" ayarına bağlı değil; tam ekrandan dönünce kanal pencerede sürer', () => {
+  const app = kaynak('www/js/app.js');
+  const play = app.slice(app.indexOf('function tmPlay('), app.indexOf('function tmMarkPlaying('));
+  assert.doesNotMatch(play, /autoPreview|onSplitTap/);
+  assert.match(play, /if \(S\.pv && S\.pv\.id === it\.id && pui\.isPreviewing\(\)\) return pui\.expand\(\);\n\s+previewLive\(tmRows, idx\);/);
+  assert.match(app, /if \(!tmLive\(\) \|\| !S\.pv \|\| pui\.isPreviewing\(\) \|\| pui\.isOpen\(\)\) return;/);
 });

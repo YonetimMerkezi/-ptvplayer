@@ -1,6 +1,11 @@
 // Yenilikler: en yeni üstte. id her sürümde bir artar; güncellemeden sonra görülmemiş kayıtlar bir kez gösterilir.
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
+  { id: 326, title: 'TiviMate tarzı: önizleme ve sol menü', items: [
+    'Canlı TV önizlemesi "Önizleme oynat" ayarı kapalıyken de çalışır.',
+    'Tam ekrandan dönünce kanal üstteki pencerede oynamayı sürdürür.',
+    'Puan durumu ve diğer sayfalarda satır başında sol ok sol menüyü açar.',
+  ] },
   { id: 325, title: 'TiviMate tarzı: daha hızlı ve akıcı gezinme', items: [
     'Sol menüde bir öğenin üzerine gelince bölümü sağda hemen açılır; odak menüde kalır.',
     'Canlı TV\'de kanalın üzerinde durunca kanal önizlemede açılır; Tamam tam ekran yapar.',

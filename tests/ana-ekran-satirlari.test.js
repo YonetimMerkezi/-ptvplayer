@@ -80,7 +80,7 @@ test('Bugün TV\'de: ⋮ gerçek düğme; sağ ok satıra içeri girer, tam geni
   // dpad: içeri girme / dışarı dönme / tam genişlikte yerinde kalma
   assert.match(dpad, /const inner = list\.find\(\(e\) => e !== cur && cur\.contains\(e\) && reachable\(e, scope\)\);/);
   assert.match(dpad, /list\.filter\(\(e\) => e !== cur && e\.contains\(cur\)\)\.pop\(\)/);
-  assert.match(dpad, /if \(!target \|\| !sameRow\(target\)\) \{[^}]*?outer[^}]*?\}\s*(if \(sideRail && dir === 'left' && !target\) return toSideRail\(\);[^\n]*\s*)?return true;\s*\}/s, 'aynı hizada hedef yoksa (tam genişlik satır dahil) sağ/sol ok yerinde kalır, alt/üst satıra atlamaz');
+  assert.match(dpad, /if \(!target \|\| !sameRow\(target\)\) \{[^}]*?outer[^}]*?\}\s*(if \(sideRail && dir === 'left'\) return toSideRail\(\);[^\n]*\s*)?return true;\s*\}/s, 'aynı hizada hedef yoksa (tam genişlik satır dahil) sağ/sol ok yerinde kalır, alt/üst satıra atlamaz');
   // kanal seçme: liste yeniden kurulmaz (odak ve sıra korunur), arka plan çizimi ertelenir
   const pick = ui.slice(ui.indexOf('function pick('), ui.indexOf('function moreSheet('));
   assert.match(pick, /c\.classList\.toggle\('on', on\);/);

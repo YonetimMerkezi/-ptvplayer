@@ -2,6 +2,11 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  326: { title: 'TiviMate style: preview and side menu', items: [
+    'Live TV preview works even when "Play preview" is off.',
+    'Returning from full screen keeps the channel playing in the top window.',
+    'In Standings and other pages, Left at the start of a row opens the side menu.',
+  ] },
   325: { title: 'TiviMate style: faster, smoother navigation', items: [
     'Hovering a side menu item opens its section on the right; focus stays in the menu.',
     'In Live TV, resting on a channel opens it in the preview; OK goes full screen.',

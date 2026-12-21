@@ -469,7 +469,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       if (hrow && scope.contains(hrow)) {
         const next = pass(list.filter((e) => e !== cur && !e.contains(cur) && hrow.contains(e)));
         if (next) focusEl(next, scope);
-        else if (sideRail && dir === 'left' && !pass(list.filter((e) => e !== cur && !hrow.contains(e) && !e.contains(cur) && reachable(e, scope)))) return toSideRail();
+        else if (sideRail && dir === 'left') return toSideRail(); // satırın başında sol ok: sol menü (yan şeritli arayüzde)
         return true;
       }
     }
@@ -505,7 +505,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
           focusEl(outer, scope);
           return true;
         }
-        if (sideRail && dir === 'left' && !target) return toSideRail(); // içeriğin sol ucu: sol menüye çıkılır
+        if (sideRail && dir === 'left') return toSideRail(); // içeriğin sol ucu (solda aynı hizada öğe yok; ör. Puan durumu'nda ilk lig çipi, tablo satırı): sol menüye çıkılır
         return true;
       }
     }

@@ -411,6 +411,12 @@ const pui = createPlayerUI({
     onClose: () => {
       heroPvCtl.resume(); // Canlı TV vitrini: tam ekrandan dönünce odaktaki kanalın yayını yeniden başlar
       multiResume(); // tam ekrandan dönünce çoklu ekran kutuları yeniden başlar
+      // TiviMate tarzı Canlı TV: tam ekran önizlemeden açılmadıysa da dönünce kanal üstteki pencerede sürer (pencere boş/siyah kalmaz)
+      setTimeout(() => {
+        if (!tmLive() || !S.pv || pui.isPreviewing() || pui.isOpen()) return;
+        const i = tmRows.findIndex((x) => x.id === S.pv.id);
+        if (i >= 0) previewLive(tmRows, i);
+      }, 300);
       scheduleOrientation(900); // yön kilidi kalkınca dönüş bitsin, sonra düzen farklıysa liste yeniden kurulur
     },
     onPreviewBack: (item) => {
@@ -5735,7 +5741,7 @@ function renderTmLive(v) {
     clearTimeout(tmPvT);
     const f = e.target.closest && e.target.closest('.tl-ch, .tl-prog');
     const id = f && f.dataset.ch;
-    if (!id || !dpad.isKbd() || !setting('autoPreview') || (S.pv && S.pv.id === id && pui.isPreviewing())) return;
+    if (!id || !dpad.isKbd() || (S.pv && S.pv.id === id && pui.isPreviewing())) return;
     tmPvT = setTimeout(() => {
       if (!f.isConnected || document.activeElement !== f) return;
       const i = tmRows.findIndex((it) => it.id === id);
@@ -5776,7 +5782,7 @@ function renderTmLive(v) {
   setSpStatus({ status: 'idle' });
   tmDrawGuide();
   // TV'de (TiviMate gibi) açılışta son izlenen kanal önizlemede oynar; telefonda veri harcamamak için kanala dokununca başlar
-  if (!pui.isPreviewing() && isTvUi() && setting('autoPreview') && tmRows.length && !kidActive()) {
+  if (!pui.isPreviewing() && isTvUi() && tmRows.length && !kidActive()) {
     const last = recentItems('live')[0];
     const i = last ? tmRows.findIndex((x) => x.id === last.id) : -1;
     if (i >= 0) previewLive(tmRows, i);
@@ -5905,9 +5911,14 @@ function tmFocusGrid() {
 }
 
 // Kanal seçimi: ilk Tamam önizlemede açar, önizlenen kanalda Tamam tam ekran yapar (ayarda önizleme kapalıysa doğrudan tam ekran)
+// TiviMate tarzında önizleme arayüzün parçasıdır: "Önizleme oynat" ayarından bağımsız olarak kanal önce üstteki pencerede açılır,
+// önizlenen kanala yeniden Tamam/dokunuş tam ekran yapar
 function tmPlay(idx) {
   S.items = tmRows;
-  onSplitTap(idx);
+  const it = tmRows[idx];
+  if (!it) return;
+  if (S.pv && S.pv.id === it.id && pui.isPreviewing()) return pui.expand();
+  previewLive(tmRows, idx);
   tmMarkPlaying();
 }
 
