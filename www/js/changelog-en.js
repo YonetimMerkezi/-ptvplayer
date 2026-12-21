@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  325: { title: 'TiviMate style: faster, smoother navigation', items: [
+    'Hovering a side menu item opens its section on the right; focus stays in the menu.',
+    'In Live TV, resting on a channel opens it in the preview; OK goes full screen.',
+    'Menu and category transitions are lighter, smooth on older TV boxes too.',
+    'The standings table sits on a solid background and is readable.',
+    'In the player match panel, Down now reaches the Standings button.',
+  ] },
   324: { title: 'TiviMate-style UI: more readable scale', items: [
     'Text, side menu and categories are larger and easy to read on TV.',
     'In movies and series the backdrop fills the whole screen.',

@@ -19,16 +19,16 @@ html[data-tm] {
   --tm-cell-past: var(--surface);
   --tm-hi: var(--text);
   --tm-hi-ink: var(--bg);
-  --tm-anim: 0.2s ease;
+  --tm-anim: 0.14s ease-out;
 }
 /* Ölçek: yazı ve tüm rem ölçüleri ekran genişliğine göre (960 px'lik TV'de 15 px, 1280'de ≈19 px, en çok 20 px; Ayarlar'daki yazı boyutu çarpanı geçerli) */
 html.tm-wide[data-tm] { font-size: calc(clamp(15px, 1.5vw, 20px) * var(--fs)); }
 
 /* ---- Menü (geniş ekran): solda dikey şerit ---- */
-html.tm-wide[data-nui] #rail { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; top: 0; bottom: 0; left: 0; right: auto; width: calc(var(--safe-l) + var(--tm-rail)); height: auto; padding: calc(var(--safe-t) + 1rem) 0 calc(var(--safe-b) + 0.8rem) var(--safe-l); background: var(--surface); border-right: 1px solid var(--line); pointer-events: auto; overflow: hidden; z-index: 40; transition: width var(--tm-anim), opacity var(--tm-anim); }
-html.tm-wide[data-nui] #app { padding-top: var(--safe-t); padding-left: calc(var(--safe-l) + var(--tm-rail)); transition: padding-left var(--tm-anim); }
+html.tm-wide[data-nui] #rail { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; top: 0; bottom: 0; left: 0; right: auto; width: calc(var(--safe-l) + var(--tm-rail)); height: auto; padding: calc(var(--safe-t) + 1rem) 0 calc(var(--safe-b) + 0.8rem) var(--safe-l); background: var(--surface); border-right: 1px solid var(--line); pointer-events: auto; overflow: hidden; z-index: 40; transition: opacity var(--tm-anim); }
+html.tm-wide[data-nui] #app { padding-top: var(--safe-t); padding-left: calc(var(--safe-l) + var(--tm-rail)); }
 html.tv.tm-wide[data-nui] #app { padding-top: var(--safe-t); }
-html.tm-wide[data-nui] .pg:not(.over-player) { padding-top: var(--safe-t); padding-left: calc(var(--safe-l) + var(--tm-rail)); transition: padding-left var(--tm-anim); }
+html.tm-wide[data-nui] .pg:not(.over-player) { padding-top: var(--safe-t); padding-left: calc(var(--safe-l) + var(--tm-rail)); }
 html.tv.tm-wide[data-nui] .pg:not(.over-player) { padding-top: var(--safe-t); }
 html.tm-wide[data-nui] #bar { padding-top: 0; }
 html[data-tm] .rail-nav { flex: 1; min-height: 0; flex-direction: column; align-items: stretch; gap: 2px; padding: 0 0.45rem; border-radius: 0; background: none; box-shadow: none; overflow-x: hidden; overflow-y: auto; -webkit-mask-image: none; mask-image: none; scrollbar-width: none; }
@@ -57,7 +57,14 @@ html.tm-wide.tm-k[data-tmz="rail"] #rail-now .rn-open span { display: flex; }
 /* İçerik tam ekran (açılış hâli): menü görünmez ince şerit, içerik soldan başlar */
 html.tm-wide.tm-k[data-tmz="main"][data-nui] #rail { width: var(--tm-hide); padding-left: 0; padding-right: 0; opacity: 0; border-right: 0; pointer-events: none; }
 html.tm-wide.tm-k[data-tmz="main"][data-nui] #app, html.tm-wide.tm-k[data-tmz="main"][data-nui] .pg:not(.over-player) { padding-left: var(--safe-l); }
-html[data-lite][data-tm] #rail, html[data-lite][data-tm] #app, html[data-lite][data-tm] .pg, html[data-lite][data-tm] .tm-cats { transition: none !important; }
+html[data-lite][data-tm] #rail, html[data-lite][data-tm] .tm-cats, html[data-lite][data-tm] .rail-it span, html[data-lite][data-tm] .rail-brand { transition: none !important; animation: none !important; }
+/* Hız: sütun açılıp kapanırken içerik (kanal ızgarası, afişler) her karede yeniden yerleştirilmez — yer değişimi tek seferde olur, açılan sütun
+   yalnız GPU'da çizilen kaydırma/solma animasyonuyla gelir (transform + opacity). Eski TV kutularında da akıcı kalır. */
+@keyframes tm-slide { from { transform: translateX(-1.2rem); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tm-fade { from { opacity: 0; } to { opacity: 1; } }
+html.tm-wide.tm-k[data-tmz="cats"] .tm-cats, html.tm-wide.tm-k[data-tmz="rail"] .tm-cats { animation: tm-slide var(--tm-anim) both; }
+html.tm-wide.tm-k[data-tmz="rail"] .rail-it span, html.tm-wide.tm-k[data-tmz="rail"] .rail-brand { animation: tm-fade var(--tm-anim) both; }
+html[data-tm] .tm-guide, html[data-tm] .tm-info { contain: layout paint; }
 
 html.tm-page.tm-wide #bar { display: none; } /* TiviMate ekranlarında üst çubuk yok */
 html[data-tm] #tabs { display: none !important; } /* alt sekmeler yok: menü yan şerit / ☰ */
@@ -74,7 +81,7 @@ html.tm-wide .nui-top .nui-menu { display: none; }
 
 /* ---- Kategorili ekranlar (Canlı TV, Film/Dizi, Spor): solda kategoriler, sağda içerik ---- */
 .tm { flex: 1; min-height: 0; display: flex; }
-.tm-cats { flex: none; width: var(--tm-cats); display: flex; flex-direction: column; gap: 1px; padding: 0.8rem 0.45rem 1rem; overflow-x: hidden; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); scrollbar-width: none; transition: width var(--tm-anim), padding var(--tm-anim), opacity var(--tm-anim); }
+.tm-cats { flex: none; width: var(--tm-cats); display: flex; flex-direction: column; gap: 1px; padding: 0.8rem 0.45rem 1rem; overflow-x: hidden; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); scrollbar-width: none; contain: layout paint; }
 .tm-cats::-webkit-scrollbar { display: none; }
 html.tm-wide.tm-k[data-tmz="main"] .tm-cats { width: 0; padding-left: 0; padding-right: 0; opacity: 0; border-right: 0; } /* içerik tam ekran: kategoriler kayarak kapanır */
 .tm-cat { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-height: 2.55rem; padding: 0 0.85rem; border-radius: 0.55rem; color: var(--text); text-align: left; font-size: 1.02rem; font-weight: 500; white-space: nowrap; }
@@ -164,7 +171,7 @@ html.tm-k .tm-vod .card:focus .cap { background: var(--tm-hi); color: var(--tm-h
 
 /* ---- Spor (TiviMate tarzı): solda kategoriler (Canlı maçlar, Günün maçları, Puan durumu, ligler), sağda maç programı tam genişlik.
    Stadyum fotoğrafı yok: düz tema zemini, satırlar yüzey renginde (liste okunaklı); TV düzeninin küçük ölçüleri yerine normal boyutlar. */
-.sp-pg.sp-tmx { background: var(--bg); }
+.sp-pg.sp-tmx, html[data-tm] .st-pg { background: var(--bg); } /* TiviMate tarzında spor sayfaları düz tema zemininde (fotoğraf yok) */
 .sp-tmx .sp-tv3 { display: flex; gap: 0; }
 .sp-tmx .sp-c1.tm-cats { border-radius: 0; padding-top: 0.4rem; }
 .sp-tmx .sp-c3 { display: none; }

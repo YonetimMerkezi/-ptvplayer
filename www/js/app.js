@@ -4902,21 +4902,17 @@ function syncRail() {
       const b = e.target.closest('[data-rail]');
       if (!b) return;
       // Bir bölüm seçilince odak açılan sayfanın içine geçer
-      // Üstte alt sayfa (ör. Bugün TV'de, Spor, Ayarlar alt sayfası) açıkken menüden bölüme geçmek önce o sayfaları kapatır
-      for (let n = 0; n < 20 && topLayer() && topLayer() !== 'tab'; n++) popLayer();
       if (b.dataset.rail === 'search') {
+        for (let n = 0; n < 20 && topLayer() && topLayer() !== 'tab'; n++) popLayer();
         tmMenuClose();
         return globalSearch();
       }
-      railOpen = '';
-      railOpenPg = null;
       tmMenuClose(); // telefonda (TiviMate tarzı) soldan kayan menü seçimden sonra kapanır
       const tmIn = tmOn() && dpad.isKbd();
-      const pgOpen = !!document.querySelector('#sheets > .pg:not(.over-player):not(.is-closing)');
-      // TiviMate tarzı: bulunulan bölümün öğesinde Tamam/sağ ok sayfayı yeniden çizmez, yalnız kategorilere/içeriğe geçer
-      if (!(tmIn && b.dataset.rail === railActive(S.tab) && !pgOpen && b.dataset.rail !== 'sport')) goTo(b.dataset.rail);
+      tmPeekStop();
+      // TiviMate tarzı: menüde üzerinde durulan bölüm zaten sağda gösteriliyorsa (tmRailHere) sayfa yeniden açılmaz, yalnız kategorilere/içeriğe geçilir
+      if (!(tmIn && tmRailHere(b.dataset.rail))) railGo(b.dataset.rail);
       if (tmIn) requestAnimationFrame(() => tmEnterSection());
-      if (railActive(S.tab) !== b.dataset.rail) railOpen = b.dataset.rail; // sekme değil alt sayfa açıldı (TV Rehberi, Spor, Radyo, Medya merkezi): menüde o öğe bulunulan bölüm olur
       if (!dpad.isKbd()) b.blur(); // kumandada odak menüde kalır: bölümler arasında hızlı gezilir, aşağı ok içeriğe iner
     });
   }
@@ -4959,6 +4955,45 @@ window.addEventListener('resize', railFitSoon);
 // Menüde “bulunulan bölüm”: açık sekme; menüden bir alt sayfa açıldıysa o sayfa kapanana dek onun öğesi (sol okla menüye dönünce odak başa değil o öğeye gelir)
 let railOpen = '';
 let railOpenPg = null;
+// Menüden bölüme geçiş: üstteki alt sayfalar kapanır, sekme ya da alt sayfa açılır (alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur)
+function railGo(id) {
+  // Üstte alt sayfa (ör. Bugün TV'de, Spor, Ayarlar alt sayfası) açıkken menüden bölüme geçmek önce o sayfaları kapatır
+  for (let n = 0; n < 20 && topLayer() && topLayer() !== 'tab'; n++) popLayer();
+  railOpen = '';
+  railOpenPg = null;
+  goTo(id);
+  if (railActive(S.tab) !== id) railOpen = id; // sekme değil alt sayfa açıldı (TV Rehberi, Spor, Radyo, Medya merkezi)
+}
+const railPgOpen = () => !!document.querySelector('#sheets > .pg:not(.over-player):not(.is-closing)');
+// Menü öğesinin bölümü şu an sağda gösteriliyor mu (alt sayfa açıksa o sayfa bu öğeninki mi)
+const tmRailHere = (id) => (railPgOpen() ? railOpen === id && !!railOpenPg && railOpenPg.isConnected && !railOpenPg.classList.contains('is-closing') : id === railActive(S.tab));
+// TiviMate tarzı: kumandada menü öğesinin üzerinde kısa süre durulunca bölümü sağda açılır (odak menüde kalır). Arama, kaynaklar, kayıtlar,
+// medya merkezi ve çoklu ekran yalnız Tamam ile açılır (pencere/izin/çoklu oynatma başlatırlar).
+const TM_PEEK = new Set(['home', 'live', 'movies', 'series', 'favs', 'today', 'sport', 'radio']);
+let tmPeekT = 0;
+let tmPeekBtn = null; // açılan bölüm odağı kendine çekmeye çalışırsa odak bu menü düğmesine geri verilir
+let tmPeekUntil = 0;
+function tmPeekStop() {
+  clearTimeout(tmPeekT);
+  tmPeekBtn = null;
+}
+function tmPeek(b) {
+  clearTimeout(tmPeekT);
+  const id = b && b.dataset && b.dataset.rail;
+  if (!id || !TM_PEEK.has(id) || !tmOn() || !dpad.isKbd() || tmRailHere(id)) return;
+  tmPeekT = setTimeout(() => {
+    if (document.activeElement !== b || tmRailHere(id)) return;
+    tmPeekBtn = b;
+    tmPeekUntil = Date.now() + 4000;
+    railGo(id);
+    if (document.activeElement !== b) b.focus({ preventScroll: true });
+  }, 280);
+}
+// Menüde yukarı/aşağı dışında bir tuşa ya da dokunuşa basılınca koruma biter (sağ ok/Tamam/geri ile menüden çıkış engellenmesin)
+document.addEventListener('pointerdown', () => { tmPeekBtn = null; }, true);
+document.addEventListener('keydown', (e) => {
+  if (!((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.closest && e.target.closest('#rail'))) tmPeekBtn = null;
+}, true);
 function syncRailCur() {
   const rail = $('#rail');
   if (!rail) return;
@@ -5532,6 +5567,7 @@ const tmLive = () => tmOn() && S.tab === 'live' && !!$('#tm-live');
 const tmGroupKey = () => 'tm.group.' + sid(); // son açılan kanal grubu (kaynak başına): TiviMate gibi uygulama açılınca aynı grupta başlar
 let tmRows = []; // açık grubun kanalları (ızgaradaki sırayla)
 let tmWs = 0; // ızgaranın başladığı an
+let tmPvT = 0;
 let tmShown = 0; // çizilen kanal satırı (renderTmLive GUIDE_CHUNK ile başlatır)
 let tmTimer = 0;
 let tmInfoRaf = 0;
@@ -5567,12 +5603,15 @@ const tmZone = (z) => {
   root.classList.toggle('tm-k', tmK());
   if (root.dataset.tmz === z) return;
   root.dataset.tmz = z;
-  if (tmLive()) setTimeout(layoutPreview, 260); // önizleme penceresinin yeri değişti (sütun animasyonu bitince)
+  if (tmLive()) requestAnimationFrame(layoutPreview); // önizleme penceresinin yeri değişti (sütunlar tek seferde yerleşir)
 };
 document.addEventListener('focusin', (e) => {
   if (!tmOn()) return;
   const t = e.target;
   if (!t.closest) return;
+  if (tmPeekBtn && !t.closest('#rail') && Date.now() < tmPeekUntil && tmPeekBtn.isConnected) return tmPeekBtn.focus({ preventScroll: true }); // menüde gezinirken açılan bölüm odağı almasın
+  if (t.closest('#rail [data-rail]')) tmPeek(t.closest('[data-rail]'));
+  else clearTimeout(tmPeekT);
   tmZone(t.closest('#rail') ? 'rail' : t.closest('.tm-cats') ? 'cats' : 'main');
   if (t.closest('.tm-main') && t.matches('.tl-prog, .tl-ch, .card, .media-row, .lc, .sp-m, .sp-nm, .chip')) tmLastMain = t;
 });
@@ -5690,7 +5729,21 @@ function renderTmLive(v) {
   });
   const host = $('#tm-guide');
   tlNav(host, { moreRows: tmMoreRows, topEdge: 'stay' });
-  host.addEventListener('focusin', () => tmPaintInfoSoon());
+  host.addEventListener('focusin', (e) => {
+    tmPaintInfoSoon();
+    // TiviMate gibi: kumandada kanalın (ya da programının) üzerinde kısa süre durulunca kanal önizlemede açılır; Tamam tam ekran yapar
+    clearTimeout(tmPvT);
+    const f = e.target.closest && e.target.closest('.tl-ch, .tl-prog');
+    const id = f && f.dataset.ch;
+    if (!id || !dpad.isKbd() || !setting('autoPreview') || (S.pv && S.pv.id === id && pui.isPreviewing())) return;
+    tmPvT = setTimeout(() => {
+      if (!f.isConnected || document.activeElement !== f) return;
+      const i = tmRows.findIndex((it) => it.id === id);
+      if (i < 0 || (S.pv && S.pv.id === id && pui.isPreviewing())) return;
+      previewLive(tmRows, i);
+      tmMarkPlaying();
+    }, 450);
+  });
   host.addEventListener('click', (e) => {
     if (e.target.closest('.tl-more')) return tmMoreRows();
     const cell = e.target.closest('.tl-prog[data-s]');

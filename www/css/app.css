@@ -1959,6 +1959,9 @@ html.kbd .sd-fol:focus { outline: none; box-shadow: 0 0 0 2px var(--ring, #fff);
 .st-upd { display: block; padding: 0 14px 6px; color: var(--muted); font-size: 0.75rem; }
 .st-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 28px; -webkit-overflow-scrolling: touch; }
 .st-gh { margin: 14px 6px 6px; font-size: 0.9375rem; }
+/* Tablo düz kart zemini üzerinde: stadyum fotoğrafı satırların arkasından görünüp yazıları okunmaz kılmasın */
+.st-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 2px 8px; }
+.st-gh + .st-wrap, .st-wrap + .st-gh { margin-top: 10px; }
 .st-tb { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9375rem; }
 .st-tb th { padding: 8px 6px; text-align: center; color: var(--muted); font-size: 0.75rem; font-weight: 600; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .st-tb td { padding: 9px 6px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }

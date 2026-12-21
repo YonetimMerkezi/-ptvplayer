@@ -137,7 +137,7 @@ test('bağlantı: ayar varsayılan açık, Pro kapılı; menü kabuğu, ana sayf
   assert.match(body, /visIds\.has\(x\.id\)/, 'gizli/kilitli kategorideki favori satıra girmez');
   assert.match(app, /homeRow\('🔴 Canlı TV', live, 'live'\)/, 'her satırın sonunda Tümünü gör');
   assert.match(app, /v\.innerHTML = nuiOn\(\) \? nuiHomeHtml\(/);
-  assert.match(app, /goTo\(b\.dataset\.rail\)/);
+  assert.match(app, /railGo\(b\.dataset\.rail\)/);
   const html = kaynak('www/index.html');
   assert.match(html, /<nav id="rail" aria-label="Ana menü" hidden><\/nav>/);
   const dpad = kaynak('www/js/dpad.js');
@@ -189,7 +189,7 @@ test('menü: yatayda her sayfanın üstünde, hep aynı yerde ve boyda hap (simg
   assert.match(app, /root\.toggleAttribute\('data-nui-hide', on && !tm && setting\('newUiHideHome'\) && S\.tab === 'home'\)/);
   assert.match(app, /chkRow\('newUiHideHome', 'Ana sayfada menüyü gizle'/);
   assert.doesNotMatch(app, /RAIL_MINI_KEY|railMini|data-rail="fold"|classList\.add\('fold'\)/);
-  assert.match(app, /for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n      if \(b\.dataset\.rail === 'search'\)/, 'menüden bölüme geçmek açık alt sayfaları kapatır');
+  assert.match(app, /function railGo\(id\) \{\n[^\n]*\n\s+for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);/, 'menüden bölüme geçmek açık alt sayfaları kapatır');
   assert.match(app, /toggleAttribute\('data-pg', !!document\.querySelector\('#sheets > \.pg:not\(\.over-player\):not\(\.is-closing\)'\)\)/);
   assert.match(app, /player\.on\(syncRailNow\)/);
   assert.match(app, /nuiHeroInit\(v, heroList\(\[cont, fresh, freshSeries\]\)\)/);
@@ -209,7 +209,8 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   const css = kaynak('www/css/app.css');
   const sh = kaynak('www/js/shelves.js');
   const vl = kaynak('www/js/vlist.js');
-  assert.match(app, /for \(let n = 0; n < 20 && topLayer\(\) && topLayer\(\) !== 'tab'; n\+\+\) popLayer\(\);\n\s+if \(b\.dataset\.rail === 'search'\) \{\n\s+tmMenuClose\(\);\n\s+return globalSearch\(\);\n\s+\}\n\s+railOpen = '';\n\s+railOpenPg = null;\n\s+tmMenuClose\(\);[^\n]*\n(?:[^\n]*\n){2,4}?[^\n]*goTo\(b\.dataset\.rail\);\n\s+if \(tmIn\) requestAnimationFrame\(\(\) => tmEnterSection\(\)\);\n[^\n]*railOpen = b\.dataset\.rail;[^\n]*\n\s+if \(!dpad\.isKbd\(\)\) b\.blur\(\);/, 'kumandada odak menüde kalır (bölümler arasında hızlı gezilir); alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur');
+  assert.match(app, /if \(!\(tmIn && tmRailHere\(b\.dataset\.rail\)\)\) railGo\(b\.dataset\.rail\);\n\s+if \(tmIn\) requestAnimationFrame\(\(\) => tmEnterSection\(\)\);\n\s+if \(!dpad\.isKbd\(\)\) b\.blur\(\);/, 'kumandada odak menüde kalır (bölümler arasında hızlı gezilir)');
+  assert.match(app, /goTo\(id\);\n\s+if \(railActive\(S\.tab\) !== id\) railOpen = id;/, 'alt sayfa açıldıysa menüde o öğe bulunulan bölüm olur');
   assert.match(app, /const cur = railOpen \|\| railActive\(S\.tab\) \|\| \(S\.tab === 'multi' \? 'multi' : ''\);/);
   assert.match(app, /else if \(!railOpenPg\.isConnected \|\| railOpenPg\.classList\.contains\('is-closing'\)\) \{ railOpen = ''; railOpenPg = null; \}/, 'sayfa kapanınca ana sekmeye döner');
   assert.match(app, /new MutationObserver\(\(\) => \{\n\s+syncPg\(\);\n\s+syncRailCur\(\);\n\s+\}\)\.observe\(\$\('#sheets'\)/, 'sayfa açılıp kapanınca menü işareti güncellenir');

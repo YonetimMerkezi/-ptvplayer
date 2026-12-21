@@ -951,6 +951,8 @@ export function createPlayerUI({ engine, player, env }) {
     if (changed && !q('#pl-macp').hidden) loadMatchPanel(true);
   }
   let mpLayer = false; // Geri tuşu önce paneli kapatır
+  // Odak maç panelindeyse (kapat, Puan durumu) oklar panelin içinde gezer (dpad.js); denetimleri açıp odağı çalma düğmesine çekmez
+  const macpFocused = () => { const b = q('#pl-macp'); return !b.hidden && b.contains(document.activeElement); };
   function closeMatchPanel() {
     const had = kbdMode() && q('#pl-macp').contains(document.activeElement);
     clearInterval(mpTimer);
@@ -2539,7 +2541,7 @@ export function createPlayerUI({ engine, player, env }) {
     const k = e.key;
     // Oynatıcının üstünde (over-player) alt sayfa/sayfa/şifre ekranı açıkken oklar, Tamam, boşluk ve rakamlar onlarındır (odak içinde gezer); oynatıcı yayına dokunmaz
     // Yayın bilgisi penceresine odak geçtiyse oklar ve Tamam onundur (dpad.js içinde gezer); denetimleri açıp odağı çalma düğmesine çekmez
-    if (open && (k.startsWith('Arrow') || k === 'Enter' || k === ' ' || /^[0-9]$/.test(k)) && (document.getElementById('lock') || document.querySelector('#sheets > .over-player') || chp.open || moreOpen || mpView.shown || statsFocused())) return;
+    if (open && (k.startsWith('Arrow') || k === 'Enter' || k === ' ' || /^[0-9]$/.test(k)) && (document.getElementById('lock') || document.querySelector('#sheets > .over-player') || chp.open || moreOpen || mpView.shown || statsFocused() || macpFocused())) return;
     if (!open) {
       // önizleme: kanal tuşları listedeki bir sonraki/önceki kanalı önizler (tam ekranı açmaz)
       const step = k === 'ChannelUp' || k === 'MediaTrackNext' ? 1 : k === 'ChannelDown' || k === 'MediaTrackPrevious' ? -1 : 0;

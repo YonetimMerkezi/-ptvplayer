@@ -1,6 +1,13 @@
 // Yenilikler: en yeni üstte. id her sürümde bir artar; güncellemeden sonra görülmemiş kayıtlar bir kez gösterilir.
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
+  { id: 325, title: 'TiviMate tarzı: daha hızlı ve akıcı gezinme', items: [
+    'Sol menüde bir öğenin üzerine gelince bölümü sağda hemen açılır; odak menüde kalır.',
+    'Canlı TV\'de kanalın üzerinde durunca kanal önizlemede açılır; Tamam tam ekran yapar.',
+    'Menü ve kategori geçişleri hafifletildi; eski TV kutularında da akıcı.',
+    'Puan durumu tablosu düz zeminde, okunur.',
+    'Oynatıcıdaki maç panelinde aşağı ok Puan durumu düğmesine iner.',
+  ] },
   { id: 324, title: 'TiviMate tarzı arayüz: daha okunur ölçek', items: [
     'Yazılar, sol menü ve kategoriler büyütüldü; TV\'de rahat okunur.',
     'Filmler ve dizilerde arka plan afişi tüm ekranı kaplar.',

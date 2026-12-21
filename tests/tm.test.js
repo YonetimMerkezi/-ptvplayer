@@ -74,3 +74,17 @@ test('akış: açılışta içerik tam ekran; sol uçtan kategoriler, sonra yaz�
   assert.match(sp, /data-tmtab="1"><span class="nm">Puan durumu<\/span>/);
   assert.match(sp, /if \(tm\) return false; \/\/ TiviMate tarzı: sağ panel yok, maçta Tamam ayrıntıyı açar/);
 });
+
+test('TiviMate akışı: menüde odaklanılan bölüm sağda açılır, kanal odakta önizlenir, sütunlar GPU animasyonuyla gelir', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /const TM_PEEK = new Set\(\['home', 'live', 'movies', 'series', 'favs', 'today', 'sport', 'radio'\]\);/, 'yalnız güvenli bölümler odakla açılır');
+  assert.match(app, /if \(t\.closest\('#rail \[data-rail\]'\)\) tmPeek\(t\.closest\('\[data-rail\]'\)\);/, 'menü öğesine odak gelince bölüm açılır');
+  assert.match(app, /if \(tmPeekBtn && !t\.closest\('#rail'\) && Date\.now\(\) < tmPeekUntil && tmPeekBtn\.isConnected\) return tmPeekBtn\.focus/, 'açılan bölüm odağı menüden çalmaz');
+  assert.match(app, /tmPvT = setTimeout\(\(\) => \{[\s\S]{0,500}previewLive\(tmRows, i\);/, 'kanal üzerinde durulunca önizleme açılır');
+  const css = kaynak('www/css/tm.css');
+  assert.match(css, /@keyframes tm-slide \{ from \{ transform: translateX\(-1\.2rem\); opacity: 0; \}/);
+  assert.doesNotMatch(css, /#app \{[^}]*transition: padding-left/, 'içerik her karede yeniden yerleşmez');
+  const pl = kaynak('www/js/player-ui.js');
+  assert.match(pl, /statsFocused\(\) \|\| macpFocused\(\)\)\) return;/, 'maç panelinde oklar Puan durumu düğmesine iner');
+  assert.match(kaynak('www/css/app.css'), /\.st-wrap \{ background: var\(--surface\);/, 'puan durumu tablosu düz zeminde');
+});
