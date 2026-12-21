@@ -96,3 +96,11 @@ test('TiviMate önizlemesi "Önizleme oynat" ayarına bağlı değil; tam ekrand
   assert.match(play, /if \(S\.pv && S\.pv\.id === it\.id && pui\.isPreviewing\(\)\) return pui\.expand\(\);\n\s+previewLive\(tmRows, idx\);/);
   assert.match(app, /if \(!tmLive\(\) \|\| !S\.pv \|\| pui\.isPreviewing\(\) \|\| pui\.isOpen\(\)\) return;/);
 });
+
+test('hız: TiviMate ızgarası 12 saat ve 16 kanallık parçalarla çizilir, ekran dışı satırlar atlanır', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /const TM_SPAN = 12 \* 60;\nconst TM_CHUNK = 16;/);
+  assert.match(app, /guideAxisHtml\(tmWs, TM_SPAN\)/);
+  assert.match(app, /tlTick\(\$\('#tm-guide \.tl'\), tmWs, TM_SPAN\);/);
+  assert.match(kaynak('www/css/tm.css'), /\.tm \.tl-row \{ content-visibility: auto; contain-intrinsic-size: auto 2\.6rem; \}/);
+});

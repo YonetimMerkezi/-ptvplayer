@@ -225,3 +225,5 @@ html[data-tm]:not(.tm-wide) .tm .tl-prog b { font-size: 0.82rem; }
 
 /* ---- Oynatıcı: kanal listesi soldan açılır ---- */
 html[data-tm] .pl-chpanel { right: auto; left: 0; width: min(380px, 88vw); padding-left: max(8px, var(--safe-l)); padding-right: 8px; background: linear-gradient(90deg, rgba(10, 12, 15, 0.92), rgba(10, 12, 15, 0.78)); border-left: 0; border-right: 1px solid #ffffff22; text-shadow: none; }
+/* Hız: ekran dışındaki kanal satırları çizilmez (yeni WebView; eskisi kuralı yok sayar). Satır yüksekliği yer tutucu olarak verilir: kaydırma çubuğu zıplamaz. */
+html[data-tm] .tm .tl-row { content-visibility: auto; contain-intrinsic-size: auto 2.6rem; }

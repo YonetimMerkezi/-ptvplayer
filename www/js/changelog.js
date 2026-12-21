@@ -1,6 +1,11 @@
 // Yenilikler: en yeni üstte. id her sürümde bir artar; güncellemeden sonra görülmemiş kayıtlar bir kez gösterilir.
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
+  { id: 327, title: 'TiviMate tarzı Canlı TV daha hızlı', items: [
+    'Rehber ızgarası 12 saatlik çizilir; açılış ve kategori değişimi hızlandı.',
+    'Kanallar 16\'lık parçalarla yüklenir; aşağı indikçe sıradakiler eklenir.',
+    'Ekranda görünmeyen kanal satırları çizilmez; kaydırma akıcı.',
+  ] },
   { id: 326, title: 'TiviMate tarzı: önizleme ve sol menü', items: [
     'Canlı TV önizlemesi "Önizleme oynat" ayarı kapalıyken de çalışır.',
     'Tam ekrandan dönünce kanal üstteki pencerede oynamayı sürdürür.',

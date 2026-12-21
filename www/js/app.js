@@ -5574,7 +5574,7 @@ const tmGroupKey = () => 'tm.group.' + sid(); // son açılan kanal grubu (kayna
 let tmRows = []; // açık grubun kanalları (ızgaradaki sırayla)
 let tmWs = 0; // ızgaranın başladığı an
 let tmPvT = 0;
-let tmShown = 0; // çizilen kanal satırı (renderTmLive GUIDE_CHUNK ile başlatır)
+let tmShown = 0; // çizilen kanal satırı (renderTmLive TM_CHUNK ile başlatır)
 let tmTimer = 0;
 let tmInfoRaf = 0;
 let tmCatT = 0;
@@ -5703,7 +5703,7 @@ function renderTmLive(v) {
     g = ok(saved) ? saved : ok('__all') ? '__all' : ((groups.find((c) => !c.locked) || {}).id || '__all');
   }
   S.group.live = g;
-  tmShown = GUIDE_CHUNK;
+  tmShown = TM_CHUNK;
   v.innerHTML = `<div class="tm tm-host tm-live" id="tm-live"><nav class="tm-cats" id="tm-cats" aria-label="Kanal grupları">${tmCatsHtml(groups, g)}</nav>` +
     `<section class="tm-main" id="tm-main"><div class="tm-top"><div class="tm-pv"><div class="sp-slot tm-slot" id="sp-slot" role="button" aria-label="Tam ekran"><div class="sp-status" id="sp-status"></div></div></div><div class="tm-info" id="tm-info"></div></div>` +
     `<div class="tm-guide" id="tm-guide"></div></section></div>`;
@@ -5714,7 +5714,7 @@ function renderTmLive(v) {
       if (S.group.live !== id) {
         S.group.live = id;
         store.setPref(tmGroupKey(), id);
-        tmShown = GUIDE_CHUNK;
+        tmShown = TM_CHUNK;
         tmDrawGuide();
       }
       $$('.tm-cat', cats).forEach((x) => x.classList.toggle('on', x === b));
@@ -5793,7 +5793,7 @@ function renderTmLive(v) {
   clearInterval(tmTimer);
   tmTimer = setInterval(() => {
     if (!$('#tm-live')) return clearInterval(tmTimer);
-    tlTick($('#tm-guide .tl'), tmWs);
+    tlTick($('#tm-guide .tl'), tmWs, TM_SPAN);
     tmDate();
     tmPaintInfo();
   }, 30000);
@@ -5813,10 +5813,10 @@ function tmDrawGuide() {
   S.items = tmRows; // kumandanın kanal +/- tuşları (previewStep) ve tam ekrandaki kanal listesi bu sırayı izler
   const now = Date.now();
   tmWs = tmWindowStart(now, GUIDE_STEP);
-  const we = tmWs + GUIDE_SPAN * 60000;
+  const we = tmWs + TM_SPAN * 60000;
   const pv = S.pv && S.pv.id;
   host.innerHTML = tmRows.length
-    ? `<div class="tl tm-tl" style="--span:${GUIDE_SPAN};--now:${((now - tmWs) / 60000).toFixed(2)}"><div class="tl-scroll"><div class="tl-inner"><div class="tl-head"><div class="tl-corner"><b class="tm-date" id="tm-date"></b></div><div class="tl-axis">${guideAxisHtml(tmWs)}<i class="tl-tag" data-t="${fmtClock(now)}"></i></div></div><div class="tl-body">${tmRows.slice(0, tmShown).map((it, i) => guideRowHtml(it, tmWs, we, now, { num: it.num || i + 1, fill: true, playing: it.id === pv, list: tmEpgFor(it) })).join('')}</div>${tmRows.length > tmShown ? `<button class="tl-more btn sm ghost">Daha fazla kanal (${tmRows.length - tmShown})</button>` : ''}<div class="tl-nowline"></div></div></div></div>`
+    ? `<div class="tl tm-tl" style="--span:${TM_SPAN};--now:${((now - tmWs) / 60000).toFixed(2)}"><div class="tl-scroll"><div class="tl-inner"><div class="tl-head"><div class="tl-corner"><b class="tm-date" id="tm-date"></b></div><div class="tl-axis">${guideAxisHtml(tmWs, TM_SPAN)}<i class="tl-tag" data-t="${fmtClock(now)}"></i></div></div><div class="tl-body">${tmRows.slice(0, tmShown).map((it, i) => guideRowHtml(it, tmWs, we, now, { num: it.num || i + 1, fill: true, span: TM_SPAN, playing: it.id === pv, list: tmEpgFor(it) })).join('')}</div>${tmRows.length > tmShown ? `<button class="tl-more btn sm ghost">Daha fazla kanal (${tmRows.length - tmShown})</button>` : ''}<div class="tl-nowline"></div></div></div></div>`
     : emptyHtml('Bu grupta kanal yok', 'Soldan başka bir grup seçin.');
   tmDate();
   const sc = $('.tl-scroll', host);
@@ -5874,7 +5874,7 @@ function tmRefillRow(it) {
   const x = hadTrack ? a.getBoundingClientRect().left + 2 : 0;
   const idx = tmRows.findIndex((r) => r.id === it.id);
   const tmp = document.createElement('div');
-  tmp.innerHTML = guideRowHtml(it, tmWs, tmWs + GUIDE_SPAN * 60000, Date.now(), { num: it.num || idx + 1, fill: true, playing: !!S.pv && S.pv.id === it.id, list: tmEpgFor(it) });
+  tmp.innerHTML = guideRowHtml(it, tmWs, tmWs + TM_SPAN * 60000, Date.now(), { num: it.num || idx + 1, fill: true, span: TM_SPAN, playing: !!S.pv && S.pv.id === it.id, list: tmEpgFor(it) });
   const track = $('.tl-track', tmp);
   $('.tl-track', row).replaceWith(track);
   if (hadTrack) {
@@ -5889,10 +5889,10 @@ function tmMoreRows() {
   const body = host && $('.tl-body', host);
   if (!body || tmShown >= tmRows.length) return false;
   const from = tmShown;
-  tmShown = Math.min(tmRows.length, tmShown + GUIDE_CHUNK);
+  tmShown = Math.min(tmRows.length, tmShown + TM_CHUNK);
   const now = Date.now();
   const pv = S.pv && S.pv.id;
-  body.insertAdjacentHTML('beforeend', tmRows.slice(from, tmShown).map((it, i) => guideRowHtml(it, tmWs, tmWs + GUIDE_SPAN * 60000, now, { num: it.num || from + i + 1, fill: true, playing: it.id === pv, list: tmEpgFor(it) })).join(''));
+  body.insertAdjacentHTML('beforeend', tmRows.slice(from, tmShown).map((it, i) => guideRowHtml(it, tmWs, tmWs + TM_SPAN * 60000, now, { num: it.num || from + i + 1, fill: true, span: TM_SPAN, playing: it.id === pv, list: tmEpgFor(it) })).join(''));
   const more = $('.tl-more', host);
   if (more) {
     if (tmShown >= tmRows.length) more.remove();
@@ -6372,6 +6372,10 @@ function channelPicker(onPick, { guide = false } = {}) {
 const GUIDE_SPAN = 24 * 60; // çizelgenin kapsadığı süre (dk)
 const GUIDE_STEP = 30; // cetvel aralığı (dk)
 const GUIDE_CHUNK = 30; // bir seferde çizilen kanal satırı
+// TiviMate tarzı Canlı TV hız için daha az çizer: 12 saatlik çizelge (24 yerine; satır başına yarı kutu) ve bir seferde 16 kanal
+// (ekranda ≈8 görünür; aşağı inildikçe tlNav sıradaki parçayı ekler)
+const TM_SPAN = 12 * 60;
+const TM_CHUNK = 16;
 
 // o (TiviMate tarzı Canlı TV): num = kanal numarası, playing = önizlenen/oynayan kanal (▶ işareti), fill = rehberi olmayan kanalda saatlik
 // “Bilgi yok” kutuları (TiviMate'teki gibi odaklanabilir; şimdiki kutuda Tamam yayını açar).
@@ -6390,7 +6394,7 @@ function guideRowHtml(it, ws, we, now, o = {}) {
       const pct = cls === ' now' ? Math.min(100, Math.max(0, ((now - p.s) / Math.max(1, p.e - p.s)) * 100)).toFixed(1) : 0;
       return `<div class="tl-prog${cls}${gap ? ' gap' : ''}" role="button" tabindex="0" style="--m:${m.toFixed(2)};--d:${d.toFixed(2)};--p:${pct}%" data-ch="${esc(it.id)}" data-s="${p.s}" data-e="${p.e}"${gap ? ' data-gap="1"' : ''} aria-label="${esc(p.t || 'Program')}, ${fmtClock(p.s)} – ${fmtClock(p.e)}"><span><b>${esc(p.t || '—')}</b>${gap ? '' : `<small>${fmtClock(p.s)} – ${fmtClock(p.e)}</small>`}</span><i class="tl-pr"><u></u></i></div>`;
     }).join('')
-    : `<div class="tl-prog none" style="--m:0;--d:${GUIDE_SPAN}"><span><b>Program bilgisi yok</b></span></div>`;
+    : `<div class="tl-prog none" style="--m:0;--d:${o.span || GUIDE_SPAN}"><span><b>Program bilgisi yok</b></span></div>`;
   const [nm, qual] = guideNameParts(it.name);
   const num = o.num != null ? `<span class="tl-num">${esc(String(o.num))}</span>` : '';
   return `<div class="tl-row${o.playing ? ' on' : ''}"><button class="tl-ch" data-ch="${esc(it.id)}" aria-label="${esc(it.name)}${o.num != null ? '' : ': günlük yayın akışı'}">${num}<span class="tl-logo">${logo(it.logo, it.name, chanAlt(it.name))}</span><span class="tl-name"><b>${esc(nm)}</b>${qual ? `<small>${esc(qual)}</small>` : ''}</span>${o.num != null ? '<i class="tl-on" aria-hidden="true"></i>' : ''}</button><div class="tl-track">${cells}</div></div>`;
@@ -6503,11 +6507,11 @@ function tlNav(host, { moreRows = () => false, topEdge = 'out' } = {}) {
 }
 
 // Zaman ilerledikçe şimdi çizgisi, blokların şimdi/geçmiş durumu ve ilerleme çubukları güncellenir (t: .tl öğesi, ws: çizelgenin başladığı an)
-function tlTick(t, ws) {
+function tlTick(t, ws, span = GUIDE_SPAN) {
   if (!t) return;
   const now = Date.now();
   t.style.setProperty('--now', ((now - ws) / 60000).toFixed(2));
-  t.classList.toggle('no-now', now < ws || now > ws + GUIDE_SPAN * 60000);
+  t.classList.toggle('no-now', now < ws || now > ws + span * 60000);
   const tag = $('.tl-tag', t);
   if (tag) tag.dataset.t = fmtClock(now);
   $$('.tl-prog[data-s]', t).forEach((b) => {
@@ -6536,9 +6540,9 @@ function guideItems(id) {
   return itemsOfGroup('live', id);
 }
 
-function guideAxisHtml(ws) {
+function guideAxisHtml(ws, span = GUIDE_SPAN) {
   let out = '';
-  for (let k = 0; k * GUIDE_STEP < GUIDE_SPAN; k++) {
+  for (let k = 0; k * GUIDE_STEP < span; k++) {
     const t = ws + k * GUIDE_STEP * 60000;
     const hour = new Date(t).getMinutes() === 0;
     const day = hour && new Date(t).getHours() === 0 ? fmtDate(new Date(t), { weekday: 'short' }) + ' ' : '';
