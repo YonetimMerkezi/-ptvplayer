@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  LEAGUES, DAY, scoreboardUrl, scoreboardLadder, statusOf, parseScoreboard, loadMatches, teamPhrases, teamLabel, findProgram,
+  LEAGUES, DAY, scoreboardUrl, scoreboardLadder, espnDays, ESPN_NO, statusOf, parseScoreboard, loadMatches, teamPhrases, teamLabel, findProgram,
   trRound, matchRank, slicePrograms, dayLabel, dayStrip, dayStart, matchesOnDay, sections, hasLive, noScore,
 } from '../www/js/sports.js';
 
@@ -217,7 +217,7 @@ test('loadMatches: bir lig hata verirse diğerleri yine gelir (başarısız olan
   assert.equal(r.matches.length, 1);
   assert.deepEqual(r.failed, ['esp.1']);
   assert.equal(r.okCount, LEAGUES.length - 1);
-  assert.equal(net.calls.filter((u) => u.includes('/esp.1/')).length, 3, 'başarısız lig üç yalınlıkta denenir (limitli aralık, aralık, parametresiz)');
+  assert.equal(net.calls.filter((u) => u.includes('/esp.1/')).length, 4, 'başarısız lig dört yalınlıkta denenir (ay, limitli aralık, aralık, parametresiz)');
   assert.match(r.errors['esp.1'], /HTTP 500/);
 });
 
@@ -226,14 +226,44 @@ test('loadMatches: hiçbir lig alınamazsa açık hata ve ilk nedenler ayrıntı
   await assert.rejects(loadMatches({ net, now: NOW }), (e) => /Maç bilgisi alınamadı/.test(e.message) && /^tur\.1: HTTP 403/.test(e.detail) && e.detail.split(' · ').length === 3);
 });
 
-test('scoreboardLadder: limitli aralık → aralık → parametresiz', () => {
+test('scoreboardLadder: ay → limitli aralık → aralık → parametresiz; hafta iki aya düşerse iki ay birlikte', () => {
   const l = scoreboardLadder('tur.1', Date.UTC(2026, 10, 9), Date.UTC(2026, 10, 18));
-  assert.equal(l[0], scoreboardUrl('tur.1', Date.UTC(2026, 10, 9), Date.UTC(2026, 10, 18)));
-  assert.match(l[1], /scoreboard\?dates=20261109-20261118$/);
-  assert.match(l[2], /tur\.1\/scoreboard$/);
+  assert.equal(l.length, 4);
+  assert.equal(l[0].length, 1);
+  assert.match(l[0][0], /tur\.1\/scoreboard\?dates=202611&limit=300$/);
+  assert.deepEqual(l[1], [scoreboardUrl('tur.1', Date.UTC(2026, 10, 9), Date.UTC(2026, 10, 18))]);
+  assert.match(l[2][0], /scoreboard\?dates=20261109-20261118$/);
+  assert.match(l[3][0], /tur\.1\/scoreboard$/);
+  const iki = scoreboardLadder('tur.1', Date.UTC(2026, 11, 28), Date.UTC(2027, 0, 5))[0];
+  assert.deepEqual(iki.map((u) => /dates=(\d+)/.exec(u)[1]), ['202612', '202701']);
 });
 
-test('loadMatches: limit/aralık reddedilirse yalın adrese düşülür, iki ligde görülünce sonrakiler doğrudan oradan başlar', async () => {
+test('espnDays: Türkiye günü iki ESPN gününe (ABD saati) düşer', () => {
+  const gun = Date.UTC(2026, 11, 21, 21); // 22 Aralık 00.00 İstanbul
+  assert.deepEqual(espnDays(gun, gun + DAY), ['20261221', '20261222']);
+  assert.deepEqual(espnDays(gun, gun + 2 * DAY), ['20261221', '20261222', '20261223']);
+});
+
+test('loadMatches: kısa aralıkta bütün ligler gün başına tek istekle gelir; ligler numarasından tanınır, başka ligler atılır', async () => {
+  const t = new Date(at(2026, 11, 10, 20)).toISOString();
+  const no = (id, lig) => ({ ...ev(id, t, 'A' + id, 'B' + id), uid: `s:600~l:${lig}~e:${id}` });
+  const net = fakeNet((u) => ({ events: /dates=20261110/.test(u) ? [no(1, ESPN_NO['tur.1']), no(2, ESPN_NO['eng.1']), no(3, 999999)] : [] }));
+  const r = await loadMatches({ net, now: NOW, back: 0, ahead: 1 });
+  assert.ok(net.calls.length <= 3 && net.calls.every((u) => /soccer\/all\/scoreboard/.test(u)), net.calls.join());
+  assert.deepEqual(r.matches.map((m) => m.id).sort(), ['eng.1:2', 'tur.1:1']);
+  assert.equal(r.okCount, LEAGUES.length);
+});
+
+test('loadMatches: bütün ligler adresi beklenmedik yanıt verirse lig lig denenir', async () => {
+  const net = fakeNet((u) => {
+    if (u.includes('/all/')) return { events: [ev(1, new Date(at(2026, 11, 10, 20)).toISOString(), 'A', 'B')] }; // uid yok
+    return { events: slugOf(u) === 'tur.1' ? [ev(7, new Date(at(2026, 11, 10, 20)).toISOString(), 'A', 'B')] : [] };
+  });
+  const r = await loadMatches({ net, now: NOW, back: 0, ahead: 0 });
+  assert.deepEqual(r.matches.map((m) => m.id), ['tur.1:7']);
+});
+
+test('loadMatches: ay/limitli aralık reddedilirse yalın adrese düşülür, iki ligde görülünce sonrakiler doğrudan oradan başlar', async () => {
   const net = fakeNet((u) => {
     if (u.includes('limit=')) throw new Error('HTTP 400');
     return { events: [] };
@@ -241,10 +271,10 @@ test('loadMatches: limit/aralık reddedilirse yalın adrese düşülür, iki lig
   const r = await loadMatches({ net, now: NOW, parallel: 1 });
   assert.equal(r.okCount, LEAGUES.length);
   assert.deepEqual(r.failed, []);
-  assert.equal(r.level, 1);
-  // ilk iki lig 2'şer istek (limitli + aralık), kalanlar yalnız aralık
-  assert.equal(net.calls.length, 2 * 2 + (LEAGUES.length - 2));
-  assert.equal(net.calls.filter((u) => u.includes('limit=')).length, 2);
+  assert.equal(r.level, 2);
+  // ilk iki lig 3'er istek (ay + limitli aralık + aralık), kalanlar yalnız aralık
+  assert.equal(net.calls.length, 2 * 3 + (LEAGUES.length - 2));
+  assert.equal(net.calls.filter((u) => u.includes('limit=')).length, 4);
 });
 
 test('loadMatches: yalnız parametresiz adres çalışırsa yine maçlar gelir', async () => {
@@ -268,11 +298,11 @@ test('loadMatches: yanıt vermeyen lig zaman aşımına uğrar, diğerlerini bek
   assert.deepEqual(r.failed, ['ger.1']);
 });
 
-test('loadMatches: istek adresi geniş tarih aralığı ve istenen taban adresi kullanır', async () => {
+test('loadMatches: istek adresi ayı ve istenen taban adresi kullanır', async () => {
   const net = fakeNet(() => ({ events: [] }));
   await loadMatches({ net, now: NOW, base: 'http://mock.test/espn/', leagues: [LEAGUES[0]] });
   assert.equal(net.calls.length, 1);
-  assert.match(net.calls[0], /^http:\/\/mock\.test\/espn\/tur\.1\/scoreboard\?dates=\d{8}-\d{8}&limit=300$/);
+  assert.match(net.calls[0], /^http:\/\/mock\.test\/espn\/tur\.1\/scoreboard\?dates=202611&limit=300$/);
 });
 
 // ---- gün ve bölümler ----

@@ -59,4 +59,8 @@ jobs:
           git config user.email "veri-bot@users.noreply.github.com"
           git add -A
           git commit -q -m "Veri $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" veri-data
+          # data-veri: aynı dosyaların jsDelivr yedeği. jsDelivr "v" ile başlayan dal adında dosyaları bulamıyor (veri-data 404 veriyor).
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" veri-data veri-data:data-veri
+      - name: jsDelivr önbelleğini tazele
+        run: |
+          for f in kulupler.json logolar.json fikstur.json; do curl -sS -m 20 -o /dev/null -w "$f %{http_code}\n" "https://purge.jsdelivr.net/gh/${{ github.repository }}@data-veri/$f" || true; done

@@ -150,13 +150,14 @@ test('todayRows: giriş ipucu (kütüphane kanıtı) yalnız rehber tür çıkar
 test('Bugün TV\'de: türü boş, film uzunluğundaki program adı kaynaklarda film bulunursa film sayılır (film-lookup çözücüsü)', () => {
   const ui = readFileSync(new URL('../www/js/today-ui.js', import.meta.url), 'utf8');
   assert.match(ui, /const filmLike = \(x\) => !x\.p\.c && x\.p\.e - x\.p\.s >= FILM_MIN_MS && x\.p\.e - x\.p\.s <= FILM_MAX_MS && !channelKind\(x\.channel\) && !kindOf\(x\.p\) && !knownOther\(x\.p\);/);
-  assert.match(ui, /const isFilmByLookup = \(x\) => filmLike\(x\) && !!env\.films && env\.films\.verdict\(x\.p\.t\) === 'film';/);
+  assert.match(ui, /looked\.set\(x, filmLike\(x\) && env\.films \? env\.films\.verdict\(x\.p\.t\) : ''\)/, 'karar çizim başına bir kez alınır');
+  assert.match(ui, /const isFilmByLookup = \(x\) => lookup\(x\) === 'film';/);
   assert.match(ui, /\|\| isFilmByLookup\(x\)\)\s*\.map\(\(x\) => \(isFilmByLookup\(x\) \? \{ \.\.\.x, hint: 'film' \} : x\)\);/);
   assert.match(ui, /env\.films\.request\(list\.map\(\(x\) => x\.p\.t\), \(\) => \{ if \(root\.isConnected\) drawLater\(\); \}\);/, 'sonuç gelince ekran (tuşa basılmıyorken, birleştirilerek) yeniden çizilir');
   const app = readFileSync(new URL('../www/js/app.js', import.meta.url), 'utf8');
-  assert.match(app, /createFilmResolver\(\{ net, cache: store\.cache, local: libraryFilm \}\)/);
+  assert.match(app, /createFilmResolver\(\{ net, cache: store\.cache, local: libraryFilm, ready: \(\) => !!libraryIndex\(false\)\.movie \}\)/);
   assert.match(app, /hasExactTitle\(k, ix\.movie\) && !hasExactTitle\(k, ix\.series\)/, 'kütüphane kanıtı: dizi kütüphanesinde de varsa film sayılmaz');
-  assert.match(app, /epgReady: \(\) => S\.epg\.ready,\s*films: filmResolver,/);
+  assert.match(app, /epgReady: \(\) => S\.epg\.ready,\s*slices,\s*films: filmResolver,/);
 });
 
 test('todaySlots: şimdi yayında önce, kalanlar Sabah/Öğleden sonra/Akşam/Gece; boş dilim çıkmaz, sıra korunur', async () => {

@@ -165,9 +165,19 @@ export function dayStart(now, offset = 0) {
 // Döner: { rows: [{ id, p, kind, state: 'past'|'now'|'next' }] başlangıç sırasıyla, counts: { spor, film, dizi }, truncated }
 // Dizi akışı kaynağında (haftalık dizi programı) adı geçen dizilerin sadeleşmiş başlıkları → rehber tür yazmasa da dizi sayılır
 export const seriesTitleKey = (t) => fold(String(t || '')).replace(/[^a-z0-9]+/g, '');
+// Aynı ad gün boyunca onlarca kez geçer ve her çizimde yeniden sorulur: sonuç ad listesi değişene dek saklanır
+const knownMemo = new WeakMap(); // ad listesi → Map(program adı → sonuç)
 const isKnownSeries = (p, titles) => {
   if (!titles || !titles.size) return false;
-  const t = seriesTitleKey(p.t);
+  let m = knownMemo.get(titles);
+  if (!m) knownMemo.set(titles, (m = new Map()));
+  const name = String(p.t || '');
+  let r = m.get(name);
+  if (r === undefined) m.set(name, (r = knownSeries(name, titles)));
+  return r;
+};
+const knownSeries = (name, titles) => {
+  const t = seriesTitleKey(name);
   if (!t) return false;
   if (titles.has(t)) return true;
   for (const k of titles) if (k.length >= 6 && t.startsWith(k) && /^\d{1,3}(bolum)?/.test(t.slice(k.length))) return true; // "Gönül Dağı 45. Bölüm"

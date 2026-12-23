@@ -93,16 +93,15 @@ export function pickNext(cur, rects, dir) {
   return best;
 }
 
-const rectOf = (el) => {
-  const b = el.getBoundingClientRect();
-  return { l: b.left, t: b.top, r: b.right, b: b.bottom, el };
-};
 
 // startInRail(): TV'de uygulama açılınca ilk odak içerik yerine üst menüde (bulunulan bölümün öğesinde) başlasın mı.
 // menuBack(): Geri tuşu önce buna sorulur; true dönerse (odak menüye alındı) katman kapanmaz.
+// rootBack(): gidilecek katman kalmadı (ana sayfa); çıkış onayı açıldıysa true.
+// canHold(el): bu kutunun seçenek menüsü var mı (favori, klasör…). Varsa Tamam'ın kısa basışı tuş bırakılınca açar, basılı tutmak menüyü çıkarır.
+// itemMenu(el): kutunun seçenek menüsünü açar (listelerin kendi Menü tuşu işleyicisi yoksa); açtıysa true.
 // revealRail(): sol menü gizliyken (TiviMate tarzı: içerik tam ekran) içeriğin sol ucundan menüye çıkılmadan hemen önce çağrılır; menüyü açar.
 // railEnter(el): sol menüdeki öğede sağ ok; true dönerse işi o yapmıştır (sayfaya geçip kategorilere odaklanır).
-export function initDpad({ doc = document, win = window, topLayer = () => null, tv = false, startInRail = () => false, menuBack = () => false, revealRail = () => {}, railEnter = () => false } = {}) {
+export function initDpad({ doc = document, win = window, topLayer = () => null, tv = false, startInRail = () => false, menuBack = () => false, rootBack = () => false, canHold = () => false, itemMenu = () => false, revealRail = () => {}, railEnter = () => false } = {}) {
   const root = doc.documentElement;
   const memory = new WeakMap(); // kapsam -> son odaklanan öğe (katman kapanınca oraya dönülür)
   let kbd = false;
@@ -186,10 +185,39 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     return doc.getElementById('app');
   }
 
+  // Bir tuş basışı boyunca öğe ölçüleri ve üst kapsayıcıların kaydırma durumu bir kez okunur: aynı basışta adaylar 3-5 kez baştan ölçülüyordu.
+  // Odak değişince (alan kayar, yerleşim değişir) bırakılır; tuş dışında kullanılmaz.
+  let measured = null; // { rects: Map<el, DOMRect>, boxes: Map<el, kaydırma bilgisi> }
+  const boxOf = (el) => {
+    if (!measured) return el.getBoundingClientRect();
+    let b = measured.rects.get(el);
+    if (!b) measured.rects.set(el, (b = el.getBoundingClientRect()));
+    return b;
+  };
+  const rectOf = (el) => {
+    const b = boxOf(el);
+    return { l: b.left, t: b.top, r: b.right, b: b.bottom, el };
+  };
+  const clipOf = (p) => {
+    let x = measured && measured.boxes.get(p);
+    if (x) return x;
+    const o = win.getComputedStyle(p);
+    const cx = o.overflowX !== 'visible';
+    const cy = o.overflowY !== 'visible';
+    x = { cx, cy };
+    if (cx || cy) {
+      x.c = boxOf(p);
+      x.sx = cx && /auto|scroll/.test(o.overflowX) && p.scrollWidth > p.clientWidth + 1;
+      x.sy = cy && /auto|scroll/.test(o.overflowY) && p.scrollHeight > p.clientHeight + 1;
+    }
+    if (measured) measured.boxes.set(p, x);
+    return x;
+  };
+
   const visible = (el) => {
     if (el.disabled || el.hidden || el.closest('[hidden], [inert]')) return false;
     if (el.tagName === 'INPUT' && el.type === 'hidden') return false;
-    const b = el.getBoundingClientRect();
+    const b = boxOf(el);
     if (b.width < 2 || b.height < 2) return false;
     return win.getComputedStyle(el).visibility !== 'hidden';
   };
@@ -197,19 +225,14 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
   // Öğe şu an görünmese bile bir kaydırma alanını (ya da sayfayı) kaydırarak görünür kılınabiliyorsa ulaşılabilirdir: kumanda ona gidince alan kayar.
   // Kaydırılamayan bir kutu tarafından kırpılan (gizli) öğeler ulaşılamaz sayılır; yalnız başka aday kalmazsa son çare olarak denenirler.
   function reachable(el, scope) {
-    const b = el.getBoundingClientRect();
+    const b = boxOf(el);
     const x = (b.left + b.right) / 2;
     const y = (b.top + b.bottom) / 2;
     const need = { x: x < 0 || x > win.innerWidth, y: y < 0 || y > win.innerHeight };
     const can = { x: false, y: false };
     for (let p = el.parentElement; p && p !== scope.parentElement; p = p.parentElement) {
-      const o = win.getComputedStyle(p);
-      const cx = o.overflowX !== 'visible';
-      const cy = o.overflowY !== 'visible';
+      const { cx, cy, c, sx, sy } = clipOf(p);
       if (!cx && !cy) continue;
-      const c = p.getBoundingClientRect();
-      const sx = cx && /auto|scroll/.test(o.overflowX) && p.scrollWidth > p.clientWidth + 1;
-      const sy = cy && /auto|scroll/.test(o.overflowY) && p.scrollHeight > p.clientHeight + 1;
       const outX = cx && (x < c.left - 1 || x > c.right + 1);
       const outY = cy && (y < c.top - 1 || y > c.bottom + 1);
       if ((outX && !sx) || (outY && !sy)) return false;
@@ -280,6 +303,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
   }
 
   function focusEl(el, scope) {
+    measured = null;
     el.focus({ preventScroll: true });
     if (scope) {
       revealInScrollParents(el, scope);
@@ -300,12 +324,13 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
   }
 
   function initialIn(scope) {
-    const list = candidates(scope);
-    const pref = list.find((e) => e.matches('[data-autofocus]'));
+    const all = [...scope.querySelectorAll(FOCUSABLE)].filter((e) => !e.matches('[tabindex="-1"]'));
+    const pref = all.find((e) => e.matches('[data-autofocus]') && visible(e));
     if (pref) return pref;
     // .nui-top: anasayfanın sağ üstündeki simgeler (mikrofon, arama, planlananlar, kumanda) giriş odağı olmaz; vitrin / ilk kart varken ilk ok onlara atlamasın
-    const content = list.filter((e) => !e.closest('[data-close], .pg-bar, .sheet-h, #bar, #tabs, #searchbar, #rail, .nui-top') && e.tagName !== 'INPUT' && e.tagName !== 'SELECT');
-    return content[0] || list[0] || null;
+    // Yalnız bulunana kadar ölçülür: sayfadaki yüzlerce kutunun hepsini ölçmek her yeniden çizimde zorunlu yerleşim hesabıydı.
+    const content = all.find((e) => !e.closest('[data-close], .pg-bar, .sheet-h, #bar, #tabs, #searchbar, #rail, .nui-top') && e.tagName !== 'INPUT' && e.tagName !== 'SELECT' && visible(e));
+    return content || all.find(visible) || null;
   }
 
   // Yeni arayüzün üst menüsü (#rail) uygulama kabuğunun (#app) ve alt sayfaların (.pg) üstünde, kapsamın dışında durur; kumanda her ikisinden de menüye çıkar.
@@ -322,7 +347,29 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     return r.height > r.width * 1.5;
   };
 
+  // Tek sütunlu uzun liste ([data-vlist], ör. TiviMate tarzında kategoriler): yukarı/aşağı komşu öğeye geçer. Genel arama sayfadaki bütün kutuları,
+  // ekran dışında olduğu için çizilmeyen rehber satırlarını da ölçtürüyordu. Listenin ucunda genel kurallar geçerlidir.
+  function stepInList(dir, cur, scope) {
+    const box = (dir === 'up' || dir === 'down') && cur && cur.parentElement && cur.parentElement.matches('[data-vlist]') ? cur.parentElement : null;
+    if (!box) return false;
+    const step = dir === 'down' ? 'nextElementSibling' : 'previousElementSibling';
+    let e = cur[step];
+    while (e && !(e.matches(FOCUSABLE) && visible(e))) e = e[step];
+    if (!e) return false;
+    focusEl(e, scope);
+    return true;
+  }
+
   function move(dir, from) {
+    measured = { rects: new Map(), boxes: new Map() };
+    try {
+      return moveFrom(dir, from);
+    } finally {
+      measured = null;
+    }
+  }
+
+  function moveFrom(dir, from) {
     // Oynatıcı kilitliyken tek hedef kilit açma düğmesidir: oklar gizli denetimlere değil ona odaklar
     const unlock = doc.body.classList.contains('player-open') && doc.querySelector('#player.locked #pl-unlock:not([hidden])');
     if (unlock && !doc.getElementById('lock')) {
@@ -332,6 +379,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     const scope = scopeEl();
     if (!scope) return false;
     const cur = from && (scope.contains(from) || (from.closest && from.closest('#rail') && railOf(scope))) ? from : null;
+    if (stepInList(dir, cur, scope)) return true;
     let list = candidates(scope);
     const railEl = railOf(scope);
     if (railEl && !scope.contains(railEl)) list = list.concat(candidates(railEl));
@@ -348,6 +396,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       }
       if (dir === 'right') {
         if (railEnter(cur)) return true;
+        measured = null;
         const back = memory.get(scope);
         const to = back && back.isConnected && visible(back) && !railEl.contains(back) ? back : initialIn(scope);
         if (to && !railEl.contains(to)) focusEl(to, scope);
@@ -383,6 +432,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     // Sol menüye çıkış: menünün bulunulan bölüm öğesi (yoksa ilk öğesi) odaklanır
     const toSideRail = () => {
       revealRail();
+      measured = null; // menü açıldı: ölçüler değişti
       const items = candidates(railEl);
       // menü açılış animasyonunun başında öğeler henüz dar olabilir (görünür sayılmaz): bulunulan bölümün öğesi yine de seçilir
       const on = items.find((e) => e.classList.contains('cur')) || items[0] || railEl.querySelector('.cur[tabindex], button.cur') || railEl.querySelector('button');
@@ -557,6 +607,10 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       }
       return;
     }
+    if (e.key === 'ContextMenu') {
+      if (el && itemMenu(el)) e.preventDefault();
+      return;
+    }
     // Geri: Esc, tarayıcı/TV "geri" tuşu ve metin alanı dışında Backspace bir adım geri gider (Android geri tuşunu MainActivity işler)
     const back = e.key === 'Escape' || e.key === 'BrowserBack' || e.key === 'GoBack' || (e.key === 'Backspace' && !(el && isText(el)));
     if (back && menuBack()) {
@@ -566,8 +620,56 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     if (back && topLayer()) {
       e.preventDefault();
       win.history.back();
-    }
+    } else if (back && e.key !== 'Backspace' && rootBack()) e.preventDefault(); // Geri tuşunu sayfaya ileten kumandalar: çıkmadan önce sorulur
   }
+
+  // Tamam'ı basılı tutma: menüsü olan kutuda karar tuş bırakılınca verilir. Tuş basılıyken gelen her Enter tekrar sayılır (Android WebView
+  // tekrarları "repeat" olarak işaretlemeyebilir) ve yutulur: açılan menünün ilk düğmesine kendiliğinden basılmaz.
+  // Betikle gönderilen Enter (telefondaki kumanda) bırakma olayı üretmez: beklemeden eskisi gibi açar.
+  const HOLD_MS = 550;
+  const NO_UP_MS = 900; // bırakma olayı hiç gelmezse kısa basış sayılır
+  let hold = null; // { el, t, fired, timer }
+  const holdEl = (h) => {
+    const el = h.el.isConnected ? h.el : doc.activeElement; // basılıyken satır yeniden çizildiyse odaktaki kopyası
+    const scope = scopeEl();
+    return el && scope && scope.contains(el) && canHold(el) ? el : null;
+  };
+  const endHold = (tap) => {
+    const h = hold;
+    hold = null;
+    clearTimeout(h.timer);
+    const el = tap && !h.fired ? holdEl(h) : null;
+    if (el) el.click();
+  };
+  doc.addEventListener('keydown', (e) => {
+    if (!e.isTrusted) return;
+    if (e.key !== 'Enter') {
+      if (hold) endHold(true); // Tamam bırakılmadan başka tuşa geçildi: basış geçerlidir
+      return;
+    }
+    if (hold) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (hold.fired || win.performance.now() - hold.t < HOLD_MS) return;
+      hold.fired = true;
+      clearTimeout(hold.timer);
+      const el = holdEl(hold);
+      if (el) el.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true })); // Menü tuşuyla aynı yol
+      return;
+    }
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const el = doc.activeElement;
+    if (!el || el === doc.body || !holdEl({ el })) return;
+    e.preventDefault();
+    setKbd(true);
+    hold = { el, t: win.performance.now(), fired: false, timer: win.setTimeout(() => hold && endHold(true), NO_UP_MS) };
+  }, true);
+  doc.addEventListener('keyup', (e) => {
+    if (!hold || e.key !== 'Enter') return;
+    e.preventDefault();
+    endHold(true);
+  }, true);
+  win.addEventListener('blur', () => hold && endHold(false));
 
   doc.addEventListener('keydown', onKey);
   doc.addEventListener('pointerdown', () => !isTv && setKbd(false), true);
@@ -683,6 +785,18 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     },
     move,
     ensure,
+    // Uygulama kabuğunda kumandanın kaldığı öğe (üstte pencere/sayfa varsa kapanınca dönülecek olan)
+    kept: () => {
+      const app = doc.getElementById('app');
+      const a = doc.activeElement;
+      return app ? (a && a !== doc.body && app.contains(a) ? a : memory.get(app) || null) : null;
+    },
+    keep: (el) => {
+      const app = doc.getElementById('app');
+      if (!app || !el || !app.contains(el)) return;
+      memory.set(app, el);
+      if (kbd && scopeEl() === app) focusEl(el, app);
+    },
     setKbd,
     setTv,
     // Yerel kumanda tuşlarını (kanal +/-, medya, menü…) sayfadaki klavye olayına çevirir

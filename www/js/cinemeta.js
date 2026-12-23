@@ -189,30 +189,32 @@ export async function loadNewReleases({ net, cache = null, now = Date.now(), dat
 
 // ---- kullanıcının listesiyle eşleştirme ----
 // Ad dizini: temizlenmiş ad → [{ it, year }]. Liste adları çoğunlukla özgün adla gelir; Türkçe adlı kayıtlar IMDb dizininden (imdbIndex) bulunur.
-export function buildTitleIndex(items) {
-  const map = new Map();
-  for (const it of Array.isArray(items) ? items : []) {
-    const ct = cleanTitle(it && it.name, it && it.year);
-    if (!ct.key) continue;
-    if (!map.has(ct.key)) map.set(ct.key, []);
-    map.get(ct.key).push({ it, year: ct.year || 0 });
-    // "Katiller Devri (Jianyu)": parantez içi çoğu zaman özgün ad; "Corpse Bride - Ölü Gelin" gibi ayraçlı adlarda her parça: o adlarla da bulunabilsin
-    const extra = new Set();
-    const alt = ct.alt ? cleanTitle(ct.alt, ct.year) : null;
-    if (alt && alt.key) extra.add(alt.key);
-    const parts = String((it && it.name) || '').split(/\s+[-–—\/]\s+/).map((x) => x.trim()).filter(Boolean);
-    if (parts.length > 1 && parts.length <= 4) {
-      for (const part of parts) {
-        const pc = cleanTitle(part, ct.year);
-        if (pc.key && /[a-z]/.test(pc.key) && (pc.key.length >= 6 || pc.key.includes(' '))) extra.add(pc.key);
-      }
-    }
-    for (const key of extra) {
-      if (key === ct.key) continue;
-      if (!map.has(key)) map.set(key, []);
-      map.get(key).push({ it, year: ct.year || 0 });
+// Büyük listelerde (on binlerce ad) parça parça kurulabilsin diye ekleme ayrı işlevdir (app.js: libraryIndex).
+export function addToTitleIndex(map, it) {
+  const ct = cleanTitle(it && it.name, it && it.year);
+  if (!ct.key) return;
+  if (!map.has(ct.key)) map.set(ct.key, []);
+  map.get(ct.key).push({ it, year: ct.year || 0 });
+  // "Katiller Devri (Jianyu)": parantez içi çoğu zaman özgün ad; "Corpse Bride - Ölü Gelin" gibi ayraçlı adlarda her parça: o adlarla da bulunabilsin
+  const extra = new Set();
+  const alt = ct.alt ? cleanTitle(ct.alt, ct.year) : null;
+  if (alt && alt.key) extra.add(alt.key);
+  const parts = String((it && it.name) || '').split(/\s+[-–—\/]\s+/).map((x) => x.trim()).filter(Boolean);
+  if (parts.length > 1 && parts.length <= 4) {
+    for (const part of parts) {
+      const pc = cleanTitle(part, ct.year);
+      if (pc.key && /[a-z]/.test(pc.key) && (pc.key.length >= 6 || pc.key.includes(' '))) extra.add(pc.key);
     }
   }
+  for (const key of extra) {
+    if (key === ct.key) continue;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push({ it, year: ct.year || 0 });
+  }
+}
+export function buildTitleIndex(items) {
+  const map = new Map();
+  for (const it of Array.isArray(items) ? items : []) addToTitleIndex(map, it);
   return map;
 }
 

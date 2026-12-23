@@ -2,8 +2,9 @@
 // Sunucu listesi DNS ile alınır; WebView'da DNS sorgusu olmadığından bilinen yansılar sırayla denenir.
 // Kural: her istekte "uygulamaadı/sürüm" biçiminde User-Agent gider (yerel ağ katmanı iletir). Yayın başlayınca tık sayacı çağrılır (24 saatte bir sayılır).
 import { fold } from './util.js';
+import { firstGood } from './mirrors.js';
 
-export const RADIO_MIRRORS = ['https://de1.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
+export const RADIO_MIRRORS = ['https://de1.api.radio-browser.info', 'https://fi1.api.radio-browser.info', 'https://at1.api.radio-browser.info']; // güncel sunucular: all.api.radio-browser.info/json/servers (nl1 kapandı)
 export const RADIO_TTL = 24 * 3600000;
 export const RADIO_FAV_KEY = 'radio.favs';
 export const RADIO_COUNTRY_KEY = 'radio.country';
@@ -149,16 +150,12 @@ export async function loadStations({ net, cache, country = 'TR', version = '1', 
   if (fresh && !force) return { items: hit.items, at: hit.at, stale: false };
   const headers = { 'User-Agent': agent(version) };
   let lastErr = null;
-  for (const base of mirrors) {
-    try {
-      const raw = await net.json(searchUrl(base, cc), { headers, fast: true });
-      const items = normalizeStations(raw, cc);
-      if (!items.length) throw new Error('Radyo listesi boş geldi');
-      if (cache) await cache.set(key, { at: now, items }).catch(() => {});
-      return { items, at: now, stale: false };
-    } catch (e) {
-      lastErr = e;
-    }
+  try {
+    const { value: items } = await firstGood(mirrors, async (base) => normalizeStations(await net.json(searchUrl(base, cc), { headers, fast: true }), cc), { check: (l) => (l.length ? '' : 'Radyo listesi boş geldi') });
+    if (cache) await cache.set(key, { at: now, items }).catch(() => {});
+    return { items, at: now, stale: false };
+  } catch (e) {
+    lastErr = e;
   }
   if (hit && Array.isArray(hit.items) && hit.items.length) return { items: hit.items, at: hit.at, stale: true };
   throw lastErr || new Error('Radyo listesi alınamadı');

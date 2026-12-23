@@ -656,4 +656,8 @@ export const EN_D = [
   ["İstatistikler alınamadı", "Statistics could not be loaded"],
   ["Maç başlayınca istatistikler burada görünür.", "Statistics appear here once the match starts."],
   ["Bu maç için istatistik yok.", "No statistics for this match."],
+  ["Uygulamadan çıkılsın mı?", "Exit the app?"],
+  ["Çık", "Exit"],
+  ["Favoriye eklemek için Tamam tuşunu basılı tutun", "Hold the OK button to add to favorites"],
+  ["Bir kanalın, filmin ya da dizinin üzerinde Tamam tuşunu basılı tutup “Favorilere ekle”yi seçin.", "On a channel, movie or series, hold the OK button and choose “Add to favorites”."],
 ];

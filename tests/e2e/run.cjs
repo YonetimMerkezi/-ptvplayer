@@ -4072,6 +4072,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await require('./theme.cjs').themeSection({ browser, base, mock, ok, sleep, SHOTS });
   await require('./v104.cjs').v104Section({ browser, base, mock, ok, sleep, SHOTS });
   await require('./kumanda.cjs').kumandaSection({ browser, base, mock, ok, sleep });
+  await require('./geri.cjs').geriSection({ browser, base, mock, ok, sleep });
+  await require('./favori.cjs').favoriSection({ browser, base, mock, ok, sleep });
   await require('./liste.cjs').listeSection({ browser, base, mock, ok, sleep });
   await require('./vitrin.cjs').vitrinSection({ browser, base, mock, ok, sleep });
   await require('./satirlar.cjs').satirlarSection({ browser, base, mock, ok, sleep });

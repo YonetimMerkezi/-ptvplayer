@@ -95,7 +95,7 @@ test('webOS dışarıdan veri almaz: Spor ve Vizyondakiler kaldırıldı; pakett
     'opensubtitles-v3.strem.io': 'altyazı', 'v3-cinemeta.strem.io': 'altyazı için özgün ad (ve fragman adı)', 'v3.sg.media-imdb.com': 'altyazı için özgün ad',
     'www.youtube.com': 'fragman', 'youtu.be': 'fragman', 'i.ytimg.com': 'fragman görseli', 'image.tmdb.org': 'Cinemeta sonuç görseli (kullanılmaz)',
     'api.github.com': 'güncelleme', 'www.w3.org': 'SVG ad alanı (ağ değil)',
-    'de1.api.radio-browser.info': 'radio.js (webOS yalnız isListRadio kullanır, ağa gitmez)', 'nl1.api.radio-browser.info': '', 'at1.api.radio-browser.info': '',
+    'de1.api.radio-browser.info': 'radio.js (webOS yalnız isListRadio kullanır, ağa gitmez)', 'fi1.api.radio-browser.info': '', 'at1.api.radio-browser.info': '',
   };
   const yorumsuz = (k) => k.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
   const yabanci = [];

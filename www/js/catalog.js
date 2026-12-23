@@ -1,7 +1,9 @@
 // Kaynaktan (M3U veya Xtream) kataloğu ve TV rehberini yükler; arama/gruplama/oynatma adresleri.
 import { M3UParser, groupSeries } from './m3u.js';
 import * as X from './xtream.js';
-import { XmltvParser, buildEpgIndex, resolveEpgId, nowNext, packProg, unpackProg } from './epg.js';
+import { nowNext, unpackProg } from './epg.js';
+import { createEpgJob } from './epg-job.js';
+import { openEpgWorker } from './epg-bg.js';
 import { fold } from './util.js';
 import { cleanTitle } from './titleclean.js';
 
@@ -188,9 +190,24 @@ export function groupList(list) {
   return [...m.entries()].map(([name, count]) => ({ name, count }));
 }
 
+// Kategori → öğeler dizini, liste başına bir kez kurulur: her satır için on binlerce yapımı baştan süzmek TV kutusunda satır geçişini kasıyordu.
+// Dönen liste paylaşılır; çağıranlar onu değiştirmez (sıralama yeni liste döndürür).
+const groupIdx = new WeakMap(); // liste → { n, m }
 export function inGroup(list, group) {
   if (!group) return list;
-  return list.filter((it) => (it.group || 'Diğer') === group);
+  let x = groupIdx.get(list);
+  if (!x || x.n !== list.length) {
+    const m = new Map();
+    for (const it of list) {
+      const g = it.group || 'Diğer';
+      const a = m.get(g);
+      if (a) a.push(it);
+      else m.set(g, [it]);
+    }
+    x = { n: list.length, m };
+    groupIdx.set(list, x);
+  }
+  return x.m.get(group) || [];
 }
 
 function mimeOf(url) {
@@ -213,14 +230,18 @@ export function altKey(name) {
 }
 
 // anahtar → aynı anahtarlı kanallar (yalnız birden fazla olanlar saklanır).
-export function buildAltIndex(list) {
-  const m = new Map();
-  for (const it of list) {
+// st verilirse parça parça kurulur (st: { i, m }; until: bu dilimin bitişi): bitmediyse null döner.
+export function buildAltIndex(list, st = { i: 0, m: new Map() }, until = Infinity) {
+  const m = st.m;
+  while (st.i < list.length) {
+    const it = list[st.i++];
     const k = altKey(it.name);
-    if (!k) continue;
-    const a = m.get(k);
-    if (a) a.push(it);
-    else m.set(k, [it]);
+    if (k) {
+      const a = m.get(k);
+      if (a) a.push(it);
+      else m.set(k, [it]);
+    }
+    if ((st.i & 31) === 0 && performance.now() > until && st.i < list.length) return null;
   }
   for (const [k, a] of m) if (a.length < 2) m.delete(k);
   return m;
@@ -344,26 +365,22 @@ export function epgSourceUrls(source, cat) {
 }
 
 // XMLTV'yi indirir; yalnız canlı kanallarla eşleşen kanalların programlarını döndürür.
-export async function loadEpg(source, cat, net, { onProgress = () => {}, now = Date.now() } = {}) {
+// Ayrıştırma arka planda (Web Worker) yapılır; worker yoksa burada sürer.
+export async function loadEpg(source, cat, net, { onProgress = () => {}, now = Date.now(), openWorker = typeof Worker === 'undefined' ? async () => null : openEpgWorker } = {}) {
   const urls = epgSourceUrls(source, cat);
   if (!urls.length) return null;
   let lastErr = null;
   for (const url of urls) {
     try {
-      const parser = new XmltvParser({ now });
-      await net.read(url, { onText: (t) => parser.push(t), onProgress });
-      const parsed = parser.end();
-      if (!parsed.count) throw new Error('Rehberde güncel program yok');
-      const index = buildEpgIndex(parsed);
-      const map = {};
-      const prog = {};
-      for (const ch of cat.live) {
-        const eid = resolveEpgId(ch, index);
-        if (!eid || !parsed.byChannel.has(eid)) continue;
-        map[ch.id] = eid;
-        if (!prog[eid]) prog[eid] = parsed.byChannel.get(eid).map(packProg);
+      const bg = await openWorker().catch(() => null);
+      const job = bg || createEpgJob({ now });
+      try {
+        if (bg) bg.start(now);
+        await net.read(url, { onBytes: (b) => job.push(b), onProgress });
+        return { fetchedAt: now, ...(await job.end(cat.live)) };
+      } finally {
+        if (bg) bg.close();
       }
-      return { fetchedAt: now, map, prog, matched: Object.keys(map).length };
     } catch (e) {
       lastErr = e;
     }

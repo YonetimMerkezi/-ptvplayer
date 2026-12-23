@@ -5,6 +5,8 @@ import { createStore } from './store.js';
 import { startI18n, loc, lang, LANG_CHOICES, normalizeLang } from './i18n.js';
 import { createNet } from './net.js';
 import { loadFreeData, matchFree, mergeEpgData, chanKey } from './epg-free.js';
+import { firstGood } from './mirrors.js';
+import { dataUrls, stamp } from './data-urls.js';
 import {
   loadCatalog, catalogToStorable, catalogFromStorable, catalogFromStorableAsync, emptyCatalog, search, groupList, inGroup,
   playTargets, buildAltIndex, altsOf, loadSeriesInfo, loadVodInfo, peekVodInfo, loadShortEpg, loadEpg, epgSourceUrls, EpgView,
@@ -84,11 +86,11 @@ import { translateToTr, wantsTurkishPlot } from './translate.js';
 import { createFilmResolver } from './film-lookup.js';
 import { findTrailerOnYoutube, describeFind } from './yt-search.js';
 import { loadVizyon, readVizyonCache, sourcesNote, fillPosters, vizyonPlot } from './vizyon.js';
-import { loadDetail, peopleOf, searchPerson, loadNewReleases, buildTitleIndex, findInLibrary, hasExactTitle, trailerIds, trailerQuery, trailerTitle, seriesTrailerTitle, episodeMarked } from './cinemeta.js';
+import { loadDetail, peopleOf, searchPerson, loadNewReleases, addToTitleIndex, findInLibrary, hasExactTitle, trailerIds, trailerQuery, trailerTitle, seriesTrailerTitle, episodeMarked } from './cinemeta.js';
 import { loadTrNames } from './tr-names.js';
 import { loadPersonPhotos, nameKey } from './people-photos.js';
 import { createHeroTrailer } from './hero-trailer.js';
-import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, moreItems, railActive, railNow, liveRowItems, liveHeroModel, liveFavList, heroList, nextHero, heroFollowsFocus, heroFocusKind } from './nui.js';
+import { NUI_ROW_MAX, HERO_ROTATE_MS, railItems, moreItems, railActive, railNow, liveRowItems, liveHeroModel, favList, heroList, nextHero, heroFollowsFocus, heroFocusKind } from './nui.js';
 import { UI_MODES, uiModeOf, uiModePrefs, tmMenuItems, tmWindowStart, tmProgress, tmPickAction } from './tm.js';
 import { createHeroStage, SOUND_WAIT_MS, MUTED_WAIT_MS } from './hero-stage.js';
 import { createHeroLive, AUTO_DELAYS, DEFAULT_AUTO_DELAY, normalizeAutoDelay, autoDelayOf } from './hero-live.js';
@@ -107,6 +109,8 @@ import { PRO_FEATURES, PREVIEWS, TIERS, TRIAL_DAYS, BILLING_READY, setBillingRea
 import { PRODUCT_IDS, PLAY_PRODUCTS, nextEnt, offerText } from './billing.js';
 import { loadMovieAdvisories, translateScreenwiseText, advisoryKey } from './movie-advisories.js';
 import { createWarm, uniqueEntries } from './warm.js';
+import { createSlices } from './slices.js';
+import { kanalHazirla } from './sports-tv.js';
 import { estimateAdvisories, ESTIMATE_LABEL, ESTIMATE_ICON } from './advisory-estimate.js';
 import { normalizeFollowed, toggleFollowed, isFollowed, followKey, seriesTitle, isSeriesProgram } from './series-follow.js';
 
@@ -496,7 +500,7 @@ function tvRows() {
     moviesTitle: src.mode === 'category' ? src.name : '',
     movies: uniqueTitles(src.items, 'movie', HOME_ROW_LIMIT).map(card),
     series: uniqueTitles(newestOrTail(visibleAll('series')), 'series', HOME_ROW_LIMIT).map(card),
-    live: liveFavList(store.favs(sid()), (f) => resolve(f, 'live'), visIds).map((it) => ({ id: it.id, title: it.name, poster: it.logo || '' })),
+    live: favList(store.favs(sid()), (f) => resolve(f, 'live'), visIds).map((it) => ({ id: it.id, title: it.name, poster: it.logo || '' })),
   };
 }
 function syncTvRows({ kid, ask, tries }) {
@@ -614,7 +618,25 @@ function setCatalog(raw) {
   pruneGroups();
   renderKidChrome();
   watchExpiry();
+  // Film/dizi ad dizini ve kanal adları boş zamanda, dilimlerle hazırlanır: "Bugün", Spor ve ana sayfa açılınca beklemesin
+  clearTimeout(prepT);
+  prepT = setTimeout(() => {
+    if (S.cat !== cat || !S.source) return;
+    libraryIndex(false);
+    const live = visibleAll('live');
+    const st = { i: 0 };
+    slices((until) => S.cat !== cat || kanalHazirla(live, st, until));
+    const alt = { i: 0, m: new Map() };
+    slices((until) => {
+      if (S.cat !== cat || S.altIdx) return true;
+      const ix = buildAltIndex(cat.live, alt, until);
+      if (ix) S.altIdx = ix;
+      return !!ix;
+    });
+  }, 2500);
 }
+let prepT = 0;
+const slices = createSlices();
 
 // Oynatma adresleri; canlı kanalda aynı adlı kanallar yedek olarak sona eklenir.
 function targetsOf(item, ep) {
@@ -671,12 +693,32 @@ function toggleFav(it) {
   }
   const on = store.toggleFav(sid(), it);
   toast(on ? 'Favorilere eklendi' : 'Favorilerden çıkarıldı', 1600);
-  if (S.list && it.kind === 'live' && S.tab === 'live' && liveVitrin('live')) refreshList(true); // "Favoriler" satırı da değişir
-  else if (S.list) S.list.refreshRows();
-  if (S.tab === 'favs' && !on) refreshList(true); // Favoriler satırlarında kaydırma yeri korunur
+  favsChanged(it);
   pui.refresh();
   queueAutoSync();
   return on;
+}
+
+// Favori değişince açık ekran yerinde uyar: yıldızlar ve "Favoriler" satırı/kategorisi. Liste yeniden kurulsa da kumandanın kaldığı kutu aynı yapımdır
+// (pencere ya da ayrıntı sayfası kapanınca oraya dönülür).
+function favsChanged(it) {
+  if (tmLive()) return tmSyncFavs('live');
+  if (S.tab === 'home') {
+    for (const c of $$('#view .card[data-hid]')) {
+      if (c.dataset.hk !== it.kind || c.dataset.hid !== String(it.id)) continue;
+      const star = $('.fav', c);
+      if (star) star.remove();
+      if (isFav(it)) $('.poster', c).insertAdjacentHTML('beforeend', favStar());
+    }
+    return;
+  }
+  if (!S.list) return;
+  const here = S.tab === 'favs' || (TAB_KIND[S.tab] === it.kind && (S.listMode === 'rows' || S.group[it.kind] === '__fav'));
+  const at = dpad.isKbd() ? S.list.where(dpad.kept()) : null;
+  if ($('#tm-vod')) tmSyncFavs(it.kind);
+  if (here) refreshList(true); // kaydırma yeri korunur
+  else S.list.refreshRows();
+  if (at && S.list) dpad.keep(S.list.cellAt(at));
 }
 
 // Favori değişince birkaç saniye sonra (art arda değişiklikler tek eşitlemede) eşleşmiş TV ile kendiliğinden eşitlenir.
@@ -817,17 +859,28 @@ async function refreshEpgNow(force) {
   const id = S.source.id;
   let data = null;
   let providerError = '';
-  // Önce kullanıcının kendi EPG kaynağı; ardından eksik kanallar için harici ücretsiz XMLTV havuzu.
+  // Kullanıcının kendi rehberi ile harici ücretsiz rehber birlikte indirilir. Sağlayıcınınki büyüktür (onlarca MB, dakikalar sürebilir): ekranda hiç
+  // rehber yokken önce hazır olan ücretsiz rehber gösterilir, sağlayıcınınki gelince birleştirilir (öncelik yine sağlayıcıda).
+  const freeP = loadFreeData(net).then((free) => ({ free, extra: matchFree(free, S.cat.live) }));
+  freeP.catch(() => {}); // hata aşağıda işlenir
   if (epgSourceUrls(S.source, S.cat).length) {
+    let ended = false;
+    if (!S.epg.ready) {
+      freeP.then(({ extra }) => {
+        if (ended || !extra.matched || !S.source || S.source.id !== id || S.epg.ready) return;
+        S.epg = new EpgView(extra); // geçici: diske yazılmaz, tazelik zamanı yok
+        epgArrived();
+      }).catch(() => {});
+    }
     try {
       data = await loadEpg(S.source, S.cat, net);
     } catch (e) {
       providerError = e.message || String(e);
     }
+    ended = true;
   }
   try {
-    const free = await loadFreeData(net);
-    const extra = matchFree(free, S.cat.live);
+    const { free, extra } = await freeP;
     data = mergeEpgData(data, extra);
     if (data) {
       data = { ...data, fetchedAt: Date.now(), kanalDFixVersion: 2, free: { via: free.via || 'harici', matched: extra.matched } };
@@ -839,6 +892,10 @@ async function refreshEpgNow(force) {
   await store.cache.set('epg:' + id, data);
   S.epg = new EpgView(data);
   S.epgInfo = { matched: data.matched, at: data.fetchedAt, freeMatched: data.free && data.free.matched };
+  epgArrived();
+}
+// Yeni rehber ekrana yansır (liste, TiviMate ızgarası, kanal vitrini, oynatıcı)
+function epgArrived() {
   if (S.list && S.tab === 'live') S.list.refreshRows();
   if (tmLive()) tmDrawGuide(); // TiviMate tarzı: rehber gelince ızgara programlarla dolar
   const lhb = S.tab === 'live' && liveVitrin('live') ? $('#hero') : null; // rehber yenilenince kanal vitrinindeki şimdiki program da tazelenir
@@ -917,6 +974,7 @@ function renderTab() {
   const browse = S.tab === 'live' || S.tab === 'movies' || S.tab === 'series';
   $('#btn-search').hidden = !(browse || S.tab === 'favs');
   if (!browse) $('#btn-catedit').hidden = true; // göz atma sekmelerinde kategori çubuğu çizilirken ayarlanır
+  if (browse) setTimeout(holdTip, 700);
   $('#btn-refresh').hidden = !S.source;
   $('#btn-home').hidden = S.tab === 'home';
   $('#crumb').hidden = $('#crumb-sort').hidden = true; // kategori başlığını yalnız liste sayfası (drawCrumb) açar
@@ -971,7 +1029,7 @@ function groupItems(kind) {
 
 function itemsOfGroup(kind, g) {
   if (g === '__recent') return recentItems(kind);
-  if (g === '__fav') return favLiveItems();
+  if (g === '__fav') return favGroupItems(kind);
   if (g === '__cont') return continueItems(kind);
   if (g === '__new') return newestItems(visibleAll(kind));
   if (g === '__top') return topRatedItems(visibleAll(kind));
@@ -993,10 +1051,20 @@ function isFixedList(g) {
   return g === '__recent' || g === '__cont' || g === '__new' || g === '__top' || g === '__fav';
 }
 
-// Favori kanallar (gizli/kilitli kategoridekiler görünmez); Canlı TV satırlarının ilk satırı
-function favLiveItems() {
-  const ids = new Set(visibleAll('live').map((x) => x.id));
-  return liveFavList(store.favs(sid()), (f) => resolve(f, 'live'), ids);
+// Favoriler (gizli/kilitli kategoridekiler görünmez): Canlı TV, Filmler ve Diziler'in "Favoriler" satırı/kategorisi
+const visibleIds = {}; // tür → { list, ids }: on binlerce öğelik kimlik kümesi liste değişmedikçe bir kez kurulur
+function favGroupItems(kind) {
+  const favs = store.favs(sid());
+  if (!favs.some((f) => f && f.kind === kind)) return [];
+  const list = visibleAll(kind);
+  let m = visibleIds[kind];
+  if (!m || m.list !== list || m.n !== list.length) m = visibleIds[kind] = { list, n: list.length, ids: new Set(list.map((x) => x.id)) };
+  return favList(favs, (f) => resolve(f, kind), m.ids, kind);
+}
+// Kategorilerin arasındaki "Favoriler": favori yoksa hiç görünmez
+function favGroup(kind) {
+  const n = favGroupItems(kind).length;
+  return n ? { id: '__fav', name: 'Favoriler', count: n, special: true } : null;
 }
 
 function recentItems(kind) {
@@ -1007,6 +1075,7 @@ function recentItems(kind) {
 const prefsOf = (kind) => store.catPrefs(sid(), kind);
 const savePrefs = (kind, prefs) => store.setCatPrefs(sid(), kind, prefs);
 
+const visMemo = {}; // tür → { all, n, sig, list }
 // Gizlenen kategorilerdeki öğeler "Tümü"nde ve aramada görünmez.
 function visibleAll(kind) {
   const all = S.cat[CAT_KEY[kind]];
@@ -1014,8 +1083,16 @@ function visibleAll(kind) {
   const hid = hiddenGroupNames(prefs);
   // Kilitli kategoriler, şifre girilene kadar (oturum boyunca) gizli gibi davranır.
   if (lockEnabled()) for (const n of lockedGroupNames(prefs)) if (!S.unlocked.has(catKey(kind, groupKey(n)))) hid.add(n);
-  return hid.size ? all.filter((it) => !hid.has(it.group || 'Diğer')) : all;
+  if (!hid.size) return all;
+  // Aynı liste ve aynı gizli kategoriler için süzülmüş liste yeniden kullanılır (bir çizimde birkaç kez istenir)
+  const sig = [...hid].sort().join('\u0001');
+  const m = visMemo[kind];
+  if (m && m.all === all && m.n === all.length && m.sig === sig) return m.list;
+  const list = all.filter((it) => !hid.has(it.group || 'Diğer'));
+  visMemo[kind] = { all, n: all.length, sig, list };
+  return list;
 }
+
 
 function folderItems(kind, folder) {
   if (!folder) return [];
@@ -1093,10 +1170,8 @@ function rowsOf(kind, cats) {
     const row = c.locked && S.unlocked.has(catKey(kind, c.id)) ? { ...c, locked: false } : c;
     if (row.locked || row.count > 0) out.push(row);
   }
-  if (kind === 'live') {
-    const n = favLiveItems().length;
-    if (n) out.unshift({ id: '__fav', name: 'Favoriler', count: n, special: true }); // en üstte: sık izlenen kanallar bir tuş uzakta
-  }
+  const fav = favGroup(kind);
+  if (fav) out.splice(out.length && out[0].id === '__cont' ? 1 : 0, 0, fav); // en üstte ("Devam et"in altında): favoriler bir tuş uzakta
   if (isTvUi()) out.push({ id: '__edit', name: 'Düzenle', edit: true }); // kumandada: en alttaki kutu; dokunmatikte: üst çubuktaki düzenle düğmesi
   return out;
 }
@@ -1536,6 +1611,60 @@ function paintGlow(cv, im) {
   }
 }
 
+// TV'de vitrin görseli kenar saydamlığı ve okunurluk gölgesiyle birlikte bir kez tuvale işlenir. CSS maskesi tam ekran bir ara yüzey ister ve satırlar
+// kaydıkça her karede yeniden hesaplanır; zayıf TV'nin grafik birimi en çok buna harcıyordu. Oranlar app.css'teki #hero-bg maskeleriyle aynıdır.
+const WIDE_FADE = [[[0, 0], [0.22, 0.55], [0.48, 1]], [[0.4, 1], [0.82, 0]]]; // soldan sağa, yukarıdan aşağı: [yer, görünürlük]
+const POSTER_FADE = [[[0, 0], [0.45, 1]], [[0.45, 1], [0.9, 0]]];
+const GLOW_FADE = WIDE_FADE;
+function fadeEdges(cv, [across, down]) {
+  try {
+    const c = cv.getContext('2d');
+    c.globalCompositeOperation = 'destination-in';
+    for (const [stops, g] of [[across, c.createLinearGradient(0, 0, cv.width, 0)], [down, c.createLinearGradient(0, 0, 0, cv.height)]]) {
+      for (const [at, a] of stops) g.addColorStop(at, `rgba(0,0,0,${a})`);
+      c.fillStyle = g;
+      c.fillRect(0, 0, cv.width, cv.height);
+    }
+    c.globalCompositeOperation = 'source-over';
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function bakeHeroBg(im, poster) {
+  if (!isTvUi() || tmOn() || !window.createImageBitmap) return null; // TiviMate tarzında görselin yeri başkadır, maskesi yoktur
+  try {
+    const k = Math.min(1.5, window.devicePixelRatio || 1);
+    const iw = im.naturalWidth;
+    const ih = im.naturalHeight;
+    const boxW = poster ? window.innerHeight * Math.min(1.2, Math.max(0.5, iw / ih)) : window.innerWidth * 0.72;
+    const w = Math.max(1, Math.round(boxW * k));
+    const h = Math.max(1, Math.round(window.innerHeight * k));
+    const s = poster ? 0 : Math.max(w / iw, h / ih); // geniş görsel kutuyu doldurur (cover, üstten %22), afiş bütün durur
+    const sw = s ? w / s : iw;
+    const sh = s ? h / s : ih;
+    const bmp = await window.createImageBitmap(im, (iw - sw) / 2, (ih - sh) * 0.22, sw, sh, { resizeWidth: w, resizeHeight: h, resizeQuality: 'medium' }); // çözme ve ölçekleme arka planda
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const c = cv.getContext('2d');
+    c.drawImage(bmp, 0, 0);
+    bmp.close();
+    const ink = document.documentElement.hasAttribute('data-light') ? ['255,255,255', 0.78, 0.32, 0.4] : ['0,0,0', 0.6, 0.25, 0.45];
+    const across = c.createLinearGradient(0, 0, w, 0);
+    for (const [at, a] of [[0, ink[1]], [0.4, ink[2]], [0.7, 0]]) across.addColorStop(at, `rgba(${ink[0]},${a})`);
+    const down = c.createLinearGradient(0, 0, 0, h);
+    for (const [at, a] of [[0, ink[3]], [0.24, 0]]) down.addColorStop(at, `rgba(${ink[0]},${a})`);
+    for (const g of [across, down]) {
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+    }
+    return fadeEdges(cv, poster ? POSTER_FADE : WIDE_FADE) ? cv : null;
+  } catch {
+    return null; // tuvale işlenemedi: görsel CSS maskesiyle gösterilir
+  }
+}
+
 function paintHeroBg(urls, nWide = urls.length) {
   const el = $('#hero-bg');
   if (!el) return;
@@ -1565,11 +1694,13 @@ function paintHeroBg(urls, nWide = urls.length) {
       next(n + 1);
     };
     const wait = setTimeout(giveUp, HERO_IMG_WAIT_MS);
-    im.onload = () => {
+    im.onload = async () => {
       if (settled) return;
       if (!im.naturalWidth) return giveUp(); // boş/bozuk görsel
       settled = true;
       clearTimeout(wait);
+      if (seq !== heroBgSeq) return;
+      const baked = await bakeHeroBg(im, n >= nWide);
       if (seq !== heroBgSeq) return;
       const [a, b] = el.querySelectorAll('i');
       const glow = el.querySelector('canvas.glow');
@@ -1579,11 +1710,13 @@ function paintHeroBg(urls, nWide = urls.length) {
       // Yüklenen görselin kendisi katmana konur (kutulardaki afişlerle aynı yol). CSS arka planı olarak verilince tarayıcı görseli ikinci kez,
       // bu kez yönlendiren (Referer) bilgisiyle istiyordu; bunu reddeden ya da önbelleğe aldırmayan sunucularda vitrin arka plansız kalıyordu.
       to.textContent = '';
-      to.appendChild(im);
+      to.appendChild(baked || im);
+      to.classList.toggle('baked', !!baked);
       to.classList.toggle('poster', poster); // dikey afiş sağda bütün gösterilir (kırpılıp büyütülmez), arkasında bulanık yansıması
       if (poster) to.style.setProperty('--pr', String(im.naturalWidth && im.naturalHeight ? Math.min(1.2, Math.max(0.5, im.naturalWidth / im.naturalHeight)) : 0.667)); // kutu afişin oranında: kenar solması afişin kendi kenarına oturur
       glow.classList.toggle('show', poster);
       if (poster) paintGlow(glow, im);
+      glow.classList.toggle('baked', poster && !!baked && fadeEdges(glow, GLOW_FADE));
       to.classList.add('on');
       from.classList.remove('on');
       el.classList.add('has');
@@ -1648,6 +1781,18 @@ function syncHeroDots(it) {
   if (box.children.length !== list.length) box.innerHTML = list.map(() => '<i></i>').join('');
   const at = it ? list.findIndex((x) => x.id === it.id) : -1;
   [...box.children].forEach((d, i) => d.classList.toggle('on', i === at));
+}
+
+// Vitrinin yeri liste kurulmadan önce ayrılır: sonradan açılınca liste alanı daralıyor, bütün satırlar yeni ölçüyle ikinci kez kuruluyordu.
+function heroFrame(kind, mode) {
+  const box = $('#hero');
+  if (!box) return;
+  const on = heroActive(kind, mode);
+  const root = document.documentElement.classList;
+  box.hidden = !on;
+  root.toggle('hero-on', on);
+  root.toggle('hero-rows', on && mode === 'rows');
+  root.toggle('hero-ch', on && kind === 'live');
 }
 
 // Liste (yeniden) çizilince: vitrin bu kategori için açık mı? Açıksa ilk kutu gösterilir (kumandada odak zaten ilk kutuya gelir).
@@ -1883,21 +2028,6 @@ document.addEventListener('keydown', (e) => {
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 }
 
-function recentItemSheet(it) {
-  const sh = openSheet({
-    title: 'Son izlenenlerden kaldır',
-    html: `<p class="hint">${esc(it.name || 'Bu kanal')} son izlenenler listesinden kaldırılacak. Favorilerinden veya kanal listesinden silinmez.</p><button class="btn danger" id="recent-remove-one">${icon('trash')}Son izlenenlerden kaldır</button>`,
-    mount: (body) => {
-      $('#recent-remove-one', body).addEventListener('click', () => {
-        store.removeRecent(sid(), it.id);
-        sh.close();
-        refreshList(true);
-        toast('Son izlenenlerden kaldırıldı');
-      });
-    },
-  });
-}
-
 function clearRecentSheet() {
   const kind = TAB_KIND[S.tab];
   const isContinue = !!kind && kind !== 'live' && S.group[kind] === '__cont';
@@ -1933,9 +2063,7 @@ function mountList(kind, mode = 'items') {
   const longPress = (i) => {
     const it = S.items[i];
     if (!it) return;
-    if (lv) return liveItemSheet(it, S.group.live === '__recent');
-    if (kind === 'live' && S.group.live === '__recent') return recentItemSheet(it);
-    return folderSheet(kind, it);
+    itemSheet(it, kind === 'live' && S.group.live === '__recent');
   };
   if (mode === 'rows') {
     const want = normalizeCaption(store.pref('set.caption', DEFAULT_CAPTION));
@@ -1970,9 +2098,8 @@ function mountList(kind, mode = 'items') {
       // Dokunmatikte (telefon) odak yoktur: vitrin, en üstteki satırın ilk yapımını gösterir ve kaydırdıkça değişir
       onTopItem: (it) => !isTvUi() && !document.documentElement.classList.contains('kbd') && heroActive(kind, 'rows') && hero.focus(it),
       onLongPress: (it, ev, t) => {
-        if (!lv) return folderSheet(kind, it);
         const row = t && S.cats[Number(t.dataset.r)];
-        liveItemSheet(it, !!row && row.id === '__recent');
+        itemSheet(it, !!row && row.id === '__recent');
       },
     });
   } else if (mode === 'cats') {
@@ -2070,14 +2197,16 @@ function refreshList(keepScroll = false) {
   S.cats = mode === 'items' ? [] : categoryRows(kind);
   if (mode === 'rows') S.cats = rowsOf(kind, S.cats);
   const rows = mode === 'items' ? S.items : S.cats;
+  const empty = $('#empty');
+  const none = mode === 'items' ? !rows.length : mode === 'rows' ? !all || !S.cats.some((r) => !r.edit) : !all || !rows.length;
+  // Liste alanının boyunu belirleyen her şey (vitrin, kategori çubuğu, başlık) listeden önce yerine oturur
+  drawCrumb(kind);
+  drawCatbar(kind, mode, all);
+  $('#list').hidden = none;
+  heroFrame(kind, mode);
   S.list.setItems(rows, keepScroll);
   heroSync(kind, mode);
   restoreCatCursor(kind);
-  drawCrumb(kind);
-  const empty = $('#empty');
-  const none = mode === 'items' ? !rows.length : mode === 'rows' ? !all || !S.cats.some((r) => !r.edit) : !all || !rows.length;
-  drawCatbar(kind, mode, all);
-  $('#list').hidden = none;
   empty.hidden = !none;
   if (none) fillEmpty(empty, kind, mode, all);
 }
@@ -2090,6 +2219,7 @@ function fillEmpty(empty, kind, mode, all) {
   else if (!all && S.loading) empty.innerHTML = emptyHtml('Yükleniyor…', 'Liste indiriliyor, birazdan hazır olur.');
   else if (!all) empty.innerHTML = emptyHtml(`Bu kaynakta ${label} yok`, 'Listeyi yenilemeyi ya da başka bir kaynak seçmeyi deneyin.', '<button class="btn" id="e-refresh">Listeyi yenile</button>');
   else if (mode !== 'items') empty.innerHTML = emptyHtml('Eşleşen kategori yok', '');
+  else if (g === '__fav') empty.innerHTML = emptyHtml('Henüz favori yok', favHow());
   else if (g === '__recent') empty.innerHTML = emptyHtml('Henüz izlemediniz', 'İzlediğiniz kanallar burada görünür.');
   else if (g === '__cont') empty.innerHTML = emptyHtml('Yarım kalan yok', 'Yarıda bıraktığınız içerikler burada görünür.');
   else if (g && g.startsWith('f:')) empty.innerHTML = emptyHtml('Klasör boş', `Bir ${label} satırına ya da kartına uzun basıp “Klasöre ekle”yi seçin.`);
@@ -2449,25 +2579,26 @@ function liveCard(it, attrs) {
   const nn = setting('epgRows') ? S.epg.nowNext(it) : { now: null };
   return lcHtml({ attrs, logo: it.logo, logoAlt: chanAlt(it.name), name: it.name, title: it.name, sub: bad ? 'Çalışmıyor olabilir' : nn.now ? nn.now.t : it.group || '', pct: nn.now ? nn.progress * 100 : null, fav: isFav(it), cls: bad ? 'bad' : '', tl2: true });
 }
-// Uzun basma / menü tuşu: favori, program rehberi, kanal bilgisi, klasör; "Son izlenen" satırından açıldıysa listeden kaldırma da
-function liveItemSheet(it, fromRecent) {
+// Uzun basma (kumandada Tamam'ı basılı tutma) / menü tuşu, her içerik türünde aynı pencere: favori, klasör; kanalda program rehberi ve kanal bilgisi;
+// "Son izlenen"den açıldıysa listeden kaldırma da
+function itemSheet(it, fromRecent = false) {
+  if (!it) return;
   const fav = isFav(it);
+  const live = it.kind === 'live';
+  store.setPref('tip.hold', HOLD_TIPS); // basılı tutmayı biliyor: ipucu bir daha çıkmaz
   const sh = openSheet({
-    title: it.name || 'Kanal',
-    html: `<button class="list-item" data-a="fav"><span class="t">${esc(fav ? 'Favorilerden çıkar' : 'Favorilere ekle')}</span></button><button class="list-item" data-a="epg"><span class="t">Program rehberi</span></button><button class="list-item" data-a="info"><span class="t">Kanal bilgisi</span></button><button class="list-item" data-a="folder"><span class="t">Klasöre ekle</span></button>${fromRecent ? '<button class="list-item" data-a="recent"><span class="t">Son izlenenlerden kaldır</span></button>' : ''}`,
+    title: it.name || (live ? 'Kanal' : 'Seçenekler'),
+    html: `<button class="list-item" data-a="fav"><span class="t">${esc(fav ? 'Favorilerden çıkar' : 'Favorilere ekle')}</span></button>${live ? '<button class="list-item" data-a="epg"><span class="t">Program rehberi</span></button><button class="list-item" data-a="info"><span class="t">Kanal bilgisi</span></button>' : ''}<button class="list-item" data-a="folder"><span class="t">Klasöre ekle</span></button>${fromRecent ? '<button class="list-item" data-a="recent"><span class="t">Son izlenenlerden kaldır</span></button>' : ''}`,
     mount: (body) =>
       body.addEventListener('click', (e) => {
         const b = e.target.closest('[data-a]');
         if (!b) return;
         sh.close();
         const a = b.dataset.a;
-        if (a === 'fav') {
-          toggleFav(it);
-          return refreshList(true);
-        }
+        if (a === 'fav') return toggleFav(it);
         if (a === 'epg') return epgSheet(it);
         if (a === 'info') return channelInfoSheet(it);
-        if (a === 'folder') return folderSheet('live', it);
+        if (a === 'folder') return folderSheet(it.kind, it);
         if (a === 'recent') {
           store.removeRecent(sid(), it.id);
           refreshList(true);
@@ -2519,6 +2650,7 @@ function posterPump() {
   }
 }
 
+const favStar = () => `<span class="fav">${icon('star-on')}</span>`;
 function card(it, i, attrs = `data-i="${i}"`, meta = null) {
   if (!it.logo && it.kind === 'movie' && !it.localMedia) {
     posterFill(it);
@@ -2528,7 +2660,7 @@ function card(it, i, attrs = `data-i="${i}"`, meta = null) {
   const pct = p && p.dur > 0 ? Math.round((p.pos / p.dur) * 100) : 0;
   const ph = esc(it.name.slice(0, 2).toUpperCase());
   const img = it.logo ? posterImg(it.logo) : '';
-  return `<div class="card${it.kind === 'live' ? ' is-live' : ''}" role="button" tabindex="0" ${attrs}><div class="poster"><div class="ph">${ph}</div>${img}${isFav(it) ? `<span class="fav">${icon('star-on')}</span>` : ''}${pct ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ''}${meta && pct ? `<span class="pct">%${pct}</span>` : ''}</div><div class="cap">${meta ? `<span class="cap-full">${esc(it.name)}</span><span class="cap-clean">${esc(meta.title)}</span><small class="cap-m">${esc(meta.sub)}</small>` : esc(it.name)}</div></div>`;
+  return `<div class="card${it.kind === 'live' ? ' is-live' : ''}" role="button" tabindex="0" ${attrs}><div class="poster"><div class="ph">${ph}</div>${img}${isFav(it) ? favStar() : ''}${pct ? `<div class="prog"><i style="width:${pct}%"></i></div>` : ''}${meta && pct ? `<span class="pct">%${pct}</span>` : ''}</div><div class="cap">${meta ? `<span class="cap-full">${esc(it.name)}</span><span class="cap-clean">${esc(meta.title)}</span><small class="cap-m">${esc(meta.sub)}</small>` : esc(it.name)}</div></div>`;
 }
 
 // arama
@@ -3015,28 +3147,55 @@ async function paintMovieAdvisories(body, meta, failure = '', kind = 'movie', ct
 
 // ---- fragman, oyuncu kartları, oyuncu sayfası ve listede olmayan yapımın bilgi ekranı (Cinemeta; cinemeta.js veri, title-ui.js HTML) ----
 // Listeyle eşleştirme: ad dizini katalog değişince yenilenir; IMDb dizini ekranlar açıldıkça dolar (Türkçe adlı kayıtlar için).
+// On binlerce adın dizini bir anda kurulunca TV'de saniyelerce donuyordu: arka planda dilimlerle kurulur. now=false: ekran çizimi beklemez.
 let libIdx = { stamp: '', src: '', movie: null, series: null, byImdb: new Map() };
-function libraryIndex() {
+function libraryIndex(now = true) {
   const mv = visibleAll('movie');
   const sr = visibleAll('series');
   const src = S.source ? S.source.id : '';
   const stamp = `${src}:${mv.length}:${sr.length}`;
-  if (libIdx.stamp !== stamp) libIdx = { stamp, src, movie: buildTitleIndex(mv), series: buildTitleIndex(sr), byImdb: libIdx.src === src ? libIdx.byImdb : new Map() };
-  return libIdx;
+  if (libIdx.stamp === stamp) return libIdx;
+  if (!libJob || libJob.stamp !== stamp) {
+    libJob = { stamp, src, lists: [[mv, new Map()], [sr, new Map()]], l: 0, i: 0 };
+    const job = libJob;
+    slices((until) => libStep(job, until)).then(() => libIdx.stamp === stamp && libraryReady());
+  }
+  if (now) libStep(libJob, Infinity); // kullanıcı bir yapımı açtı: kalan hemen tamamlanır
+  return libIdx.src === src ? libIdx : LIB_NONE; // hazır olana dek önceki dizin (aynı kaynak) ya da boş
+}
+const LIB_NONE = { stamp: '', src: '', movie: null, series: null, byImdb: new Map() };
+let libJob = null;
+function libStep(job, until) {
+  if (job !== libJob || libIdx.stamp === job.stamp) return true; // liste değişti ya da dizin bu arada tamamlandı
+  for (; job.l < job.lists.length; job.l++, job.i = 0) {
+    const [list, map] = job.lists[job.l];
+    while (job.i < list.length) {
+      addToTitleIndex(map, list[job.i++]);
+      if ((job.i & 15) === 0 && performance.now() > until) return false;
+    }
+  }
+  libIdx = { stamp: job.stamp, src: job.src, movie: job.lists[0][1], series: job.lists[1][1], byImdb: libIdx.src === job.src ? libIdx.byImdb : new Map() };
+  libJob = null;
+  return true;
+}
+// Dizin hazır: listede olup olmadığına bakan ekranlar yeniden çizilir
+function libraryReady() {
+  filmResolver.refresh();
+  fillHomeNew();
 }
 // Yerel kanıt: program adı listenizde film olarak (ve dizi olarak değil) birebir geçiyorsa film sayılır.
 const filmMemo = { stamp: '', map: new Map() };
 function libraryFilm(title) {
-  const ix = libraryIndex();
+  const ix = libraryIndex(false);
   if (filmMemo.stamp !== ix.stamp) { filmMemo.stamp = ix.stamp; filmMemo.map = new Map(); }
   const k = String(title || '');
   if (!filmMemo.map.has(k)) filmMemo.map.set(k, hasExactTitle(k, ix.movie) && !hasExactTitle(k, ix.series));
   return filmMemo.map.get(k);
 }
 // Türü boş TV rehberi programlarının film olup olmadığı: kütüphane + Wikidata/Cinemeta araması (film-lookup.js); sonuçlar önbellekte.
-const filmResolver = createFilmResolver({ net, cache: store.cache, local: libraryFilm });
-const inLibrary = (film) => {
-  const ix = libraryIndex();
+const filmResolver = createFilmResolver({ net, cache: store.cache, local: libraryFilm, ready: () => !!libraryIndex(false).movie });
+const inLibrary = (film, now = true) => {
+  const ix = libraryIndex(now);
   return findInLibrary(film, { titleIndex: film.type === 'series' ? ix.series : ix.movie, imdbIndex: ix.byImdb });
 };
 // Cinemeta'dan İngilizce adla gelen yapımlar listenin Türkçe adlarıyla eşleştirilir; her aşamada eşleşme değişirse onChange çağrılır (ekran yeniden boyanır):
@@ -3255,7 +3414,7 @@ function fillVizyonPosters(repaint) {
 }
 function fillHomeNew() {
   const el = $('#home-new');
-  if (el) el.innerHTML = kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f));
+  if (el) el.innerHTML = kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f, false));
 }
 // ---- Yeni arayüz: Futbol satırı ve maç vitrini (home-futbol.js veri, mac-tema.js görünüm). Spor sayfasının kayıtlı verisi okunur, eskiyse arka planda tazelenir.
 let homeFut = null;
@@ -3502,7 +3661,7 @@ function openNewReleases() {
 // Cinemeta özeti İngilizce gelir: önce özgün metin görünür, çeviri gelince yerini alır; "Özgün metni göster" ile geri dönülür. Çeviri alınamazsa özgün metin kalır.
 // Kanal logosu yedekleri (veri-data/logolar.json; scripts/veri-derle.mjs iptv-org'dan her gün üretir): kanal adı anahtarı (chanKey) → logo adresi.
 // Sağlayıcı logosu vermeyen ya da logosu yüklenemeyen kanalda bu adres denenir (ui.js görsel yedek zinciri).
-const LOGO_MAP_URLS = ['https://raw.githubusercontent.com/YonetimMerkezi/-ptvplayer/veri-data/logolar.json', 'https://cdn.jsdelivr.net/gh/YonetimMerkezi/-ptvplayer@veri-data/logolar.json'];
+const LOGO_MAP_URLS = dataUrls('veri-data', 'logolar.json');
 const LOGO_MAP_KEY = 'logolar:v1';
 function useChanLogos(json) {
   const k = json && json.v === 1 && json.k && typeof json.k === 'object' ? json.k : null;
@@ -3515,16 +3674,11 @@ async function loadChanLogos() {
   const fresh = hit && useChanLogos(hit.json) && Date.now() - Number(hit.at || 0) < 7 * 864e5;
   if (fresh) return;
   await afterBoot(11000);
-  for (const url of LOGO_MAP_URLS) {
-    try {
-      const json = await net.json(`${url}?t=${Math.floor(Date.now() / 864e5)}`, { fast: true });
-      if (useChanLogos(json)) {
-        await store.cache.set(LOGO_MAP_KEY, { at: Date.now(), json }).catch(() => {});
-        return;
-      }
-    } catch {
-      /* sıradaki adres */
-    }
+  try {
+    const { value: json } = await firstGood(LOGO_MAP_URLS, (url) => net.json(stamp(url, Math.floor(Date.now() / 864e5)), { fast: true }), { check: (j) => (j && j.v === 1 && j.k ? '' : 'Beklenmeyen biçim') });
+    if (useChanLogos(json)) await store.cache.set(LOGO_MAP_KEY, { at: Date.now(), json }).catch(() => {});
+  } catch {
+    /* alınamadı: eski kayıt kullanılır, sonraki açılışta yeniden denenir */
   }
 }
 
@@ -3985,7 +4139,7 @@ function mountFavRows() {
     },
     onFocusItem: (it) => hero.focus(it),
     onTopItem: (it) => !isTvUi() && !document.documentElement.classList.contains('kbd') && hero.focus(it),
-    onLongPress: (it) => (it.kind === 'live' ? liveItemSheet(it, false) : folderSheet(it.kind, it)),
+    onLongPress: (it) => itemSheet(it),
   });
 }
 function mountFavList() {
@@ -4000,6 +4154,9 @@ function mountFavList() {
   refreshFavs();
 }
 
+// Favori nasıl eklenir: kumandada yıldıza gidilmez, Tamam basılı tutulur
+const favHow = () => (isTvUi() ? 'Bir kanalın, filmin ya da dizinin üzerinde Tamam tuşunu basılı tutup “Favorilere ekle”yi seçin.' : 'Listelerde yıldız simgesine dokunarak favori ekleyin.');
+
 function refreshFavs(keepScroll = false) {
   const kind = S.favKind;
   if (kind === 'all') {
@@ -4013,7 +4170,7 @@ function refreshFavs(keepScroll = false) {
     const none = !rows.length;
     $('#list').hidden = none;
     $('#empty').hidden = !none;
-    if (none) $('#empty').innerHTML = emptyHtml('Henüz favori yok', 'Listelerde yıldız simgesine dokunarak favori ekleyin.');
+    if (none) $('#empty').innerHTML = emptyHtml('Henüz favori yok', favHow());
     return;
   }
   S.items = favItemsOf(kind);
@@ -4178,6 +4335,7 @@ async function openToday() {
       flowStore: store, // haftalık dizi akışı Dizi akışı ekranıyla ortak kayıttan
       liveItems: () => visibleAll('live'),
       epgReady: () => S.epg.ready,
+      slices,
       films: filmResolver,
       ensureEpg: () => maybeRefreshEpg(),
       listFor: (it) => S.epg.listFor(it),
@@ -4239,7 +4397,8 @@ function applyMotionProfile() {
   const lowPower = root.classList.contains('tv') || (dm > 0 && dm <= 2) || (cores > 0 && cores <= 4);
   // TV'de sistem "animasyonu azalt" bilgisi güvenilmez (animasyon ölçeği 0 olan TV'ler hep bildirir): TV'de yalnız uygulamanın kendi animasyon profili geçerlidir.
   const reduced = !root.classList.contains('tv') && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const effective = reduced ? 'off' : choice === 'auto' ? (lowPower ? 'light' : 'full') : choice;
+  // Akıllı mod TV'de geçişleri kapatır: tam ekran solmalar zayıf TV'de her sayfa geçişini 7-24 kare geciktiriyordu; sayfa hazır olur olmaz görünür
+  const effective = reduced ? 'off' : choice === 'auto' ? (root.classList.contains('tv') ? 'off' : lowPower ? 'light' : 'full') : choice;
   const speed = [0.5, 0.75, 1, 1.25, 1.5, 2].includes(Number(store.pref('motion.speed', 1))) ? Number(store.pref('motion.speed', 1)) : 1;
   const duration = (base) => `${Math.max(1, Math.round(base / speed))}ms`;
   root.style.setProperty('--motion-view-full', duration(220));
@@ -4263,7 +4422,7 @@ function motionSettingsSheet() {
     html:
       noteRow('Geçiş efektlerini cihazının gücüne göre seç. TV ve düşük donanımlı cihazlarda hafif mod önerilir.') +
       setCard('Animasyon', 'activity', [
-        selRow('motion-profile', 'Animasyon profili', 'Akıllı mod, TV ve düşük donanımlı cihazlarda hafif geçişleri otomatik seçer.', optionsHtml([['auto', 'Akıllı (önerilen)'], ['full', 'Tam animasyon'], ['light', 'Hafif animasyon'], ['off', 'Animasyonsuz']], current), true, 'motion-help'),
+        selRow('motion-profile', 'Animasyon profili', 'Akıllı mod, TV’de geçişleri kapatır, düşük donanımlı cihazlarda hafifletir.', optionsHtml([['auto', 'Akıllı (önerilen)'], ['full', 'Tam animasyon'], ['light', 'Hafif animasyon'], ['off', 'Animasyonsuz']], current), true, 'motion-help'),
         selRow('motion-speed', 'Animasyon hızı', 'Animasyon süresini değiştirir; profil seçimiyle birlikte çalışır.', optionsHtml([[0.5, 'Çok yavaş (0,5×)'], [0.75, 'Yavaş (0,75×)'], [1, 'Normal (1×)'], [1.25, 'Biraz hızlı (1,25×)'], [1.5, 'Hızlı (1,5×)'], [2, 'Çok hızlı (2×)']], Number(store.pref('motion.speed', 1))), true),
       ]) +
       '<div class="motion-preview"><span class="motion-preview-dot"></span><div><b>Sayfa geçişleri</b><small>Menüler ve açılır pencereler bu tercihe göre hareket eder.</small></div></div>',
@@ -4634,9 +4793,18 @@ function repickHome(genre) {
   homePick.genre = genre;
   homePick.ids = picks.map((it) => it.id);
 }
+// Tür sayıları liste değişince bir kez hesaplanır (ana sayfaya her dönüşte tüm filmler sayılıyordu)
+const chipMemo = new WeakMap(); // film listesi → { n, chips }
+function homeGenreChips(movies) {
+  const m = chipMemo.get(movies);
+  if (m && m.n === movies.length) return m.chips;
+  const chips = genreChips(movies, { key: picksKey });
+  chipMemo.set(movies, { n: movies.length, chips });
+  return chips;
+}
 function homePicksHtml() {
   const movies = visibleAll('movie');
-  const chips = genreChips(movies, { key: picksKey });
+  const chips = homeGenreChips(movies);
   if (!chips.length || movies.length < 8) return '';
   if (homePick.src !== sid()) Object.assign(homePick, { src: sid(), genre: '', ids: [], seen: new Map() });
   if (homePick.genre !== SURPRISE_ID && !chips.some((c) => c.id === homePick.genre)) repickHome(chips[0].id);
@@ -4789,7 +4957,7 @@ function renderHome(v) {
     recent: `<div id="home-recent">${homeRecentHtml()}</div>`,
     fresh: homeRow('✨ Son eklenen filmler', fresh, 'movies') + homeRow('📺 Son eklenen diziler', freshSeries, 'series'),
     picks: `<div id="home-picks">${homePicksHtml()}</div>`,
-    new: `<div id="home-new">${kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f))}</div>`,
+    new: `<div id="home-new">${kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f, false))}</div>`,
     radio: `<div id="home-radio">${kidActive() ? '' : radioRowHtml(radioFavs(store), homeRadioItems())}</div>`,
   };
   v.innerHTML = nuiOn() ? nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status }) : `<div class="home">
@@ -5136,7 +5304,7 @@ function nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status 
     continue: homeRow('▶️ Kaldığın yerden devam et', cap(cont), 'continue'),
     live: homeRow('🔴 Canlı TV', live, 'live'),
     fresh: homeRow('✨ Son eklenen filmler', cap(fresh), 'movies') + homeRow('📺 Son eklenen diziler', cap(freshSeries), 'series'),
-    new: `<div id="home-new">${kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f))}</div>`,
+    new: `<div id="home-new">${kidActive() || !newHome ? '' : releasesRowHtml(newHome.films, (f) => !!inLibrary(f, false))}</div>`,
     picks: `<div id="home-picks">${homePicksHtml()}</div>`,
     radio: `<div id="home-radio">${kidActive() ? '' : radioRowHtml(radioFavs(store), homeRadioItems())}</div>`,
   };
@@ -5579,14 +5747,40 @@ let tmTimer = 0;
 let tmInfoRaf = 0;
 let tmCatT = 0;
 
-// Gruplar: Favoriler (varsa), Tüm kanallar, Son izlenen, klasörler ve sağlayıcı grupları (gizli ve boş olanlar yok; kilitli olan kilit simgesiyle)
-function tmLiveGroups() {
-  const rows = categoryRows('live', { edit: false, filter: '' })
-    .map((c) => (c.locked && S.unlocked.has(catKey('live', c.id)) ? { ...c, locked: false } : c))
+// Gruplar: Favoriler (varsa), Tüm kanallar / Tümü, Son izlenen / Devam et, klasörler ve sağlayıcı grupları (gizli ve boş olanlar yok; kilitli olan kilit simgesiyle)
+function tmGroups(kind) {
+  const rows = categoryRows(kind, { edit: false, filter: '' })
+    .map((c) => (c.locked && S.unlocked.has(catKey(kind, c.id)) ? { ...c, locked: false } : c))
     .filter((c) => c.locked || c.count > 0);
-  const n = favLiveItems().length;
-  if (n) rows.unshift({ id: '__fav', name: 'Favoriler', count: n, special: true });
+  const fav = favGroup(kind);
+  if (fav) rows.unshift(fav);
   return rows;
+}
+// Favori değişti: kategori sütunundaki "Favoriler" eklenir, sayısı güncellenir ya da son favori çıkınca kalkar. Canlı TV'de açık grup Favoriler ise ızgara da yenilenir
+// (Film/Dizi'de afişleri refreshList yeniler); kumanda aynı kanalda, kanal gruptan çıktıysa aynı sıradaki kanalda kalır.
+function tmSyncFavs(kind) {
+  const cats = $('#tm-cats');
+  const cur = dpad.kept();
+  const inCats = !!cur && cats.contains(cur);
+  const groups = tmGroups(kind);
+  const wasFav = S.group[kind] === '__fav';
+  if (!groups.some((c) => c.id === S.group[kind])) S.group[kind] = '__all';
+  const top = cats.scrollTop;
+  cats.innerHTML = tmCatsHtml(groups, S.group[kind]);
+  cats.scrollTop = top;
+  if (inCats) dpad.keep($$('.tm-cat', cats).find((b) => b.dataset.tmcat === cur.dataset.tmcat) || $('.tm-cat.on', cats));
+  if (kind !== 'live') return;
+  if (wasFav) {
+    const row = cur && cur.closest('.tl-row');
+    const i = row ? [...row.parentElement.children].indexOf(row) : -1;
+    const id = row && $('.tl-ch', row).dataset.ch;
+    tmDrawGuide();
+    const rows = $$('#tm-guide .tl-row');
+    const to = i < 0 ? null : rows.find((r) => $('.tl-ch', r).dataset.ch === id) || rows[Math.min(i, rows.length - 1)];
+    if (to) dpad.keep($('.tl-prog.now', to) || $('.tl-ch', to));
+    tmMarkPlaying();
+  }
+  tmPaintInfo();
 }
 const tmCatName = (c) => (c.id === '__all' ? (c.count != null && TAB_KIND[S.tab] !== 'live' ? c.name : 'Tüm kanallar') : c.name);
 function tmCatsHtml(rows, cur) {
@@ -5695,7 +5889,7 @@ function renderTmLive(v) {
   if (spObs) spObs.disconnect();
   S.catFilter = '';
   S.catEdit = false;
-  const groups = tmLiveGroups();
+  const groups = tmGroups('live');
   let g = S.group.live;
   if (g == null || !groups.some((c) => c.id === g)) {
     const saved = store.pref(tmGroupKey(), null);
@@ -5704,7 +5898,7 @@ function renderTmLive(v) {
   }
   S.group.live = g;
   tmShown = TM_CHUNK;
-  v.innerHTML = `<div class="tm tm-host tm-live" id="tm-live"><nav class="tm-cats" id="tm-cats" aria-label="Kanal grupları">${tmCatsHtml(groups, g)}</nav>` +
+  v.innerHTML = `<div class="tm tm-host tm-live" id="tm-live"><nav class="tm-cats" data-vlist id="tm-cats" aria-label="Kanal grupları">${tmCatsHtml(groups, g)}</nav>` +
     `<section class="tm-main" id="tm-main"><div class="tm-top"><div class="tm-pv"><div class="sp-slot tm-slot" id="sp-slot" role="button" aria-label="Tam ekran"><div class="sp-status" id="sp-status"></div></div></div><div class="tm-info" id="tm-info"></div></div>` +
     `<div class="tm-guide" id="tm-guide"></div></section></div>`;
   const cats = $('#tm-cats');
@@ -5771,9 +5965,7 @@ function renderTmLive(v) {
   $('#tm-info').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tmfav]');
     const it = b && (S.idx.live.get(b.dataset.tmfav) || null);
-    if (!it) return;
-    toggleFav(it);
-    tmPaintInfo();
+    if (it) toggleFav(it);
   });
   if (window.ResizeObserver) {
     spObs = new ResizeObserver(() => requestAnimationFrame(layoutPreview)); // sütun animasyonunda boyut her karede değişir: gözlemci döngüsü uyarısı olmasın
@@ -5804,6 +5996,49 @@ const tmDate = () => {
   if (el) el.textContent = fmtDate(new Date(), { day: 'numeric', month: 'long', weekday: 'short' }) + ' ' + fmtClock(Date.now());
 };
 
+const tmRowOpts = (it, i, pv = S.pv && S.pv.id) => ({ num: it.num || i + 1, fill: true, span: TM_SPAN, playing: it.id === pv, list: tmEpgFor(it) });
+// Aşamalı çizimin kalanı: çizili satırların TM_NEAR'dan sonraki programları, sonra ekrana sığmayan satırlar
+let tmRestT = 0;
+let tmRest = []; // sıradaki dilimler
+function tmRestPlan() {
+  clearTimeout(tmRestT);
+  const drawn = $$('#tm-guide .tl-row').length;
+  const to = Math.min(tmRows.length, tmShown);
+  tmRest = [];
+  for (let i = 0; i < drawn; i += 3) tmRest.push(() => tmRestCells(i, Math.min(drawn, i + 3)));
+  for (let i = drawn; i < to; i += 2) tmRest.push(() => tmAppendRows(i, Math.min(to, i + 2)));
+  const next = () => {
+    const job = tmRest.shift();
+    if (!job || !$('#tm-guide')) return;
+    job();
+    tmRestT = setTimeout(next, 16); // arada tuşlar işlensin, ekran çizilsin
+  };
+  tmRestT = setTimeout(next, TM_REST_MS);
+}
+// Kalan dilimleri hemen çizer (kullanıcı ekranın sonuna geldi)
+function tmRestFlush() {
+  clearTimeout(tmRestT);
+  const any = tmRest.length > 0;
+  for (let job = tmRest.shift(); job; job = tmRest.shift()) job();
+  return any;
+}
+function tmRestCells(from, to) {
+  const rows = $$('#tm-guide .tl-row');
+  const now = Date.now();
+  for (let i = from; i < to; i++) {
+    const track = rows[i] && !rows[i].dataset.full && $('.tl-track', rows[i]);
+    if (!track) continue; // kısa rehberi gelip baştan çizilen satır zaten tamdır
+    track.insertAdjacentHTML('beforeend', guideCellsHtml(tmRows[i], tmWs, tmWs + TM_SPAN * 60000, now, tmRowOpts(tmRows[i], i), (m) => m >= TM_NEAR));
+    rows[i].dataset.full = '1';
+  }
+}
+function tmAppendRows(from, to) {
+  const body = $('#tm-guide .tl-body');
+  if (!body) return;
+  const now = Date.now();
+  body.insertAdjacentHTML('beforeend', tmRows.slice(from, to).map((it, k) => guideRowHtml(it, tmWs, tmWs + TM_SPAN * 60000, now, tmRowOpts(it, from + k))).join(''));
+}
+
 function tmDrawGuide() {
   const host = $('#tm-guide');
   if (!host) return;
@@ -5816,7 +6051,7 @@ function tmDrawGuide() {
   const we = tmWs + TM_SPAN * 60000;
   const pv = S.pv && S.pv.id;
   host.innerHTML = tmRows.length
-    ? `<div class="tl tm-tl" style="--span:${TM_SPAN};--now:${((now - tmWs) / 60000).toFixed(2)}"><div class="tl-scroll"><div class="tl-inner"><div class="tl-head"><div class="tl-corner"><b class="tm-date" id="tm-date"></b></div><div class="tl-axis">${guideAxisHtml(tmWs, TM_SPAN)}<i class="tl-tag" data-t="${fmtClock(now)}"></i></div></div><div class="tl-body">${tmRows.slice(0, tmShown).map((it, i) => guideRowHtml(it, tmWs, we, now, { num: it.num || i + 1, fill: true, span: TM_SPAN, playing: it.id === pv, list: tmEpgFor(it) })).join('')}</div>${tmRows.length > tmShown ? `<button class="tl-more btn sm ghost">Daha fazla kanal (${tmRows.length - tmShown})</button>` : ''}<div class="tl-nowline"></div></div></div></div>`
+    ? `<div class="tl tm-tl" style="--span:${TM_SPAN};--now:${((now - tmWs) / 60000).toFixed(2)}"><div class="tl-scroll"><div class="tl-inner"><div class="tl-head"><div class="tl-corner"><b class="tm-date" id="tm-date"></b></div><div class="tl-axis">${guideAxisHtml(tmWs, TM_SPAN)}<i class="tl-tag" data-t="${fmtClock(now)}"></i></div></div><div class="tl-body">${tmRows.slice(0, tmShown > TM_CHUNK ? tmShown : TM_FIRST).map((it, i) => guideRowHtml(it, tmWs, we, now, { ...tmRowOpts(it, i, pv), near: TM_NEAR })).join('')}</div>${tmRows.length > tmShown ? `<button class="tl-more btn sm ghost">Daha fazla kanal (${tmRows.length - tmShown})</button>` : ''}<div class="tl-nowline"></div></div></div></div>`
     : emptyHtml('Bu grupta kanal yok', 'Soldan başka bir grup seçin.');
   tmDate();
   const sc = $('.tl-scroll', host);
@@ -5831,6 +6066,7 @@ function tmDrawGuide() {
   if (first) first.setAttribute('data-autofocus', '');
   tmPaintInfo();
   tmFillEpg();
+  tmRestPlan();
 }
 
 // Kanalın programları: tam rehber (XMLTV) yoksa ya da bu kanalı içermiyorsa sağlayıcının kanal başına kısa EPG'si (Xtream get_short_epg).
@@ -5877,6 +6113,7 @@ function tmRefillRow(it) {
   tmp.innerHTML = guideRowHtml(it, tmWs, tmWs + TM_SPAN * 60000, Date.now(), { num: it.num || idx + 1, fill: true, span: TM_SPAN, playing: !!S.pv && S.pv.id === it.id, list: tmEpgFor(it) });
   const track = $('.tl-track', tmp);
   $('.tl-track', row).replaceWith(track);
+  row.dataset.full = '1';
   if (hadTrack) {
     const cell = [...track.querySelectorAll('.tl-prog[data-s]')].find((c) => { const r = c.getBoundingClientRect(); return x >= r.left && x <= r.right; }) || $('.tl-prog.now', track) || $('.tl-prog[data-s]', track);
     if (cell) cell.focus({ preventScroll: true });
@@ -5885,14 +6122,13 @@ function tmRefillRow(it) {
 }
 
 function tmMoreRows() {
+  if (tmRestFlush()) return true; // sıradaki satırlar zaten hazırlanıyordu: hemen çizildi
   const host = $('#tm-guide');
   const body = host && $('.tl-body', host);
   if (!body || tmShown >= tmRows.length) return false;
   const from = tmShown;
   tmShown = Math.min(tmRows.length, tmShown + TM_CHUNK);
-  const now = Date.now();
-  const pv = S.pv && S.pv.id;
-  body.insertAdjacentHTML('beforeend', tmRows.slice(from, tmShown).map((it, i) => guideRowHtml(it, tmWs, tmWs + TM_SPAN * 60000, now, { num: it.num || from + i + 1, fill: true, span: TM_SPAN, playing: it.id === pv, list: tmEpgFor(it) })).join(''));
+  tmAppendRows(from, tmShown);
   const more = $('.tl-more', host);
   if (more) {
     if (tmShown >= tmRows.length) more.remove();
@@ -5979,9 +6215,7 @@ const tmVodKey = (kind) => 'tm.group.' + sid() + '.' + kind;
 function renderTmVod(v, kind) {
   S.catFilter = '';
   S.catEdit = false;
-  const groups = categoryRows(kind, { edit: false, filter: '' })
-    .map((c) => (c.locked && S.unlocked.has(catKey(kind, c.id)) ? { ...c, locked: false } : c))
-    .filter((c) => c.locked || c.count > 0);
+  const groups = tmGroups(kind);
   let g = S.group[kind];
   if (g == null || !groups.some((c) => c.id === g)) {
     const saved = store.pref(tmVodKey(kind), null);
@@ -5989,7 +6223,7 @@ function renderTmVod(v, kind) {
     g = ok(saved) ? saved : ok('__all') ? '__all' : ((groups.find((c) => !c.locked) || {}).id || '__all');
   }
   S.group[kind] = g;
-  v.innerHTML = `<div class="tm tm-host tm-vod" id="tm-vod"><nav class="tm-cats" id="tm-cats" aria-label="Kategoriler">${tmCatsHtml(groups, g)}</nav>` +
+  v.innerHTML = `<div class="tm tm-host tm-vod" id="tm-vod"><nav class="tm-cats" data-vlist id="tm-cats" aria-label="Kategoriler">${tmCatsHtml(groups, g)}</nav>` +
     `<section class="tm-main" id="tm-main"><div id="hero" hidden></div><div class="tm-vh"><b id="tm-vt"></b><small id="tm-vn"></small></div>${catbarHtml()}<div id="list"></div><div id="empty" hidden></div></section></div>`;
   wireCatbar(kind);
   const cats = $('#tm-cats');
@@ -6376,10 +6610,16 @@ const GUIDE_CHUNK = 30; // bir seferde çizilen kanal satırı
 // (ekranda ≈8 görünür; aşağı inildikçe tlNav sıradaki parçayı ekler)
 const TM_SPAN = 12 * 60;
 const TM_CHUNK = 16;
+// Kategoriler arasında gezerken ızgara iki aşamada çizilir: önce ekrana sığan satırların ilk saatleri, gezinti durunca kalan saatler ve satırlar
+// (küçük dilimlerle). 16 kanalın 12 saati ~2500 öğe tutuyor, her kategori değişiminde hepsini birden kurmak kumandayı takıyordu.
+const TM_FIRST = 9; // ilk aşamada çizilen kanal
+const TM_NEAR = 4 * 60; // ilk aşamada çizilen süre (dk); ekranda en çok ~2,5 saat görünür
+const TM_REST_MS = 350; // kalanı çizmeden önce beklenen süre
 
 // o (TiviMate tarzı Canlı TV): num = kanal numarası, playing = önizlenen/oynayan kanal (▶ işareti), fill = rehberi olmayan kanalda saatlik
 // “Bilgi yok” kutuları (TiviMate'teki gibi odaklanabilir; şimdiki kutuda Tamam yayını açar).
-function guideRowHtml(it, ws, we, now, o = {}) {
+// keep(m): yalnız çizelgenin m. dakikasında başlayan kutulardan seçilenler çizilir (aşamalı çizim)
+function guideCellsHtml(it, ws, we, now, o = {}, keep = null) {
   let blocks = guideBlocks(o.list || S.epg.listFor(it), ws, we, now);
   let gap = false;
   if (!blocks.length && o.fill) {
@@ -6389,12 +6629,15 @@ function guideRowHtml(it, ws, we, now, o = {}) {
     for (let t = h0; t < we; t += 3600000) fake.push({ s: t, e: t + 3600000, t: 'Bilgi yok' });
     blocks = guideBlocks(fake, ws, we, now);
   }
-  const cells = blocks.length
-    ? blocks.map(({ p, m, d, cls }) => {
+  return blocks.length
+    ? (keep ? blocks.filter((b) => keep(b.m)) : blocks).map(({ p, m, d, cls }) => {
       const pct = cls === ' now' ? Math.min(100, Math.max(0, ((now - p.s) / Math.max(1, p.e - p.s)) * 100)).toFixed(1) : 0;
       return `<div class="tl-prog${cls}${gap ? ' gap' : ''}" role="button" tabindex="0" style="--m:${m.toFixed(2)};--d:${d.toFixed(2)};--p:${pct}%" data-ch="${esc(it.id)}" data-s="${p.s}" data-e="${p.e}"${gap ? ' data-gap="1"' : ''} aria-label="${esc(p.t || 'Program')}, ${fmtClock(p.s)} – ${fmtClock(p.e)}"><span><b>${esc(p.t || '—')}</b>${gap ? '' : `<small>${fmtClock(p.s)} – ${fmtClock(p.e)}</small>`}</span><i class="tl-pr"><u></u></i></div>`;
     }).join('')
-    : `<div class="tl-prog none" style="--m:0;--d:${o.span || GUIDE_SPAN}"><span><b>Program bilgisi yok</b></span></div>`;
+    : keep && !keep(0) ? '' : `<div class="tl-prog none" style="--m:0;--d:${o.span || GUIDE_SPAN}"><span><b>Program bilgisi yok</b></span></div>`;
+}
+function guideRowHtml(it, ws, we, now, o = {}) {
+  const cells = guideCellsHtml(it, ws, we, now, o, o.near ? (m) => m < o.near : null);
   const [nm, qual] = guideNameParts(it.name);
   const num = o.num != null ? `<span class="tl-num">${esc(String(o.num))}</span>` : '';
   return `<div class="tl-row${o.playing ? ' on' : ''}"><button class="tl-ch" data-ch="${esc(it.id)}" aria-label="${esc(it.name)}${o.num != null ? '' : ': günlük yayın akışı'}">${num}<span class="tl-logo">${logo(it.logo, it.name, chanAlt(it.name))}</span><span class="tl-name"><b>${esc(nm)}</b>${qual ? `<small>${esc(qual)}</small>` : ''}</span>${o.num != null ? '<i class="tl-on" aria-hidden="true"></i>' : ''}</button><div class="tl-track">${cells}</div></div>`;
@@ -7018,7 +7261,7 @@ function globalSearch({ voice = false } = {}) {
       let loading = false;
       let missing = 0; // listesi henüz hiç indirilmemiş kaynak sayısı
       const srcLabel = (src) => (store.sources().length > 1 && scope === 'all' ? ` · ${esc(src.name)}` : '');
-      const row = (e, k, i) => `<button class="list-item" data-k="${k}" data-i="${i}">${logo(e.it.logo, e.it.name, e.it.kind === 'live' ? chanAlt(e.it.name) : [])}<span class="t">${esc(e.it.name)}<small>${esc(e.it.group || '')}${srcLabel(e.src)}</small></span></button>`;
+      const row = (e, k, i) => `<button class="list-item" data-k="${k}" data-i="${i}"${e.src.id === sid() ? ` data-hk="${k}" data-hid="${esc(e.it.id)}"` : ''}>${logo(e.it.logo, e.it.name, e.it.kind === 'live' ? chanAlt(e.it.name) : [])}<span class="t">${esc(e.it.name)}<small>${esc(e.it.group || '')}${srcLabel(e.src)}</small></span></button>`;
       // Başka kaynakta gizli/kilitli kategoriler, gizlenen kanallar ve çocuk modu izinleri burada da geçerlidir.
       const visibleIn = (src) => (kind, list) => {
         if (src.id === sid()) return visibleAll(kind);
@@ -9538,9 +9781,35 @@ const dpad = initDpad({
   topLayer,
   startInRail: () => isTvUi() && nuiOn() && !tmOn(), // TiviMate tarzı: açılışta içerik tam ekran, menü sol okla açılır
   menuBack: () => menuBack(),
+  rootBack: () => window.zevoraExit(),
+  canHold: (el) => (!!el.closest('[data-lp]') && el.matches('[data-r]:not([data-more],[data-lock],[data-edit]), [data-i]')) || !!menuItemOf(el),
+  itemMenu: (el) => {
+    const it = menuItemOf(el);
+    if (it) itemSheet(it);
+    return !!it;
+  },
   revealRail: () => tmOn() && tmZone('rail'),
   railEnter: (b) => tmRailEnter(b),
 });
+// Kendi uzun basma işleyicisi olan listeler dışındaki kutunun içeriği: ana sayfa kutuları, arama sonuçları, TV rehberi ızgarası (kanal ya da programı)
+function menuItemOf(el) {
+  if (!S.source || !el.closest) return null;
+  const h = el.closest('[data-hk][data-hid]');
+  if (h) return CAT_KEY[h.dataset.hk] ? S.idx[CAT_KEY[h.dataset.hk]].get(h.dataset.hid) || null : null;
+  const t = el.closest('.tl-ch, .tl-prog[data-ch]');
+  return t ? S.idx.live.get(t.dataset.ch) || null : null;
+}
+// Basılı tutma görünmeyen bir harekettir: TV'de Canlı TV, Filmler ya da Diziler açılınca ilk birkaç oturumda bir kez söylenir
+const HOLD_TIPS = 3;
+let holdTipped = false;
+function holdTip() {
+  if (holdTipped || !isTvUi() || !TAB_KIND[S.tab] || !S.source || pui.isOpen()) return;
+  holdTipped = true;
+  const n = Number(store.pref('tip.hold', 0)) || 0;
+  if (n >= HOLD_TIPS) return;
+  store.setPref('tip.hold', n + 1);
+  toast('Favoriye eklemek için Tamam tuşunu basılı tutun', 4500);
+}
 function menuBack() {
   if (heroPvCtl.cine) {
     heroPvCtl.activity(); // Canlı TV vitrini tam ekranda: Geri yalnız arayüzü geri getirir (sayfadan/uygulamadan çıkmaz)
@@ -9552,7 +9821,31 @@ function menuBack() {
   if (dpad.inRail()) return false;
   return dpad.focusRail();
 }
-window.zevoraBack = menuBack; // Android geri tuşu (MainActivity) önce buna sorar
+// Android geri tuşu (MainActivity): bir adım geri gidildiyse true. Geri adımı sayfa atar (history.back): WebView'in kendi "geri gidilebilir mi" yanıtı güvenilir değil.
+window.zevoraBack = () => {
+  if (pad.isOpen()) return pad.back(); // şifre ekranı: arkadaki sayfa kapanmaz
+  if (menuBack()) return true;
+  if (!topLayer()) return false;
+  window.history.back();
+  return true;
+};
+// Gidilecek yer kalmadı, Geri uygulamadan çıkaracak: önce sorulur. Pencere açıldıysa true (açılamazsa Android kendi penceresini gösterir).
+window.zevoraExit = () => {
+  if (!nativePlugin || pad.isOpen()) return false;
+  if (topLayer()) return true; // bu arada bir pencere açıldı: çıkılacak durum değil
+  const sh = openSheet({
+    title: 'Uygulamadan çıkılsın mı?',
+    html: '<div style="display:flex;gap:8px"><button class="btn danger" id="exit-ok">Çık</button><button class="btn ghost" id="exit-no" data-autofocus>Vazgeç</button></div>',
+    mount: (body) => {
+      $('#exit-no', body).addEventListener('click', () => sh.close());
+      $('#exit-ok', body).addEventListener('click', () => {
+        sh.close(); // uygulama arka planda kalırsa dönüşte pencere açık olmasın
+        nativePlugin.leaveApp().catch(() => {});
+      });
+    },
+  });
+  return true;
+};
 let tvDetected = /[?&]tv=1\b/.test(location.search);
 // TV modu (ayarlardan Otomatik/Açık/Kapalı): açıkken kumanda kipi, büyük yazı ve geniş kenar boşlukları; yerelde ayrıca yatay kilit.
 let lastTvUi = null;

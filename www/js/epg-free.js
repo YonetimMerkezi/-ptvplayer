@@ -3,6 +3,8 @@
 // (önce o JSON'u okur; olmazsa kaynaklara doğrudan gider). Saat dilimi Europe/Istanbul (UTC+3, yaz saati yok).
 import { XmltvParser, packProg } from './epg.js';
 import { decodeEntities, fold } from './util.js';
+import { firstGood } from './mirrors.js';
+import { dataUrls, stamp } from './data-urls.js';
 
 export const IST_MS = 3 * 3600e3;
 const DAY = 864e5;
@@ -11,11 +13,8 @@ export const istDate = (now, offset = 0) => new Date(istDayStart(now, offset) + 
 // Bugün ve yarın (İstanbul gece yarısından iki gün sonrasına kadar)
 export const freeWindow = (now) => ({ from: istDayStart(now, 0), to: istDayStart(now, 2) });
 
-const REPO = 'YonetimMerkezi/-ptvplayer';
-export const AGG_URLS = [
-  `https://raw.githubusercontent.com/${REPO}/epg-data/epg.json`,
-  `https://cdn.jsdelivr.net/gh/${REPO}@epg-data/epg.json`,
-];
+export const AGG_URLS = dataUrls('epg-data', 'epg.json');
+const AGG_HEDGE_MS = 4000; // ilk adres bu sürede bitmezse yedek adres de başlar (yavaş hatta aynı dosyayı iki kez indirmemek için uzun tutulur)
 export const AGG_MAX_AGE = 30 * 3600e3; // birleşik dosya bundan eskiyse güncel sayılmaz, kaynaklara doğrudan gidilir
 export const MIN_CHANNELS = 8; // bundan az kanal veren kaynak ya da dosya geçersiz sayılır
 const MAX_DESC = 160;
@@ -41,6 +40,8 @@ export const FREE_SOURCES = [
   },
   { id: 'epgshare', name: 'EPGShare', kind: 'xmltv', device: true, url: 'https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz' },
   { id: 'epgshare3', name: 'EPGShare (TR3)', kind: 'xmltv', device: false, url: 'https://epgshare01.online/epgshare01/epg_ripper_TR3.xml.gz' },
+  // iptv-epg.org: 107 Türkiye kanalı; ötekilerde olmayan 24 kanal (S Sport, beIN Sports, belgesel ve dizi kanalları) buradan gelir
+  { id: 'iptvepg', name: 'iptv-epg.org', kind: 'xmltv', device: false, url: 'https://iptv-epg.org/files/epg-tr.xml.gz' },
   ...PLATFORM_SITES.map(([id, name, site]) => ({ id, name, kind: 'xmltv', device: false, url: `file:epg-in/${site}.xml` })),
 ];
 
@@ -50,7 +51,19 @@ const QUALITY = new Set(['hd', 'fhd', 'uhd', 'sd', '4k', '8k', 'hevc', 'h264', '
 const ALIASES = { fox: 'now', foxtv: 'now', nowtv: 'now' };
 
 // "TR: ATV HD", "ATV.tr", "Atv" → "atv"; "STAR TV HD" / "Star" → "star". Boşluk, nokta, kalite eki ve ülke öneki atılır.
+// Sonuç ada göre saklanır: aynı binlerce kanal adı rehber eşleme, logo arama ve maç kanalı aramalarında yeniden yeniden sadeleştiriliyordu.
+const keyMemo = new Map();
 export function chanKey(name) {
+  const raw = String(name ?? '');
+  let k = keyMemo.get(raw);
+  if (k === undefined) {
+    k = chanKeyOf(raw);
+    if (keyMemo.size > 40000) keyMemo.clear();
+    keyMemo.set(raw, k);
+  }
+  return k;
+}
+function chanKeyOf(name) {
   let s = fold(name);
   if (!s) return '';
   s = s.replace(/^\|[a-z]{2,3}\|\s*/, '').replace(/^[a-z]{2,3}\s*(?:[:|»>⇒]|-\s)\s*/, '');
@@ -217,9 +230,13 @@ async function fetchHtml(src, net, now) {
   const notes = [];
   let pages = 0;
   let bytes = 0;
-  for (const pg of src.pages(now)) {
+  // Sayfalar birlikte istenir, sırayla işlenir
+  const pagesP = src.pages(now).map((pg) => ({ pg, p: net.text(pg.url) }));
+  const listsP = (src.lists || []).map((lst) => ({ lst, p: net.text(lst.url) }));
+  for (const x of [...pagesP, ...listsP]) x.p.catch(() => {}); // hata aşağıda sırası gelince işlenir
+  for (const { pg, p } of pagesP) {
     try {
-      const html = await net.text(pg.url);
+      const html = await p;
       bytes += html.length;
       const r = parseTvdebugun(html, istDayStart(now, pg.day));
       // Site istenen günü değil başka günü döndürürse (ya da tarih yoksa) o sayfa kullanılmaz
@@ -244,9 +261,9 @@ async function fetchHtml(src, net, now) {
   let typed = 0;
   let inferred = 0;
   const todayAired = [];
-  for (const lst of src.lists || []) {
+  for (const { lst, p } of listsP) {
     try {
-      const r = parseTvdebugunList(await net.text(lst.url), istDayStart(now, 0));
+      const r = parseTvdebugunList(await p, istDayStart(now, 0));
       if (r.date !== istDate(now, 0)) {
         notes.push(`${lst.kind} listesi farklı gün gösteriyor`);
         continue;
@@ -477,6 +494,10 @@ export function kanalDNeedsRepair(data, now = Date.now()) {
 
 async function repairKanalDData(data, net, now, sources) {
   if (!kanalDNeedsRepair(data, now)) return data;
+  // Birleşik dosya Kanal D'yi zaten onarımın gideceği kaynaktan almışsa (buildFreeData) yeniden indirmek aynı sonucu verir: uzun program gerçektir
+  // (ör. 20.00-02.00 dizi). Yoksa her rehber yenilemesinde dört sayfa ve bir XMLTV dosyası boşuna indiriliyor, rehber o süre bekliyordu.
+  const own = Array.isArray(data.sources) ? data.sources : [];
+  if (own.some((x) => (x.id === 'tvdebugun' || x.id === 'epgshare') && x.ok && x.used)) return { ...data, kanalDFixVersion: 2 };
   const today = istDayStart(now, 0);
   // 13 Kasım 2026 için doğrulanmış Kanal D akışı: bu düzeltme eski önbellek/EPG
   // kayıtlarının 19.00 haberini gece 02.30'a kadar uzatmasını engeller.
@@ -527,7 +548,7 @@ export function matchFree(free, live) {
   const prog = {};
   for (const it of live) {
     let k = '';
-    for (const n of [it.tvgName, it.name]) {
+    for (const n of it.tvgName && it.tvgName !== it.name ? [it.tvgName, it.name] : [it.name]) {
       const key = chanKey(n);
       if (key && free.ch[key]) {
         k = key;
@@ -587,21 +608,18 @@ export function loadFreeData(net, opts = {}) {
 
 async function loadFreeDataNow(net, { now = Date.now(), sources = FREE_SOURCES, aggUrls = AGG_URLS } = {}) {
   const why = [];
-  for (const url of aggUrls) {
-    try {
-      const data = await net.json(`${url}?t=${Math.floor(now / 600e3)}`, { fast: true });
-      const v = validateFree(data, now);
-      if (v.ok) {
-        const ready = await repairKanalDData(data, net, now, sources).catch(() => data);
-        return { ...ready, via: 'sunucu' };
-      }
-      why.push(`${new URL(url).hostname}: ${v.error}`);
-    } catch (e) {
-      why.push(`${new URL(url).hostname}: ${e.message || e}`);
-    }
+  try {
+    const { value: data } = await firstGood(aggUrls, (url) => net.json(stamp(url, Math.floor(now / 600e3)), { fast: true }), {
+      check: (d) => validateFree(d, now).error || '',
+      hedgeMs: AGG_HEDGE_MS,
+      timeoutMs: 60000,
+    });
+    const ready = await repairKanalDData(data, net, now, sources).catch(() => data);
+    return { ...ready, via: 'sunucu' };
+  } catch (e) {
+    why.push(...(e.why || [String(e.message || e)]));
   }
-  const results = [];
-  for (const src of sources.filter((s) => s.device)) results.push(await fetchSource(src, net, now));
+  const results = await Promise.all(sources.filter((s) => s.device).map((src) => fetchSource(src, net, now)));
   if (results.some((r) => r.ok)) return { ...buildFreeData(results, now), via: 'doğrudan' };
   for (const r of results) why.push(`${r.name}: ${r.error}`);
   throw new Error('Ücretsiz rehber kaynaklarının hiçbiri alınamadı');

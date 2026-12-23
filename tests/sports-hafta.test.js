@@ -80,7 +80,7 @@ test('hafta: tur nesnesi cuma–pazartesi günlerini kapsar', () => {
 test('hafta: haftaAl yedek adrese geçer; hiçbiri çalışmazsa ayrıntılı hata atar; hafta yoksa boş liste', async () => {
   let n = 0;
   const net = { json: async () => (++n === 1 ? Promise.reject(new Error('HTTP 429')) : HAFTA13) };
-  const r = await haftaAl({ net, ligId: 'tur.1', no: 13, sezon: '2026-2027', now: NOW });
+  const r = await haftaAl({ net, ligId: 'tur.1', no: 13, sezon: '2026-2027', now: NOW, hosts: ['https://a.test/api', 'https://b.test/api'] });
   assert.equal(r.maclar.length, 5);
   assert.equal(n, 2);
   await assert.rejects(haftaAl({ net: { json: async () => Promise.reject(new Error('HTTP 500')) }, ligId: 'tur.1', no: 13, sezon: 'x', now: NOW }), (e) => /alınamadı/.test(e.message) && /HTTP 500/.test(e.detail));

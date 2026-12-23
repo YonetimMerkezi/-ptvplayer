@@ -38,7 +38,7 @@ export function createPinPad(doc = document) {
         el.remove();
         resolve(v);
       };
-      current = { el, close };
+      current = { el, close, cancelable };
       const reject = (msg) => {
         pin = '';
         draw();
@@ -96,5 +96,12 @@ export function createPinPad(doc = document) {
     });
   }
 
-  return { prompt, isOpen: () => !!current, cancel: () => current && current.close(null) };
+  // Android Geri tuşu: vazgeçilebilen ekran kapanır (true); açılıştaki zorunlu şifre ekranı kapanmaz (false → çıkış sorulur)
+  const back = () => {
+    if (!current || !current.cancelable) return false;
+    current.close(null);
+    return true;
+  };
+
+  return { prompt, isOpen: () => !!current, cancel: () => current && current.close(null), back };
 }

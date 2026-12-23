@@ -13,6 +13,8 @@ on:
     paths:
       - 'scripts/epg-build.mjs'
       - 'www/js/epg-free.js'
+      - 'www/js/mirrors.js'
+      - 'www/js/data-urls.js'
       - 'www/js/epg.js'
       - 'www/js/today.js'
       - 'www/js/film-lookup.js'
@@ -83,3 +85,7 @@ jobs:
           git add -A
           git commit -q -m "EPG $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" epg-data
+      # Yedek adres (jsDelivr) dal dosyasını 12 saat saklar: yeni rehber yazılınca önbelleği boşaltılır
+      - name: jsDelivr önbelleğini tazele
+        if: steps.taze.outputs.atla != 'true'
+        run: curl -sS -m 20 -o /dev/null -w "epg.json %{http_code}\n" "https://purge.jsdelivr.net/gh/${{ github.repository }}@epg-data/epg.json" || true

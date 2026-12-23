@@ -259,7 +259,17 @@ function topN(items, pass, key, max) {
 }
 
 // "Yeni eklenenler": eklenme zamanı bilinenlerin en yenileri (M3U listelerinde zaman yoktur → satır çıkmaz)
-export function newestItems(items, max = SPECIAL_MAX) {
+// Aynı liste için sonuç saklanır (liste nesnesi yenilenince baştan hesaplanır): bölüm her açıldığında tüm filmler yeniden taranmaz.
+const topMemo = new WeakMap(); // liste → { n, <ad>: sonuç }
+function memoTop(items, name, max, make) {
+  if (max !== SPECIAL_MAX || !items || typeof items !== 'object') return make();
+  let m = topMemo.get(items);
+  if (!m || m.n !== items.length) topMemo.set(items, (m = { n: items.length }));
+  return m[name] || (m[name] = make());
+}
+export const newestItems = (items, max = SPECIAL_MAX) => memoTop(items, 'new', max, () => newestOf(items, max));
+export const topRatedItems = (items, max = SPECIAL_MAX) => memoTop(items, 'top', max, () => topRatedOf(items, max));
+function newestOf(items, max) {
   const r = topN(items, (it) => it.added > 0, (it) => it.added, max);
   return r.count < SPECIAL_MIN ? [] : r.top;
 }
@@ -339,7 +349,7 @@ export function tvMovieSource(items, pref, max = SPECIAL_MAX) {
 }
 
 // "En çok puan alanlar": 5 üzerinden en az TOP_RATING puanlılar, puana göre
-export function topRatedItems(items, max = SPECIAL_MAX) {
+function topRatedOf(items, max) {
   const r = topN(items, (it) => Number(it.rating) >= TOP_RATING, (it) => Number(it.rating), max);
   return r.count < SPECIAL_MIN ? [] : r.top;
 }

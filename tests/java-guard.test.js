@@ -36,8 +36,9 @@ test('geri tuşu: Capacitor çekirdeği işlemez, MainActivity WebView geçmişi
   assert.match(main, /OnBackPressedCallback/);
   assert.match(main, /canGoBack\(\)/);
   assert.match(main, /goBack\(\)/);
-  // geçmiş bitince uygulamadan çıkılabilmeli (geri tuşu yutulmamalı)
-  assert.match(main, /setEnabled\(false\)/);
+  // gidilecek yer kalmayınca çıkılabilmeli; işleyici çıkıştan sonra kapalı KALMAMALI (Android 12+ uygulama arka planda yaşar, dönüşte Geri doğrudan kapatırdı)
+  assert.match(main, /void leaveApp\(\) \{\s+backCallback\.setEnabled\(false\);\s+try \{\s+getOnBackPressedDispatcher\(\)\.onBackPressed\(\);\s+\} finally \{\s+backCallback\.setEnabled\(true\);/);
+  assert.equal((main.match(/setEnabled\(false\)/g) || []).length, 1, 'işleyici yalnız çıkış anında kapanır');
 });
 
 test('ses/altyazı parça değişimi JS tarafına bildiriliyor', () => {
@@ -240,7 +241,7 @@ test('Android TV ana ekran kanalları: köprü, eklenti, onay zinciri ve önizle
   assert.match(tv, /new String\[\] \{"browsable"\}/, 'ana ekrana eklenmiş kanal yeniden sorulmamalı');
 });
 
-test('TV modu: setTvMode yatay kilitler; oynatıcıdan çıkınca da kilit sürer; ana ekranda çift geri tuşuyla çıkılır', () => {
+test('TV modu: setTvMode yatay kilitler; oynatıcıdan çıkınca da kilit sürer; ana ekranda çıkış sorulur', () => {
   const m = kaynak.match(/public void setTvMode[\s\S]*?\n    }\n/);
   assert.ok(m, 'setTvMode bulunamadı');
   assert.match(m[0], /SCREEN_ORIENTATION_SENSOR_LANDSCAPE/);
@@ -248,8 +249,13 @@ test('TV modu: setTvMode yatay kilitler; oynatıcıdan çıkınca da kilit süre
   const imm = kaynak.match(/public void setImmersive[\s\S]*?\n    }\n/)[0];
   assert.match(imm, /\|\| tvMode/, 'TV modunda oynatıcıdan çıkınca yön serbest kalmamalı');
   const main = oku_('MainActivity.java');
-  assert.match(main, /web\.canGoBack\(\)[\s\S]*?web\.goBack\(\)/, 'geri tuşu önce sayfa geçmişinde gitmeli');
-  assert.match(main, /IptvPlayerPlugin\.tvMode[\s\S]*?lastBackAt[\s\S]*?Toast/, 'TV\'de ilk geri basışı uyarı vermeli');
+  // karar sayfanın: TV algılamasına ya da WebView.canGoBack()'e bağlı değil; çıkmadan önce her cihazda sorulur
+  const cb = main.match(/handleOnBackPressed\(\) \{[\s\S]*?\n        \}\n    \};/)[0];
+  assert.doesNotMatch(cb, /tvMode/, 'TV olarak algılanmayan televizyonda da aynı davranış');
+  assert.match(cb, /window\.zevoraBack/);
+  assert.match(main, /window\.zevoraExit[\s\S]*?if \(!"1"\.equals\(v\)\) askExit\(\);/, 'sayfa soramıyorsa sistem penceresi sorar');
+  assert.match(kaynak, /public void leaveApp\(final PluginCall call\)[\s\S]*?\(\(MainActivity\) getActivity\(\)\)\.leaveApp\(\)/);
+  assert.match(oku_('../../../../../../../../www/js/bridge.js'), /leaveApp: call\('leaveApp'\)/, 'köprüde tanımlı olmalı');
 });
 
 test('Android TV bildirimi: kumanda başlatıcısı, afiş, dokunmatik ve leanback zorunlu değil, oynatıcı görünümü odak almaz', () => {
@@ -537,9 +543,23 @@ test('yayın kaydı: şifreli HLS (AES-128) parçalar kayıt için çözülür, 
 });
 
 test('indirme: küçük API istekleri (fast) büyük indirmelerden ayrı havuzda çalışır ve kapanışta durdurulur', () => {
-  assert.match(kaynak, /ExecutorService apiIo = Executors\.newFixedThreadPool/);
-  assert.match(kaynak, /call\.getBoolean\("fast", false\)[\s\S]{0,120}\(fast \? apiIo : io\)\.execute/);
+  assert.match(kaynak, /ExecutorService apiIo = apiPool\(\)/);
+  assert.ok(Number(/API_THREADS = (\d+)/.exec(kaynak)[1]) >= 6, 'yanıt vermeyen birkaç kaynak bütün küçük istekleri bekletmemeli');
+  assert.match(kaynak, /call\.getBoolean\("fast", false\)[\s\S]{0,120}apiIo\.execute\(\(\) -> fastDownload\(/);
   assert.match(kaynak, /apiIo\.shutdownNow\(\)/);
+});
+
+test('küçük istek: metin yanıtı köprüden döner, sıkıştırılmış/büyük yanıt dosyayla; sistem istemcisi yedek; bağlantılar paylaşılır', () => {
+  const m = kaynak.match(/private void fastDownload\([\s\S]*?\n    }\n/);
+  assert.ok(m, 'fastDownload yok');
+  assert.match(m[0], /0x1f[\s\S]*0x8b/, 'gzip dosyası metin sayılmamalı');
+  assert.match(m[0], /n < head\.length && !gz/);
+  assert.match(m[0], /res\.close\(\)/, 'yanıt her durumda kapatılmalı (bağlantı sızmasın)');
+  assert.match(m[0], /Http\.tryLegacy\(e\)/);
+  const http = oku('Http.java');
+  assert.match(http, /COMPATIBLE_TLS, ConnectionSpec\.CLEARTEXT/, 'eski TLS ve http adresleri açılmalı');
+  assert.match(http, /new ConnectionPool\(/);
+  assert.match(oku('ImageCache.java'), /try \(Response c = Http\.get\(url, h\)\)/, 'görsel yanıtı kapatılmalı');
 });
 
 test('oynatma hatası: sunucunun HTTP durum kodu hata zincirinden okunup hem tek oynatıcıya hem çoklu ekrana iletilir', () => {
@@ -753,8 +773,20 @@ test('otomatik kalite basamağı: düşen kare ölçülür, yalnız çok sürüm
 });
 
 test('oynatıcı yeniden kullanımı: yalnız başka içeriğe geçişte ve kurulum özeti aynıysa; yeniden bağlanma, hata ve 30 geçiş sonrası baştan kurulur', () => {
-  assert.match(kaynak, /final boolean reuse = player != null && !keepRec && !url\.equals\(curUrl\) && sig\.equals\(playerSig\) && reuseCount < 30 && player\.getPlayerError\(\) == null;/);
+  assert.match(kaynak, /final boolean reuse = player != null && !keepRec && \(resumed \|\| !url\.equals\(curUrl\)\) && sig\.equals\(playerSig\) && reuseCount < 30 && player\.getPlayerError\(\) == null;/);
   assert.match(kaynak, /private String playerSignature\(JSObject headers, String effectiveBuffer, boolean live\) \{[\s\S]*?effectiveBuffer \+ "\|" \+ live[\s\S]*?headers\.toString\(\)[\s\S]*?procs[\s\S]*?compat[\s\S]*?decoderMode[\s\S]*?softAudio[\s\S]*?audioOnly/, 'özet, kurulumda sabitlenen her ayarı içermeli');
   assert.match(kaynak, /if \(reuse\) \{\s*reuseCount\+\+;[\s\S]*?player\.stop\(\);[\s\S]*?delayProc\.setDelayMs\(audioDelayMs\)[\s\S]*?nightProc\.setLevel\(nightLevel\)[\s\S]*?dialogProc\.setOn\(dialogOn\)[\s\S]*?player\.setVolume\(1f\);[\s\S]*?player\.setRepeatMode\(Player\.REPEAT_MODE_OFF\);[\s\S]*?setTrackSelectionParameters\(new TrackSelectionParameters\.Builder\(getContext\(\)\)\.build\(\)\)[\s\S]*?\} else \{\s*reuseCount = 0;\s*releasePlayer\(\);\s*\}/, 'yeniden kullanımda durum sıfırlanmalı, aksi halde eski oynatıcı bırakılmalı');
   assert.match(kaynak, /if \(reuse \|\| speedReq != 1f\) player\.setPlaybackSpeed\(speedReq\);/, 'yeniden kullanılan oynatıcıda önceki hız taşınmamalı');
+});
+
+test('yayın durdurma arayüzü bekletmez: çözücü oynatma iş parçacığında kapanır, oynatıcı sonra bırakılır ya da yeni yayına devredilir', () => {
+  const stop = kaynak.match(/public void stop\(final PluginCall call\) \{[\s\S]*?\n    \}/)[0];
+  assert.match(stop, /closePlayer\(\);/);
+  assert.doesNotMatch(stop, /releasePlayer|\.release\(\)/, 'stop içinde bekleten bırakma olmamalı');
+  const close = kaynak.match(/private void closePlayer\(\) \{[\s\S]*?\n    \}/)[0];
+  assert.match(close, /player = null;\s+closing = p;[\s\S]*?p\.stop\(\);\s+p\.createMessage\(\(type, payload\) -> main\.post\(\(\) -> finishClose\(p\)\)\)\.send\(\);/);
+  assert.match(close, /main\.postDelayed\(\(\) -> finishClose\(p\), 3000\)/, 'ileti gelmezse de bırakılır');
+  assert.match(kaynak, /private void finishClose\(ExoPlayer p\) \{\s+if \(closing != p\) return;/);
+  assert.match(kaynak, /final boolean resumed = player == null && closing != null;/);
+  assert.match(kaynak, /ExoPlayer old = player != null \? player : closing;/, 'uygulama kapanırken kapanmakta olan oynatıcı da bırakılır');
 });

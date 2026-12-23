@@ -3,6 +3,8 @@
 // 7 DEVRE ARASI skoru ("0-1" yazısı; maç skoru DEĞİL), 12/13 ev/deplasman güncel gol sayısı (sayı), 29/30 aynı skor (yazı), 31/32 devre arası golleri,
 // 16 saat, 35 tarih, 36 yarışma [ülkeNo, ülke, ligNo, lig, aşamaNo, sezon, …].
 // Saatler Türkiye saatidir. Maç olayı/kadro bu listede yoktur: yalnız skor ve durum.
+import { firstGood } from './mirrors.js';
+import { dataUrls, stamp } from './data-urls.js';
 import { teamLabel, norm, withTimeout } from './sports.js';
 import { isYouthText } from './util.js';
 import { isWomenTeam } from './sports-ls.js';
@@ -122,7 +124,7 @@ export async function loadMackolikDay({ net, dayMs, now = Date.now(), base = MK_
 // LiveScore alınamazsa Mackolik'in yanında son yedek: Mackolik yalnız Türkiye liglerini verir, bu dosya büyük Avrupa ligleri, UEFA ve milli maçları da
 // tamamlar. Dosya yoksa (sunucuda anahtar tanımlı değil) ya da eskiyse (2 günden) kullanılmaz.
 // Satır: [kimlik, zaman (ms), durum, lig no, lig, ülke, tur, ev, deplasman, ev gol, deplasman gol, ev logo, deplasman logo]
-export const FIKSTUR_URLS = ['https://raw.githubusercontent.com/YonetimMerkezi/-ptvplayer/veri-data/fikstur.json', 'https://cdn.jsdelivr.net/gh/YonetimMerkezi/-ptvplayer@veri-data/fikstur.json'];
+export const FIKSTUR_URLS = dataUrls('veri-data', 'fikstur.json');
 export const AF_COUNTRY = { Turkey: 'Türkiye', England: 'İngiltere', Spain: 'İspanya', Italy: 'İtalya', Germany: 'Almanya', France: 'Fransa', Netherlands: 'Hollanda', Portugal: 'Portekiz', World: 'Dünya', Europe: 'Avrupa' };
 const AF_LIVE = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'SUSP', 'INT', 'LIVE']);
 const AF_DONE = new Set(['FT', 'AET', 'PEN']);
@@ -174,18 +176,11 @@ let afMemo = null;
 export async function loadFiksturDay({ net, dayMs, now = Date.now(), urls = FIKSTUR_URLS, timeoutMs = 15000 } = {}) {
   if (!afMemo || now - afMemo.at > 10 * 60e3) {
     let json = null;
-    let why = '';
-    for (const url of urls) {
-      try {
-        json = await withTimeout(net.json(`${url}?t=${Math.floor(now / 600e3)}`, { fast: true }), timeoutMs);
-        if (json && json.v === 1) break;
-      } catch (e) {
-        why = String((e && e.message) || e || 'hata');
-      }
-    }
-    if (!json || json.v !== 1) {
+    try {
+      json = (await firstGood(urls, (url) => net.json(stamp(url, Math.floor(now / 600e3)), { fast: true }), { check: (j) => (j && j.v === 1 ? '' : 'dosya yok'), timeoutMs })).value;
+    } catch (e) {
       const err = new Error('Sunucu fikstürü alınamadı.');
-      err.detail = why || 'dosya yok';
+      err.detail = (e.why && e.why[0]) || String((e && e.message) || e);
       throw err;
     }
     afMemo = { at: now, json };

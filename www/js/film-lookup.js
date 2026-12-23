@@ -180,8 +180,9 @@ export async function lookupFilm({ net, cache = null, title, now = Date.now() })
 }
 
 // Kuyruk: adaylar sırayla (en çok `concurrency` eşzamanlı) çözülür; sonuç bilinince değişim bildirilir (ekran yeniden çizilir).
-// local(title): yerel kanıt (kullanıcının film kütüphanesi); ağa gitmeden 'film' sayar.
-export function createFilmResolver({ net, cache = null, local = null, concurrency = 4, budget = 400, lookup = lookupFilm, now = () => Date.now() } = {}) {
+// local(title): yerel kanıt (kullanıcının film kütüphanesi); ağa gitmeden 'film' sayar. ready(): yerel dizin hazır mı; değilse ağ araması beklenir,
+// hazır olunca refresh() ekranı yeniden çizdirir ve istek yinelenir.
+export function createFilmResolver({ net, cache = null, local = null, ready = () => true, concurrency = 4, budget = 400, lookup = lookupFilm, now = () => Date.now() } = {}) {
   const memo = new Map(); // ad anahtarı → karar
   const queue = [];
   const queued = new Set();
@@ -228,6 +229,7 @@ export function createFilmResolver({ net, cache = null, local = null, concurrenc
   // titles: öncelik sırasıyla; onChange: yeni film kararı gelince çağrılır (son verilen geçerli olur)
   const request = (titles, onChange) => {
     if (onChange) notify = onChange;
+    if (!ready()) return;
     for (const title of titles) {
       const k = keyOf(title);
       if (!k || memo.has(k) || queued.has(k) || (local && local(title))) continue;
@@ -241,5 +243,5 @@ export function createFilmResolver({ net, cache = null, local = null, concurrenc
     if (timer) clearTimeout(timer);
     timer = null;
   };
-  return { verdict, request, stop, _memo: memo };
+  return { verdict, request, stop, refresh: changed, _memo: memo };
 }

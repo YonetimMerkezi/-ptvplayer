@@ -1,5 +1,6 @@
 package com.koruk.iptv;
 
+import android.app.AlertDialog;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -14,7 +15,6 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.WebView;
-import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.content.ContextCompat;
@@ -28,7 +28,6 @@ import androidx.lifecycle.Lifecycle;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
-    private long lastBackAt = 0;
     private long lastVolumeKeyAt = 0; // ses tuşu sayfaya en son ne zaman doğrudan iletildi (telefon)
     private BroadcastReceiver volumeReceiver;
 
@@ -70,42 +69,76 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
         watchVolume();
 
-        // Capacitor çekirdeği geri tuşunu işlemez (bunu @capacitor/app eklentisi yapar); işlenmezse uygulama
-        // doğrudan kapanır. Sayfadaki katmanlar (oynatıcı, alt sayfalar, kategori içi) WebView geçmişine
-        // eklenir; geri tuşu geçmişte bir adım geri gider, geçmiş bitince uygulamadan çıkılır.
-        // TV'de önce sayfaya sorulur (window.zevoraBack): içerikteyken Geri odağı üst menüye alır, sayfa kapanmaz.
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                WebView web = getBridge() != null ? getBridge().getWebView() : null;
-                if (web != null && IptvPlayerPlugin.tvMode) {
-                    web.evaluateJavascript("(window.zevoraBack&&window.zevoraBack())?1:0", (v) -> {
-                        if (!"1".equals(v)) defaultBack(web);
-                    });
-                    return;
-                }
-                defaultBack(web);
-            }
-
-            private void defaultBack(WebView web) {
-                if (web != null && web.canGoBack()) {
-                    web.goBack();
-                } else if (IptvPlayerPlugin.tvMode && System.currentTimeMillis() - lastBackAt > 2500) {
-                    // TV'de kumandayla yanlışlıkla çıkmamak için ana ekranda ikinci basış gerekir
-                    lastBackAt = System.currentTimeMillis();
-                    Toast.makeText(MainActivity.this, "Çıkmak için Geri tuşuna tekrar basın", Toast.LENGTH_SHORT).show();
-                } else if (!IptvPlayerPlugin.tvMode && IptvPlayerPlugin.enterPipFromUserLeave()) {
-                    // Yayın sürerken ana ekranda Geri: uygulama kapanmaz, yayın küçük pencerede (PiP) devam eder
-                } else {
-                    setEnabled(false);
-                    getOnBackPressedDispatcher().onBackPressed();
-                }
-            }
-        });
+        // Capacitor çekirdeği geri tuşunu işlemez (bunu @capacitor/app eklentisi yapar); işlenmezse uygulama doğrudan kapanır.
+        getOnBackPressedDispatcher().addCallback(this, backCallback);
 
         setupFullscreen();
         focusWebView();
         IptvPlayerPlugin.handleLaunch(getIntent()); // bildirimden soğuk açılış
+    }
+
+    // Geri tuşu: karar sayfanındır. window.zevoraBack() bir adım geri gider (açık pencere/kategori/oynatıcı kapanır, TV'de odak menüye alınır) ve true döner;
+    // gidilecek yer kalmadıysa uygulamadan çıkılacaktır: önce sorulur (window.zevoraExit: sayfadaki onay penceresi; sayfa yanıt veremiyorsa sistem penceresi).
+    // Karar WebView.canGoBack() ya da TV algılamasına bırakılmaz: Chromium, kullanıcı etkileşimi saymadığı geçmiş adımlarını atlar (iç sayfadayken bile "geri gidilemez" diyebilir),
+    // TV olarak algılanmayan kutu/televizyonda da uyarı hiç çıkmıyordu.
+    private final OnBackPressedCallback backCallback = new OnBackPressedCallback(true) {
+        @Override
+        public void handleOnBackPressed() {
+            final WebView web = getBridge() != null ? getBridge().getWebView() : null;
+            if (web == null) {
+                askExit();
+                return;
+            }
+            final boolean[] answered = {false};
+            web.evaluateJavascript("(function(){try{return window.zevoraBack?(window.zevoraBack()?1:0):-1}catch(e){return -1}})()", (v) -> {
+                if (answered[0]) {
+                    if ("1".equals(v) && exitDialog != null) exitDialog.dismiss(); // geç yanıt: sayfa geri gitti, çıkış sorusu gereksiz
+                    return;
+                }
+                answered[0] = true;
+                if ("1".equals(v)) return;
+                if (!"0".equals(v) && web.canGoBack()) web.goBack(); // sayfa betiği yüklenmemiş ya da hata verdi: WebView geçmişi
+                else atRoot(web);
+            });
+            web.postDelayed(() -> {
+                if (answered[0]) return;
+                answered[0] = true;
+                askExit(); // sayfa donmuş: kullanıcı uygulamada kilitli kalmasın
+            }, 3000);
+        }
+    };
+
+    private void atRoot(WebView web) {
+        // Telefonda yayın sürerken ana ekranda Geri: uygulama kapanmaz, yayın küçük pencerede (PiP) devam eder
+        if (!IptvPlayerPlugin.tvMode && IptvPlayerPlugin.enterPipFromUserLeave()) return;
+        web.evaluateJavascript("(function(){try{return window.zevoraExit&&window.zevoraExit()?1:0}catch(e){return 0}})()", (v) -> {
+            if (!"1".equals(v)) askExit();
+        });
+    }
+
+    // Sayfadaki onay penceresi açılamıyorsa (sayfa yüklenmedi, şifre ekranı) sistem penceresi
+    private AlertDialog exitDialog;
+
+    private void askExit() {
+        if (isFinishing() || (exitDialog != null && exitDialog.isShowing())) return;
+        exitDialog = new AlertDialog.Builder(this)
+                .setMessage("Uygulamadan çıkılsın mı?")
+                .setPositiveButton("Çık", (d, w) -> leaveApp())
+                .setNegativeButton("Vazgeç", null)
+                .create();
+        exitDialog.setOnShowListener((d) -> exitDialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus());
+        exitDialog.show();
+    }
+
+    // Uygulamadan çıkış: sistemin kendi Geri davranışı. Android 12+ uygulamayı kapatmayıp arka plana alabilir; işleyici kapalı bırakılırsa uygulamaya dönüldüğünde
+    // Geri tuşu sayfaya sorulmadan uygulamayı kapatır. Bu yüzden hemen geri açılır.
+    void leaveApp() {
+        backCallback.setEnabled(false);
+        try {
+            getOnBackPressedDispatcher().onBackPressed();
+        } finally {
+            backCallback.setEnabled(true);
+        }
     }
 
     // TV kumandasının yön/Tamam tuşları WebView'e ulaşsın: WebView ilk açılışta odakta olmalı.

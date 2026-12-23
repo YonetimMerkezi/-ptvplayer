@@ -11,7 +11,7 @@ import { loadTvDay } from '../www/js/sports-tv.js';
 import { loadLiveScoreDay } from '../www/js/sports-ls.js';
 import { loadMackolikDay } from '../www/js/sports-mk.js';
 import { guncelHafta } from '../www/js/sports-hafta.js';
-import { ESPN_BASE, scoreboardLadder, parseScoreboard } from '../www/js/sports.js';
+import { ESPN_BASE, scoreboardLadder, joinBoards, parseScoreboard, CLUB_DICT_URLS } from '../www/js/sports.js';
 import { SOURCES as VIZYON_SOURCES, pagePlot } from '../www/js/vizyon.js';
 import { FILM_SCHEDULE_URL, parseFilmSchedule } from '../www/js/today-film-source.js';
 import { parse1001, weekPageUrl } from '../www/js/series-flow.js';
@@ -74,6 +74,14 @@ const CHECKS = [
       return { n: st.channels || 0, detay, durum: olu.length ? 'uyari' : '' };
     },
   },
+  // Yedek adresler: asıl adres çalıştığı sürece bozukluğu kimse fark etmez (jsDelivr'daki veri dosyaları aylarca 404 verdi)
+  {
+    id: 'yedek', ad: 'Veri dosyalarının yedek adresleri (jsDelivr)', grup: 'Rehber', min: 2, uyar: true,
+    run: async (net) => {
+      const sonuc = await Promise.all([AGG_URLS[1], CLUB_DICT_URLS[1]].map((u) => net.json(u).then((j) => (j && j.v === 1 ? 'çalışıyor' : 'biçim beklenmedik'), msg)));
+      return { n: sonuc.filter((x) => x === 'çalışıyor').length, detay: `rehber: ${sonuc[0]}, kulüpler: ${sonuc[1]}` };
+    },
+  },
   // ---- Maç yayın akışı siteleri (kanal bilgisi)
   ...[
     ['se', 'Spor Ekranı', (b) => seUrl(day, b.se), (h, b) => parseSporEkrani(h, b.se)],
@@ -102,20 +110,20 @@ const CHECKS = [
       const errs = [];
       for (const lg of ['tur.1', 'eng.1']) {
         // Uygulamadaki gibi: aralık + limit, yalnız aralık, parametresiz sırayla denenir
-        for (const url of scoreboardLadder(lg, day - 864e5, day + 7 * 864e5, ESPN_BASE)) {
+        for (const urls of scoreboardLadder(lg, day - 864e5, day + 7 * 864e5, ESPN_BASE)) {
           try {
-            n += parseScoreboard(await net.json(url), lg).length;
+            n += parseScoreboard(joinBoards(await Promise.all(urls.map((u) => net.json(u)))), lg).length;
             break;
           } catch (e) {
             errs.push(`${lg}: ${msg(e)}`);
           }
         }
       }
-      return { n, detay: `Süper Lig + Premier Lig, 9 gün: ${n} maç${errs.length ? ` (denenip geçilen: ${errs.join(', ')})` : ''}` };
+      return { n, detay: `Süper Lig + Premier Lig, bu ay: ${n} maç${errs.length ? ` (denenip geçilen: ${errs.join(', ')})` : ''}` };
     },
   },
   {
-    id: 'livescore', ad: 'LiveScore gün listesi', grup: 'Maç takvimi', min: 20,
+    id: 'livescore', ad: 'LiveScore gün listesi', grup: 'Maç takvimi', min: 5, // hafta içi sakin günde 17 maç olağan (20 eşiği yanlış alarm veriyordu)
     run: async (net) => {
       const r = await loadLiveScoreDay({ net, dayMs: day, now });
       return { n: r.matches.length, detay: `${r.matches.length} maç` };
@@ -240,6 +248,7 @@ const CHECKS = [
 
 // Kaynak adayları: yalnız var olup olmadıkları raporlanır (bilgi; hiçbir zaman "bozuk" sayılmaz)
 const PROBES = [
+  ['iptv-epg.org', 'https://iptv-epg.org/files/epg-tr.xml.gz'],
   ['EPGShare TR1', 'https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz'],
   ['EPGShare TR2', 'https://epgshare01.online/epgshare01/epg_ripper_TR2.xml.gz'],
   ['EPGShare TR3', 'https://epgshare01.online/epgshare01/epg_ripper_TR3.xml.gz'],

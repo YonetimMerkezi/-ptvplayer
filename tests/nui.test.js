@@ -219,8 +219,8 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   assert.match(dpad, /if \(back && menuBack\(\)\) \{/, 'Geri önce menüye sorar');
   assert.match(app, /startInRail: \(\) => isTvUi\(\) && nuiOn\(\) && !tmOn\(\),/); // TiviMate tarzında açılışta içerik tam ekran
   assert.match(app, /function menuBack\(\) \{\n\s+if \(heroPvCtl\.cine\) \{\n[^\n]*\n\s+return true;\n\s+\}\n\s+if \(!isTvUi\(\) \|\| !nuiOn\(\) \|\| !dpad\.isKbd\(\) \|\| isPlay\(\)\) return false;\n\s+const l = topLayer\(\);\n\s+if \(l && l !== 'tab'\) return false;\n\s+if \(dpad\.inRail\(\)\) return false;\n\s+return dpad\.focusRail\(\);/, 'alt sayfa, oynatıcı, açık kategori varken Geri eskisi gibi; menüdeyken Geri ana sayfaya / çıkışa');
-  assert.match(app, /window\.zevoraBack = menuBack;/);
-  assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /web\.evaluateJavascript\("\(window\.zevoraBack&&window\.zevoraBack\(\)\)\?1:0", \(v\) -> \{\n\s+if \(!"1"\.equals\(v\)\) defaultBack\(web\);/, 'Android geri tuşu önce sayfaya sorar');
+  assert.match(app, /window\.zevoraBack = \(\) => \{\n\s+if \(pad\.isOpen\(\)\) return pad\.back\(\);[^\n]*\n\s+if \(menuBack\(\)\) return true;\n\s+if \(!topLayer\(\)\) return false;\n\s+window\.history\.back\(\);\n\s+return true;/);
+  assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /return window\.zevoraBack\?\(window\.zevoraBack\(\)\?1:0\):-1/, 'Android geri tuşu önce sayfaya sorar');
   assert.match(dpad, /if \(railOn && dir === 'down' && \(rail\.contains\(cur\) \|\| toolRow\.includes\(cur\)\)\) \{/, 'menüde aşağı ok içerikte kalınan yere döner');
   assert.match(dpad, /const to = back && back\.isConnected && !rail\.contains\(back\) && !toolRow\.includes\(back\) && visible\(back\) \? back : initialIn\(scope\);/, 'hafızadaki son odak araç satırının kendisiyse yoksayılır (yoksa aşağı ok araç satırında sıkışır)');
   assert.match(dpad, /if \(!target && railOn && dir === 'up' && !rail\.contains\(cur\)\) return toRail\(\);/, 'içeriğin en üstünde yukarı ok menüye çıkar');

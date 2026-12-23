@@ -109,6 +109,8 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -136,7 +138,20 @@ public class IptvPlayerPlugin extends Plugin {
     private String subUri = "";
     private final ExecutorService io = Executors.newFixedThreadPool(3);
     private final ExecutorService probeIo = Executors.newFixedThreadPool(2); // yayın sağlık testi: indirmeleri bekletmesin
-    private final ExecutorService apiIo = Executors.newFixedThreadPool(3); // küçük API/JSON istekleri (maç skorları…): büyük liste/rehber indirmelerinin arkasında beklemesin
+    // Küçük API/JSON istekleri (maç skorları…): büyük liste/rehber indirmelerinin arkasında beklemesin. Üç iş parçacığı yetmiyordu: yanıt vermeyen birkaç
+    // kaynak üçünü de tutunca bütün spor/film istekleri onların süresinin dolmasını bekliyordu. Boşta kalan iş parçacıkları kapanır.
+    private static final int API_THREADS = 8;
+    private final ExecutorService apiIo = apiPool();
+    private static ExecutorService apiPool() {
+        ThreadPoolExecutor p = new ThreadPoolExecutor(API_THREADS, API_THREADS, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> {
+            Thread t = new Thread(r, "api-io");
+            t.setPriority(Thread.NORM_PRIORITY - 1); // arayüz ve oynatıcının önüne geçmesin
+            return t;
+        });
+        p.allowCoreThreadTimeOut(true);
+        return p;
+    }
+    private static final int INLINE_MAX = 96 * 1024; // bundan küçük metin yanıtı dosyaya yazılmadan köprüden döner
 
     private PlayerView playerView;
     // Kullanıcının seçtiği en-boy kipi: görünüm henüz kurulmamışken (uygulama açıldıktan sonraki ilk yayın) de saklanır, görünüm kurulunca uygulanır.
@@ -670,7 +685,13 @@ public class IptvPlayerPlugin extends Plugin {
         // Başka bir kanala/içeriğe geçişte (aynı yayına yeniden bağlanma değil) oynatıcı kurulum ayarları aynıysa oynatıcı yeniden kullanılır:
         // eskisini bırakmak ana iş parçacığını bekletir ve çözücü baştan açılır. Hata aldıysa, ayar değiştiyse ya da her 30 geçişte bir baştan kurulur.
         final String sig = playerSignature(headers, effectiveBuffer, live);
-        final boolean reuse = player != null && !keepRec && !url.equals(curUrl) && sig.equals(playerSig) && reuseCount < 30 && player.getPlayerError() == null;
+        // Az önce durdurulan oynatıcı hâlâ kapanıyorsa bırakılmaz, yeni yayını o devralır (menüden dönünce ya da önizlemeden tam ekrana geçince).
+        final boolean resumed = player == null && closing != null;
+        if (resumed) {
+            player = closing;
+            closing = null;
+        }
+        final boolean reuse = player != null && !keepRec && (resumed || !url.equals(curUrl)) && sig.equals(playerSig) && reuseCount < 30 && player.getPlayerError() == null;
         if (reuse) {
             reuseCount++;
             castPos = 0;
@@ -819,6 +840,7 @@ public class IptvPlayerPlugin extends Plugin {
 
             @Override
             public void onPlayerError(PlaybackException error) {
+                if (player == null) return; // yayın durduruldu, oynatıcı kapanıyor
                 JSObject o = new JSObject();
                 o.put("message", error.getErrorCodeName());
                 o.put("code", error.errorCode);
@@ -998,12 +1020,50 @@ public class IptvPlayerPlugin extends Plugin {
         castDur = -1;
         main.removeCallbacks(softAudioOk);
         softAudioTrying(false); // oynatıcı düzgün bırakıldı: çözücü bu oturumda çökmedi
-        if (player != null) {
+        ExoPlayer old = player != null ? player : closing;
+        player = null;
+        closing = null;
+        if (old != null) {
             if (playerView != null) playerView.setPlayer(null);
-            player.release();
-            player = null;
+            old.release();
         }
         updatePipParams(); // oynatıcı yokken Ana ekrana çıkınca boş PiP penceresi açılmasın
+    }
+
+    // KÖK NEDEN DÜZELTMESİ: ExoPlayer.release() ve yüzeyin ayrılması, donanım çözücüsü kapanana dek arayüz iş parçacığını bekletir (zayıf TV'de yarım
+    // saniyeye varır). Kumanda tuşları da aynı iş parçacığından geçtiği için Canlı TV önizlemesi açıkken başka menüye geçmek ve gezinmek takılıyordu.
+    // Artık yalnız "dur" denir; akış ve çözücü oynatma iş parçacığında kapanır, bitince (bekleyecek bir şey kalmayınca) oynatıcı bırakılır.
+    // Görünüm o ana dek kapatılmaz: önünde sayfa vardır. Bu arada yeni yayın başlarsa oynatıcıyı o devralır (startPlayback).
+    private ExoPlayer closing;
+
+    private void closePlayer() {
+        final ExoPlayer p = player;
+        if (p == null) {
+            if (closing == null) hidePlayerView();
+            return;
+        }
+        castActive = false;
+        castState = "idle";
+        castPos = 0;
+        castDur = -1;
+        main.removeCallbacks(softAudioOk);
+        softAudioTrying(false);
+        player = null;
+        closing = p;
+        updatePipParams();
+        p.stop();
+        p.createMessage((type, payload) -> main.post(() -> finishClose(p))).send(); // oynatma iş parçacığında "dur"dan sonra sıraya girer
+        main.postDelayed(() -> finishClose(p), 3000); // ileti gelmezse oynatıcı yine de bırakılır
+    }
+
+    private void finishClose(ExoPlayer p) {
+        if (closing != p) return; // yeni yayın devraldı ya da çoktan bırakıldı
+        releasePlayer();
+        hidePlayerView();
+    }
+
+    private void hidePlayerView() {
+        if (playerView != null) playerView.setVisibility(View.GONE);
     }
 
     @PluginMethod
@@ -1014,8 +1074,7 @@ public class IptvPlayerPlugin extends Plugin {
             bgAudio = false;
             audioOnly = false;
             subUri = "";
-            releasePlayer();
-            if (playerView != null) playerView.setVisibility(View.GONE);
+            closePlayer();
             getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             JSObject o = new JSObject();
             o.put("state", "idle");
@@ -1516,7 +1575,7 @@ public class IptvPlayerPlugin extends Plugin {
         });
     }
 
-    // TV modu: tüm uygulama yatay kilitli (oynatıcıdan çıkınca da döner değil). MainActivity çift geri tuşuyla çıkış için okur.
+    // TV modu: tüm uygulama yatay kilitli (oynatıcıdan çıkınca da döner değil). MainActivity Geri tuşunda okur.
     static volatile boolean tvMode = false;
 
     @PluginMethod
@@ -1528,6 +1587,15 @@ public class IptvPlayerPlugin extends Plugin {
                     ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                     : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             call.resolve();
+        });
+    }
+
+    // Sayfadaki "Uygulamadan çıkılsın mı?" penceresinde Çık'a basıldı
+    @PluginMethod
+    public void leaveApp(final PluginCall call) {
+        call.resolve();
+        main.post(() -> {
+            if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).leaveApp();
         });
     }
 
@@ -2376,8 +2444,11 @@ public class IptvPlayerPlugin extends Plugin {
             call.reject("url gerekli");
             return;
         }
-        final boolean fast = Boolean.TRUE.equals(call.getBoolean("fast", false));
-        (fast ? apiIo : io).execute(() -> {
+        if (Boolean.TRUE.equals(call.getBoolean("fast", false))) {
+            apiIo.execute(() -> fastDownload(call, url, headers));
+            return;
+        }
+        io.execute(() -> {
             File out = null;
             HttpURLConnection conn = null;
             try {
@@ -2399,6 +2470,63 @@ public class IptvPlayerPlugin extends Plugin {
                 if (conn != null) conn.disconnect();
             }
         });
+    }
+
+    // Küçük istek: paylaşılan bağlantı (Http). Yanıt INLINE_MAX'tan küçük metinse doğrudan { text } olarak döner (geçici dosya yazma, WebView'den okuma
+    // ve silme turu atlanır); büyükse ya da sıkıştırılmış dosyaysa eskisi gibi { path }.
+    private void fastDownload(PluginCall call, String url, JSObject headers) {
+        File out = null;
+        HttpURLConnection old = null;
+        try {
+            Map<String, String> h = new HashMap<>();
+            h.put("User-Agent", UA);
+            if (headers != null) {
+                Iterator<String> keys = headers.keys();
+                while (keys.hasNext()) {
+                    String k = keys.next();
+                    if ("User-Agent".equalsIgnoreCase(k)) h.put("User-Agent", headers.optString(k, UA));
+                    else h.put(k, headers.optString(k, ""));
+                }
+            }
+            okhttp3.Response res = null;
+            try {
+                res = Http.get(url, h);
+            } catch (Exception e) {
+                if (!Http.tryLegacy(e)) throw e;
+                old = connect(url, headers);
+            }
+            try {
+                if (res != null && !res.isSuccessful()) throw new IOException("HTTP " + res.code());
+                InputStream in = res != null ? res.body().byteStream() : old.getInputStream();
+                byte[] head = new byte[INLINE_MAX];
+                int n = 0;
+                int r;
+                while (n < head.length && (r = in.read(head, n, head.length - n)) > 0) n += r;
+                JSObject o = new JSObject();
+                boolean gz = n > 1 && (head[0] & 0xff) == 0x1f && (head[1] & 0xff) == 0x8b;
+                if (n < head.length && !gz) {
+                    o.put("text", new String(head, 0, n, java.nio.charset.StandardCharsets.UTF_8));
+                    o.put("size", n);
+                    call.resolve(o);
+                    return;
+                }
+                out = File.createTempFile(TMP_PREFIX, ".tmp", getContext().getCacheDir());
+                copy(new java.io.SequenceInputStream(new java.io.ByteArrayInputStream(head, 0, n), in), out);
+                o.put("path", out.getAbsolutePath());
+                o.put("size", out.length());
+                call.resolve(o);
+            } finally {
+                if (res != null) res.close();
+            }
+        } catch (Exception e) {
+            if (out != null) {
+                //noinspection ResultOfMethodCallIgnored
+                out.delete();
+            }
+            call.reject(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+        } finally {
+            if (old != null) old.disconnect();
+        }
     }
 
     // Yönlendirmeleri (farklı sunucuya geçenler dahil) izleyip başarılı yanıtın bağlantısını döndürür.

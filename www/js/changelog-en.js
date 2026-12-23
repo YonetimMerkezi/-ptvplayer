@@ -2,6 +2,15 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  328: { title: 'Smooth menus on TV, favorites by remote', items: [
+    'Switching menus and moving focus on TV is faster; On TV today no longer freezes.',
+    'Hold OK on a channel, movie or series to add it to favorites.',
+    'Movies and Series now have a Favorites row too.',
+    'The remote Back key closes the open page; the app asks before exiting.',
+    'Live TV, Movies and Series open faster with large lists.',
+    '24 channels added to the guide; missing matches are back in Sports.',
+    'If a data source is slow or closed, its backup is tried right away.',
+  ] },
   327: { title: 'TiviMate-style Live TV is faster', items: [
     'The guide grid covers 12 hours; opening and switching groups is faster.',
     'Channels load 16 at a time; more are added as you scroll down.',

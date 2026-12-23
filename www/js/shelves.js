@@ -1,6 +1,6 @@
 // Vitrinli satırlar: her kategori yatayda kayan tek bir şerittir; satırlar dikeyde pencerelenir (yalnız görünenler DOM'da).
 // Gezinme kuralları ve ölçüler saf işlevlerdir (test edilir); Shelves sınıfı DOM, kumanda tuşları ve odak hatırlamayı yönetir.
-import { visibleRows } from './vlist.js';
+import { visibleRows, slowFrame } from './vlist.js';
 
 export const SHELF_CAP = 24; // satırda varsayılan en çok yapım sayısı; fazlası "Tümünü gör" kutusunda
 // Ayarlar > Genel ayarlar > Satırdaki yapım sayısı. Üst sınır 100: her satırın kutuları DOM'a tam çizilir, düşük bellekli TV'de binlercesi kaldırılmaz.
@@ -64,14 +64,26 @@ function animate(el, prop, to, instant) {
   }
   const t0 = performance.now();
   const tw = { goal: to, raf: 0 };
+  let prev = 0;
   const step = (now) => {
-    const k = Math.min(1, (now - t0) / 150);
+    // Cihaz kare yetiştiremiyorsa kaydırma sürdürülmez, hedefe tek adımda gidilir: yarım yamalak kayma takılma gibi görünür ve sıradaki tuşu bekletir
+    const k = slowFrame(prev, now) ? 1 : Math.min(1, (now - t0) / 150);
+    prev = now;
     el[prop] = from + (to - from) * (1 - Math.pow(1 - k, 3));
     tw.raf = k < 1 ? requestAnimationFrame(step) : 0;
     if (k >= 1) el.__tw = null;
   };
   el.__tw = tw;
   tw.raf = requestAnimationFrame(step);
+}
+
+// Satır kurulurken çizilecek kutu sayısı: görünenler + 2. Gerisinin yerini boşluk kutusu (.sh-gap) tutar; satırda ilerleyince ya da kaydırınca
+// tamamlanır. Bir satırda 25 kutu varken ekranda ~8'i görünür: açılışta ve satır geçişinde çizilen kutu sayısı üçte bire iner.
+export const CELL_GAP = 10; // .sh-strip boşluğu (app.css)
+export const FILL_STEP = 12; // kumandayla ilerlerken bir seferde eklenen kutu
+export function cellsToDraw({ len, viewW, cw, left = 0 }) {
+  if (!(cw > 0) || !(viewW > 0)) return len;
+  return Math.min(len, Math.ceil((left + viewW) / (cw + CELL_GAP)) + 2);
 }
 
 const TILE_SEL = '[data-more],[data-lock],[data-edit]';
@@ -85,7 +97,7 @@ export class Shelves {
     this.o = opts;
     this.cap = normalizeRowCap(opts.cap);
     this.items = []; // satırlar: { id, name, count, locked?, edit? }
-    this._rows = new Map(); // satır no → { el, sig }
+    this._rows = new Map(); // satır no → { el, id, html, n } (n: çizilmiş kutu sayısı)
     this._cache = new Map(); // satır kimliği → { top, total }
     this._h = new Map(); // satır kimliği → yatay kaydırma
     this._cur = null; // son odaklanan { id, c }
@@ -98,6 +110,9 @@ export class Shelves {
     this.win = el.lastChild;
     this._onScroll = () => this._schedule();
     el.addEventListener('scroll', this._onScroll, { passive: true });
+    // Şeritlerin yatay kaydırması olaydan saklanır: satır kaldırılırken scrollLeft okumak her seferinde zorunlu yerleşim hesabı yaptırıyordu.
+    this._onStrip = (ev) => this._stripScroll(ev.target);
+    el.addEventListener('scroll', this._onStrip, { capture: true, passive: true });
     this._onKey = (ev) => this._key(ev);
     el.addEventListener('keydown', this._onKey);
     this._onClick = (ev) => this._click(ev);
@@ -139,6 +154,7 @@ export class Shelves {
     el.addEventListener('pointerup', this._lpCancel);
     el.addEventListener('pointercancel', this._lpCancel);
     el.addEventListener('contextmenu', this._onCtx);
+    if (this.o.onLongPress) el.dataset.lp = ''; // kumanda: bu listenin kutularında Tamam basılı tutulabilir (dpad.js canHold)
   }
 
   // ---- veri
@@ -149,9 +165,9 @@ export class Shelves {
     this._topId = undefined;
     if (!keepScroll) {
       this.el.scrollTop = 0;
-      this._h.clear();
+      const open = new Set([...this._rows.values()].map((o) => o.id));
+      for (const id of [...this._h.keys()]) if (!open.has(id)) this._h.delete(id); // ekrandaki satırlar yatay yerini korur
     }
-    for (const o of this._rows.values()) this._saveH(o);
     this.win.textContent = '';
     this._rows.clear();
     this.layout();
@@ -214,6 +230,7 @@ export class Shelves {
     const same = this.sz && this._rows.size && ['cw', 'ch', 'title', 'pad', 'rowH'].every((k) => this.sz[k] === s[k]);
     this.rowH = s.rowH;
     this.sz = s;
+    this.viewW = w;
     if (same) return this.draw();
     const focus = this._focusedCell();
     const st = this.el.style;
@@ -222,7 +239,6 @@ export class Shelves {
     st.setProperty('--sh-title', s.title + 'px');
     st.setProperty('--sh-pad', s.pad + 'px');
     // ölçü değiştiyse satırlar yeni ölçüyle baştan kurulur
-    for (const o of this._rows.values()) this._saveH(o);
     this.win.textContent = '';
     this._rows.clear();
     this.draw();
@@ -237,20 +253,51 @@ export class Shelves {
     });
   }
 
-  _saveH(o) {
-    const strip = o.el.querySelector('.sh-strip');
-    if (strip && o.id != null) this._h.set(o.id, strip.scrollLeft);
+  _stripScroll(strip) {
+    if (!strip || !strip.classList || !strip.classList.contains('sh-strip')) return;
+    const r = Number(strip.parentElement.dataset.row);
+    const o = this._rows.get(r);
+    if (!o || !o.el.contains(strip)) return;
+    const left = strip.scrollLeft;
+    if (o.id != null) this._h.set(o.id, left);
+    // parmakla/tekerlekle kaydırma: görünecek kutular boşluğa gelmeden eklenir
+    this._fill(r, cellsToDraw({ len: Infinity, viewW: this.viewW, cw: this.sz && this.sz.cw, left }) + FILL_STEP / 2);
   }
 
-  _rowHtml(r) {
+  // r. satırda en az n kutu çizili olsun (eksikler boşluk kutusunun yerine eklenir)
+  _fill(r, n) {
+    const o = this._rows.get(r);
+    if (!o) return;
+    const len = this._cells(r).len;
+    if (o.n >= len || o.n >= n) return;
+    const to = Math.min(len, Math.max(n, o.n + FILL_STEP));
+    const strip = o.el.querySelector('.sh-strip');
+    const gap = strip.querySelector('.sh-gap');
+    if (gap) gap.remove();
+    strip.insertAdjacentHTML('beforeend', this._cellsHtml(r, o.n, to) + this._gapHtml(len - to));
+    o.n = to;
+    o.html = this._rowHtml(r, to);
+  }
+
+  _gapHtml(left) {
+    return left > 0 && this.sz ? `<i class="sh-gap" style="width:${left * (this.sz.cw + CELL_GAP) - CELL_GAP}px"></i>` : '';
+  }
+
+  _cellsHtml(r, from, to) {
     const row = this.items[r];
     const cells = this._cells(r);
+    if (cells.tile === 'edit' || cells.tile === 'lock') return from === 0 ? this.o.renderTile(cells.tile, row, r, 0) : '';
     let html = '';
-    if (cells.tile === 'edit' || cells.tile === 'lock') html = this.o.renderTile(cells.tile, row, r, 0);
-    else {
-      cells.top.forEach((it, c) => (html += this.o.renderCard(it, r, c)));
-      if (cells.tile === 'more') html += this.o.renderTile('more', { ...row, count: cells.total }, r, cells.top.length);
-    }
+    for (let c = from; c < Math.min(to, cells.top.length); c++) html += this.o.renderCard(cells.top[c], r, c);
+    if (cells.tile === 'more' && to > cells.top.length) html += this.o.renderTile('more', { ...row, count: cells.total }, r, cells.top.length);
+    return html;
+  }
+
+  // n: çizilecek kutu sayısı (gerisi boşluk)
+  _rowHtml(r, n) {
+    const row = this.items[r];
+    const cells = this._cells(r);
+    const html = this._cellsHtml(r, 0, n) + this._gapHtml(cells.len - n);
     const count = row.edit ? '' : `<small>${cells.total || row.count || ''}</small>`;
     return `<h3 class="sh-t">${this.o.titleHtml(row)}${count}</h3><div class="sh-strip">${html}</div>`;
   }
@@ -262,15 +309,15 @@ export class Shelves {
     el.className = 'sh-row';
     el.dataset.row = r;
     el.setAttribute('style', `top:${r * this.rowH}px;height:${this.rowH}px`);
-    const html = this._rowHtml(r);
+    const saved = this._h.get(row.id);
+    const n = cellsToDraw({ len: this._cells(r).len, viewW: this.viewW, cw: this.sz && this.sz.cw, left: saved || 0 });
+    const html = this._rowHtml(r, n);
     el.innerHTML = html;
     let next = null;
     for (const [q, o] of this._rows) if (q > r && (!next || q < next.q)) next = { q, el: o.el };
     this.win.insertBefore(el, next ? next.el : null);
-    const strip = el.querySelector('.sh-strip');
-    const saved = this._h.get(row.id);
-    if (saved) strip.scrollLeft = saved;
-    this._rows.set(r, { el, id: row.id, html }); // üretilen metin saklanır (innerHTML'i geri okumak her satır kurulumunda ek serileştirme demekti)
+    if (saved) el.querySelector('.sh-strip').scrollLeft = saved;
+    this._rows.set(r, { el, id: row.id, html, n }); // üretilen metin saklanır (innerHTML'i geri okumak her satır kurulumunda ek serileştirme demekti)
   }
 
   // En üstteki satırın ilk yapımı değişince haber verir (onTopItem): dokunmatikte odak olmadığından vitrin kaydırmayı izler.
@@ -288,13 +335,14 @@ export class Shelves {
   draw() {
     if (!this.rowH) return;
     this._top();
-    const v = visibleRows({ scrollTop: this.el.scrollTop, viewH: this.el.clientHeight || 600, rowH: this.rowH, count: this.items.length, cols: 1, overscan: 2 });
+    const v = visibleRows({ scrollTop: this.el.scrollTop, viewH: this.el.clientHeight || 600, rowH: this.rowH, count: this.items.length, cols: 1,
+      // Kumandada satır satır inilir ve sıradaki satır geçişte zaten kurulur: ekran dışında birer satır yeter. Parmakla hızlı kaydırmada ikişer.
+      overscan: document.documentElement.classList.contains('kbd') ? 1 : 2 });
     this.sizer.style.height = v.total + 'px';
     const act = document.activeElement;
     const focus = this.win.contains(act) ? this._cellOf(act) : null;
     for (const [r, o] of this._rows) {
       if (r >= v.first && r <= v.last) continue;
-      this._saveH(o);
       o.el.remove();
       this._rows.delete(r);
     }
@@ -307,7 +355,7 @@ export class Shelves {
     const act = document.activeElement;
     const focus = this.win.contains(act) ? this._cellOf(act) : null;
     for (const [r, o] of [...this._rows]) {
-      const html = this._rowHtml(r);
+      const html = this._rowHtml(r, o.n);
       if (html === o.html) continue;
       const strip = o.el.querySelector('.sh-strip');
       const left = strip.scrollLeft;
@@ -341,7 +389,9 @@ export class Shelves {
 
   _find(r, c) {
     const o = this._rows.get(r);
-    return o ? o.el.querySelector(`[data-c="${c}"]`) : null;
+    if (!o) return null;
+    this._fill(r, c + 3); // odaklanacak kutu ve sağındaki komşuları çizili olsun
+    return o.el.querySelector(`[data-c="${c}"]`);
   }
 
   // r. satırın c. hücresine odak verir; satır üste oturur, kutu yatayda görünür kalır. hızlı: uzak atlamada anında konumlanır.
@@ -372,6 +422,29 @@ export class Shelves {
     const cur = strip.__tw ? strip.__tw.goal : strip.scrollLeft;
     const to = hTarget({ left: t.offsetLeft, width: t.offsetWidth, view: strip.clientWidth, cur, max: strip.scrollWidth - strip.clientWidth });
     if (Math.abs(to - cur) >= 1) animate(strip, 'scrollLeft', to, false);
+  }
+
+  // Liste yeniden kurulurken kumandanın kaldığı kutu: where(el) yerini söyler, cellAt(yer) yeni listedeki aynı yapımı (yoksa en yakın kutuyu) çizip döndürür.
+  where(el) {
+    const cell = this._cellOf(el);
+    if (!cell) return null;
+    const it = this._itemOf(el.closest('[data-r]'));
+    return { ...cell, r: this.items.findIndex((x) => x.id === cell.id), item: it ? it.id : null };
+  }
+
+  cellAt(at) {
+    if (!at || !this.items.length) return null;
+    let r = this.items.findIndex((x) => x.id === at.id);
+    if (r < 0) r = clamp(at.r, 0, this.items.length - 1);
+    const { top, len } = this._cells(r);
+    if (!len) return null;
+    const i = at.item == null ? -1 : top.findIndex((x) => x.id === at.item);
+    this.el.scrollTop = clamp(r * this.rowH, 0, Math.max(0, this.items.length * this.rowH - (this.el.clientHeight || 400)));
+    this.draw();
+    this._mount(r);
+    const t = this._find(r, i < 0 ? Math.min(at.c, len - 1) : i);
+    if (t) this._show(t);
+    return t;
   }
 
   // VirtualList uyumu: i. satırın ilk (ya da son) hücresi
@@ -454,6 +527,7 @@ export class Shelves {
 
   destroy() {
     this.el.removeEventListener('scroll', this._onScroll);
+    this.el.removeEventListener('scroll', this._onStrip, { capture: true });
     this.el.removeEventListener('keydown', this._onKey);
     this.el.removeEventListener('click', this._onClick);
     this.el.removeEventListener('focusin', this._onFocusIn);
@@ -462,6 +536,7 @@ export class Shelves {
     this.el.removeEventListener('pointerup', this._lpCancel);
     this.el.removeEventListener('pointercancel', this._lpCancel);
     this.el.removeEventListener('contextmenu', this._onCtx);
+    delete this.el.dataset.lp;
     this._lpCancel();
     if (this._raf) cancelAnimationFrame(this._raf);
     this._raf = 0;

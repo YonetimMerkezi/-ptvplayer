@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { liveHeroModel, liveFavList } from '../www/js/nui.js';
+import { liveHeroModel, favList } from '../www/js/nui.js';
 import { shelfSizes } from '../www/js/shelves.js';
 
 const kaynak = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -26,10 +26,11 @@ test('kanal vitrini modeli: ad, kategori, logo, şimdiki program ve ilerleme; re
 test('Favoriler satırı: yalnız canlı favoriler, kayıt sırasıyla, yinelenmez; gizli/kilitli kategorideki ve katalogda olmayan görünmez', () => {
   const cat = { a: { id: 'a', name: 'A' }, b: { id: 'b', name: 'B' }, h: { id: 'h', name: 'H' } };
   const favs = [{ id: 'b', kind: 'live' }, { id: 'film', kind: 'movie' }, { id: 'a', kind: 'live' }, { id: 'b', kind: 'live' }, { id: 'yok', kind: 'live' }, { id: 'h', kind: 'live' }];
-  const out = liveFavList(favs, (f) => cat[f.id] || null, new Set(['a', 'b']));
+  const out = favList(favs, (f) => cat[f.id] || null, new Set(['a', 'b']));
   assert.deepEqual(out.map((x) => x.id), ['b', 'a']);
-  assert.deepEqual(liveFavList(null, () => null, null), []);
-  assert.deepEqual(liveFavList(favs, (f) => cat[f.id] || null, null).map((x) => x.id), ['b', 'a', 'h'], 'görünür kimlik kümesi verilmezse süzme yok');
+  assert.deepEqual(favList(null, () => null, null), []);
+  assert.deepEqual(favList([{ id: 'm1', kind: 'movie' }, { id: 'a', kind: 'live' }, { id: 'm2', kind: 'movie' }], (f) => ({ id: f.id }), new Set(['a', 'm1']), 'movie').map((x) => x.id), ['m1'], 'film favorileri: yalnız o tür, yalnız görünenler');
+  assert.deepEqual(favList(favs, (f) => cat[f.id] || null, null).map((x) => x.id), ['b', 'a', 'h'], 'görünür kimlik kümesi verilmezse süzme yok');
 });
 
 test('shelfSizes: yatay kanal kutusu (oran 0,62) afiş kutusundan geniş ve alçaktır; varsayılan davranış değişmez', () => {
@@ -53,8 +54,8 @@ test('Canlı TV (yeni arayüz): vitrinli satırlar, favoriler satırı, splitOn,
   assert.match(app, /const liveVitrin = \(kind\) => kind === 'live' && nuiOn\(\) && !tmOn\(\);/); // TiviMate tarzında Canlı TV kendi ekranıdır
   assert.match(app, /if \(liveVitrin\(kind\)\) return !S\.catEdit && !S\.catFilter \? 'rows' : 'cats';/, 'Canlı TV de film gibi satır kipinde; düzenleme ve kategori süzgeci klasik listeyi açar');
   assert.match(app, /if \(liveVitrin\(kind\)\) return mode === 'rows' \|\| mode === 'items';/, 'kanal vitrini satırlarda ve kategori içinde açık');
-  assert.match(app, /if \(kind === 'live'\) \{\s*const n = favLiveItems\(\)\.length;\s*if \(n\) out\.unshift\(\{ id: '__fav', name: 'Favoriler', count: n, special: true \}\);/, 'Favoriler en üst satır');
-  assert.match(app, /g === '__fav'\) return favLiveItems\(\)/);
+  assert.match(app, /const fav = favGroup\(kind\);\n\s+if \(fav\) out\.splice\(out\.length && out\[0\]\.id === '__cont' \? 1 : 0, 0, fav\);/, 'Favoriler en üst satır (Devam et varsa onun altında), her türde');
+  assert.match(app, /g === '__fav'\) return favGroupItems\(kind\)/);
   assert.match(app, /g === '__top' \|\| g === '__fav';/, 'Favoriler kendi sırası olan özel liste');
   assert.match(app, /function liveCard\(it, attrs\)/);
   assert.match(app, /lv \? liveCard\(it, `data-r="\$\{r\}" data-c="\$\{c\}"`\)/, 'satırlarda kanal kutusu');
@@ -69,11 +70,11 @@ test('Canlı TV (yeni arayüz): vitrinli satırlar, favoriler satırı, splitOn,
   assert.match(app, /classList\.toggle\('hero-ch', on && kind === 'live' && forceOn == null\)/);
   assert.match(app, /'hero-rows', 'hero-home', 'hero-ch'/, 'vitrin kapanınca sınıf da kalkar');
   assert.match(app, /const liveCtxOf = \(it\) =>/, 'vitrinden oynatınca kanal ↑↓ kendi kategorisinde sürer');
-  assert.match(app, /if \(S\.list && it\.kind === 'live' && S\.tab === 'live' && liveVitrin\('live'\)\) refreshList\(true\);/, 'favori değişince Favoriler satırı da güncellenir');
+  assert.match(app, /TAB_KIND\[S\.tab\] === it\.kind && \(S\.listMode === 'rows' \|\| S\.group\[it\.kind\] === '__fav'\)[\s\S]{0,300}if \(here\) refreshList\(true\);/, 'favori değişince (her türde) Favoriler satırı da güncellenir');
   assert.match(app, /closest\('\.card, \.media-row, \.lc'\)/, 'kutuya odak vitrini izler');
   assert.match(app, /\(liveVitrin\(kind\) && mode === 'items'\); \/\/ yeni arayüzde kanallar hep kutu ızgarasıdır/, 'liste/ızgara düğmesi gizli');
   assert.match(app, /if \(S\.source && S\.tab === 'live' && !nuiOn\(\)\) renderTab\(\);/, 'yön değişince yeni arayüzde Canlı TV baştan kurulmaz');
-  assert.match(app, /function liveItemSheet\(it, fromRecent\)/, 'uzun basma menüsü (favori, rehber, bilgi, klasör)');
+  assert.match(app, /function itemSheet\(it, fromRecent = false\)/, 'uzun basma menüsü her türde (favori, klasör; kanalda rehber ve bilgi)');
   assert.match(app, /paintLiveHero\(lhb, hero\.current\)/, 'rehber yenilenince vitrin tazelenir');
   const css = kaynak('www/css/app.css');
   assert.match(css, /\.sh \.lc \{ flex: none; width: var\(--sh-w\); height: var\(--sh-h\); \}/);

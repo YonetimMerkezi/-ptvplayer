@@ -1,6 +1,15 @@
 // Yenilikler: en yeni üstte. id her sürümde bir artar; güncellemeden sonra görülmemiş kayıtlar bir kez gösterilir.
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
+  { id: 328, title: 'TV’de akıcı menüler, kumandayla favori', items: [
+    'TV’de menüler arası geçiş ve odak hızlandı; “Bugün” sayfası artık donmaz.',
+    'Kanal, film ya da dizide Tamam’ı basılı tutun: “Favorilere ekle”.',
+    'Filmler ve Diziler’e de “Favoriler” satırı geldi.',
+    'Kumandanın Geri tuşu açık sayfayı kapatır; uygulamadan çıkmadan önce sorar.',
+    'Canlı TV, Filmler ve Diziler büyük listelerde daha hızlı açılır.',
+    'Rehbere 24 kanal eklendi; spor sayfasında eksik maçlar geri geldi.',
+    'Yavaş ya da kapalı veri kaynağı beklenmez, yedeği hemen denenir.',
+  ] },
   { id: 327, title: 'TiviMate tarzı Canlı TV daha hızlı', items: [
     'Rehber ızgarası 12 saatlik çizilir; açılış ve kategori değişimi hızlandı.',
     'Kanallar 16\'lık parçalarla yüklenir; aşağı indikçe sıradakiler eklenir.',

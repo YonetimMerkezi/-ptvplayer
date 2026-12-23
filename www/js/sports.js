@@ -1,5 +1,7 @@
 // Futbol: maç takvimi, skorlar ve maçın hangi kanalda olduğu.
 // Veri: ESPN'in herkese açık skor tablosu (anahtarsız). Bu dosya saf mantıktır (ağ ve TV rehberi dışarıdan verilir); ekran sports-ui.js'te.
+import { firstGood } from './mirrors.js';
+import { dataUrls, stamp } from './data-urls.js';
 import { fold, isYouthText } from './util.js';
 import { lang } from './i18n.js';
 
@@ -143,7 +145,7 @@ const AMBIG = AMBIG_WORDS;
 // Wikidata'daki kulüplerin bütün dillerdeki adları/takma adları + TheSportsDB'nin alternatif adları: "Kızılyıldız" / "Crvena zvezda" / "Red Star Belgrade"
 // aynı kulübün kimliğine bağlanır. teamKeys'in kesin anahtarlarına kulüp kimliği ("#Q…") eklenir; kaynaklar arası eşitlik, favori takip ve logo dizini
 // bunu kendiliğinden kullanır. teamPhrases (rehber başlığında arama) kulübün öteki adlarını da tanır. Sözlük yoksa her şey eskisi gibi çalışır.
-export const CLUB_DICT_URLS = ['https://raw.githubusercontent.com/YonetimMerkezi/-ptvplayer/veri-data/kulupler.json', 'https://cdn.jsdelivr.net/gh/YonetimMerkezi/-ptvplayer@veri-data/kulupler.json'];
+export const CLUB_DICT_URLS = dataUrls('veri-data', 'kulupler.json');
 const CLUB_DICT_KEY = 'kulupler:v2'; // v2: ilk dosyada oyuncular da vardı, eski önbellek kullanılmaz
 const CLUB_DICT_TTL = 7 * DAY;
 let clubDict = null; // { k: { anahtar: sıra }, c: [[kimlik, ad, logo, rozet]], byClub: Map(sıra → [anahtar]) }
@@ -182,16 +184,14 @@ export function loadClubDict({ net, cache = null, now = Date.now() } = {}) {
   dictLoad = (async () => {
     const hit = cache ? await cache.get(CLUB_DICT_KEY).catch(() => null) : null;
     if (hit && hit.json && setClubDict(hit.json) && now - Number(hit.at || 0) < CLUB_DICT_TTL) return true;
-    for (const url of CLUB_DICT_URLS) {
-      try {
-        const json = await net.json(`${url}?t=${Math.floor(now / 864e5)}`, { fast: true });
-        if (setClubDict(json)) {
-          if (cache) await cache.set(CLUB_DICT_KEY, { at: now, json }).catch(() => {});
-          return true;
-        }
-      } catch {
-        /* sıradaki adres */
+    try {
+      const { value: json } = await firstGood(CLUB_DICT_URLS, (url) => net.json(stamp(url, Math.floor(now / 864e5)), { fast: true }), { check: (j) => (j && j.k && j.c ? '' : 'Beklenmeyen biçim') });
+      if (setClubDict(json)) {
+        if (cache) await cache.set(CLUB_DICT_KEY, { at: now, json }).catch(() => {});
+        return true;
       }
+    } catch {
+      /* alınamadı: eski kayıt kullanılır */
     }
     return !!clubDict;
   })();
@@ -335,10 +335,61 @@ export function scoreboardUrl(slug, fromMs, toMs, base = ESPN_BASE) {
   return `${base}${slug}/scoreboard?dates=${ymd(fromMs)}-${ymd(toMs)}&limit=300`;
 }
 
-// ESPN'in resmî olmayan API'si tarih aralığı/limit parametrelerini her zaman kabul etmeyebilir; sırayla daha yalın adresler denenir:
-// 0) aralık + limit, 1) yalnız aralık, 2) parametresiz (yalnız güncel gün). Çalışan basamak sonraki liglerde baştan kullanılır.
+// ESPN günleri ABD doğu saatiyledir (UTC-5/-4): [fromMs, toMs) aralığına düşen ESPN günleri "YYYYAAGG"
+export function espnDays(fromMs, toMs) {
+  const out = [];
+  const last = ymd(toMs - 1 - 4 * 3600e3);
+  for (let t = fromMs - 5 * 3600e3; out.length < 40; t += DAY) {
+    out.push(ymd(t));
+    if (ymd(t) >= last) break;
+  }
+  return out;
+}
+
+// ESPN'in resmî olmayan API'si parametreleri zaman zaman değiştiriyor (Aralık 2026: tarih aralığı "YYYYAAGG-YYYYAAGG" HTTP 400 veriyor; ay ve gün çalışıyor).
+// Sırayla denenir: 0) ay (hafta iki aya düşerse iki istek, birlikte), 1) aralık + limit, 2) yalnız aralık, 3) parametresiz (yalnız güncel gün).
+// Her basamak birlikte istenecek adreslerin listesidir. Çalışan basamak sonraki liglerde baştan kullanılır.
 export function scoreboardLadder(slug, fromMs, toMs, base = ESPN_BASE) {
-  return [scoreboardUrl(slug, fromMs, toMs, base), `${base}${slug}/scoreboard?dates=${ymd(fromMs)}-${ymd(toMs)}`, `${base}${slug}/scoreboard`];
+  const months = [...new Set(espnDays(fromMs, toMs).map((d) => d.slice(0, 6)))];
+  return [
+    months.map((m) => `${base}${slug}/scoreboard?dates=${m}&limit=300`),
+    [scoreboardUrl(slug, fromMs, toMs, base)],
+    [`${base}${slug}/scoreboard?dates=${ymd(fromMs)}-${ymd(toMs)}`],
+    [`${base}${slug}/scoreboard`],
+  ];
+}
+// Birkaç yanıtın maçlarını tek yanıtta toplar
+export const joinBoards = (list) => (list.length === 1 ? list[0] : { ...list[0], events: list.flatMap((j) => (j && Array.isArray(j.events) ? j.events : [])) });
+
+// Lig kimliği → ESPN lig numarası (olayların uid alanında "l:<numara>"): bütün liglerin tek istekte geldiği adreste lig buradan tanınır
+export const ESPN_NO = { 'tur.1': 3946, 'uefa.champions': 775, 'uefa.europa': 776, 'uefa.europa.conf': 20296, 'eng.1': 700, 'esp.1': 740, 'ita.1': 730, 'ger.1': 720, 'fra.1': 710, 'uefa.nations': 2395, 'fifa.friendly': 3922, 'uefa.euroq': 3947 };
+const ALL_DAYS = 3; // bu kadar güne kadar "bütün ligler" adresi kullanılır: 12 lig × ayrı istek yerine gün başına tek istek
+// Kısa aralık (bugün, bugün+yarın): gün başına tek istekle bütün liglerin maçları. Uygun değilse ya da yanıt beklenmedikse null.
+async function loadAllBoards({ net, leagues, from, to, bases, timeoutMs }) {
+  const days = espnDays(from, to);
+  if (days.length > ALL_DAYS || leagues.length <= days.length || leagues.some((l) => !ESPN_NO[l.id])) return null;
+  const lgOf = new Map(leagues.map((l) => [String(ESPN_NO[l.id]), l.id]));
+  for (const base of bases) {
+    try {
+      const boards = await Promise.all(days.map((d) => withTimeout(net.json(`${base}all/scoreboard?dates=${d}&limit=500`, { fast: true, proje: 'espn-skor' }), timeoutMs)));
+      const by = new Map();
+      for (const b of boards) {
+        if (!b || !Array.isArray(b.events)) return null;
+        for (const ev of b.events) {
+          const no = /~l:(\d+)/.exec(String((ev && ev.uid) || ''));
+          if (!no) return null;
+          const lg = lgOf.get(no[1]);
+          if (!lg) continue;
+          if (!by.has(lg)) by.set(lg, []);
+          by.get(lg).push(ev);
+        }
+      }
+      return [...by].flatMap(([lg, events]) => parseScoreboard({ events }, lg)).filter((m) => m.t >= from && m.t < to);
+    } catch {
+      /* sıradaki sunucu; ikisi de olmazsa lig lig denenir */
+    }
+  }
+  return null;
 }
 
 // Canlı maçların taze durumu. ESPN'in tarih aralıklı yanıtı ~8 dakika önbellekte kalıyor (canlı dakika ve skor eski görünüyordu: maç devre arasındayken
@@ -528,7 +579,7 @@ export async function loadMatches({ net, now = Date.now(), back = 1, ahead = 7, 
   let okCount = 0;
   const anahtar = [].concat(base).join('|');
   let level = hatira[anahtar] || 0; // çalışan en yalın basamak (sonraki ligler buradan başlar)
-  const votes = hatira[anahtar + '#oy'] || (hatira[anahtar + '#oy'] = [0, 0, 0]); // oylar da çağrılar arasında kalır: tek ligli çağrılar (lig sayfası) da basamağı öğrenir
+  const votes = hatira[anahtar + '#oy'] || (hatira[anahtar + '#oy'] = [0, 0, 0, 0]); // oylar da çağrılar arasında kalır: tek ligli çağrılar (lig sayfası) da basamağı öğrenir
   let ardisik = 0; // hiç başarı yokken art arda alınamayan lig sayısı
   // Bağlantı kurulamadı ya da süre doldu: aynı sunucudaki daha yalın adresler de aynı sonucu verir, basamaklara inilmez
   const ulasilamaz = (e) => !!e && (e.status === 0 || /zamanında yanıt/i.test(String(e.message || '')));
@@ -558,12 +609,13 @@ export async function loadMatches({ net, now = Date.now(), back = 1, ahead = 7, 
       }
       let json = null;
       for (let h = sunucu; h < bases.length && json === null; h++) {
-        const urls = scoreboardLadder(lg.id, from - DAY, to + DAY, bases[h]);
+        const steps = scoreboardLadder(lg.id, from, to, bases[h]);
         let engel = false; // bu sunucu bu ağda kapalı mı
-        for (let k = Math.min(level, urls.length - 1); k < urls.length && json === null; k++) {
+        for (let k = Math.min(level, steps.length - 1); k < steps.length && json === null; k++) {
           try {
-            json = await withTimeout(net.json(urls[k], { fast: true, proje: 'espn-skor' }), timeoutMs);
-            if (json === null || typeof json !== 'object') throw new Error('Boş yanıt');
+            const parts = await Promise.all(steps[k].map((u) => withTimeout(net.json(u, { fast: true, proje: 'espn-skor' }), timeoutMs)));
+            if (parts.some((j) => j === null || typeof j !== 'object')) throw new Error('Boş yanıt');
+            json = joinBoards(parts);
             if (k > level && ++votes[k] >= 2) hatira[anahtar] = level = k; // iki ayrı ligde aynı basamağa düşülürse sonrakiler (ve sonraki yüklemeler) oradan başlar (tek seferlik ağ hatası yalınlaştırmaz)
             if (h > sunucu) sunucu = h; // ilk sunucu kapalı, ikincisi açık: sonraki ligler doğrudan ikinciden başlar
           } catch (e) {
@@ -594,6 +646,19 @@ export async function loadMatches({ net, now = Date.now(), back = 1, ahead = 7, 
         }
       }
     }
+  }
+  const all = await loadAllBoards({ net, leagues, from, to, bases, timeoutMs });
+  if (all) {
+    matches.push(...all);
+    const list = topla();
+    if (onPart) {
+      try {
+        onPart(list);
+      } catch {
+        /* ekrandaki hata veri yüklemeyi bozmaz */
+      }
+    }
+    return { matches: list, okCount: leagues.length, failed, errors, level, sunucu: sunucu + 1 };
   }
   await Promise.all(Array.from({ length: Math.max(1, Math.min(parallel, leagues.length)) }, worker));
   if (!okCount) {

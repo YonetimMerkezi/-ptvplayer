@@ -8,6 +8,14 @@ export function visibleRows({ scrollTop, viewH, rowH, count, cols = 1, overscan 
   return { first, last, rows, total: rows * rowH };
 }
 
+// Görünen alanın üstünde ve altında hazır tutulan satır: yaklaşık bir ekran boyu, en çok 4. Alçak satırlı listede 4 satırdır;
+// afiş ızgarasında (ekranda 1-2 satır) 4 satır onlarca fazladan afiş demekti.
+export const overscanFor = (viewH, rowH) => Math.max(1, Math.min(4, Math.round(viewH / Math.max(1, rowH)) || 1));
+
+// Kaydırma animasyonunda iki kare arası bu kadar açıldıysa cihaz yetişemiyordur
+export const SLOW_FRAME_MS = 34;
+export const slowFrame = (prev, now) => prev > 0 && now - prev > SLOW_FRAME_MS;
+
 export class VirtualList {
   // opts: rowH, minCellW (ızgara için), cellH, render(item, index) -> html, onTap(index, ev), gap,
   //       pad (üstte ve altta boşluk, px: ilk/son satırdaki kutunun odak halkası kırpılmasın),
@@ -77,6 +85,7 @@ export class VirtualList {
       el.addEventListener('pointerup', this._lpCancel);
       el.addEventListener('pointercancel', this._lpCancel);
       el.addEventListener('contextmenu', this._onCtx);
+      el.dataset.lp = ''; // kumanda: bu listenin kutularında Tamam basılı tutulabilir (dpad.js canHold)
     }
   }
 
@@ -102,15 +111,17 @@ export class VirtualList {
     if (this._raf) return;
     this._raf = requestAnimationFrame(() => {
       this._raf = 0;
-      this.draw();
+      this.draw(true);
     });
   }
 
+  // scrolling: yalnız kaydırma; ekrandaki satırların içeriği değişmemiştir, yeniden üretilmez (her karede görünen bütün kutuların HTML'i kuruluyordu).
   // Yalnız görünen aralığı günceller: aynı satır/hücre HTML'i değişmediyse DOM'a dokunulmaz (görsel yeniden yüklenmez,
   // odak ve yer korunur); kaydırınca yalnız giren satırlar eklenir, çıkanlar silinir. Titreme/yanıp sönme böylece olmaz.
-  draw() {
+  draw(scrolling = false) {
     const pad = this.o.pad;
-    const v = visibleRows({ scrollTop: Math.max(0, this.el.scrollTop - pad), viewH: this.el.clientHeight || 600, rowH: this.rowH, count: this.items.length, cols: this.cols });
+    const viewH = this.el.clientHeight || 600;
+    const v = visibleRows({ scrollTop: Math.max(0, this.el.scrollTop - pad), viewH, rowH: this.rowH, count: this.items.length, cols: this.cols, overscan: overscanFor(viewH, this.rowH) });
     this.sizer.style.height = (this.items.length ? v.total + 2 * pad : 0) + 'px';
     if (!this.items.length) {
       this.win.textContent = '';
@@ -128,6 +139,7 @@ export class VirtualList {
     }
     const grid = !!this.o.minCellW;
     for (let r = v.first; r <= v.last; r++) {
+      if (scrolling && this._rows.has(r)) continue;
       const cells = [];
       for (let c = 0; c < this.cols; c++) {
         const i = r * this.cols + c;
@@ -221,6 +233,27 @@ export class VirtualList {
     if (t) t.focus({ preventScroll: true });
   }
 
+  // Shelves uyumu: liste yenilenirken kumandanın kaldığı öğe (kimliğiyle; listeden çıktıysa aynı sıradaki)
+  where(el) {
+    const t = el && el.closest && el.closest('[data-i]');
+    if (!t || !this.win.contains(t)) return null;
+    const i = Number(t.dataset.i);
+    return { i, item: this.items[i] ? this.items[i].id : null };
+  }
+
+  cellAt(at) {
+    if (!at || !this.items.length) return null;
+    const k = at.item == null ? -1 : this.items.findIndex((x) => x.id === at.item);
+    const i = k < 0 ? Math.min(at.i, this.items.length - 1) : k;
+    const find = () => this.win.querySelector(`[data-i="${i}"]`);
+    this.draw();
+    if (!find()) {
+      this.scrollToIndex(i);
+      this.draw();
+    }
+    return find();
+  }
+
   _stopTween() {
     if (this._tw) cancelAnimationFrame(this._tw);
     this._tw = 0;
@@ -236,8 +269,10 @@ export class VirtualList {
     }
     this._goal = y;
     const t0 = performance.now();
+    let prev = 0;
     const step = (now) => {
-      const k = Math.min(1, (now - t0) / 150);
+      const k = slowFrame(prev, now) ? 1 : Math.min(1, (now - t0) / 150); // cihaz kare yetiştiremiyorsa hedefe tek adımda gidilir 
+      prev = now;
       this.el.scrollTop = from + (y - from) * (1 - Math.pow(1 - k, 3));
       this._tw = k < 1 ? requestAnimationFrame(step) : 0;
     };
@@ -265,6 +300,7 @@ export class VirtualList {
     for (const [n, f] of [['pointerdown', this._onDown], ['pointermove', this._onMove], ['pointerup', this._lpCancel], ['pointercancel', this._lpCancel], ['contextmenu', this._onCtx]]) {
       this.el.removeEventListener(n, f);
     }
+    delete this.el.dataset.lp;
     if (this._raf) cancelAnimationFrame(this._raf);
     this._raf = 0;
     if (this._ro) this._ro.disconnect();

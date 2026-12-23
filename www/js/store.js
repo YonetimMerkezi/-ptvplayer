@@ -220,7 +220,10 @@ export function createStore({ storage = pickStorage(), cache = createCache() } =
 
   // ---- favoriler ----
   api.favs = (sid) => read('fav.' + sid, []);
-  api.isFav = (sid, id) => api.favs(sid).some((f) => f.id === id);
+  api.isFav = (sid, id) => {
+    const list = parsed(keyOf('fav.' + sid)); // her kutu için sorulur: liste kopyalanmaz
+    return Array.isArray(list) && list.some((f) => f && f.id === id);
+  };
   // Silme izleri (kimlik → zaman): TV ile eşitlemede "silindi" kararının yayılması için; en yeni 500 iz tutulur.
   const markGone = (key, id) => {
     const t = read(key, {}) || {};

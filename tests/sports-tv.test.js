@@ -22,9 +22,7 @@ const T17 = Date.UTC(2026, 10, 12, 17, 0);
 test('adres ve tarih anahtarı', () => {
   assert.equal(tvDateKey(DAYMS), '2026-11-12');
   const u = tvUrls(DAYMS);
-  assert.equal(u.length, 2);
-  assert.equal(u[0], 'https://www.thesportsdb.com/api/v1/json/123/eventstv.php?d=2026-11-12&a=Turkey');
-  assert.match(u[1], /\/json\/3\/eventstv\.php/);
+  assert.deepEqual(u, ['https://www.thesportsdb.com/api/v1/json/123/eventstv.php?d=2026-11-12&a=Turkey'], 'kapatılan "3" anahtarı denenmez');
   assert.deepEqual(tvUrls(DAYMS, 'http://x.test').length, 1);
 });
 
@@ -145,14 +143,15 @@ test('channelsByName: genel adlı kanallar (“SPORTS TV”, “SPORT TV”) beI
 test('loadTvDay: yedek adrese düşer; biçim/ağ hataları ayrıntıyla bildirilir; boş gün hata değildir', async () => {
   const urls = [];
   const net = { json: async (u) => (urls.push(u), urls.length === 1 ? Promise.reject(new Error('HTTP 401')) : TV) };
-  const r = await loadTvDay({ net, dayMs: DAYMS });
+  const hosts = ['https://a.test/api', 'https://b.test/api'];
+  const r = await loadTvDay({ net, dayMs: DAYMS, hosts });
   assert.equal(urls.length, 2);
   assert.equal(r.events.length, 3);
 
   const empty = await loadTvDay({ net: { json: async () => ({ tvevents: null }) }, dayMs: DAYMS });
   assert.deepEqual(empty.events, []);
 
-  await assert.rejects(loadTvDay({ net: { json: async () => ({ Message: 'premium' }) }, dayMs: DAYMS }), (e) => /Beklenmeyen yanıt biçimi/.test(e.detail) && /2 adres/.test(e.detail) && /Yayın listesi/.test(e.message));
+  await assert.rejects(loadTvDay({ net: { json: async () => ({ Message: 'premium' }) }, dayMs: DAYMS, hosts }), (e) => /Beklenmeyen yanıt biçimi/.test(e.detail) && /2 adres/.test(e.detail) && /Yayın listesi/.test(e.message));
   await assert.rejects(loadTvDay({ net: { json: async () => Promise.reject(new Error('HTTP 503')) }, dayMs: DAYMS }), (e) => /HTTP 503/.test(e.detail));
   await assert.rejects(loadTvDay({ net: { json: async () => null }, dayMs: DAYMS }), (e) => /Boş yanıt/.test(e.detail));
   await assert.rejects(loadTvDay({ net: { json: () => new Promise(() => {}) }, dayMs: DAYMS, timeoutMs: 20 }), (e) => /zamanında/.test(e.detail));

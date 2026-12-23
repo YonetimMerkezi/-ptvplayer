@@ -260,7 +260,7 @@ export const EN_A = [
   ["Yönetici paneli açılamadı:", "Could not open the admin panel:"],
   ["Geçiş efektlerini cihazının gücüne göre seç. TV ve düşük donanımlı cihazlarda hafif mod önerilir.", "Choose transition effects to match your device's power. Light mode is recommended on TVs and low-end devices."],
   ["Animasyon", "Animation"],
-  ["Akıllı mod, TV ve düşük donanımlı cihazlarda hafif geçişleri otomatik seçer.", "Smart mode automatically picks light transitions on TVs and low-end devices."],
+  ["Akıllı mod, TV’de geçişleri kapatır, düşük donanımlı cihazlarda hafifletir.", "Smart mode turns transitions off on TV and lightens them on low-power devices."],
   ["Akıllı (önerilen)", "Smart (recommended)"],
   ["Animasyonsuz", "No animation"],
   ["Animasyon hızı", "Animation speed"],

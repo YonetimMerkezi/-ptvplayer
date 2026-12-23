@@ -1,6 +1,7 @@
 // İkinci veri kaynağı: LiveScore gün listesi. ESPN'de olmayan lig, kupa, alt lig ve milli maçları tamamlar.
 // Resmî olmayan, belgesiz bir API'dir: her alan eksik/değişmiş olabilir kabul edilir, bozuk kayıt atlanır, hiçbir okuma hata atmaz.
 // Saf mantık (ağ dışarıdan verilir). Ekran sports-ui.js'te.
+import { firstGood } from './mirrors.js';
 import { teamLabel, teamKeys, norm, withTimeout, trRound, looseTeam, konfOf, onClubDict } from './sports.js';
 import { isYouthText } from './util.js';
 
@@ -215,17 +216,16 @@ export function parseLiveScore(json, { now = Date.now() } = {}) {
 // Bir günün tüm maçlarını indirir. Döner: { matches, url }; hiçbir adres çalışmazsa hata atar (hata.detail: ilk neden).
 // filtre (yalnız TV servisi): 'u=ülkeler&x=1' — gün listesi servis içinde süzülür (bkz. webos/service/service.js lsSuz)
 export async function loadLiveScoreDay({ net, dayMs, now = Date.now(), hosts = LS_HOSTS, timeoutMs = 25000, filtre = '' } = {}) {
-  const urls = lsUrls(dayMs, hosts);
-  const errs = [];
-  for (const url of urls) {
-    try {
-      const json = await withTimeout(net.json(url, { fast: true, proje: filtre ? 'ls-gun:' + filtre : 'ls-gun' }), timeoutMs);
-      if (!json || typeof json !== 'object') throw new Error('Boş yanıt');
-      if (!Array.isArray(json.Stages)) throw new Error('Beklenmeyen yanıt biçimi');
-      return { matches: parseLiveScore(json, { now }), url };
-    } catch (e) {
-      errs.push(String((e && e.message) || e || 'hata').slice(0, 100));
-    }
+  let errs = [];
+  try {
+    // İkinci sunucu aynı veriyi verir: ilki yavaşsa beklenmeden o da denenir
+    const { value: json, url } = await firstGood(lsUrls(dayMs, hosts), (u) => net.json(u, { fast: true, proje: filtre ? 'ls-gun:' + filtre : 'ls-gun' }), {
+      check: (j) => (!j || typeof j !== 'object' ? 'Boş yanıt' : Array.isArray(j.Stages) ? '' : 'Beklenmeyen yanıt biçimi'),
+      timeoutMs,
+    });
+    return { matches: parseLiveScore(json, { now }), url };
+  } catch (e) {
+    errs = (e.why || [String((e && e.message) || e)]).map((x) => x.replace(/^[^ ]+: /, ''));
   }
   const err = new Error('LiveScore verisi alınamadı.');
   err.detail = errs[0] ? `${errs[0]}${errs.length > 1 ? ` (${errs.length} adres denendi)` : ''}` : 'hata';

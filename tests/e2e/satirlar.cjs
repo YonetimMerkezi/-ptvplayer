@@ -86,7 +86,8 @@ async function satirlarSection({ browser, base, mock, ok, sleep }) {
     ok(first.length > 0 && (await heroTitle(page)) === first, 'vitrin odaktaki filmin adını gösteriyor: ' + first);
     const cards0 = await page.evaluate(() => document.querySelectorAll('.sh-row[data-row="0"] .card').length);
     const count0 = Number(await page.textContent('.sh-row[data-row="0"] .sh-t small'));
-    ok(count0 > 0 && cards0 === Math.min(count0, 24), `ilk satırda kategorinin yapımları (en çok 24) çizili, hepsi yatay kayar (${cards0}/${count0})`);
+    const gap0 = await page.evaluate(() => { const st = document.querySelector('.sh-row[data-row="0"] .sh-strip'); const g = st.querySelector('.sh-gap'); return { gap: g ? g.offsetWidth : 0, view: st.clientWidth, cw: st.querySelector('.card').offsetWidth }; });
+    ok(count0 > 0 && cards0 >= Math.min(count0, Math.ceil(gap0.view / (gap0.cw + 10))) && (cards0 === Math.min(count0, 24) || gap0.gap > 0), `ilk satırda ekrana sığan yapımlar çizili, kalanın yeri ayrılmış (${cards0}/${count0}, boşluk ${gap0.gap} px)`);
 
     await page.waitForFunction(() => /Henrik Lindholm/.test(document.querySelector('#hero').textContent), null, { timeout: 5000 });
     await page.waitForFunction(() => document.querySelector('#hero-bg').classList.contains('has'), null, { timeout: 5000 });

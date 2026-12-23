@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseLiveScore, lsLogo, LS_IMG_BASE } from '../www/js/sports-ls.js';
 import { ligGrubu, grupHaritasi, gruplu, grupAdiOf, ligMaci } from '../www/js/sports-lig.js';
-import { parseTsdbTable, loadStandings, tsdbTableUrls, TABLE_LEAGUES, TABLE_LEAGUES_ALL, yedekBolunmus } from '../www/js/sports-table.js';
+import { parseTsdbTable, loadStandings, loadTsdbStandings, tsdbTableUrls, TABLE_LEAGUES, TABLE_LEAGUES_ALL, yedekBolunmus } from '../www/js/sports-table.js';
 import { makeLogoIndex } from '../www/js/sports-logos.js';
 
 const ev = (eid, a, b, img1) => ({ Eid: eid, Esd: '20261129150000', Eps: 'NS', T1: [{ Nm: a, ...(img1 ? { Img: img1 } : {}) }], T2: [{ Nm: b }] });
@@ -137,7 +137,7 @@ test('loadStandings: LiveScore alınamazsa TFF ligleri TheSportsDB’den; ikinci
       return urls.length === 1 ? { table: null } : { table: [satir(1, 'Erzurumspor', 33)] };
     },
   };
-  const g = await loadStandings({ net, slug: 'tff.1', now: Date.UTC(2026, 10, 29) });
+  const g = await loadTsdbStandings({ net, slug: 'tff.1', now: Date.UTC(2026, 10, 29), hosts: ['https://a.test/api', 'https://b.test/api'] });
   assert.equal(g[0].rows[0].name, 'Erzurumspor');
   assert.match(urls[0], /lookuptable\.php\?l=4676&s=2026-2027$/);
   assert.equal(urls.length, 2);

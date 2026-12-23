@@ -78,6 +78,7 @@ export function createNet({ native = null, convertFileSrc = null, fetchImpl = (.
   async function open(url, headers, fast = false) {
     if (native && convertFileSrc) {
       const r = await native.download(fast ? { url, headers: headers || {}, fast: true } : { url, headers: headers || {} });
+      if (typeof r.text === 'string') return { text: r.text.charCodeAt(0) === 0xfeff ? r.text.slice(1) : r.text, cleanup: () => {} }; // küçük yanıt köprüden doğrudan gelir: dosya yazma, okuma ve silme turu yok
       const res = await fetchImpl(convertFileSrc('file://' + r.path));
       if (!res.ok) throw new Error('Geçici dosya okunamadı');
       return { res, cleanup: () => native.deleteFile({ path: r.path }).catch(() => {}) };
@@ -96,9 +97,25 @@ export function createNet({ native = null, convertFileSrc = null, fetchImpl = (.
     }
   }
 
-  async function read(url, { headers, onText, onProgress, fast } = {}) {
-    const { res, cleanup } = await open(url, headers, !!fast);
+  // onBytes(parça): verilirse gövde çözülmeden ham parçalar halinde verilir (söz dönerse beklenir); onText kullanılmaz.
+  async function read(url, { headers, onText, onBytes, onProgress, fast } = {}) {
+    const { res, text: whole, cleanup } = await open(url, headers, !!fast);
+    if (whole !== undefined) {
+      if (onBytes) await onBytes(new TextEncoder().encode(whole));
+      else if (onText && whole) onText(whole);
+      if (onProgress) onProgress(whole.length);
+      return whole.length;
+    }
     try {
+      if (onBytes) {
+        let total = 0;
+        for await (const b of chunksOf(res.body)) {
+          total += b.length;
+          await onBytes(b);
+          if (onProgress) onProgress(total);
+        }
+        return total;
+      }
       return await readBody(res.body, onText || (() => {}), onProgress);
     } finally {
       cleanup();

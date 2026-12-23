@@ -4,7 +4,7 @@
 import { norm, withTimeout } from './sports.js';
 import { sameTeam } from './sports-ls.js';
 
-export const TV_HOSTS = ['https://www.thesportsdb.com/api/v1/json/123', 'https://www.thesportsdb.com/api/v1/json/3'];
+export const TV_HOSTS = ['https://www.thesportsdb.com/api/v1/json/123']; // eski ücretsiz anahtar "3" kaynak tarafından kalıcı kapatıldı (HTTP 403)
 export const TV_COUNTRY = 'Turkey';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -223,7 +223,27 @@ function kanalBilgi(it) {
   return b;
 }
 
+// Kanal bilgilerini önceden, parça parça hazırlar (ilk maç/dizi araması on binlerce adı bir anda ayrıştırmasın). Bittiyse true.
+export function kanalHazirla(items, st, until, now = () => performance.now()) {
+  while (st.i < items.length) {
+    kanalBilgi(items[st.i++]);
+    if ((st.i & 15) === 0 && now() > until) return st.i >= items.length;
+  }
+  return true;
+}
+
+// Aynı kanal listesinde aynı ad bir kez aranır: "Bugün" ve spor sayfaları her çizimde her program için aynı kanalları baştan arıyordu.
+const ARAMA = new WeakMap(); // liste → { n, map }
 export function channelsByName(items, names, max = 14) {
+  if (!Array.isArray(items) || !items.length) return araKanal(items, names, max);
+  let m = ARAMA.get(items);
+  if (!m || m.n !== items.length || m.map.size > 2000) ARAMA.set(items, (m = { n: items.length, map: new Map() }));
+  const key = max + '\n' + (names || []).join('\n');
+  let r = m.map.get(key);
+  if (!r) m.map.set(key, (r = araKanal(items, names, max)));
+  return r.slice();
+}
+function araKanal(items, names, max) {
   const wants = (names || []).map((n) => { const t = tok(n); return { t, k: t.join('') }; }).filter((w) => w.k.length >= 2);
   if (!wants.length) return [];
   const wantTokens = new Set(wants.flatMap((w) => w.t).filter((x) => x.length >= 3 && !/^\d+$/.test(x)));
@@ -237,7 +257,8 @@ export function channelsByName(items, names, max = 14) {
     let kind = 0;
     for (const w of wants) {
       if (k === w.k) { kind = 2; break; }
-      if ((!GENERIC.has(w.k) && windowEq(t, w.k)) || (w.k.length >= 4 && k.length >= 4 && markali(t) && windowEq(w.t, k))) kind = 1;
+      // Pencere eşleşmesi bitişik sözcüklerin birleşimidir: biri ötekinin içinde geçmiyorsa sözcük sözcük bakmaya gerek yok
+      if ((k.includes(w.k) && !GENERIC.has(w.k) && windowEq(t, w.k)) || (w.k.length >= 4 && k.length >= 4 && w.k.includes(k) && markali(t) && windowEq(w.t, k))) kind = 1;
     }
     if (kind) hits.push({ it, exact: kind === 2 });
   }

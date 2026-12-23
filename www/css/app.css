@@ -557,6 +557,7 @@ html.native-playing #hero-bg, html.native-preview #hero-bg { display: none !impo
 #hero-bg i.on { opacity: 1; }
 #hero-bg i img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
 #hero-bg i.poster img { object-fit: fill; }
+#hero-bg i canvas { display: block; width: 100%; height: 100%; }
 #hero-bg i.poster { left: auto; right: 0; width: calc(100vh * var(--pr, 0.667)); -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 45%); mask-image: linear-gradient(90deg, transparent 0, #000 45%); } /* afiş sağ kenarda, kendi en-boy oranında bütün; sol yanı arkadaki yansımaya karışır */
 /* Yatay ekran ve TV: geniş görsel ekranın sağ üstünde durur, sola ve aşağı doğru kendisi saydamlaşır; siyah perde yok. Görselin olmadığı
    yerde (solda, altta, satırların arkasında) temanın zemini ve çizimi görünür. Okunurluk gölgesi görselin içindedir (i::after), görselle
@@ -566,6 +567,9 @@ html.native-playing #hero-bg, html.native-preview #hero-bg { display: none !impo
   #hero-bg i:not(.poster) { left: 28%; }
   #hero-bg i.poster { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 45%), linear-gradient(180deg, #000 0, #000 45%, transparent 90%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 45%), linear-gradient(180deg, #000 0, #000 45%, transparent 90%); mask-composite: intersect; }
   html #hero-bg::after { background: none; } /* tabandaki (aşağıda) tam ekran siyah perdenin yerine */
+  /* TV: saydamlık ve gölge tuvale işlendi (app.js bakeHeroBg): maske ve gölge katmanı yok */
+  #hero-bg i.baked:not(.poster), #hero-bg i.baked.poster, #hero-bg canvas.glow.baked { -webkit-mask-image: none; mask-image: none; }
+  html #hero-bg i.baked::after { display: none; }
   #hero-bg i::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.25) 40%, rgba(0, 0, 0, 0) 70%), linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 24%); }
   html[data-light] #hero-bg i::after { background: linear-gradient(90deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.32) 40%, rgba(255, 255, 255, 0) 70%), linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 24%); }
 }
@@ -578,7 +582,8 @@ html.native-playing #hero-tr, html.native-preview #hero-tr { display: none !impo
 /* Düşük kalite aşaması: oynatıcı yarı boyutta kurulur, 2× büyütülür (kapladığı alan aynı); YouTube çözünürlüğü oynatıcı boyutuna göre seçer. Tam boyuta geçince .lo kalkar. */
 #hero-tr .ht-frame.lo { width: 50%; height: 85%; transform-origin: 0 0; transform: scale(2); }
 #hero-tr::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.4) 40%, rgba(0, 0, 0, 0) 75%), linear-gradient(180deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0.6) 62%, rgba(0, 0, 0, 0.92) 100%); transition: opacity 0.9s ease; } /* yazı/liste okunur kalsın diye gölge */
-html.hero-on #app { transition: opacity 0.9s ease; }
+html.hero-on #app { transition: opacity 0.18s ease; } /* tuşa basınca arayüz hemen geri gelir */
+html.hero-on.hero-cine #app { transition-duration: 0.9s; } /* solarak gizlenir */
 html.hero-cine #app { opacity: 0; }
 html.hero-cine #app { pointer-events: none; } /* gizliyken dokunuş görünmeyen öğeye gitmez: yalnız arayüzü geri getirir */
 /* Telefon: fragman oynayınca arayüz kararıp gizlenir, geriye yalnız fragman kalır; #hero-dim fragmanın altında zemini yumuşakça karartır */
@@ -693,7 +698,8 @@ html.tv.hero-live .hero-p { -webkit-line-clamp: 1; } /* üstteki bilgi satırın
 .sh { position: relative; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; contain: strict; }
 .sh-sizer { width: 1px; position: absolute; top: 0; left: 0; }
 .sh-win { position: absolute; top: 0; left: 0; right: 0; }
-.sh-row { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; }
+.sh-row { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; contain: layout style; } /* yeni satır eklenince öteki satırların yerleşimi yeniden hesaplanmaz */
+.sh-gap { flex: none; height: 1px; } /* henüz çizilmemiş kutuların yeri (shelves.js) */
 .sh-t { flex: none; margin: 0; height: var(--sh-title, 34px); padding: 0 14px; display: flex; align-items: center; gap: 8px; font-size: 1.1rem; font-weight: 700; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); white-space: nowrap; overflow: hidden; }
 .sh-t span { overflow: hidden; text-overflow: ellipsis; }
 .sh-t small { color: var(--muted); font-weight: 500; font-size: 0.8em; }
@@ -3123,7 +3129,15 @@ html.kbd .row.cat.vis:focus .cat-art, html.kbd .cat-tile.vis:focus .cat-art { fi
 html.kbd .row.cat.vis:focus, html.kbd .cat-tile.vis:focus { background: color-mix(in srgb, var(--accent) 38%, #070b14); }
 html.kbd .row.cat.vis:focus::before { background: var(--accent); box-shadow: 0 0 6px 1px var(--accent); }
 html.kbd .row:not(.cat):focus, html.kbd .list-item:focus { background: color-mix(in srgb, var(--accent) 24%, transparent); }
-/* TV'de odak parlaması kapanmaz: Android TV'ler ve kutular, sistem animasyon ölçeği 0 olduğu için çoğu zaman "animasyonu azalt" bildirir; kumandada odak geri bildirimi bu yüzden kaybolmamalı. */
+/* TV'de akıcılık (animasyon profili "Tam animasyon" değilse). Parlama, gölgeyi sürekli oynatıyordu: kumandaya hiç dokunulmadan dururken bile ekran
+   saniyede 60 kez baştan çiziliyor, zayıf TV'de tuşa basılınca kare kalmıyordu. Halka sabit ve iki renklidir (halka + vurgu); basış başına tek çizim yapılır.
+   Vitrin arka planı da tam ekran solma yerine tek karede değişir. */
+html.tv:not([data-motion="full"]).kbd :focus, html.tv:not([data-motion="full"]).kbd :focus::after { animation: none !important; }
+html.tv:not([data-motion="full"]).kbd .tile:focus, html.tv:not([data-motion="full"]).kbd .set-tile:focus, html.tv:not([data-motion="full"]).kbd .card:focus, html.tv:not([data-motion="full"]).kbd .lc:focus, html.tv:not([data-motion="full"]).kbd .sh-more:focus { box-shadow: 0 0 0 1px var(--ring-edge), 0 0 0 3px var(--ring), 0 0 0 5px var(--accent); }
+html.tv:not([data-motion="full"]) #hero-bg, html.tv:not([data-motion="full"]) #hero-bg i, html.tv:not([data-motion="full"]) #hero-bg canvas.glow { transition: none; }
+html.tv:not([data-motion="full"]).hero-on.hero-cine #app, html.tv:not([data-motion="full"]).hero-on.hero-cine #rail { transition-duration: 0.4s; }
+html.tv:not([data-motion="full"]).hero-on:not(.hero-cine) #app, html.tv:not([data-motion="full"]).hero-on:not(.hero-cine) #rail { transition: none; }
+/* TV'de odak halkası sistemin "animasyonu azalt" bildirimine bağlı değildir: Android TV'ler ve kutular, sistem animasyon ölçeği 0 olduğu için çoğu zaman "animasyonu azalt" bildirir; kumandada odak geri bildirimi bu yüzden kaybolmamalı. */
 @media (prefers-reduced-motion: reduce) {
   html.kbd:not(.tv) :focus, html.kbd:not(.tv) :focus::after { animation: none !important; }
 }
@@ -3185,7 +3199,8 @@ html.kbd .rail-it:focus, html.kbd .rn-open:focus, html.kbd .rn-play:focus { outl
 html.native-playing #rail { visibility: hidden; }
 html.hero-cine #rail { opacity: 0; pointer-events: none; }
 html.hero-cine .rail-nav { pointer-events: none; }
-html.hero-on #rail { transition: opacity 0.9s ease; }
+html.hero-on #rail { transition: opacity 0.18s ease; }
+html.hero-on.hero-cine #rail { transition-duration: 0.9s; }
 /* TV'de “Ana sayfada menüyü gizle”: ana sayfada (üstte alt sayfa yokken) menü görünmez, vitrin tüm yüksekliği kullanır; yukarı ok odağı menüye alır ve menü görünür */
 html.tv[data-nui-hide]:not([data-pg]) body.on-home #app { padding-top: var(--safe-t); } /* “Ana sayfada menüyü gizle”: vitrin tüm yüksekliği kullanır */
 html.tv[data-nui-hide]:not([data-pg]) #rail { transform: translateY(-110%); }

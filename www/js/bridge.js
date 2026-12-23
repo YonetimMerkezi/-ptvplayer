@@ -19,6 +19,7 @@ export function nativePlugin(name, win = globalThis.window) {
     getInsets: call('getInsets'),
     isTv: call('isTv'),
     setTvMode: call('setTvMode'),
+    leaveApp: call('leaveApp'),
     multiPlay: call('multiPlay'),
     multiRect: call('multiRect'),
     multiFit: call('multiFit'),

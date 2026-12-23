@@ -10,8 +10,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -22,6 +20,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
+
+import okhttp3.Response;
 
 // Görsel önbelleği: afişler, kanal logoları, takım rozetleri ve bayraklar cihazda kalır, her açılışta yeniden inmez.
 // WebView'in görsel isteklerine (ImageWebViewClient) araya girilir: önbellekte varsa dosyadan verilir, yoksa indirilip kaydedilir ve verilir;
@@ -45,6 +45,7 @@ final class ImageCache {
     private static final Map<String, String> KNOWN = new ConcurrentHashMap<>();
 
     private static volatile File dir;
+    private static volatile boolean indexed = false; // KNOWN klasörün tamamını biliyor: kaydı olmayan görsel için dosya yoklanmaz
     private static final Object TRIM = new Object();
     private static long total = -1; // önbellekteki toplam bayt (ilk kırpmada hesaplanır)
     private static final Map<String, Object> locks = new ConcurrentHashMap<>();
@@ -65,7 +66,13 @@ final class ImageCache {
                 for (File f : all) {
                     boolean tmp = f.getName().endsWith(".tmp");
                     if ((tmp && now - f.lastModified() > 3600000L) || (!tmp && now - f.lastModified() > TTL_MS)) f.delete();
+                    else if (!tmp) {
+                        String n = f.getName();
+                        int dot = n.lastIndexOf('.');
+                        if (dot > 0) KNOWN.putIfAbsent(n.substring(0, dot), n.substring(dot + 1));
+                    }
                 }
+                indexed = true;
             } catch (Throwable ignored) {
                 // temizlik başarısız olsa da önbellek çalışır
             }
@@ -110,7 +117,7 @@ final class ImageCache {
             File f = new File(d, key + "." + ext);
             if (f.isFile() && System.currentTimeMillis() - f.lastModified() < TTL_MS && f.length() > 0) return f;
             KNOWN.remove(key); // silinmiş ya da süresi geçmiş: aşağıdaki yoklama karar verir
-        }
+        } else if (indexed) return null;
         for (String[] ty : TYPES) {
             File f = new File(d, key + "." + ty[0]);
             if (!f.isFile()) continue;
@@ -195,36 +202,19 @@ final class ImageCache {
     }
 
     private static File fetch(String url, String key, String ua, String accept, String lang) {
-        HttpURLConnection c = null;
         File tmp = null;
-        try {
-            String cur = url;
-            int code = -1;
-            for (int hop = 0; hop < 5; hop++) {
-                c = (HttpURLConnection) new URL(cur).openConnection();
-                c.setInstanceFollowRedirects(false); // http<->https yönlendirmesini HttpURLConnection izlemez; elle izlenir
-                c.setConnectTimeout(8000);
-                c.setReadTimeout(12000);
-                c.setRequestProperty("User-Agent", ua != null && !ua.isEmpty() ? ua : DEFAULT_UA);
-                c.setRequestProperty("Accept", accept != null ? accept : "image/*,*/*;q=0.8");
-                if (lang != null) c.setRequestProperty("Accept-Language", lang);
-                code = c.getResponseCode();
-                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
-                    String loc = c.getHeaderField("Location");
-                    c.disconnect();
-                    c = null;
-                    if (loc == null) return null;
-                    cur = new URL(new URL(cur), loc).toString();
-                    continue;
-                }
-                break;
-            }
-            if (c == null || code != 200) return null;
-            String ext = extFor(c.getContentType());
-            if (ext == null || c.getContentLength() > MAX_ITEM) return null;
+        Map<String, String> h = new HashMap<>();
+        h.put("User-Agent", ua != null && !ua.isEmpty() ? ua : DEFAULT_UA);
+        h.put("Accept", accept != null ? accept : "image/*,*/*;q=0.8");
+        h.put("Accept-Language", lang);
+        // Afişlerin çoğu aynı sunucudan gelir: bağlantı paylaşılır (Http), her afiş için yeniden bağlanılmaz. Açılamazsa null: WebView kendisi dener.
+        try (Response c = Http.get(url, h)) {
+            if (c.code() != 200 || c.body() == null) return null;
+            String ext = extFor(c.header("Content-Type"));
+            if (ext == null || c.body().contentLength() > MAX_ITEM) return null;
             tmp = File.createTempFile("dl_", ".tmp", dir);
             long size = 0;
-            try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
+            try (InputStream in = c.body().byteStream(); FileOutputStream out = new FileOutputStream(tmp)) {
                 byte[] buf = new byte[16384];
                 int n;
                 while ((n = in.read(buf)) > 0) {
@@ -243,7 +233,6 @@ final class ImageCache {
         } catch (Throwable t) {
             return null;
         } finally {
-            if (c != null) c.disconnect();
             if (tmp != null && tmp.exists()) tmp.delete();
         }
     }

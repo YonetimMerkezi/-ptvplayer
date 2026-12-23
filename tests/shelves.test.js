@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shelfSizes, nextCell, hTarget, SHELF_CAP, SHELF_LOW_H, ROW_CAPS, normalizeRowCap } from '../www/js/shelves.js';
+import { cellsToDraw, shelfSizes, nextCell, hTarget, SHELF_CAP, SHELF_LOW_H, ROW_CAPS, normalizeRowCap } from '../www/js/shelves.js';
 
 test('shelfSizes: TV ekranlarında bir satır tam, sonrakinin başlığı görünür; kutu sınırları', () => {
   // liste alanı = ekran − üst çubuk − vitrin (%32): 960×540 → 295, 1280×720 → 428, 1920×1080 → 673
@@ -81,4 +81,11 @@ test('satırdaki yapım sayısı: seçenekler, varsayılan 24, geçersiz değer 
   for (const [n] of ROW_CAPS) assert.equal(normalizeRowCap(n), n);
   assert.equal(normalizeRowCap(String(48)), 48);
   for (const bad of [undefined, null, '', 0, 7, 1000, 'x', {}]) assert.equal(normalizeRowCap(bad), SHELF_CAP);
+});
+
+test('cellsToDraw: görünen kutular + 2 çizilir, kaydırılmış satırda kaydırma kadar fazlası; ölçü yoksa hepsi', () => {
+  assert.equal(cellsToDraw({ len: 25, viewW: 880, cw: 72 }), 13); // 880 / 82 → 11 görünür
+  assert.equal(cellsToDraw({ len: 5, viewW: 880, cw: 72 }), 5);
+  assert.equal(cellsToDraw({ len: 25, viewW: 880, cw: 72, left: 410 }), 18);
+  assert.equal(cellsToDraw({ len: 25, viewW: 0, cw: 72 }), 25);
 });

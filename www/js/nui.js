@@ -138,12 +138,12 @@ export function liveHeroModel(it, nn) {
   };
 }
 
-// Canlı TV satırlarının başına gelen "Favoriler" satırı: favori kanallar (gizli/kilitli kategoridekiler görünmez), kayıt sırasıyla; yinelenmez.
-export function liveFavList(favs, resolveFn, visibleIds) {
+// Canlı TV, Filmler ve Diziler'deki "Favoriler" satırı/kategorisi: o türün favorileri (gizli/kilitli kategoridekiler görünmez), kayıt sırasıyla; yinelenmez.
+export function favList(favs, resolveFn, visibleIds, kind = 'live') {
   const seen = new Set();
   const out = [];
   for (const f of favs || []) {
-    if (!f || f.kind !== 'live') continue;
+    if (!f || f.kind !== kind) continue;
     const it = resolveFn(f);
     if (!it || seen.has(it.id) || (visibleIds && !visibleIds.has(it.id))) continue;
     seen.add(it.id);

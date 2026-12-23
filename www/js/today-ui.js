@@ -165,8 +165,31 @@ export function openToday(env) {
     }
     return map;
   };
+  // Akıştaki kanal adları kullanıcının (on binlerce olabilen) listesinde aranır: arama dilimlere bölünür, bitince dizi satırları gelir (sayfa donmaz)
+  let prepOf = null;
+  let prepDone = false;
+  function seriesPrepared() {
+    const items = env.liveItems() || [];
+    if (!env.slices || !Array.isArray(items)) return true;
+    if (prepOf && prepOf.data === seriesData && prepOf.items === items) return prepDone;
+    const names = [...new Set(seriesData.days.flatMap((d) => (d || []).map((r) => r.channel)))].filter((n) => !isSportsChannel(n));
+    const me = (prepOf = { data: seriesData, items });
+    prepDone = false;
+    env.slices((until) => {
+      while (names.length && me === prepOf) {
+        channelsByName(items, [names.pop()]);
+        if (performance.now() > until) break;
+      }
+      return !names.length || me !== prepOf;
+    }).then(() => {
+      if (me !== prepOf) return;
+      prepDone = true;
+      if (root.isConnected) drawLater(0);
+    });
+    return false;
+  }
   function seriesEntries() {
-    if (!seriesData || !Array.isArray(seriesData.days)) return [];
+    if (!seriesData || !Array.isArray(seriesData.days) || !seriesPrepared()) return [];
     const from = istDayStart(now(), day);
     const idx = dayIndex(from);
     const items = env.liveItems() || [];
@@ -187,8 +210,12 @@ export function openToday(env) {
   }
 
   // Haftalık dizi akışındaki tüm dizi adları: rehber bir diziyi türsüz ya da "Drama" diye verse de (ör. TRT 1 20.00 Gönül Dağı) dizi sayılır
+  let knownOf = null; // hesaplandığı akış
+  let knownSet = new Set();
   function knownSeriesTitles() {
-    const set = new Set();
+    if (knownOf === seriesData) return knownSet;
+    knownOf = seriesData;
+    const set = (knownSet = new Set());
     if (seriesData && Array.isArray(seriesData.days)) for (const d of seriesData.days) for (const r of d || []) { const k = seriesTitleKey(r && r.title); if (k.length >= 4) set.add(k); }
     return set;
   }
@@ -206,9 +233,9 @@ export function openToday(env) {
       }
       return series.concat(out);
     }
-    const from = dayStart(t, 0);
+    const from = dayStart(t, day);
     const map = byId();
-    return seriesEntries().concat(env.epgBetween(from, from + 3 * 24 * 3600e3).map((h) => ({ id: h.id, channel: (map.get(h.id) || {}).name || '', p: h.p })));
+    return seriesEntries().concat(env.epgBetween(from, from + 24 * 3600e3).map((h) => ({ id: h.id, channel: (map.get(h.id) || {}).name || '', p: h.p })));
   }
 
   function remList() {
@@ -271,7 +298,8 @@ export function openToday(env) {
     if (!key) return;
     let n = null;
     if (key.row) {
-      const rows = [...root.querySelectorAll(ROW_SEL)];
+      let rows = [...root.querySelectorAll(ROW_SEL)];
+      if (!rows.some((r) => r.dataset.k === key.row) && moreRows(true)) rows = [...root.querySelectorAll(ROW_SEL)];
       n = rows.find((r) => r.dataset.k === key.row) || rows[Math.min(key.i, rows.length - 1)] || null;
       if (n && key.more) n = n.querySelector('[data-more]') || n;
     } else if (key.sel) n = root.querySelector(key.sel);
@@ -285,6 +313,8 @@ export function openToday(env) {
   function draw(keepScroll = false) {
     const key = focusKey();
     const sc = keepScroll ? scrollers() : null;
+    const list = q('#td-list');
+    keepRows = env.nui && keepScroll && list && list.scrollTop > 0 ? list.children.length : key && key.row ? key.i + 12 : 0;
     paint();
     if (sc) for (const [n, top] of sc) n.scrollTop = top;
     restoreFocus(key);
@@ -308,7 +338,7 @@ export function openToday(env) {
     const ready = env.epgReady() || !!seriesData || (kind === 'film' && day <= 1 && filmSource.loaded);
     const needle = fold(term.trim());
     const match = (x) => !needle || fold(`${(x.p && x.p.t) || ''} ${x.channel || ''}`).includes(needle);
-    // Yalnız seçili günün programları türlerine ayrılır (rehberden 3 günlük veri gelir; sayaçlar ve satırlar zaten yalnız seçili günü sayar)
+    // Yalnız seçili günün programları türlerine ayrılır (sayaçlar ve satırlar zaten yalnız seçili günü sayar)
     const dayFrom = dayStart(t, day);
     const dayTo = dayFrom + 24 * 3600e3;
     const allEntries = entries().filter((x) => x.p && x.p.s >= dayFrom && x.p.s < dayTo && match(x));
@@ -321,11 +351,17 @@ export function openToday(env) {
     // listenizde, Wikidata'da ya da Cinemeta'da (Türkçe adı çevrilerek de) film olarak bulunursa film sayılır (film-lookup.js; haber/yarışma/dizi gibi bilinen türe dokunmaz).
     // Haber, yarışma, söyleşi gibi türü bilinen programlar aranmaz (knownOther)
     const filmLike = (x) => !x.p.c && x.p.e - x.p.s >= FILM_MIN_MS && x.p.e - x.p.s <= FILM_MAX_MS && !channelKind(x.channel) && !kindOf(x.p) && !knownOther(x.p);
-    const isFilmByLookup = (x) => filmLike(x) && !!env.films && env.films.verdict(x.p.t) === 'film';
+    // Aynı program bu çizimde birkaç kez sorulur: karar bir kez alınır
+    const looked = new Map();
+    const lookup = (x) => {
+      if (!looked.has(x)) looked.set(x, filmLike(x) && env.films ? env.films.verdict(x.p.t) : '');
+      return looked.get(x);
+    };
+    const isFilmByLookup = (x) => lookup(x) === 'film';
     // Aramanın "dizi" kararı da kullanılır (rehber tür yazmasa da Dizi sekmesine girer); spor ekranının maç listesiyle tanınan programlar Spor'a
-    const isSeriesByLookup = (x) => filmLike(x) && !!env.films && env.films.verdict(x.p.t) === 'series';
+    const isSeriesByLookup = (x) => lookup(x) === 'series';
     const sk = sportKeysFor(allEntries, dayFrom);
-    const typedEntries = allEntries.map((x) => (sk.has(`${x.id}|${x.p.s}`) ? { ...x, hint: 'spor' } : isSeriesByLookup(x) ? { ...x, hint: 'dizi' } : x));
+    const typedEntries = allEntries.map((x) => (sk.size && sk.has(`${x.id}|${x.p.s}`) ? { ...x, hint: 'spor' } : isSeriesByLookup(x) ? { ...x, hint: 'dizi' } : x));
     if (ready && env.films) requestFilmLookups(allEntries.filter(filmLike));
     const epgFilmEntries = allEntries
       .filter((x) => channelKind(x.channel) === 'film' || kindOf(x.p) === 'film' || isFilmByLookup(x))
@@ -367,6 +403,7 @@ export function openToday(env) {
     page.setTitle(`${dayLabel(day)} TV’de`);
     page.setSub(dayDate(day));
     const el = q('#td-list');
+    if (!ready || !res.rows.length) el._parts = null; // liste yerine açıklama yazılacak
     if (!ready) {
       clearNui();
       el.innerHTML = epgLoading
@@ -539,10 +576,51 @@ export function openToday(env) {
       selKey = pick ? pick.key : '';
     }
     const reminders = remList();
+    // Önce ekrana sığan satırlar çizilir, yüzlercesi (en çok 400) arkadan parça parça eklenir: sayfa açılınca ve her yeni veride hepsini bir anda kurmak
+    // zayıf TV'de menüyü donduruyordu. Satırlar değişmediyse listeye dokunulmaz.
+    const parts = [];
     let i = 0;
-    el.innerHTML = shown.map((x) => `<h4 class="td-gh">${esc(x.name)}<small>${x.rows.length}</small></h4>${x.rows.map(() => nrowHtml(tdRows[i], i++, reminders)).join('')}`).join('') +
-      (res.truncated ? '<p class="hint td-more">Çok program var; ilk 400 gösteriliyor. Kanalları seçerek daraltın.</p>' : '');
+    for (const x of shown) {
+      parts.push(`<h4 class="td-gh">${esc(x.name)}<small>${x.rows.length}</small></h4>`);
+      for (let n = 0; n < x.rows.length; n++, i++) parts.push(nrowHtml(tdRows[i], i, reminders));
+    }
+    if (res.truncated) parts.push('<p class="hint td-more">Çok program var; ilk 400 gösteriliyor. Kanalları seçerek daraltın.</p>');
+    const old = el._parts;
+    if (!old || el._left !== 0 || old.length !== parts.length || old.some((h, n) => h !== parts[n]) || !el.firstChild) {
+      el._parts = parts;
+      const first = Math.max(FIRST_ROWS, Math.min(parts.length, keepRows));
+      el.innerHTML = parts.slice(0, first).join('');
+      el._left = Math.max(0, parts.length - first);
+      moreLater();
+    }
     drawSide();
+  }
+  const FIRST_ROWS = 24;
+  const MORE_ROWS = 40;
+  let keepRows = 0; // yeniden çizimde en az bu kadar satır hemen kurulur (kumandanın ve kaydırmanın olduğu yer kaybolmasın)
+  let moreT = 0;
+  // Sıradaki parçayı ekler; all: kalanın hepsi
+  function moreRows(all = false) {
+    clearTimeout(moreT);
+    moreT = 0;
+    const el = q('#td-list');
+    if (!el || !el._parts || !el._left) return false;
+    const from = el._parts.length - el._left;
+    const n = all ? el._left : Math.min(MORE_ROWS, el._left);
+    el.insertAdjacentHTML('beforeend', el._parts.slice(from, from + n).join(''));
+    el._left -= n;
+    moreLater();
+    return true;
+  }
+  function moreLater() {
+    const el = q('#td-list');
+    if (moreT || !el || !el._left) return;
+    moreT = setTimeout(() => {
+      moreT = 0;
+      if (!root.isConnected) return;
+      if (Date.now() - lastKeyAt < 400) return moreLater(); // tuşa basılırken bekler
+      moreRows();
+    }, 120);
   }
 
   function pick(filmOnly = false) {
@@ -784,6 +862,8 @@ export function openToday(env) {
     const row = e.target.closest && e.target.closest('.td-nr');
     if (!row || row.dataset.k === selKey) return;
     selKey = row.dataset.k;
+    const el = q('#td-list');
+    if (el && el._left && Number(row.dataset.i) > el.children.length - 14) moreRows(); // sona yaklaşıldı: sıradakiler hazır olsun
     markSel();
     clearTimeout(selT);
     selT = setTimeout(() => root.isConnected && drawSide(), 120);
