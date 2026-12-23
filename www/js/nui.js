@@ -1,4 +1,4 @@
-// Yeni arayüz (Ayarlar › Genel ayarlar › Ana ekran › Yeni arayüz): üst menü + vitrinli ana sayfa. Burada yalnız saf mantık var; DOM işi app.js'tedir.
+// Yeni arayüz (Ayarlar › Arayüz ve görünüm › Yeni arayüz): üst menü + vitrinli ana sayfa. Burada yalnız saf mantık var; DOM işi app.js'tedir.
 
 export const NUI_ROW_MAX = 12; // ana sayfadaki her satırda en çok bu kadar kutu; fazlası satır sonundaki “Tümünü gör” kutusundadır
 

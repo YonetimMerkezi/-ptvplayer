@@ -1,4 +1,4 @@
-// TiviMate tarzı arayüz (Ayarlar › Genel ayarlar › Ana ekran › Arayüz › TiviMate tarzı): soldan açılan dikey menü, Canlı TV'de üstte önizleme +
+// TiviMate tarzı arayüz (Ayarlar › Arayüz ve görünüm › TiviMate tarzı): soldan açılan dikey menü, Canlı TV'de üstte önizleme +
 // program bilgisi, altta tam EPG ızgarası; Film/Dizi'de solda kategori sütunu, sağda afiş ızgarası; oynatıcıda Tamam ile kanal listesi.
 // Yeni arayüzün (nui) bir türüdür: menü, ana sayfa vitrini ve alt sayfalar yeni arayüzünkiyle aynı altyapıyı kullanır, yalnız yerleşim değişir.
 // Burada yalnız saf mantık var; DOM işi app.js'te, görünüm tm.css'tedir.

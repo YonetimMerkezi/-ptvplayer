@@ -36,14 +36,14 @@ async function tvekranSection({ browser, base, mock, ok, sleep }) {
     const keys = await page.$$eval('.set-tile', (t) => t.map((x) => x.dataset.set));
     ok(keys.includes('general') && keys.length >= 9, 'ayarlar kutuları: ' + keys.join(','));
 
-    // Genel ayarlar: tam sayfa, ekranı kaplar, alt pencere yok
-    await page.click('.set-tile[data-set=general]');
+    // Arayüz ve görünüm: tam sayfa, ekranı kaplar, alt pencere yok
+    await page.click('.set-tile[data-set=ui]');
     await page.waitForSelector('.pg.set-pg', { timeout: 5000 });
     await page.waitForSelector('#g-mv');
     const pg = await box(page, '.pg.set-pg');
-    ok(pg.l === 0 && pg.t === 0 && pg.r === pg.w && pg.b === pg.h, `Genel ayarlar ekranı tamamen kaplıyor (${pg.r}×${pg.b} / ${pg.w}×${pg.h})`);
-    ok(await page.evaluate(() => !document.querySelector('.sheet-back')), 'Genel ayarlar alt pencere değil, sayfa');
-    ok((await page.textContent('.pg.set-pg .pg-bar h3')) === 'Genel ayarlar', 'sayfa başlığı Genel ayarlar');
+    ok(pg.l === 0 && pg.t === 0 && pg.r === pg.w && pg.b === pg.h, `Arayüz ve görünüm ekranı tamamen kaplıyor (${pg.r}×${pg.b} / ${pg.w}×${pg.h})`);
+    ok(await page.evaluate(() => !document.querySelector('.sheet-back')), 'Arayüz ve görünüm alt pencere değil, sayfa');
+    ok((await page.textContent('.pg.set-pg .pg-bar h3')) === 'Arayüz ve görünüm', 'sayfa başlığı Arayüz ve görünüm');
     // sayfanın sonuna kaydırınca en alttaki satır tam görünür (alttan kesilmiyor)
     await page.evaluate(() => { const b = document.querySelector('.pg.set-pg .pg-body'); b.scrollTop = b.scrollHeight; });
     await sleep(200);
@@ -131,7 +131,7 @@ async function tvekranSection({ browser, base, mock, ok, sleep }) {
 
   // Telefon dikey (390 geniş): hiçbir ayar satırı ekran dışına taşmaz, açıklama yazısı dar bir sütuna ezilmez
   // (uzun seçenek yazısı olan "Film ve dizi ekranı" seçicisi satırı genişletip açıklamayı harf harf kırıyordu)
-  for (const set of ['general', 'player']) {
+  for (const set of ['general', 'ui', 'player']) {
     const { ctx, page } = await open({ width: 390, height: 844 }, false);
     await page.click('#tabs [data-tab=sources]');
     await page.click(`.set-tile[data-set=${set}]`);

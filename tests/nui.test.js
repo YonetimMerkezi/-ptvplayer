@@ -124,9 +124,9 @@ test('bağlantı: ayar varsayılan açık, Pro kapılı; menü kabuğu, ana sayf
   const app = kaynak('www/js/app.js');
   assert.match(app, /const UI_DEFAULTS = \{ newUi: true, newUiHideHome: false, tmUi: false \};/);
   assert.match(app, /const nuiOn = \(\) => setting\('newUi'\) && proOk\('rows'\);/);
-  assert.match(app, /chkRow\('newUi', 'Yeni arayüz', '[^']*', 'rows'\)/);
+  assert.doesNotMatch(app, /chkRow\('newUi'/, 'düzen yalnız Arayüz ve görünüm kartlarından seçilir');
   assert.match(app, /card\('tm', 'TiviMate tarzı', '[^']*'\)/, 'Ayarlar › Arayüz: TiviMate tarzı üçüncü kart');
-  assert.match(app, /if \(nu && !needPro\('rows'\)\) return;/, 'Pro olmadan açılmaz');
+  assert.match(app, /if \(want !== 'classic' && !needPro\('rows'\)\) return;/, 'Pro olmadan açılmaz');
   assert.match(app, /if \(want !== 'classic' && !needPro\('rows'\)\) return; \/\/ yeni arayüz ve TiviMate tarzı Pro kapısındadır/);
   // satır sırası “Bölüm sırası” ayarından gelir (yeni arayüzün kendi kaydı); varsayılan: devam, canlı, filmler+diziler, vizyon, karar veremedin, radyo
   const body = app.slice(app.indexOf('function nuiHomeHtml'), app.indexOf('// Ana ekran kutuları ve kumanda renkli tuşları'));

@@ -3515,7 +3515,7 @@ public class IptvPlayerPlugin extends Plugin {
     }
 
 
-    // TV ana ekranındaki kendi satırlarımız (önizleme kanalları): Yeni eklenen filmler / diziler, Favori kanallar. Yanıt: {count} (-1: kanal desteği yok)
+    // TV ana ekranındaki kendi satırlarımız (önizleme kanalları): Yeni eklenen filmler / diziler, favori kanallar / filmler / diziler. Yanıt: {count} (-1: kanal desteği yok)
     @PluginMethod
     public void tvSyncChannels(final PluginCall call) {
         final org.json.JSONArray rows = call.getData().optJSONArray("rows");

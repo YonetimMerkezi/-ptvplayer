@@ -228,7 +228,7 @@ test('Android TV ana ekran kanalları: köprü, eklenti, onay zinciri ve önizle
   assert.match(tv, /PreviewPrograms\.CONTENT_URI/);
   assert.match(tv, /buildPreviewProgramUri\(/, 'eski kartlar silinmeden her eşitlemede yinelenir');
   assert.match(tv, /SDK_INT < 26/, 'önizleme kanalları Android 8.0 öncesinde denenmemeli');
-  assert.match(tv, /ROW_KEYS = \{"movies", "series", "live"\}/);
+  assert.match(tv, /ROW_KEYS = \{"movies", "series", "live", "favMovies", "favSeries"\}/);
   assert.match(tv, /st\.put\("asked", false\);\s*\/\/ ana ekrana eklenmesi için sistem onayı/, 'ilk kanal dahil her yeni kanal için onay istenmeli (Android TV kanalı kendiliğinden eklemiyor)');
   assert.doesNotMatch(tv, /st\.put\("asked", first\)/, 'ilk kanalın onayı atlanmamalı');
   const js_limit = readFileSync(join(androidDizin, '../../../../www/js/tvhome.js'), 'utf8').match(/HOME_ROW_LIMIT = (\d+)/);
@@ -237,7 +237,7 @@ test('Android TV ana ekran kanalları: köprü, eklenti, onay zinciri ve önizle
   assert.match(tv, /Math\.min\(items\.length\(\), CH_MAX\)/);
   assert.match(tv, /put\("display_name", rowTitle\)/, 'satır adı değişince (Yeni eklenen → sağlayıcı kategorisi adı) var olan kanalın adı güncellenmeli');
   assert.match(tv, /import android\.content\.ContentValues;/);
-  assert.match(tv, /optInt\("ver", 1\) < 2/, 'eski kayıtlarda kanal onayı yeniden istenmeli');
+  assert.match(tv, /ver < 2 \|\| "live"\.equals\(key\)/, 'eski kayıtlarda kanal onayı yeniden istenmeli; favori kanallar satırı 3. sürümde bir kez daha sorulur');
   assert.match(tv, /new String\[\] \{"browsable"\}/, 'ana ekrana eklenmiş kanal yeniden sorulmamalı');
 });
 

@@ -41,23 +41,16 @@ async function kumandaSection({ browser, base, mock, ok, sleep }) {
     await sleep(400);
     ok((await foc(page)) === 'set-tile', `${tag}: Ayarlar açılınca odak Genel ayarlar kutusunda`);
     await page.keyboard.press('Enter');
-    await page.waitForSelector('.set-pg #g-cap');
+    await page.waitForSelector('.set-pg #g-lock');
     await sleep(400);
-    const want = ['g-cap', 'g-lite', 'g-tv', 'g-lock', 'g-bk', 'g-dev', 'g-rep', 'g-fs', 'g-lim', 'g-clr'];
+    const want = ['g-adelay', 'g-lock', 'g-bk', 'g-dev', 'g-rep', 'g-lim', 'g-clr'];
     const seen = new Set();
-    let swatches = 0;
     for (let i = 0; i < 40; i++) {
       await press(page, 'ArrowDown');
       const f = await foc(page);
       seen.add(f);
-      if (await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('swatch'))) swatches++;
     }
     ok(want.every((id) => seen.has(id)), `${tag}: aşağı ok Genel ayarlar'daki tüm satırlara uğradı (eksik: ${want.filter((id) => !seen.has(id)).join(',') || 'yok'})`);
-    ok(swatches >= 1, `${tag}: aşağı ok Tema rengi satırına uğradı`);
-    // yukarı: sağa yaslı seçiciden bir üstteki temaya, oradan satırlara; başlıktaki kapat tuşuna sıçramaz
-    await page.focus('#g-cap');
-    await press(page, 'ArrowUp');
-    ok(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('swatch')), `${tag}: "Kutudaki film/dizi adı" satırından yukarı ok Tema rengi satırına gitti (kapat tuşuna sıçramadı)`);
     const up = [];
     for (let i = 0; i < 40; i++) {
       await press(page, 'ArrowUp');

@@ -24,7 +24,7 @@ import org.json.JSONObject;
 
 /**
  * Android TV ana ekranı: (1) "Sıradakiler" (Watch Next) satırı: yarım kalan film ve dizi bölümleri; (2) kendi önizleme kanallarımız
- * (Yeni eklenen filmler, Yeni eklenen diziler, Favori kanallar). Kendi eklediğimiz satır ve kartların kimlikleri SharedPreferences'ta
+ * (Yeni eklenen filmler, Yeni eklenen diziler, Favori kanallar, Favori filmler, Favori diziler). Kendi eklediğimiz satır ve kartların kimlikleri SharedPreferences'ta
  * tutulur; içerik değişince eski kartlar silinip güncel liste eklenir. Önizleme kanalları Android 8.0+ (API 26) ister; kanal ana ekrana
  * yalnız kullanıcı sistem onayını verince eklenir (requestBrowsable): ilk kanal dahil her kanal için bir kez sorulur, eklenmiş olanlar atlanır.
  * TV olmayan cihazlarda (içerik sağlayıcı yok) sessizce hiçbir şey yapmaz.
@@ -35,9 +35,17 @@ final class TvHome {
     private static final int MAX = 12;
     private static final int CH_MAX = 30; // önizleme kanalı başına kart (JS tarafındaki HOME_ROW_LIMIT ile aynı)
     private static final String CH_KEY = "channels"; // { ver, satır: { channel, programs: [kimlikler], sig, asked } }
-    private static final String[] ROW_KEYS = {"movies", "series", "live"}; // oluşturma sırası (ana ekrandaki sırayı sistem ve kullanıcı belirler)
+    private static final String[] ROW_KEYS = {"movies", "series", "live", "favMovies", "favSeries"}; // oluşturma sırası (ana ekrandaki sırayı sistem ve kullanıcı belirler)
+
+    private static final int STATE_VER = 3;
 
     private TvHome() {}
+
+    private static int programType(String key) {
+        if ("movies".equals(key) || "favMovies".equals(key)) return TvContractCompat.PreviewPrograms.TYPE_MOVIE;
+        if ("series".equals(key) || "favSeries".equals(key)) return TvContractCompat.PreviewPrograms.TYPE_TV_SERIES;
+        return TvContractCompat.PreviewPrograms.TYPE_CHANNEL;
+    }
 
     /** items: [{id, kind: "movie"|"episode", title, poster, pos, dur, at, uri}] */
     static synchronized int sync(Context c, JSONArray items) {
@@ -78,7 +86,7 @@ final class TvHome {
     }
 
     /**
-     * rows: [{key: "movies"|"series"|"live", title, items: [{id, title, poster, uri}]}]. Satırın kartları değişmediyse dokunulmaz.
+     * rows: [{key: "movies"|"series"|"live"|"favMovies"|"favSeries", title, items: [{id, title, poster, uri}]}]. Satırın kartları değişmediyse dokunulmaz.
      * Yanıt: toplam kart sayısı; -1: bu cihazda önizleme kanalı yok (Android 8.0 öncesi / TV içerik sağlayıcısı yok).
      */
     static synchronized int syncChannels(Context c, JSONArray rows) {
@@ -147,7 +155,7 @@ final class TvHome {
                     Intent launch = new Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(c.getPackageName());
                     PreviewProgram.Builder b = new PreviewProgram.Builder();
                     b.setChannelId(channelId);
-                    b.setType("movies".equals(key) ? TvContractCompat.PreviewPrograms.TYPE_MOVIE : "series".equals(key) ? TvContractCompat.PreviewPrograms.TYPE_TV_SERIES : TvContractCompat.PreviewPrograms.TYPE_CHANNEL);
+                    b.setType(programType(key));
                     b.setTitle(title);
                     b.setInternalProviderId(o.optString("id", ""));
                     b.setIntentUri(Uri.parse(launch.toUri(Intent.URI_INTENT_SCHEME)));
@@ -208,7 +216,8 @@ final class TvHome {
 
     /**
      * Kayıtlı durum. Sürüm 1, ilk kanalı kendiliğinden görünür sanıp onay istemiyordu; Android TV kanalı yalnız sistem onayıyla
-     * ana ekrana ekliyor. Eski kayıtta her kanalın onayı yeniden istenir (ana ekrana eklenmiş olanlar atlanır).
+     * ana ekrana ekliyor. Eski kayıtta her kanalın onayı yeniden istenir (ana ekrana eklenmiş olanlar atlanır). Sürüm 3: onayı daha önce
+     * kaçırılmış "Favori kanallar" satırı, favori film ve dizi satırlarıyla birlikte bir kez daha sorulur.
      */
     private static JSONObject loadState(android.content.SharedPreferences sp) {
         JSONObject state;
@@ -218,12 +227,13 @@ final class TvHome {
             state = new JSONObject();
         }
         try {
-            if (state.optInt("ver", 1) < 2) {
+            int ver = state.optInt("ver", 1);
+            if (ver < STATE_VER) {
                 for (String key : ROW_KEYS) {
                     JSONObject st = state.optJSONObject(key);
-                    if (st != null) st.put("asked", false);
+                    if (st != null && (ver < 2 || "live".equals(key))) st.put("asked", false);
                 }
-                state.put("ver", 2);
+                state.put("ver", STATE_VER);
             }
         } catch (Exception ignored) {
             // kayıt bozuksa bir sonraki eşitlemede yeniden yazılır

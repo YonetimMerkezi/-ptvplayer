@@ -173,7 +173,7 @@ async function satirlarSection({ browser, base, mock, ok, sleep }) {
   {
     const { ctx, page, errs } = await open({ width: 390, height: 844 }, { tv: false, mv: 'rows', big: true });
     await page.click('#tabs [data-tab=sources]');
-    await page.click('[data-set=general]');
+    await page.click('[data-set=ui]');
     await page.waitForSelector('#g-rcap');
     const opts = await page.$$eval('#g-rcap option', (o) => o.map((x) => x.value));
     ok(opts.join() === '12,24,36,48,72,100' && (await page.inputValue('#g-rcap')) === '24', 'Ayarlar: satırdaki yapım sayısı seçenekleri ve varsayılan 24: ' + opts.join());
@@ -186,7 +186,7 @@ async function satirlarSection({ browser, base, mock, ok, sleep }) {
     const c12 = await page.evaluate(() => ({ cards: document.querySelectorAll('.sh-row[data-row="0"] .card').length, more: (document.querySelector('.sh-row[data-row="0"] .sh-more small') || {}).textContent }));
     ok(c12.cards === 12 && c12.more === '30', `ayar 12: ilk satırda 12 kutu + "Tümünü gör" (30) (${c12.cards}, ${c12.more})`);
     await page.click('#tabs [data-tab=sources]');
-    await page.click('[data-set=general]');
+    await page.click('[data-set=ui]');
     await page.waitForSelector('#g-rcap');
     await page.selectOption('#g-rcap', '36');
     await page.click('.sheet [data-close]');
@@ -344,11 +344,11 @@ async function satirlarSection({ browser, base, mock, ok, sleep }) {
     await page.waitForSelector(CAT, { timeout: 8000 });
     ok((await page.evaluate(() => document.querySelectorAll('.sh-row').length)) === 0, 'telefon varsayılanı: klasik kategori listesi');
     await page.click('#tabs [data-tab=sources]');
-    await page.click('[data-set=general]');
+    await page.click('[data-set=ui]');
     await page.waitForSelector('#g-mv');
     const opts = await page.$$eval('#g-mv option', (o) => o.map((x) => x.value));
-    ok(opts.join() === 'auto,rows,hero,classic', 'Ayarlar: Film ve dizi ekranı seçenekleri: ' + opts.join());
-    ok((await page.inputValue('#g-mv')) === 'auto', 'Ayarlar: varsayılan seçim Otomatik');
+    ok(opts.join() === 'rows,classic', 'Ayarlar: Film ve dizi ekranı seçenekleri: ' + opts.join());
+    ok((await page.inputValue('#g-mv')) === 'rows', 'Ayarlar: varsayılan seçim Vitrinli satırlar');
     await page.selectOption('#g-mv', 'rows');
     ok((await page.evaluate(() => window.__iptv.store.pref('set.mvView', 'auto'))) === 'rows', 'seçim kaydedildi');
     await page.click('.sheet [data-close]');

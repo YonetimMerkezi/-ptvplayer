@@ -2,13 +2,19 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  329: { title: 'Favorites on the TV home screen, settings in one place', items: [
+    'The Android TV home screen now has Favorite movies and Favorite series rows.',
+    'The TV asks once before adding a new row; approve it to see the row.',
+    'Theme, layout, text, focus color and animation settings are together in “Interface and appearance”.',
+    'Settings that were duplicated or had no effect are gone.',
+  ] },
   328: { title: 'Smooth menus on TV, favorites by remote', items: [
     'Switching menus and moving focus on TV is faster; On TV today no longer freezes.',
     'Hold OK on a channel, movie or series to add it to favorites.',
     'Movies and Series now have a Favorites row too.',
     'The remote Back key closes the open page; the app asks before exiting.',
     'Live TV, Movies and Series open faster with large lists.',
-    '24 channels added to the guide; missing matches are back in Sports.',
+    'The guide has a new source; missing matches are back in Sports.',
     'If a data source is slow or closed, its backup is tried right away.',
   ] },
   327: { title: 'TiviMate-style Live TV is faster', items: [

@@ -123,12 +123,12 @@ async function v104Section({ browser, base, mock, ok, sleep, SHOTS }) {
   // ---- ayarlar: hafif mod, devam çubukları, hızlı arabellek
   ({ ctx, page, errs } = await mk({ width: 390, height: 844 }));
   await page.click('[data-tab=sources]');
-  await page.waitForSelector('[data-set=general]');
-  await page.click('[data-set=general]');
-  await page.waitForSelector('#g-lite');
+  await page.waitForSelector('[data-set=ui]');
+  await page.click('[data-set=ui]');
+  await page.waitForSelector('#motion-profile');
   ok(await page.evaluate(() => !('lite' in document.documentElement.dataset)), 'bellek bilinmiyorsa (otomatik) hafif mod kapalı');
-  ok((await page.$eval('#g-lite', (s) => [...s.options].map((o) => o.value).join())) === 'auto,on,off', 'hafif mod seçenekleri: Otomatik / Açık / Kapalı');
-  await page.selectOption('#g-lite', 'on');
+  ok((await page.$eval('#motion-profile', (s) => [...s.options].map((o) => o.value).join())) === 'auto,full,light,off', 'efekt seçenekleri: Akıllı / Tam / Hafif / Kapalı');
+  await page.selectOption('#motion-profile', 'off');
   ok(await page.evaluate(() => document.documentElement.dataset.lite === '1'), 'Açık: html[data-lite] hemen uygulandı');
   const fx = await page.evaluate(() => {
     const d = document.createElement('div');
@@ -150,11 +150,11 @@ async function v104Section({ browser, base, mock, ok, sleep, SHOTS }) {
   await page.waitForSelector('.tile.t-live', { timeout: 15000 });
   ok(await page.evaluate(() => document.documentElement.dataset.lite === '1'), 'hafif mod açılışta kalıcı');
   await page.click('[data-tab=sources]');
-  await page.click('[data-set=general]');
-  await page.waitForSelector('#g-lite');
-  ok((await page.$eval('#g-lite', (s) => s.value)) === 'on', 'ayar seçicisi kayıtlı değeri gösteriyor');
-  await page.selectOption('#g-lite', 'off');
-  ok(await page.evaluate(() => !('lite' in document.documentElement.dataset)), 'Kapalı: işaret kalktı');
+  await page.click('[data-set=ui]');
+  await page.waitForSelector('#motion-profile');
+  ok((await page.$eval('#motion-profile', (s) => s.value)) === 'off', 'ayar seçicisi kayıtlı değeri gösteriyor');
+  await page.selectOption('#motion-profile', 'full');
+  ok(await page.evaluate(() => !('lite' in document.documentElement.dataset)), 'Tam: işaret kalktı');
 
   // devam çubukları anahtarı
   ok(await page.$eval('.chk[data-k=showProg]', (b) => b.classList.contains('on')), '“Devam çubuklarını göster” varsayılan açık');
@@ -178,7 +178,7 @@ async function v104Section({ browser, base, mock, ok, sleep, SHOTS }) {
   await page.waitForSelector('.tile.t-live', { timeout: 15000 });
   ok(await page.evaluate(() => document.documentElement.hasAttribute('data-noprog')), 'devam çubuğu tercihi açılışta kalıcı');
   await page.click('[data-tab=sources]');
-  await page.click('[data-set=general]');
+  await page.click('[data-set=ui]');
   await page.waitForSelector('.chk[data-k=showProg]');
   await page.click('.chk[data-k=showProg]');
   ok(await page.evaluate(() => !document.documentElement.hasAttribute('data-noprog')), 'yeniden açınca çubuklar geri geldi');
@@ -186,7 +186,7 @@ async function v104Section({ browser, base, mock, ok, sleep, SHOTS }) {
 
   // bölüm küçük resimleri anahtarı
   await page.click('[data-tab=sources]').catch(() => {});
-  await page.click('[data-set=general]');
+  await page.click('[data-set=ui]');
   await page.waitForSelector('.chk[data-k=epThumbs]');
   ok(await page.$eval('.chk[data-k=epThumbs]', (b) => b.classList.contains('on')), '“Bölüm küçük resimlerini göster” varsayılan açık');
   const thDisplay = () => page.evaluate(() => {
@@ -204,7 +204,7 @@ async function v104Section({ browser, base, mock, ok, sleep, SHOTS }) {
   await page.waitForSelector('.tile.t-live', { timeout: 15000 });
   ok(await page.evaluate(() => document.documentElement.hasAttribute('data-nothumb')), 'bölüm resmi tercihi açılışta kalıcı');
   await page.click('[data-tab=sources]');
-  await page.click('[data-set=general]');
+  await page.click('[data-set=ui]');
   await page.waitForSelector('.chk[data-k=epThumbs]');
   await page.click('.chk[data-k=epThumbs]');
   ok(await page.evaluate(() => !document.documentElement.hasAttribute('data-nothumb')), 'yeniden açınca küçük resimler geri geldi');
@@ -228,8 +228,8 @@ async function v104Section({ browser, base, mock, ok, sleep, SHOTS }) {
   ({ ctx, page, errs } = await mk({ width: 390, height: 844 }));
   const setCap = async (n) => {
     await page.click('[data-tab=sources]');
-    await page.waitForSelector('[data-set=general]');
-    await page.click('[data-set=general]');
+    await page.waitForSelector('[data-set=ui]');
+    await page.click('[data-set=ui]');
     await page.waitForSelector('#g-cap');
     await page.selectOption('#g-cap', String(n));
     await page.keyboard.press('Escape');
@@ -250,7 +250,7 @@ async function v104Section({ browser, base, mock, ok, sleep, SHOTS }) {
     });
   };
   await page.click('[data-tab=sources]');
-  await page.click('[data-set=general]');
+  await page.click('[data-set=ui]');
   await page.waitForSelector('#g-cap');
   ok((await page.$eval('#g-cap', (s) => [...s.options].map((o) => o.value).join())) === '0,2,3,5' && (await page.$eval('#g-cap', (s) => s.value)) === '3', 'kutudaki ad seçenekleri Gizli/2/3/5 satır, varsayılan 3');
   await page.keyboard.press('Escape');

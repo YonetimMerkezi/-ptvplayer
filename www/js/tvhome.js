@@ -54,13 +54,13 @@ export function watchNextPayload(items, src) {
   return items.map((it) => ({ ...it, uri: deepLink({ src, kind: it.kind, id: it.id, parent: it.parent, pos: it.pos }) }));
 }
 
-// Android TV ana ekranındaki kendi satırlarımız (önizleme kanalları): yeni filmler, yeni diziler, favori canlı kanallar. Kart film/dizide ayrıntı sayfasını, kanalda yayını açar.
+// Android TV ana ekranındaki kendi satırlarımız (önizleme kanalları): yeni filmler, yeni diziler, favori kanallar, favori filmler ve favori diziler. Kart film/dizide ayrıntı sayfasını, kanalda yayını açar.
 export const HOME_ROW_LIMIT = 30; // satır başına kart (yeni eklenenler en çok 40 adaydan seçilir)
 const ROW_TITLES = {
-  tr: { movies: 'Yeni eklenen filmler', series: 'Yeni eklenen diziler', live: 'Favori kanallar' },
-  en: { movies: 'Newly added movies', series: 'Newly added series', live: 'Favorite channels' },
+  tr: { movies: 'Yeni eklenen filmler', series: 'Yeni eklenen diziler', live: 'Favori kanallar', favMovies: 'Favori filmler', favSeries: 'Favori diziler' },
+  en: { movies: 'Newly added movies', series: 'Newly added series', live: 'Favorite channels', favMovies: 'Favorite movies', favSeries: 'Favorite series' },
 };
-// rows: { movies, series, live } her biri [{ id, title, poster }] ; dönüş: eklentiye giden satırlar (kimliği ya da adı olmayan kart atlanır)
+// rows: { movies, series, live, favMovies, favSeries } her biri [{ id, title, poster }] ; dönüş: eklentiye giden satırlar (kimliği ya da adı olmayan kart atlanır)
 // opts.moviesTitle: film satırı sağlayıcının bir kategorisinden dolduruldu (ör. "Vizyon Filmleri") → satır o kategorinin kendi adını alır
 export function homeRowsPayload(rows, src, lang = 'tr', opts = {}) {
   const names = ROW_TITLES[lang === 'en' ? 'en' : 'tr'];
@@ -72,5 +72,5 @@ export function homeRowsPayload(rows, src, lang = 'tr', opts = {}) {
       .slice(0, HOME_ROW_LIMIT)
       .map((it) => ({ id: String(it.id), title: String(it.title), poster: it.poster || '', uri: deepLink({ src, kind, id: it.id, view }) })),
   });
-  return [row('movies', 'movie', true), row('series', 'series', true), row('live', 'live', false)];
+  return [row('movies', 'movie', true), row('series', 'series', true), row('live', 'live', false), row('favMovies', 'movie', true), row('favSeries', 'series', true)];
 }

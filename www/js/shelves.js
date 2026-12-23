@@ -3,7 +3,7 @@
 import { visibleRows, slowFrame } from './vlist.js';
 
 export const SHELF_CAP = 24; // satırda varsayılan en çok yapım sayısı; fazlası "Tümünü gör" kutusunda
-// Ayarlar > Genel ayarlar > Satırdaki yapım sayısı. Üst sınır 100: her satırın kutuları DOM'a tam çizilir, düşük bellekli TV'de binlercesi kaldırılmaz.
+// Ayarlar › Arayüz ve görünüm › Satırdaki yapım sayısı. Üst sınır 100: her satırın kutuları DOM'a tam çizilir, düşük bellekli TV'de binlercesi kaldırılmaz.
 export const ROW_CAPS = [12, 24, 36, 48, 72, 100].map((n) => [n, String(n)]);
 export const normalizeRowCap = (v) => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;

@@ -1,4 +1,4 @@
-// Film/dizi kutularındaki ad alanı (Ayarlar > Genel ayarlar): kaç satır görünsün; 0 = ad gizli, yalnız afiş.
+// Film/dizi kutularındaki ad alanı (Ayarlar › Arayüz ve görünüm): kaç satır görünsün; 0 = ad gizli, yalnız afiş.
 // Alan yüksekliği CSS'te (--cap-lines) ve ızgara hücre yüksekliğinde (captionPx) aynı formülle hesaplanır.
 export const CAPTION_LINES = [
   [0, 'Gizli'],

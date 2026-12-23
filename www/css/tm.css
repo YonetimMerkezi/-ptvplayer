@@ -1,4 +1,4 @@
-/* ===== TiviMate tarzı arayüz (Ayarlar › Arayüz › TiviMate tarzı; tm.js, app.js “TiviMate tarzı arayüz”) =====
+/* ===== TiviMate tarzı arayüz (Ayarlar › Arayüz ve görünüm › TiviMate tarzı; tm.js, app.js “TiviMate tarzı arayüz”) =====
    html[data-tm]: yeni arayüzün (data-nui) TiviMate yerleşimi. html.tm-wide: geniş ekran (TV, yatay tablet/telefon); dar/dikey ekranda menü ☰ ile açılır.
    html.tm-k: kumanda/klavye ya da TV. html[data-tmz]: odak bölgesi —
      main  içerik tam ekran (menü ve kategoriler gizli; açılış hâli),

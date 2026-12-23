@@ -1,11 +1,11 @@
-// Tema renkleri: Ayarlar → Genel ayarlar → Tema rengi. Renkler CSS'te (html[data-theme]) tanımlıdır;
+// Tema renkleri: Ayarlar › Arayüz ve görünüm › Uygulama teması. Renkler CSS'te (html[data-theme]) tanımlıdır;
 // burada yalnız seçenek listesi, seçimin uygulanması ve tarayıcı çubuğu rengi bulunur.
 export const THEMES = [
   // Canlı temalar: her biri çok renklidir (CSS'te html[data-multi] kuralları + --p0…--p8 paleti). vivid = ana kutuların biçimi:
   // 'glass' (renk tonlu cam), 'solid' (dolu gradyan), 'neon' (gradyan çerçeve). swatch seçicideki yuvarlağın arka planıdır.
   { id: 'green', name: 'Yeşil', swatch: 'linear-gradient(135deg, #34d399 0%, #a3e635 50%, #22d3ee 100%)', bar: '#071a17', multi: true, vivid: 'glass' },
   // Polaris: kuzey ışıkları ve karlı dağ illüstrasyonu (img/themes/polaris-*.svg), turkuaz tek vurgu. modes: açık ve koyu sürümü var
-  // (Ayarlar › Uygulama teması › Mod); açıkta html[data-light] uyarlamaları da uygulanır.
+  // (Arayüz ve görünüm › Uygulama teması › Mod); açıkta html[data-light] uyarlamaları da uygulanır.
   { id: 'polaris', name: 'Polaris', swatch: 'linear-gradient(135deg, #6bffbf 0%, #3ad6d7 45%, #0b2430 100%)', bar: '#061823', barLight: '#eef7f9', modes: true },
   // Tasarım temaları (Polaris gibi iki modlu): her birinin kendi zemin çizimi, başlık yazı tipi ve düğme/menü biçimi var (app.css).
   { id: 'aurel', name: 'Aurel', swatch: 'linear-gradient(135deg, #e8775f 0%, #287c78 55%, #111a20 100%)', bar: '#111a20', barLight: '#f5f2ec', modes: true },

@@ -44,7 +44,7 @@ import { BUFFER_LEVELS, DEFAULT_BUFFER, normalizeBuffer } from './buffer.js';
 import { DECODER_MODES, DEFAULT_DECODER, normalizeDecoder } from './decoder.js';
 import { AUDIO_LANGS, SUB_LANGS, normalizeAudioLang, normalizeSubLang } from './langpref.js';
 import { expiryInfo, expiryText, expiryPlan, PLAN_DAYS } from './expiry.js';
-import { LITE_MODES, DEFAULT_LITE, normalizeLite, applyLite } from './lite.js';
+import { EFFECT_MODES, liteOf, foldLite, applyLite } from './lite.js';
 import { CAPTION_LINES, DEFAULT_CAPTION, rowCapFs, normalizeCaption, captionPx, applyCaption } from './caption.js';
 import { RECONNECT_MODES, STALL_LEVELS, DEFAULT_RECONNECT, DEFAULT_STALL, normalizeReconnect, normalizeStall, retryPolicy } from './retry.js';
 import { LIVE_FORMATS, DEFAULT_LIVE_FMT, normalizeLiveFmt, cleanFmtMap, rememberFmt, orderLive, preferFor } from './livefmt.js';
@@ -135,11 +135,11 @@ const hoursMs = (k, d) => {
 const staleCatalogMs = () => hoursMs('auto.cat', 12);
 const staleEpgMs = () => hoursMs('auto.epg', 6);
 // Varsayılanı açık olmayan ayarlar: fragman kendiliğinden oynamaz (zayıf TV kutularını yorar); "Fragmanı oynat" düğmesiyle elle başlar.
-const SETTING_DEFAULTS = { trailerAuto: false };
+const SETTING_DEFAULTS = { trailerAuto: false, autoFrameRate: false }; // kare hızı uyumu varsayılan kapalıdır; anahtar da öyle görünür
 const UI_DEFAULTS = { newUi: true, newUiHideHome: false, tmUi: false }; // Yeni arayüz varsayılan açıktır (klasik düzen Ayarlar'dan seçilir); “ana sayfada menüyü gizle” varsayılan kapalıdır
 const settingDefault = (k) => (Object.prototype.hasOwnProperty.call(SETTING_DEFAULTS, k) ? SETTING_DEFAULTS[k] : Object.prototype.hasOwnProperty.call(UI_DEFAULTS, k) ? UI_DEFAULTS[k] : true);
 const setting = (k, d = settingDefault(k)) => store.pref('set.' + k, d);
-// Yazı boyutu (Ayarlar → Genel ayarlar): tüm metinler rem ile yazıldığından kök ölçek yeter; sabit yükseklikli listeler de ölçeklenir.
+// Yazı boyutu (Ayarlar › Arayüz ve görünüm): tüm metinler rem ile yazıldığından kök ölçek yeter; sabit yükseklikli listeler de ölçeklenir.
 const FONT_SCALES = [[90, 'Küçük'], [100, 'Normal'], [115, 'Büyük'], [130, 'Çok büyük'], [150, 'Dev']];
 const fontScale = () => {
   const p = Number(store.pref('set.fontScale', 100));
@@ -153,7 +153,7 @@ function applyFontScale() {
   document.documentElement.style.setProperty('--fs', String(fontScale()));
 }
 applyFontScale();
-// Odak halkası rengi (Ayarlar › Arayüz): "auto" temanın rengini bırakır
+// Odak halkası rengi (Ayarlar › Arayüz ve görünüm): "auto" temanın rengini bırakır
 const RING_COLORS = [['auto', 'Tema rengi (varsayılan)'], ['#ffffff', 'Beyaz'], ['#ffd400', 'Sarı'], ['#22d3ee', 'Turkuaz'], ['#fb923c', 'Turuncu'], ['#4ade80', 'Yeşil']];
 function applyRing() {
   const c = String(store.pref('ui.ring', 'auto'));
@@ -175,7 +175,7 @@ function memState() {
 }
 // Sessiz soru: özellik bu üyelikte açık mı? (kilitler kapalıysa her şey açık)
 const proOk = (feature) => !memOn() || canUse(feature, memState());
-// Yeni arayüz (sol menü + vitrinli ana sayfa): Ayarlar › Genel ayarlar › Ana ekran. Vitrin Pro olduğundan üyelik yetmiyorsa kapalı sayılır (ayar silinmez).
+// Yeni arayüz (sol menü + vitrinli ana sayfa): Ayarlar › Arayüz ve görünüm › Düzen. Vitrin Pro olduğundan üyelik yetmiyorsa kapalı sayılır (ayar silinmez).
 const nuiOn = () => setting('newUi') && proOk('rows');
 // TiviMate tarzı arayüz (tm.js): yeni arayüzün bir türü; menü soldan açılır, Canlı TV önizleme + EPG ızgarası, Film/Dizi kategori sütunu + ızgaradır
 const tmOn = () => nuiOn() && setting('tmUi');
@@ -290,12 +290,16 @@ function applyThemePref() {
 }
 applyThemePref();
 // Hafif mod (animasyon/gölge/bulanıklık kapalı) ve devam çubuklarını gizleme: kök öğede işaret, CSS uygular.
-const applyLiteMode = () => applyLite(store.pref('set.lite', DEFAULT_LITE), document, navigator);
+// Eskiden ayrı bir "Hafif mod" ayarıydı; artık "Animasyon ve efektler" seçimine bağlıdır. Eski (ya da yedekten gelen) kayıt bir kez o seçime çevrilir.
+if (store.pref('set.lite', null)) {
+  store.setPref('motion.profile', foldLite(store.pref('motion.profile', 'auto'), store.pref('set.lite', null)));
+  store.setPref('set.lite', null);
+}
 const applyViewPrefs = () => {
   document.documentElement.toggleAttribute('data-noprog', !setting('showProg'));
   document.documentElement.toggleAttribute('data-nothumb', !setting('epThumbs'));
 };
-applyLiteMode();
+applyLite(liteOf(motionProfileChoice()), document, navigator);
 applyViewPrefs();
 applyCaption(store.pref('set.caption', DEFAULT_CAPTION), document);
 let VERSION = 'geliştirme';
@@ -485,42 +489,53 @@ player.on((st) => {
 });
 
 // Android TV ana ekranı (yalnız TV'de; telefonda yapılmaz): yarıda bırakılan film ve bölümler "Sıradakiler/Devam et" satırında, ayrıca kendi satırlarımız
-// (Yeni eklenen filmler, Yeni eklenen diziler, Favori kanallar) görünür. ask: ilk açılışta yeni satırlar için sistemin "ana ekrana eklensin mi?" onayı bir kez istenir.
+// (Yeni eklenen filmler, Yeni eklenen diziler, Favori kanallar, Favori filmler, Favori diziler) görünür. ask: yeni satır için sistemin "ana ekrana eklensin mi?"
+// onayı satır başına bir kez istenir: açılışta ya da ilk favori eklenince. Oynatıcı açıkken ya da uygulama arkadayken sorulmaz, ilk uygun eşitlemeye kalır.
 let wnTimer = 0;
+let wnAsk = false; // sorulmayı bekleyen onay var
+let wnAsking = false; // sistemin onay penceresi açık
 let wnLast = 0;
 const WN_EVERY_MS = 60000;
 function tvRows() {
   const c = S.cat;
   if (!c || !(c.live.length + c.movies.length + c.series.length)) return null; // liste henüz yüklenmedi: satırlara dokunulmaz
   const card = ({ it }) => ({ id: it.id, title: cleanTitle(it.name, it.year).title || it.name, poster: it.logo || '' });
-  const visIds = new Set(visibleAll('live').map((x) => x.id));
   // Filmler: Ayarlar'daki "TV ana ekranı film satırı" seçimine göre (Otomatik: sağlayıcının Vizyon kategorisi, yoksa en yeniler; kategori seçilirse satır onun adını alır)
   const src = tvMovieSource(visibleAll('movie'), store.pref(TV_MOVIE_ROW_KEY, 'auto'));
   return {
     moviesTitle: src.mode === 'category' ? src.name : '',
     movies: uniqueTitles(src.items, 'movie', HOME_ROW_LIMIT).map(card),
     series: uniqueTitles(newestOrTail(visibleAll('series')), 'series', HOME_ROW_LIMIT).map(card),
-    live: favList(store.favs(sid()), (f) => resolve(f, 'live'), visIds).map((it) => ({ id: it.id, title: it.name, poster: it.logo || '' })),
+    live: favGroupItems('live').map((it) => ({ id: it.id, title: it.name, poster: it.logo || '' })),
+    favMovies: favGroupItems('movie').map((it) => card({ it })), // son eklenen favori başta
+    favSeries: favGroupItems('series').map((it) => card({ it })),
   };
 }
-function syncTvRows({ kid, ask, tries }) {
+function syncTvRows({ kid, tries }) {
   if (!nativePlugin.tvSyncChannels) return;
   const rows = kid ? {} : tvRows(); // çocuk modunda satırlar boşaltılır
   if (!rows) {
-    if (ask && tries < 4) setTimeout(() => syncWatchNext(true, { ask, tries: tries + 1 }), 15000);
+    if (wnAsk && tries < 4) setTimeout(() => syncWatchNext(true, { tries: tries + 1 }), 15000);
     return;
   }
   nativePlugin.tvSyncChannels({ rows: homeRowsPayload(rows, sid(), lang(), { moviesTitle: rows.moviesTitle }) })
-    .then((r) => (ask && r && r.count >= 0 && nativePlugin.tvRequestChannels ? nativePlugin.tvRequestChannels() : null))
+    .then((r) => {
+      if (!wnAsk || wnAsking || !r || !(r.count >= 0) || !nativePlugin.tvRequestChannels) return null;
+      if (document.visibilityState !== 'visible' || pui.isOpen()) return null;
+      wnAsk = false;
+      wnAsking = true;
+      return nativePlugin.tvRequestChannels().finally(() => { wnAsking = false; });
+    })
     .catch(() => {});
 }
 function syncWatchNext(now, { ask = false, tries = 0 } = {}) {
   if (!nativePlugin || !nativePlugin.tvSyncWatchNext || !tvDetected || !S.source) return;
+  if (ask) wnAsk = true;
   const kid = kidActive(); // çocuk modunda TV ana ekranına izleme geçmişi taşınmaz (satır boşaltılır)
   clearTimeout(wnTimer);
   const run = () => {
     nativePlugin.tvSyncWatchNext({ items: kid ? [] : watchNextPayload(watchNextItems(store.continueWatching(S.source.id)), S.source.id) }).catch(() => {});
-    syncTvRows({ kid, ask, tries });
+    syncTvRows({ kid, tries });
   };
   if (now) run();
   else wnTimer = setTimeout(run, 2500);
@@ -696,6 +711,7 @@ function toggleFav(it) {
   favsChanged(it);
   pui.refresh();
   queueAutoSync();
+  syncWatchNext(false, { ask: on }); // TV ana ekranındaki favori satırları da güncellenir
   return on;
 }
 
@@ -1423,12 +1439,12 @@ function renderBrowse(v, kind) {
 
 // ---- TV vitrini (hero.js): kategorinin içinde kumandayla gezilen film/dizi kutusunun geniş arka planı, adı, puanı, özeti.
 // Film/dizi kutuları görünürken açık: TV'de kumandayla, telefonda dikeyken (Netflix gibi üstte büyük afiş, altında kayan satırlar).
-// Film ve dizi ekranı (Genel ayarlar): vitrinli satırlar / klasik ızgara + TV vitrini / klasik. Otomatik: vitrinli satırlar (telefon dikey ve TV).
-const MV_VIEWS = [['auto', 'Otomatik'], ['rows', 'Vitrinli satırlar'], ['hero', 'Klasik + TV vitrini'], ['classic', 'Klasik']];
+// Film ve dizi ekranı (Ayarlar › Arayüz ve görünüm): vitrinli satırlar (varsayılan) / klasik ızgara + TV vitrini / klasik.
+const MV_VIEWS = [['rows', 'Vitrinli satırlar'], ['hero', 'Klasik + TV vitrini'], ['classic', 'Klasik']];
 const isMv = (kind) => kind === 'movie' || kind === 'series';
 function mvPref() {
-  const p = store.pref('set.mvView', 'auto');
-  if (MV_VIEWS.some(([k]) => k === p && k !== 'auto')) return p;
+  const p = store.pref('set.mvView', null);
+  if (MV_VIEWS.some(([k]) => k === p)) return p;
   if (store.pref('set.tvHero', true) === false) return 'classic'; // eski "TV vitrini" anahtarı kapatılmışsa
   return 'rows';
 }
@@ -1750,7 +1766,7 @@ function heroRotStop() {
   heroRot.timer = 0;
   heroRot.list = [];
 }
-const heroMs = () => Math.max(3000, Number(store.pref('set.heroMs', HERO_ROTATE_MS)) || HERO_ROTATE_MS); // Ayarlar › Arayüz: vitrin dönüş süresi
+const heroMs = () => Math.max(3000, Number(store.pref('set.heroMs', HERO_ROTATE_MS)) || HERO_ROTATE_MS); // Ayarlar › Arayüz ve görünüm: vitrin dönüşü
 function heroRotArm(ms = heroMs()) {
   clearTimeout(heroRot.timer);
   heroRot.timer = heroRot.list.length > 1 && setting('heroRotate') ? setTimeout(heroRotTick, Math.max(300, ms)) : 0;
@@ -4209,8 +4225,8 @@ function renderSources(v) {
       return `<div class="src ${act ? 'active' : ''}"><h4>${esc(s.name)}${act ? '<span class="badge">Etkin</span>' : ''}</h4>${lines.map((l) => `<p>${l}</p>`).join('')}<div class="btns">${act ? '<button class="btn sm" data-a="refresh">Yenile</button>' : `<button class="btn sm" data-a="use" data-id="${esc(s.id)}">Kullan</button>`}${s.managed ? '' : `<button class="btn sm ghost" data-a="edit" data-id="${esc(s.id)}">Düzenle</button>`}<button class="btn sm danger" data-a="del" data-id="${esc(s.id)}">Sil</button></div></div>`;
     })
     .join('');
-  const grid = `<div class="set-grid"><button class="set-tile" data-set="general">${icon('sliders')}<span>Genel ayarlar</span></button><button class="set-tile" data-set="theme">${icon('palette')}<span>Uygulama teması</span></button><button class="set-tile" data-set="ui">${icon('home')}<span>Arayüz</span></button><button class="set-tile" data-set="motion">${icon('activity')}<span>Görünüm ve animasyonlar</span></button><button class="set-tile" data-set="player">${icon('play')}<span>Oynatıcı ayarları</span></button><button class="set-tile" data-set="epg">${icon('cal')}<span>TV rehberi (EPG)</span></button><button class="set-tile" data-set="health">${icon('activity')}<span>Yayın kalitesi</span></button><button class="set-tile" data-set="speedtest">${icon('activity')}<span>İnternet hız testi</span></button><button class="set-tile" data-set="plans">${icon('bell')}<span>Planlananlar</span></button><button class="set-tile" data-set="auto">${icon('timer')}<span>Otomasyon</span></button><button class="set-tile" data-set="kid">${icon('lock')}<span>Çocuk profili</span></button><button class="set-tile" data-set="news">${icon('info')}<span>Yenilikler</span></button>${nativePlugin ? `<button class="set-tile" data-set="rec">${icon('rec')}<span>Kayıtlar</span></button><button class="set-tile" data-set="dl">${icon('dl')}<span>İndirilenler</span></button><button class="set-tile" data-set="cast">${icon('cast')}<span>Telefondan oynat</span></button>` : ''}${kidActive() ? '' : `<button class="set-tile" data-set="profiles">${icon('home')}<span>${store.profileId() ? `Profil: ${esc(store.profile().name)}` : 'Profiller'}</span></button>`}${memOn() || store.pref('adm.on', false) ? `<button class="set-tile" data-set="member">${icon('star-on')}<span>Üyelik</span></button>` : ''}${store.pref('adm.on', false) && !isPlay() ? `<button class="set-tile" data-set="admin">${icon('lock')}<span>Yönetici</span></button>` : ''}${isPlay() ? '' : `<button class="set-tile" data-set="update">${icon('refresh')}<span>${upd && upd.status === 'available' ? 'Yeni sürüm var' : 'Güncellemeyi denetle'}</span></button>`}</div>`;
-  v.innerHTML = `<div class="page">${grid}<div class="sect">Kaynaklar</div>${cards}<button class="btn" id="src-add">${icon('plus')}Kaynak ekle</button><div class="sect">Diğer</div><button class="btn ghost sm" id="clr-rec">Son izlenenleri temizle</button><a class="btn ghost sm" id="privacy-link" href="https://github.com/YonetimMerkezi/-ptvplayer/blob/main/gizlilik-politikasi.md" target="_blank" rel="noopener">Gizlilik politikası</a><p style="color:var(--muted);font-size:.75rem;margin-top:18px">Zevora IPTV bir yayın hizmeti değildir ve içerik sağlamaz. Yalnızca yasal olarak erişim hakkınız olan kaynakları kullanın.</p><p id="ver-tap" style="color:var(--muted);font-size:.75rem">Sürüm ${esc(VERSION)}</p></div>`;
+  const grid = `<div class="set-grid"><button class="set-tile" data-set="general">${icon('sliders')}<span>Genel ayarlar</span></button><button class="set-tile" data-set="ui">${icon('palette')}<span>Arayüz ve görünüm</span></button><button class="set-tile" data-set="player">${icon('play')}<span>Oynatıcı ayarları</span></button><button class="set-tile" data-set="epg">${icon('cal')}<span>TV rehberi (EPG)</span></button><button class="set-tile" data-set="health">${icon('activity')}<span>Yayın kalitesi</span></button><button class="set-tile" data-set="speedtest">${icon('activity')}<span>İnternet hız testi</span></button><button class="set-tile" data-set="plans">${icon('bell')}<span>Planlananlar</span></button><button class="set-tile" data-set="auto">${icon('timer')}<span>Otomasyon</span></button><button class="set-tile" data-set="kid">${icon('lock')}<span>Çocuk profili</span></button><button class="set-tile" data-set="news">${icon('info')}<span>Yenilikler</span></button>${nativePlugin ? `<button class="set-tile" data-set="rec">${icon('rec')}<span>Kayıtlar</span></button><button class="set-tile" data-set="dl">${icon('dl')}<span>İndirilenler</span></button><button class="set-tile" data-set="cast">${icon('cast')}<span>Telefondan oynat</span></button>` : ''}${kidActive() ? '' : `<button class="set-tile" data-set="profiles">${icon('home')}<span>${store.profileId() ? `Profil: ${esc(store.profile().name)}` : 'Profiller'}</span></button>`}${memOn() || store.pref('adm.on', false) ? `<button class="set-tile" data-set="member">${icon('star-on')}<span>Üyelik</span></button>` : ''}${store.pref('adm.on', false) && !isPlay() ? `<button class="set-tile" data-set="admin">${icon('lock')}<span>Yönetici</span></button>` : ''}${isPlay() ? '' : `<button class="set-tile" data-set="update">${icon('refresh')}<span>${upd && upd.status === 'available' ? 'Yeni sürüm var' : 'Güncellemeyi denetle'}</span></button>`}</div>`;
+  v.innerHTML = `<div class="page">${grid}<div class="sect">Kaynaklar</div>${cards}<button class="btn" id="src-add">${icon('plus')}Kaynak ekle</button><div class="sect">Diğer</div><a class="btn ghost sm" id="privacy-link" href="https://github.com/YonetimMerkezi/-ptvplayer/blob/main/gizlilik-politikasi.md" target="_blank" rel="noopener">Gizlilik politikası</a><p style="color:var(--muted);font-size:.75rem;margin-top:18px">Zevora IPTV bir yayın hizmeti değildir ve içerik sağlamaz. Yalnızca yasal olarak erişim hakkınız olan kaynakları kullanın.</p><p id="ver-tap" style="color:var(--muted);font-size:.75rem">Sürüm ${esc(VERSION)}</p></div>`;
   v.addEventListener('click', onSourcesClick);
   paintConnections();
 }
@@ -4399,78 +4415,61 @@ function applyMotionProfile() {
   const reduced = !root.classList.contains('tv') && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Akıllı mod TV'de geçişleri kapatır: tam ekran solmalar zayıf TV'de her sayfa geçişini 7-24 kare geciktiriyordu; sayfa hazır olur olmaz görünür
   const effective = reduced ? 'off' : choice === 'auto' ? (root.classList.contains('tv') ? 'off' : lowPower ? 'light' : 'full') : choice;
-  const speed = [0.5, 0.75, 1, 1.25, 1.5, 2].includes(Number(store.pref('motion.speed', 1))) ? Number(store.pref('motion.speed', 1)) : 1;
-  const duration = (base) => `${Math.max(1, Math.round(base / speed))}ms`;
-  root.style.setProperty('--motion-view-full', duration(220));
-  root.style.setProperty('--motion-view-light', duration(110));
-  root.style.setProperty('--motion-page-full', duration(230));
-  root.style.setProperty('--motion-page-exit', duration(190));
-  root.style.setProperty('--motion-sheet-fade', duration(180));
-  root.style.setProperty('--motion-sheet-full', duration(220));
-  root.style.setProperty('--motion-sheet-exit', duration(190));
-  root.style.setProperty('--motion-sheet-light', duration(100));
-  root.dataset.motionChoice = choice;
-  root.dataset.motionSpeed = String(speed);
   root.dataset.motion = effective;
+  applyLite(liteOf(choice), document, navigator); // gölge ve bulanıklık aynı seçime bağlı
 }
 
-function motionSettingsSheet() {
-  applyMotionProfile();
-  const current = motionProfileChoice();
-  const sh = openSheet({
-    title: 'Görünüm ve animasyonlar',
-    html:
-      noteRow('Geçiş efektlerini cihazının gücüne göre seç. TV ve düşük donanımlı cihazlarda hafif mod önerilir.') +
-      setCard('Animasyon', 'activity', [
-        selRow('motion-profile', 'Animasyon profili', 'Akıllı mod, TV’de geçişleri kapatır, düşük donanımlı cihazlarda hafifletir.', optionsHtml([['auto', 'Akıllı (önerilen)'], ['full', 'Tam animasyon'], ['light', 'Hafif animasyon'], ['off', 'Animasyonsuz']], current), true, 'motion-help'),
-        selRow('motion-speed', 'Animasyon hızı', 'Animasyon süresini değiştirir; profil seçimiyle birlikte çalışır.', optionsHtml([[0.5, 'Çok yavaş (0,5×)'], [0.75, 'Yavaş (0,75×)'], [1, 'Normal (1×)'], [1.25, 'Biraz hızlı (1,25×)'], [1.5, 'Hızlı (1,5×)'], [2, 'Çok hızlı (2×)']], Number(store.pref('motion.speed', 1))), true),
-      ]) +
-      '<div class="motion-preview"><span class="motion-preview-dot"></span><div><b>Sayfa geçişleri</b><small>Menüler ve açılır pencereler bu tercihe göre hareket eder.</small></div></div>',
-    mount: (body) => {
-      const select = $('#motion-profile', body);
-      const speedSelect = $('#motion-speed', body);
-      const help = $('#motion-help', body);
-      speedSelect.addEventListener('change', () => {
-        store.setPref('motion.speed', Number(speedSelect.value));
-        applyMotionProfile();
-        toast('Animasyon hızı kaydedildi');
-      });
-      select.addEventListener('change', () => {
-        store.setPref('motion.profile', select.value);
-        applyMotionProfile();
-        help.textContent = select.value === 'auto'
-          ? 'Cihazın TV veya düşük donanımlıysa hafif, diğer cihazlarda tam animasyon kullanılır.'
-          : select.value === 'full' ? 'Tüm sayfa ve pencere geçişleri akıcı hareketlerle gösterilir.'
-          : select.value === 'light' ? 'Kısa ve hafif belirme efektleri kullanılır; ağır hareketler kapalıdır.'
-          : 'Tüm geçiş animasyonları kapatılır.';
-        toast('Animasyon tercihi kaydedildi');
-      });
-    },
-  });
-  return sh;
-}
-
-// Ayarlar › Arayüz: düzen seçimi (klasik / vitrinli yeni arayüz) ve özelleştirme (vitrin, odak halkası, yazı boyutu, bölüm sırası)
+// Ayarlar › Arayüz ve görünüm: tasarımla ilgili bütün ayarlar burada (tema, düzen, vitrin, satırlar, yazı, odak, animasyon).
+// Seçili düzende işe yaramayan satırlar gösterilmez; düzen ya da TV modu değişince sayfa yerinde yeniden çizilir.
 function uiSettingsSheet() {
-  const mode = nuiOn() ? uiModeOf({ newUi: true, tmUi: setting('tmUi') }) : 'classic';
-  const card = (k, name, desc) => `<button class="theme-choice ui-choice${k === mode ? ' on' : ''}" type="button" data-ui-choice="${k}" aria-pressed="${k === mode}"><span class="ui-shot">${icon(k === 'nui' ? 'grid' : k === 'tm' ? 'tv' : 'list')}</span><b>${esc(name)}</b><small>${esc(desc)}</small></button>`;
-  const sh = openSheet({
-    title: 'Arayüz',
-    html:
-      noteRow('Uygulamanın genel düzenini seç ve kendine göre ayarla. Değişiklikler hemen uygulanır.') +
+  const html = () => {
+    const mode = nuiOn() ? uiModeOf({ newUi: true, tmUi: setting('tmUi') }) : 'classic';
+    const tv = isTvUi();
+    const ord = nuiOn() ? 'nui' : 'classic';
+    const card = (k, name, desc) => `<button class="theme-choice ui-choice${k === mode ? ' on' : ''}" type="button" data-ui-choice="${k}" aria-pressed="${k === mode}"><span class="ui-shot">${icon(k === 'nui' ? 'grid' : k === 'tm' ? 'tv' : 'list')}</span><b>${esc(name)}</b><small>${esc(desc)}</small></button>`;
+    return (
+      setCard('Tema', 'palette', [btnRow('ui-theme', 'Uygulama teması', themeName(), 'Değiştir', 'ui-theme-s')]) +
       setCard('Düzen', 'home', [
-        `<div class="theme-choice-grid" id="ui-choice-grid">${card('nui', 'Yeni arayüz', 'Üst menü, vitrin ve yatay kayan satırlar. TV ve tablet için önerilir.')}${card('tm', 'TiviMate tarzı', 'Soldan açılan menü ve kategoriler, tam ekran içerik; Canlı TV’de önizleme ve program rehberi ızgarası.')}${card('classic', 'Klasik', 'Sekmeli, liste ağırlıklı sade düzen.')}</div>`,
+        `<div class="ui-choices" role="group" aria-label="Düzen">${card('nui', 'Yeni arayüz', 'Üst menü, vitrin ve yatay kayan satırlar. TV ve tablet için önerilir.')}${card('tm', 'TiviMate tarzı', 'Soldan açılan menü ve kategoriler, tam ekran içerik; Canlı TV’de önizleme ve program rehberi ızgarası.')}${card('classic', 'Klasik', 'Sekmeli, liste ağırlıklı sade düzen.')}</div>`,
+        selRow('g-tv', 'TV modu', 'Kumanda ile kullanım: yatay, tam ekran, büyük yazı', optionsHtml(TV_MODES, normalizeTvMode(store.pref('set.tvmode', DEFAULT_TV_MODE)))),
+        mode === 'nui' && tv ? chkRow('newUiHideHome', 'Ana sayfada menüyü gizle', 'Ana sayfada menü görünmez; menüye kumandayla girilince açılır') : '',
+        mode !== 'classic' ? selRow('ui-hms', 'Vitrin dönüşü', 'Ana sayfadaki vitrin bu aralıkla sıradaki yapıma geçer', optionsHtml([[0, 'Kapalı'], [5000, '5 saniye'], [8000, '8 saniye'], [12000, '12 saniye'], [20000, '20 saniye']], setting('heroRotate') ? heroMs() : 0)) : '',
+        btnRow('ui-ord', 'Ana sayfa bölüm sırası', isDefaultOrder(normalizeOrder(store.pref(homeOrderKey(ord), []), ord), ord) ? 'Varsayılan sıra' : 'Özel sıra', 'Düzenle'),
       ]) +
-      setCard('Özelleştir', 'sliders', [
-        chkRow('newUiHideHome', 'Ana sayfada menüyü gizle', 'Yeni arayüzde TV ana sayfasında menü görünmez; sol okla açılır'),
-        chkRow('heroRotate', 'Vitrin kendiliğinden dönsün', 'Kapalıyken vitrin yalnız sen değiştirince değişir'),
-        selRow('ui-hms', 'Vitrin dönüş süresi', '', optionsHtml([[5000, '5 saniye'], [8000, '8 saniye'], [12000, '12 saniye'], [20000, '20 saniye']], heroMs())),
-        selRow('ui-ring', 'Odak halkası rengi', 'Kumandayla seçili öğenin çerçevesi', optionsHtml(RING_COLORS, String(store.pref('ui.ring', 'auto')))),
+      setCard('Yazı ve odak', 'sliders', [
         selRow('ui-fs', 'Yazı boyutu', '', optionsHtml(FONT_SCALES, Math.round(fontScale() * 100))),
-        btnRow('ui-ord', 'Ana sayfa bölüm sırası', 'Satırları istediğin sıraya diz', 'Düzenle'),
-      ]),
+        tv || dpad.isKbd() ? selRow('ui-ring', 'Odak halkası rengi', 'Kumandayla seçili öğenin çerçevesi', optionsHtml(RING_COLORS, String(store.pref('ui.ring', 'auto')))) : '',
+        selRow('motion-profile', 'Animasyon ve efektler', 'Akıllı: TV’de geçişler kapalı, zayıf cihazda gölge ve bulanıklık da kapalı. Uygulama takılıyorsa Kapalı’yı seçin', optionsHtml(EFFECT_MODES, motionProfileChoice()), true),
+      ]) +
+      setCard('Film ve diziler', 'movie', [
+        mode !== 'tm' ? selRow('g-mv', 'Film ve dizi ekranı', 'Vitrinli satırlar: yatay kayan kategoriler, üstte odaktaki yapımın vitrini', optionsHtml(MV_VIEWS.filter(([k]) => k !== 'hero' || tv || mvPref() === 'hero'), mvPref()), true) : '',
+        selRow('g-cord', 'Kategori sırası', 'Öne çıkanlar önce: yeni, platform ve Türkçe içerik üstte, yetişkin kategoriler en sonda. Kendi verdiğiniz sıra her zaman önceliklidir', optionsHtml(CAT_ORDERS, catOrderMode()), true),
+        mode !== 'tm' ? selRow('g-rcap', 'Satırdaki yapım sayısı', 'Vitrinli satırda en çok kaç kutu dizilir; fazlası “Tümünü gör” kutusunda', optionsHtml(ROW_CAPS, normalizeRowCap(store.pref('set.rowCap', SHELF_CAP)))) : '',
+        selRow('g-cap', 'Kutudaki ad', 'Afişin altında kaç satır görünsün', optionsHtml(CAPTION_LINES, normalizeCaption(store.pref('set.caption', DEFAULT_CAPTION)))),
+        chkRow('showProg', 'Devam çubukları', 'Film ve dizi kutularında ve bölümlerde izleme ilerlemesi'),
+        chkRow('epThumbs', 'Bölüm küçük resimleri', 'Yatay ekranda dizi bölümlerinin yanındaki resim; kapatınca satırlar sıkışık olur'),
+      ]) +
+      setCard('Canlı TV', 'tv', [
+        chkRow('epgRows', 'Program bilgisi', 'Kanal listesinde şu an yayındaki program ve ilerleme çubuğu'),
+        mode === 'classic' ? chkRow('numbers', 'Kanal numaraları', 'Yatay ekrandaki Canlı TV listesinde') : '',
+      ])
+    );
+  };
+  return openSheet({
+    full: true, // TV'de tam sayfa
+    title: 'Arayüz ve görünüm',
+    html: '<div id="ui-all"></div>',
     mount: (body) => {
-      body.addEventListener('click', (e) => {
+      const all = $('#ui-all', body);
+      const paint = () => { all.innerHTML = html(); };
+      // Menü ve sayfa yeni düzenle hemen çizilir; kumandada geri dönünce odak yine bu kutudadır
+      const redraw = () => {
+        renderTab();
+        dpad.keep($('.set-tile[data-set="ui"]'));
+      };
+      const refocus = (sel) => { const el = $(sel, all); if (el && dpad.isKbd()) el.focus(); };
+      paint();
+      all.addEventListener('click', (e) => {
         const ch = e.target.closest('[data-ui-choice]');
         if (ch) {
           const want = UI_MODES.some(([k]) => k === ch.dataset.uiChoice) ? ch.dataset.uiChoice : 'nui';
@@ -4478,40 +4477,61 @@ function uiSettingsSheet() {
           const p = uiModePrefs(want);
           store.setPref('set.newUi', p.newUi);
           store.setPref('set.tmUi', p.tmUi);
-          body.querySelectorAll('[data-ui-choice]').forEach((b) => {
-            const on = b.dataset.uiChoice === want;
-            b.classList.toggle('on', on);
-            b.setAttribute('aria-pressed', String(on));
-          });
           clearGroupState(); // kategori seçimleri yeni yerleşimde baştan kurulur
-          return renderTab();
+          redraw();
+          paint();
+          return refocus(`[data-ui-choice="${want}"]`);
         }
         const c = e.target.closest('.chk');
         if (c) {
           const on = !setting(c.dataset.k);
           store.setPref('set.' + c.dataset.k, on);
           c.classList.toggle('on', on);
-          if (c.dataset.k === 'heroRotate') heroRotArm();
-          return renderTab();
+          return applyViewPrefs();
         }
-        if (e.target.closest('#ui-ord')) homeOrderSheet();
+        if (e.target.closest('#ui-ord')) return homeOrderSheet(paint);
+        if (e.target.closest('#ui-theme')) themeSheet(() => { $('#ui-theme-s', all).textContent = themeName(); });
       });
-      $('#ui-hms', body).addEventListener('change', (e) => {
-        store.setPref('set.heroMs', Number(e.target.value));
-        heroRotArm();
-      });
-      $('#ui-ring', body).addEventListener('change', (e) => {
-        store.setPref('ui.ring', e.target.value);
-        applyRing();
-      });
-      $('#ui-fs', body).addEventListener('change', (e) => {
-        store.setPref('set.fontScale', Number(e.target.value));
-        applyFontScale();
-        renderTab();
-      });
+      // Seçim kutuları: kutu → yeni değerle yapılacak iş
+      const picks = {
+        'g-tv': (v) => {
+          store.setPref('set.tvmode', normalizeTvMode(v));
+          applyTvMode();
+          paint(); // yalnız TV'de görünen satırlar
+          refocus('#g-tv');
+        },
+        'ui-hms': (v) => {
+          store.setPref('set.heroRotate', Number(v) > 0);
+          if (Number(v) > 0) store.setPref('set.heroMs', Number(v));
+          heroRotArm();
+        },
+        'ui-fs': (v) => {
+          store.setPref('set.fontScale', Number(v));
+          applyFontScale();
+          redraw();
+        },
+        'ui-ring': (v) => {
+          store.setPref('ui.ring', v);
+          applyRing();
+        },
+        'motion-profile': (v) => {
+          store.setPref('motion.profile', v);
+          applyMotionProfile();
+        },
+        'g-mv': (v, sel) => {
+          if (v !== 'classic' && !needPro('rows')) {
+            sel.value = mvView();
+            return;
+          }
+          store.setPref('set.mvView', MV_VIEWS.some(([k]) => k === v) ? v : 'rows');
+        },
+        'g-cord': (v) => store.setPref('set.catOrder', normalizeCatOrder(v)),
+        'g-rcap': (v) => store.setPref('set.rowCap', normalizeRowCap(v)),
+        'g-cap': (v) => store.setPref('set.caption', applyCaption(v, document)),
+      };
+      all.addEventListener('change', (e) => picks[e.target.id] && picks[e.target.id](e.target.value, e.target));
     },
   });
-  return sh;
 }
 
 function onSourcesClick(e) {
@@ -4520,8 +4540,6 @@ function onSourcesClick(e) {
   if (t) {
     const k = t.dataset.set;
     if (k === 'general') return generalSheet();
-    if (k === 'theme') return themeSheet();
-    if (k === 'motion') return motionSettingsSheet();
     if (k === 'ui') return uiSettingsSheet();
     if (k === 'admin') return openAdmin();
     if (k === 'player') return playerSheet();
@@ -4539,13 +4557,9 @@ function onSourcesClick(e) {
     if (k === 'profiles') return profilesSheet();
     if (k === 'update') return upd && upd.status === 'available' ? updateSheet(upd) : checkForUpdate({ manual: true });
   }
-  const b = e.target.closest('[data-a], #src-add, #clr-rec');
+  const b = e.target.closest('[data-a], #src-add');
   if (!b) return;
   if (b.id === 'src-add') return sourceForm();
-  if (b.id === 'clr-rec') {
-    store.clearRecents(sid());
-    return toast('Son izlenenler temizlendi');
-  }
   const id = b.dataset.id;
   if (b.dataset.a === 'refresh') return refreshCatalog();
   if (b.dataset.a === 'use') return activate(id).then(() => renderTab());
@@ -4933,7 +4947,7 @@ function renderHome(v) {
   const fresh = freshOf('movie');
   const freshSeries = freshOf('series');
   const status = statusText({ live: c.live.length, vod: c.movies.length + c.series.length, lists: store.sources().length });
-  // Ana ekran bölümleri; sırası Ayarlar → Genel → “Bölüm sırası”ndan değişir (durum çubuğu ve alt bilgi hep sabit).
+  // Ana ekran bölümleri; sırası Ayarlar › Arayüz ve görünüm › “Ana sayfa bölüm sırası”ndan değişir (durum çubuğu ve alt bilgi hep sabit).
   const sections = {
     explore: `<div class="home-section-head"><b>Keşfet</b><span>Yayın ve içerikler</span></div>
     <div class="tiles home-primary">
@@ -5298,7 +5312,7 @@ function nuiHomeHtml({ cont, fresh, freshSeries, src, exp, expInfo, who, status 
   const visIds = new Set(visLive.map((x) => x.id));
   const favLive = store.favs(sid()).filter((f) => f.kind === 'live').map((f) => resolve(f, 'live')).filter((x) => x && visIds.has(x.id));
   const live = liveRowItems(recentItems('live'), visLive, NUI_ROW_MAX, favLive);
-  // Satır sırası Ayarlar → Genel → “Bölüm sırası”ndan değişir (yeni arayüzün kendi sırası; durum çubuğu ve alt bilgi hep sabit)
+  // Satır sırası Ayarlar › Arayüz ve görünüm › “Ana sayfa bölüm sırası”ndan değişir (yeni arayüzün kendi sırası; durum çubuğu ve alt bilgi hep sabit)
   const sections = {
     football: kidActive() ? '' : '<div id="home-futbol"></div>',
     continue: homeRow('▶️ Kaldığın yerden devam et', cap(cont), 'continue'),
@@ -7536,7 +7550,6 @@ function playerSheet() {
       ]) +
       setCard('Oynatma', 'play', [
         chkRow('autoNext', 'Sonraki bölümü otomatik oynat', 'Bölüm bitmeden 15 sn önce geri sayım kartı çıkar; kartta iptal edebilirsiniz'),
-        chkRow('movieNext', 'Film bitince öneri göster', 'Aynı kategoriden izlemediğiniz bir sonraki film önerilir; siz basmadan başlamaz'),
         chkRow('autoOrient', 'Yönü videoya göre seç', 'Dikey videolar dikey, yatay videolar yatay tam ekran açılır. Elle yön düğmesine basınca o oturumda seçiminiz geçerli olur'),
         selRow('g-porient', 'Telefon oynatıcı yönü', 'Dikey: telefon dik tutulurken oynatıcı açılır. TV modu her zaman yatay kalır', optionsHtml([['portrait', 'Dikey'], ['landscape', 'Yatay']], store.pref('set.playerOrientation', 'landscape'))),
         nativePlugin ? chkRow('autoFrameRate', 'Otomatik kare hızı (AFR)', 'Destekleyen Android cihaz ve ekranlarda yayın kare hızına uyum sağlar') : '',
@@ -7651,7 +7664,8 @@ function playerSheet() {
 
 // Uygulama teması: kartlar uygulamanın gerçek ana ekran görüntüleridir; dokununca tema hemen uygulanır (Uygula düğmesi yok).
 // Pro olarak işaretli temalar üyelik yetmiyorsa kilitlidir: dokununca Pro sayfası açılır, tema değişmez.
-function themeSheet() {
+const themeName = () => (THEMES.find((t) => t.id === themeAllowed(store.pref('set.theme', DEFAULT_THEME))) || {}).name || '';
+function themeSheet(onPick = () => {}) {
   let selected = themeAllowed(store.pref('set.theme', DEFAULT_THEME));
   const card = (t) => {
     const pro = isProTheme(t.id, proThemeList());
@@ -7693,6 +7707,7 @@ function themeSheet() {
         selected = applyTheme(el.dataset.themeChoice, undefined, store.pref('set.themeMode', 'dark'));
         store.setPref('set.theme', selected);
         syncMode();
+        onPick();
         body.querySelectorAll('.theme-choice').forEach((x) => {
           const active = x.dataset.themeChoice === selected;
           x.classList.toggle('on', active);
@@ -7709,34 +7724,16 @@ function generalSheet() {
     full: true, // TV'de tam sayfa
     title: 'Genel ayarlar',
     html:
-      // Bölümlere ayrılmış kartlar: her satır başlığı + tek satırlık açıklaması + sağda anahtar/seçim/düğme
-      setCard('Canlı TV', 'tv', [
-        chkRow('epgRows', 'Program bilgisi', 'Kanal listesinde şu an yayındaki program ve ilerleme çubuğu'),
-        chkRow('numbers', 'Kanal numaraları', 'Yatay ekrandaki Canlı TV listesinde'),
+      // Bölümlere ayrılmış kartlar: her satır başlığı + tek satırlık açıklaması + sağda anahtar/seçim/düğme. Tasarımla ilgili ayarlar uiSettingsSheet'tedir.
+      setCard('Dil ve cihaz', 'gear', [
+        selRow('g-lang', 'Dil / Language', 'Uygulamanın dili; değişince uygulama yeniden başlar', LANG_CHOICES.map(([v, name]) => `<option value="${v}"${normalizeLang(store.pref('set.lang', 'auto')) === v ? ' selected' : ''}${v === 'auto' ? '' : ' translate="no"'}>${name}</option>`).join('')),
+        nativePlugin && tvDetected ? selRow('g-tvmv', 'TV ana ekranı film satırı', 'Android TV ana ekranındaki film satırında hangi filmler görünsün. Otomatik: listende “Vizyon” kategorisi varsa onun içeriği, yoksa tüm filmlerin en yenileri. Hepsi eklenme tarihine göre en yeniden eskiye dizilir; tarihi olmayan listelerde listenin sonundakiler en yeni sayılır. Kategori seçince satır o kategorinin adını alır', tvMovieRowOptions(), true) : '',
+      ]) +
+      setCard('Önizleme ve fragman', 'play', [
         chkRow('autoPreview', 'Önizleme oynat', 'Yatay ekranda kanala dokununca küçük pencerede açılır; TV kipinde Canlı TV vitrininde odaktaki kanalın yayını oynar; kapalıyken doğrudan tam ekran'),
         selRow('g-adelay', 'Otomatik oynatma gecikmesi', 'TV vitrininde bir öğenin üzerinde ne kadar durunca kanal yayını ve fragman kendiliğinden başlasın. Kısa: hızlı açılır; uzun: kumandayla gezerken kutu yorulmaz, kasma olmaz', optionsHtml(AUTO_DELAYS.map(([k, l]) => [k, l]), normalizeAutoDelay(store.pref('set.autoDelay', DEFAULT_AUTO_DELAY)))),
-      ]) +
-      setCard('Film ve diziler', 'movie', [
-        selRow('g-mv', 'Film ve dizi ekranı', 'Otomatik: Vitrinli satırlar (telefonda dikeyken ve TV’de). Vitrinli satırlar: yatay kayan kategoriler, üstte odaktaki yapımın vitrini', optionsHtml(MV_VIEWS, MV_VIEWS.some(([k]) => k === store.pref('set.mvView', 'auto')) ? store.pref('set.mvView', 'auto') : 'auto'), true),
-        selRow('g-cord', 'Kategori sırası', 'Öne çıkanlar önce: yeni, platform ve Türkçe içerik üstte, yetişkin kategoriler en sonda. Kendi verdiğiniz sıra her zaman önceliklidir', optionsHtml(CAT_ORDERS, catOrderMode()), true),
-        selRow('g-rcap', 'Satırdaki yapım sayısı', 'Vitrinli satırda en çok kaç kutu dizilir; fazlası “Tümünü gör” kutusunda', optionsHtml(ROW_CAPS, normalizeRowCap(store.pref('set.rowCap', SHELF_CAP)))),
-        selRow('g-cap', 'Kutudaki ad', 'Afişin altında kaç satır görünsün', optionsHtml(CAPTION_LINES, normalizeCaption(store.pref('set.caption', DEFAULT_CAPTION)))),
-        chkRow('showProg', 'Devam çubukları', 'Film ve dizi kutularında ve bölümlerde izleme ilerlemesi'),
-        chkRow('epThumbs', 'Bölüm küçük resimleri', 'Yatay ekranda dizi bölümlerinin yanındaki resim; kapatınca satırlar sıkışık olur'),
         chkRow('trailerFind', 'Fragmanı otomatik ara', 'Hazır fragman yoksa başlığı YouTube’da arar ve bulduğu resmî fragmanı ekranda gösterir; kapalıyken “YouTube’da ara” düğmesi çıkar', 'trailer'),
         chkRow('trailerAuto', 'Fragmanı otomatik oynat', 'Açıkken film ve dizi ekranında ve vitrinde fragman sessiz kendiliğinden başlar (zayıf TV kutularını yorar; telefonda ana sayfa vitrininde fragman hep elle başlar); kapalıyken (varsayılan) “Fragmanı oynat” düğmesiyle ya da küçük resme dokununca oynar. Çocuk modunda fragman gösterilmez', 'trailer'),
-      ]) +
-      setCard('Görünüm ve cihaz', 'gear', [
-        selRow('g-lang', 'Dil / Language', 'Uygulamanın dili; değişince uygulama yeniden başlar', LANG_CHOICES.map(([v, name]) => `<option value="${v}"${normalizeLang(store.pref('set.lang', 'auto')) === v ? ' selected' : ''}${v === 'auto' ? '' : ' translate="no"'}>${name}</option>`).join('')),
-        selRow('g-fs', 'Yazı boyutu', '', optionsHtml(FONT_SCALES, Math.round(fontScale() * 100))),
-        selRow('g-lite', 'Hafif mod', 'Animasyon, gölge ve bulanıklığı kapatır; otomatikte 2 GB ve altı bellekli cihazda açılır', optionsHtml(LITE_MODES, normalizeLite(store.pref('set.lite', DEFAULT_LITE)))),
-        selRow('g-tv', 'TV modu', 'Kumanda ile kullanım: yatay, tam ekran, büyük yazı', optionsHtml(TV_MODES, normalizeTvMode(store.pref('set.tvmode', DEFAULT_TV_MODE)))),
-      ]) +
-      setCard('Ana ekran', 'home', [
-        chkRow('newUi', 'Yeni arayüz', 'Yatay ekranda (TV, tablet) solda simge menüsü; üzerine gelince ya da kumandayla odaklanınca açılır. Ana sayfa vitrinli olur: üstte vitrin, altında yatay kayan satırlar. Telefonda dikeyken alt sekmeler kalır. Düzen (TiviMate tarzı dahil) Ayarlar › Arayüz’den seçilir', 'rows'),
-        chkRow('newUiHideHome', 'Ana sayfada menüyü gizle', 'Yeni arayüz açıkken, TV’de ana sayfada menü şeridi görünmez ve vitrin tam genişlikte kalır. Menüye sol okla girilir; diğer sayfalarda menü hep görünür'),
-        nativePlugin && tvDetected ? selRow('g-tvmv', 'TV ana ekranı film satırı', 'Android TV ana ekranındaki film satırında hangi filmler görünsün. Otomatik: listende “Vizyon” kategorisi varsa onun içeriği, yoksa tüm filmlerin en yenileri. Hepsi eklenme tarihine göre en yeniden eskiye dizilir; tarihi olmayan listelerde listenin sonundakiler en yeni sayılır. Kategori seçince satır o kategorinin adını alır', tvMovieRowOptions(), true) : '',
-        btnRow('g-hord', 'Bölüm sırası', isDefaultOrder(normalizeOrder(store.pref(homeOrderKey(nuiOn() ? 'nui' : 'classic'), []), nuiOn() ? 'nui' : 'classic'), nuiOn() ? 'nui' : 'classic') ? 'Varsayılan sıra; örn. “Şu an sinemalarda” satırını üste taşıyabilirsiniz' : 'Özel sıra', 'Düzenle'),
       ]) +
       setCard('Son izlenenler', 'history', [
         selRow('g-lim', 'Saklanan sayı', 'Son izlenenler listesinin sınırı', optionsHtml([[20, '20'], [40, '40'], [100, '100']], lim)),
@@ -7754,76 +7751,32 @@ function generalSheet() {
       body.addEventListener('click', (e) => {
         const c = e.target.closest('.chk');
         if (c) {
-          if (c.dataset.k === 'newUi') {
-            // Yeni arayüz vitrinli satırlarla aynı Pro kapısındadır; Pro olmadan açılmaz, Pro sayfası açılır
-            const nu = !proOk('rows') ? true : !setting('newUi');
-            if (nu && !needPro('rows')) return;
-            store.setPref('set.newUi', nu);
-            c.classList.toggle('on', nu);
-            return renderTab(); // sol menü ve ana sayfa hemen yenilenir
-          }
           const pk = c.dataset.k === 'trailerAuto' || c.dataset.k === 'trailerFind' ? 'trailer' : '';
           const on = pk && !proOk(pk) ? true : !setting(c.dataset.k);
           if (on && pk && !needPro(pk)) return; // Pro olmadan açılmaz: Pro sayfası açılır
           store.setPref('set.' + c.dataset.k, on);
           c.classList.toggle('on', on);
-          if (c.dataset.k === 'showProg' || c.dataset.k === 'epThumbs') applyViewPrefs();
-          S.list && S.list.refreshRows();
         } else if (e.target.id === 'g-clr') {
           store.clearRecents(sid());
           toast('Son izlenenler temizlendi');
         }
       });
       $('#g-adelay', body).addEventListener('change', (e) => store.setPref('set.autoDelay', normalizeAutoDelay(e.target.value))); // bir sonraki odakta geçerli
-      $('#g-cap', body).addEventListener('change', (e) => {
-        store.setPref('set.caption', applyCaption(e.target.value, document));
-        renderTab(); // ızgara hücre yüksekliği değişti: liste yeniden kurulur
-      });
-      $('#g-rcap', body).addEventListener('change', (e) => {
-        store.setPref('set.rowCap', normalizeRowCap(e.target.value));
-        renderTab(); // satırlar yeniden kurulur
-      });
-      $('#g-cord', body).addEventListener('change', (e) => {
-        store.setPref('set.catOrder', normalizeCatOrder(e.target.value));
-        renderTab(); // kategoriler yeni sırayla yeniden kurulur
-      });
-      $('#g-mv', body).addEventListener('change', (e) => {
-        if ((e.target.value === 'rows' || e.target.value === 'hero') && !needPro('rows')) {
-          e.target.value = store.pref('set.mvView', 'auto');
-          return;
-        }
-        store.setPref('set.mvView', MV_VIEWS.some(([k]) => k === e.target.value) ? e.target.value : 'auto');
-        renderTab(); // satırlar ↔ ızgara: görünüm baştan kurulur
-      });
-      $('#g-lite', body).addEventListener('change', (e) => {
-        store.setPref('set.lite', normalizeLite(e.target.value));
-        applyLiteMode();
-      });
       $('#g-lang', body).addEventListener('change', (e) => {
         store.setPref('set.lang', normalizeLang(e.target.value));
         toast('Dil değiştiriliyor…', 1500);
         setTimeout(() => location.reload(), 350); // metinler baştan çizilir; Türkçe'ye dönüş için yeniden yükleme gerekir
-      });
-      $('#g-tv', body).addEventListener('change', (e) => {
-        store.setPref('set.tvmode', normalizeTvMode(e.target.value));
-        applyTvMode();
       });
       const gtvmv = $('#g-tvmv', body);
       if (gtvmv) gtvmv.addEventListener('change', (e) => {
         store.setPref(TV_MOVIE_ROW_KEY, normalizeTvMovieRow(e.target.value));
         syncWatchNext(true); // TV ana ekranındaki film satırı hemen güncellenir
       });
-      $('#g-hord', body).addEventListener('click', () => homeOrderSheet());
       $('#g-lock', body).addEventListener('click', () => lockSheet());
       $('#g-bk', body).addEventListener('click', () => backupSheet());
       $('#g-dev', body).addEventListener('click', async () => toast((await copyText(fmtDeviceId(deviceId(store)))) ? 'Cihaz kimliği kopyalandı' : 'Kopyalanamadı'));
       $('#g-rep', body).addEventListener('click', () => reportSheet());
       $('#g-lim', body).addEventListener('change', (e) => store.setPref('set.recentLimit', Number(e.target.value)));
-      $('#g-fs', body).addEventListener('change', (e) => {
-        store.setPref('set.fontScale', Number(e.target.value));
-        applyFontScale();
-        renderTab(); // sabit yükseklikli listeler yeni ölçüyle yeniden kurulur
-      });
     },
   });
 }
@@ -9330,6 +9283,7 @@ function afterSync() {
   }
   if (S.source) S.prog = store.progressAll(S.source.id);
   rerenderKeepingList();
+  syncWatchNext(false, { ask: true }); // telefondan gelen favoriler TV ana ekranındaki satırlara da düşer
 }
 
 // Medya merkezindeki dosyanın TV'nin açabileceği adresi: telefondaki dosya (content://) telefon tarafından yerel ağda yayına açılır
@@ -9617,7 +9571,7 @@ async function toggleCatLock(kind, id) {
 }
 
 // Ana ekran bölümlerinin sırası: bölümler yukarı/aşağı ya da en üste taşınır; ana ekran bir sonraki açılışta (ya da şu an açıksa hemen) yeni sırayla çizilir.
-function homeOrderSheet() {
+function homeOrderSheet(onChange = () => {}) {
   const ui = nuiOn() ? 'nui' : 'classic'; // yeni arayüzün ana sayfasının kendi bölümleri ve sırası vardır
   const key = homeOrderKey(ui);
   const order = () => normalizeOrder(store.pref(key, []), ui);
@@ -9636,6 +9590,7 @@ function homeOrderSheet() {
       const save = (list) => {
         store.setPref(key, list);
         draw();
+        onChange();
         if (S.tab === 'home') renderTab();
       };
       box.addEventListener('click', (e) => {
@@ -9889,7 +9844,7 @@ function syncSoftAudio() {
 syncSoftAudio();
 function applyAutoFrameRate() {
   if (nativePlugin && nativePlugin.setAutoFrameRate) {
-    nativePlugin.setAutoFrameRate({ on: !!store.pref('set.autoFrameRate', false) }).catch(() => toast('Otomatik kare hızı uygulanamadı', 2500));
+    nativePlugin.setAutoFrameRate({ on: setting('autoFrameRate') }).catch(() => toast('Otomatik kare hızı uygulanamadı', 2500));
   }
 }
 applyAutoFrameRate();

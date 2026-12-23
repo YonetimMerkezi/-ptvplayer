@@ -1,13 +1,19 @@
 // Yenilikler: en yeni üstte. id her sürümde bir artar; güncellemeden sonra görülmemiş kayıtlar bir kez gösterilir.
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
+  { id: 329, title: 'Favoriler TV ana ekranında, ayarlar tek yerde', items: [
+    'Android TV ana ekranına “Favori filmler” ve “Favori diziler” satırları geldi.',
+    'Yeni satır için TV bir kez izin sorar; onaylayınca ana ekranda görünür.',
+    'Tema, düzen, yazı, odak rengi ve animasyon ayarları “Arayüz ve görünüm” sayfasında toplandı.',
+    'Aynı işi yapan ya da etkisi olmayan ayarlar kaldırıldı.',
+  ] },
   { id: 328, title: 'TV’de akıcı menüler, kumandayla favori', items: [
     'TV’de menüler arası geçiş ve odak hızlandı; “Bugün” sayfası artık donmaz.',
     'Kanal, film ya da dizide Tamam’ı basılı tutun: “Favorilere ekle”.',
     'Filmler ve Diziler’e de “Favoriler” satırı geldi.',
     'Kumandanın Geri tuşu açık sayfayı kapatır; uygulamadan çıkmadan önce sorar.',
     'Canlı TV, Filmler ve Diziler büyük listelerde daha hızlı açılır.',
-    'Rehbere 24 kanal eklendi; spor sayfasında eksik maçlar geri geldi.',
+    'Rehbere yeni bir kaynak eklendi; spor sayfasında eksik maçlar geri geldi.',
     'Yavaş ya da kapalı veri kaynağı beklenmez, yedeği hemen denenir.',
   ] },
   { id: 327, title: 'TiviMate tarzı Canlı TV daha hızlı', items: [

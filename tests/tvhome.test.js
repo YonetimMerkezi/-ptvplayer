@@ -65,24 +65,28 @@ test('deepLink: dizi sayfası ve ayrıntı (view) bayrağı gidiş dönüş yapa
   assert.equal(parseDeepLink('iptvpro://play?kind=series&id=1&view=0').view, undefined);
 });
 
-test('homeRowsPayload: üç satır sırayla, film ve dizi ayrıntıya, kanal yayına gider', () => {
+test('homeRowsPayload: satırlar sırayla, film ve dizi (yeni ya da favori) ayrıntıya, kanal yayına gider', () => {
   const rows = homeRowsPayload({
     movies: [{ id: 'm1', title: 'Film 1', poster: 'http://x/1.jpg' }],
     series: [{ id: 's1', title: 'Dizi 1', poster: '' }],
     live: [{ id: 'c1', title: 'Kanal 1', poster: 'http://x/c.png' }],
+    favMovies: [{ id: 'm2', title: 'Film 2', poster: 'http://x/2.jpg' }],
+    favSeries: [{ id: 's2', title: 'Dizi 2', poster: '' }],
   }, 'SRC');
-  assert.deepEqual(rows.map((r) => r.key), ['movies', 'series', 'live']);
-  assert.deepEqual(rows.map((r) => r.title), ['Yeni eklenen filmler', 'Yeni eklenen diziler', 'Favori kanallar']);
-  const [m, s, l] = rows.map((r) => parseDeepLink(r.items[0].uri));
+  assert.deepEqual(rows.map((r) => r.key), ['movies', 'series', 'live', 'favMovies', 'favSeries']);
+  assert.deepEqual(rows.map((r) => r.title), ['Yeni eklenen filmler', 'Yeni eklenen diziler', 'Favori kanallar', 'Favori filmler', 'Favori diziler']);
+  const [m, s, l, fm, fs] = rows.map((r) => parseDeepLink(r.items[0].uri));
   assert.deepEqual([m.kind, m.view, m.src, m.id], ['movie', true, 'SRC', 'm1']);
   assert.deepEqual([s.kind, s.view, s.id], ['series', true, 's1']);
   assert.deepEqual([l.kind, l.view, l.id], ['live', undefined, 'c1']);
+  assert.deepEqual([fm.kind, fm.view, fm.id], ['movie', true, 'm2']);
+  assert.deepEqual([fs.kind, fs.view, fs.id], ['series', true, 's2']);
   assert.equal(rows[0].items[0].poster, 'http://x/1.jpg');
 });
 
 test('homeRowsPayload: İngilizce adlar, boş/eksik girdi, kimliksiz kart ve sınır', () => {
-  assert.deepEqual(homeRowsPayload({}, 'S', 'en').map((r) => r.title), ['Newly added movies', 'Newly added series', 'Favorite channels']);
-  assert.deepEqual(homeRowsPayload(undefined, 'S').map((r) => r.items.length), [0, 0, 0]);
+  assert.deepEqual(homeRowsPayload({}, 'S', 'en').map((r) => r.title), ['Newly added movies', 'Newly added series', 'Favorite channels', 'Favorite movies', 'Favorite series']);
+  assert.deepEqual(homeRowsPayload(undefined, 'S').map((r) => r.items.length), [0, 0, 0, 0, 0]);
   const many = Array.from({ length: 30 }, (_, i) => ({ id: i, title: 'F' + i }));
   const r = homeRowsPayload({ movies: [...many, null, { title: 'kimliksiz' }, { id: 'x' }] }, 'S');
   assert.equal(r[0].items.length, HOME_ROW_LIMIT);
@@ -92,7 +96,7 @@ test('homeRowsPayload: İngilizce adlar, boş/eksik girdi, kimliksiz kart ve sı
 
 test('homeRowsPayload: film satırı sağlayıcı kategorisinden doluysa satır o kategorinin adını alır, öteki satırlar değişmez', () => {
   const rows = { movies: [{ id: 'm1', title: 'F' }] };
-  assert.deepEqual(homeRowsPayload(rows, 'S', 'tr', { moviesTitle: 'TR | VİZYON FİLMLERİ' }).map((r) => r.title), ['TR | VİZYON FİLMLERİ', 'Yeni eklenen diziler', 'Favori kanallar']);
+  assert.deepEqual(homeRowsPayload(rows, 'S', 'tr', { moviesTitle: 'TR | VİZYON FİLMLERİ' }).map((r) => r.title), ['TR | VİZYON FİLMLERİ', 'Yeni eklenen diziler', 'Favori kanallar', 'Favori filmler', 'Favori diziler']);
   assert.equal(homeRowsPayload(rows, 'S', 'en', { moviesTitle: 'Vizyon Filmleri' })[0].title, 'Vizyon Filmleri', 'kategori adı çevrilmez');
   assert.equal(homeRowsPayload(rows, 'S', 'tr', { moviesTitle: '' })[0].title, 'Yeni eklenen filmler');
   assert.equal(homeRowsPayload(rows, 'S', 'tr')[0].title, 'Yeni eklenen filmler');

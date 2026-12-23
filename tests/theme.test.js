@@ -128,7 +128,7 @@ test('her temanın kartında gerçek ana ekran görüntüsü var (scripts/theme-
 
 test('tema sayfası: Uygula düğmesi yok, dokununca hemen uygulanır; Pro kilidi uygulamadan önce sorulur', () => {
   const app = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../www/js/app.js'), 'utf8');
-  const sheet = app.slice(app.indexOf('function themeSheet() {'), app.indexOf('function generalSheet() {'));
+  const sheet = app.slice(app.indexOf('function themeSheet('), app.indexOf('function generalSheet() {'));
   assert.ok(sheet.length > 400);
   assert.doesNotMatch(sheet, /theme-apply|>Uygula<|'Uygula'/, 'Uygula düğmesi kalmamalı');
   assert.match(sheet, /needPro\('themes'\)/, 'Pro tema için üyelik sorulmalı');

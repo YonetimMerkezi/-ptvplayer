@@ -49,7 +49,7 @@ test('bağlantı: ana ekran bölümleri kayıtlı sırayla dizilir; ayarlarda s�
   assert.match(app, /from '\.\/home-order\.js'/);
   assert.match(app, /normalizeOrder\(store\.pref\('set\.homeOrder', \[\]\)\)\.map\(\(id\) => sections\[id\] \|\| ''\)\.join\(''\)/, 'bölümler kayıtlı sırayla birleşir');
   for (const id of DEFAULT_ORDER) assert.match(app, new RegExp(`\\b${id}: `), `renderHome bölümü: ${id}`);
-  assert.match(app, /btnRow\('g-hord', 'Bölüm sırası'/);
+  assert.match(app, /btnRow\('ui-ord', 'Ana sayfa bölüm sırası'/);
   assert.match(app, /function homeOrderSheet\(/);
   assert.match(app, /save\(moveSection\(order\(\), row\.dataset\.id, b\.dataset\.m, ui\)\)/);
   assert.match(app, /store\.setPref\(key, list\)/);

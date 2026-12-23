@@ -1,5 +1,5 @@
 // Film ve dizi kategorileri “öne çıkanlar önce” düzeninde: yeni eklenenler ve en çok puan alanlar satırları, sonra yeni/platform/tür sırası, yetişkin en sonda;
-// Genel ayarlar > “Film ve dizi kategori sırası” ile sağlayıcının sırasına dönülür. Tek başına: node tests/e2e/kategori.cjs; run.cjs sonunda da çağrılır.
+// Arayüz ve görünüm › “Kategori sırası” ile sağlayıcının sırasına dönülür. Tek başına: node tests/e2e/kategori.cjs; run.cjs sonunda da çağrılır.
 const path = require('node:path');
 
 async function kategoriSection({ browser, base, mock, ok, sleep }) {
@@ -57,8 +57,8 @@ async function kategoriSection({ browser, base, mock, ok, sleep }) {
   await page.keyboard.press('Escape');
   await page.waitForSelector('.tile.t-set', { timeout: 5000 });
   await page.click('.tile.t-set');
-  await page.waitForSelector('.set-tile[data-set=general]');
-  await page.click('.set-tile[data-set=general]');
+  await page.waitForSelector('.set-tile[data-set=ui]');
+  await page.click('.set-tile[data-set=ui]');
   await page.waitForSelector('#g-cord');
   ok((await page.$$eval('#g-cord option', (o) => o.map((x) => x.value).join())) === 'smart,provider' && (await page.$eval('#g-cord', (s) => s.value)) === 'smart', 'ayar “Film ve dizi kategori sırası”: akıllı (varsayılan) / sağlayıcı');
   await page.selectOption('#g-cord', 'provider');
