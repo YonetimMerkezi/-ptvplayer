@@ -2,6 +2,9 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  330: { title: 'Changing the theme is fixed', items: [
+    'On phones, the app theme page no longer opens behind the settings window.',
+  ] },
   329: { title: 'Favorites on the TV home screen, settings in one place', items: [
     'The Android TV home screen now has Favorite movies and Favorite series rows.',
     'The TV asks once before adding a new row; approve it to see the row.',

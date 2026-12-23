@@ -1112,6 +1112,7 @@ html.tv [tabindex]:focus .mq > .mq-i { animation: mq var(--mqd, 6s) ease-in-out 
 
 /* ---- tam ekran sayfalar (ayrıntı, genel arama, kanal seçici) ---- */
 .pg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; display: flex; flex-direction: column; background: var(--bg-grad) no-repeat, var(--bg); padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); animation: fade 0.15s ease-out; }
+.sheet-back ~ .pg { z-index: 40; } /* pencereden açılan sayfa (ör. Arayüz ve görünüm › Uygulama teması) pencerenin üstünde durur; sonra açılan üstte */
 .pg.over-player { z-index: 70; }
 html.native-playing #sheets .pg:not(.over-player) { visibility: hidden; }
 .pg-bar { display: flex; align-items: center; gap: 6px; min-height: var(--bar-h); padding: 0 8px; flex: none; }

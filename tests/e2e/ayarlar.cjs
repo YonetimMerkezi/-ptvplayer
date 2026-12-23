@@ -56,6 +56,59 @@ async function ayarlarSection({ browser, base, mock, ok, sleep }) {
     await page.click('[data-ui-choice=tm]');
     await sleep(400);
     ok((await pref(page, 'set.tmUi')) === true && !(await has(page, '#g-mv, #g-rcap, [data-k=numbers]')), 'TiviMate tarzı: işe yaramayan satırlar yok');
+    // gerçek dokunuşla: tema sayfası pencerenin üstünde açılır, seçim uygulanır, geri dönünce pencere durur
+    await page.click('#ui-theme');
+    await sleep(500);
+    const pick = await page.evaluate(() => [...document.querySelectorAll('[data-theme-choice]:not(.on):not(.locked)')][0].dataset.themeChoice);
+    await page.click(`[data-theme-choice="${pick}"]`, { timeout: 4000 }).catch(() => {});
+    ok(JSON.stringify(await pref(page, 'set.theme')).includes(pick), `Uygulama teması › Değiştir: sayfa üstte açıldı, dokunulan tema uygulandı (${pick})`);
+    await page.click('.theme-picker-page [data-close]');
+    await sleep(400);
+    ok((await page.$('.theme-picker-page')) === null && (await has(page, '#ui-all')), 'tema sayfasından geri dönünce Arayüz ve görünüm açık');
+    await page.keyboard.press('Escape');
+    await sleep(400);
+    // bütün ayar pencerelerindeki düğmeler: açılan her pencere ya da sayfa görünür olmalı, bir öncekinin arkasında kalmamalı
+    const layers = () => page.evaluate(() => document.querySelectorAll('#sheets > :not(.is-closing)').length);
+    const hidden = [];
+    let opened = 0;
+    for (const set of ['ui', 'general', 'player', 'epg', 'auto', 'profiles', 'kid', 'plans']) {
+      const count = async () => {
+        await page.evaluate((k) => document.querySelector(`.set-tile[data-set="${k}"]`).click(), set);
+        await sleep(350);
+        return page.evaluate(() => { const l = [...document.querySelectorAll('#sheets > :not(.is-closing)')].pop(); return l ? l.querySelectorAll('button.btn, .row, .chk + button').length : 0; });
+      };
+      const shut = async () => {
+        for (let i = 0; i < 6 && (await layers()); i++) {
+          await page.keyboard.press('Escape');
+          await sleep(280);
+        }
+      };
+      const n = Math.min(await count(), 14);
+      await shut();
+      for (let i = 0; i < n; i++) {
+        await count();
+        const before = await layers();
+        const name = await page.evaluate((x) => {
+          const b = [...document.querySelectorAll('#sheets > :not(.is-closing)')].pop().querySelectorAll('button.btn, .row, .chk + button')[x];
+          const t = b ? (b.textContent || '').trim() : '';
+          if (!b || /sil|temizle|sıfırla|kaldır|gönder|geri yükle|yenile/i.test(t)) return '';
+          b.click();
+          return t || '?';
+        }, i);
+        await sleep(400);
+        if (name && (await layers()) > before) {
+          opened++;
+          const top = await page.evaluate(() => {
+            const l = [...document.querySelectorAll('#sheets > :not(.is-closing)')].pop();
+            const r = (l.querySelector('.sheet') || l).getBoundingClientRect();
+            return [0.15, 0.5, 0.85].every((f) => { const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * f); return e && l.contains(e); });
+          });
+          if (!top) hidden.push(`${set} › ${name}`);
+        }
+        await shut();
+      }
+    }
+    ok(opened > 5 && !hidden.length, `ayarlardan açılan ${opened} pencere/sayfanın hepsi üstte; arkada kalan: ${hidden.join(', ') || 'yok'}`);
     ok(errs.length === 0, 'telefon: sayfa hatası yok ' + errs.join(' | '));
     await ctx.close();
   }

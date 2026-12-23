@@ -1,6 +1,9 @@
 // Yenilikler: en yeni üstte. id her sürümde bir artar; güncellemeden sonra görülmemiş kayıtlar bir kez gösterilir.
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
+  { id: 330, title: 'Tema değiştirme düzeltildi', items: [
+    'Telefonda “Uygulama teması › Değiştir” sayfası artık pencerenin arkasında kalmıyor.',
+  ] },
   { id: 329, title: 'Favoriler TV ana ekranında, ayarlar tek yerde', items: [
     'Android TV ana ekranına “Favori filmler” ve “Favori diziler” satırları geldi.',
     'Yeni satır için TV bir kez izin sorar; onaylayınca ana ekranda görünür.',
