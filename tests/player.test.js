@@ -501,3 +501,17 @@ test('olay kaydı: sınırlı uzunlukta, aynı satır art arda yazılmaz, yeni a
   await p.open(live, [T('b', 'ts')]);
   assert.deepEqual(p.state().log.map((e) => e.text), ['açılıyor · adres 1/1 · MPEG-TS'], 'yeni açılışta kayıt sıfırlanır');
 });
+
+test('çözücü bildirimi olay kaydına yazılır, yayın durumunu değiştirmez; donma hatasında kare akışı görünür', async () => {
+  const { p, calls } = setup();
+  await p.open(live, [T('a')]);
+  p.handle({ type: 'state', state: 'playing' });
+  const n = calls.length;
+  p.handle({ type: 'note', text: 'çözücü 5 karede durdu → çözücü yolu: yalın ayar' });
+  p.handle({ type: 'note', text: '' });
+  assert.equal(p.state().status, 'playing');
+  assert.equal(calls.length, n, 'yeniden bağlanma başlamaz');
+  assert.equal(p.state().log.at(-1).text, 'çözücü 5 karede durdu → çözücü yolu: yalın ayar');
+  p.handle({ type: 'error', message: 'Görüntü donuyor', frozen: true, rendered: 5, flow: 'giren 48 · çıkan 5', decoder: 'OMX.x' });
+  assert.ok(p.state().log.some((e) => e.text === 'hata: Görüntü donuyor (çizilen kare 5 · giren 48 · çıkan 5 · çözücü OMX.x)'));
+});

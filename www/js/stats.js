@@ -1,5 +1,6 @@
 // Oynatıcı "Yayın bilgisi": motordan gelen ham ölçümleri okunur satırlara çevirir (saf mantık).
 // Ham ölçüm (hepsi isteğe bağlı): { bufferMs, width, height, fps, videoBps, audioBps, bandwidthBps, videoCodec, audioCodec, videoMime, audioMime, dropped, rendered,
+//   interlaced (geçmeli), path (Amlogic çözücü yolu), flow (çözücüye giren/çıkan kare), layer ('direct' | 'ui'),
 //   audioRate, audioChannels, audioDecoder, audioUnderruns, audioGapMs }
 
 // 4_500_000 → "4,5 Mb/sn"; 640_000 → "640 kb/sn"
@@ -94,7 +95,7 @@ export function statsRows(st, raw) {
   }
   if (r.width > 0 && r.height > 0) {
     const codec = codecName(r.videoCodec, r.videoMime);
-    rows.push({ k: 'Görüntü', v: [`${r.width}×${r.height}`, r.fps > 0 ? `${Math.round(r.fps)} k/sn` : '', codec].filter(Boolean).join(' · ') });
+    rows.push({ k: 'Görüntü', v: [`${r.width}×${r.height}${r.interlaced ? 'i' : ''}`, r.fps > 0 ? `${Math.round(r.fps)} k/sn` : '', codec].filter(Boolean).join(' · ') });
   }
   const vb = fmtBps(r.videoBps);
   const ab = fmtBps(r.audioBps);
@@ -110,7 +111,9 @@ export function statsRows(st, raw) {
     const total = (r.rendered || 0) + r.dropped;
     rows.push({ k: 'Düşen kare', v: r.dropped + (total > 0 ? ` (%${((r.dropped / total) * 100).toFixed(1).replace('.', ',')})` : ''), level: r.dropped > 30 ? 'low' : '' });
   }
-  if (r.decoder) rows.push({ k: 'Çözücü', v: `${r.decoder} · ${isSoftwareDecoder(r.decoder) ? 'yazılım' : 'donanım'}` });
+  if (r.decoder) rows.push({ k: 'Çözücü', v: [r.decoder, isSoftwareDecoder(r.decoder) ? 'yazılım' : 'donanım', r.path ? `yol: ${r.path}` : ''].filter(Boolean).join(' · ') });
+  if (r.flow) rows.push({ k: 'Kare akışı', v: `${r.flow} · çizilen ${r.rendered || 0}` });
+  if (r.layer) rows.push({ k: 'Ekran katmanı', v: r.layer === 'direct' ? 'Doğrudan (video katmanı)' : 'Arayüz katmanı' });
   if (r.audioDecoder) rows.push({ k: 'Ses çözücü', v: `${r.audioDecoder} · ${isSoftwareDecoder(r.audioDecoder) ? 'yazılım' : 'donanım'}` });
   // Ses hattı boşalma sayısı: sıfır dışında bir değer cızırtı/kesilmenin nedenidir (çözücü ya da işlemci yetişemiyor, ağ besleyemiyor)
   if (Number.isFinite(r.audioUnderruns) && r.audioUnderruns >= 0) {

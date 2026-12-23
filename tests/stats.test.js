@@ -107,3 +107,16 @@ test('ses: biçim satırı (kodek · örnekleme · kanal), ses çözücüsü ve 
   assert.equal(fmtRate(0), '');
   assert.deepEqual([1, 2, 6, 8, 4, 0].map(channelLabel), ['mono', 'stereo', '5.1', '7.1', '4 ch', '']);
 });
+
+test('satırlar: geçmeli yayın "1080i", çözücü yolu, kare akışı ve ekran katmanı yalnız bildirildiyse görünür', () => {
+  const st = { status: 'playing', live: true, targets: [{ url: 'http://a.b/1.m3u8', mime: 'hls' }], idx: 0 };
+  const v = (raw, k) => (statsRows(st, raw).find((r) => r.k === k) || {}).v;
+  const raw = { width: 1920, height: 1080, interlaced: true, fps: 25, videoMime: 'video/avc', decoder: 'OMX.amlogic.avc.decoder.awesome2', path: 'boyut sıfırlama', flow: 'giren 48 · çıkan 5', rendered: 5, dropped: 0, layer: 'direct' };
+  assert.equal(v(raw, 'Görüntü'), '1920×1080i · 25 k/sn · H.264');
+  assert.equal(v(raw, 'Çözücü'), 'OMX.amlogic.avc.decoder.awesome2 · donanım · yol: boyut sıfırlama');
+  assert.equal(v(raw, 'Kare akışı'), 'giren 48 · çıkan 5 · çizilen 5');
+  assert.equal(v(raw, 'Ekran katmanı'), 'Doğrudan (video katmanı)');
+  assert.equal(v({ width: 1280, height: 720 }, 'Görüntü'), '1280×720');
+  assert.equal(v({ width: 1280, height: 720 }, 'Kare akışı'), undefined);
+  assert.equal(v({}, 'Ekran katmanı'), undefined);
+});

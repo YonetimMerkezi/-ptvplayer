@@ -63,6 +63,8 @@ import androidx.media3.exoplayer.audio.AudioSink;
 import androidx.media3.exoplayer.audio.DefaultAudioSink;
 import androidx.media3.exoplayer.mediacodec.MediaCodecInfo;
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
+import androidx.media3.exoplayer.mediacodec.MediaCodecUtil;
+import androidx.media3.exoplayer.video.MediaCodecVideoRenderer;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.video.VideoRendererEventListener;
@@ -201,6 +203,20 @@ public class IptvPlayerPlugin extends Plugin {
     private long vwRendered = -1;
     private static final long VIDEO_FIRST_MS = 9000; // oynuyor göründükten sonra ilk kare bu sürede çizilmezse
     private static final long VIDEO_FREEZE_MS = 7000; // kareler bu kadar süre hiç ilerlemezse
+    // Amlogic çözücü yolları (LiveVideoRenderer): birkaç kare sonra duran çözücü kısa sürede anlaşılır, sıradaki yol aynı yayında denenir, çalışan hatırlanır.
+    private static final long AML_FIRST_MS = 5000;
+    private static final long AML_STUCK_MS = 2500;
+    private static final int STUCK_FRAMES = 30; // bundan az kare çizip durduysa yayın değil çözücü takılmıştır
+    private static final int GOOD_FRAMES = 100; // bu kadar kare çizildiyse yol çalışıyordur
+    private static final String DECODER_PREFS = "iptv_decoder";
+    private static final String[] PATH_NAMES = {"standart", "boyut sıfırlama", "yalın ayar", "yazılım çözücü"};
+    private final java.util.concurrent.atomic.AtomicIntegerArray decPath = new java.util.concurrent.atomic.AtomicIntegerArray(LiveVideoRenderer.KINDS);
+    private boolean decPathRead = false;
+    private int pathFrom = 0;    // bu yayında ilk denenen yol
+    private int pathTried = 0;   // bu yayında ondan sonra denenen yol sayısı
+    private boolean pathKept = true; // çalışan yol yazıldı (ya da değişmedi)
+    private volatile LiveVideoRenderer videoRenderer; // ana oynatıcının görüntü çözücü katmanı
+    private double videoFps = 0; // zaman damgalarından ölçülen gerçek kare hızı
     // Telefondan TV'ye oynatma (alıcı): durum anlık görüntüsü ana iş parçacığında güncellenir, sunucu iş parçacığı okur.
     private CastServer cast;
     private volatile boolean castActive = false;
@@ -533,7 +549,7 @@ public class IptvPlayerPlugin extends Plugin {
     private void checkDecoderLimit(VideoSize size) {
         if (player == null || size == null || size.width <= 0 || size.height <= 0 || curUrl.equals(limitUrl)) return;
         Format f = player.getVideoFormat();
-        double fps = f != null && f.frameRate > 0 ? f.frameRate : 0;
+        double fps = videoFps > 0 ? videoFps : f != null && f.frameRate > 0 ? f.frameRate : 0;
         if (hardwareDecodes(f != null ? f.sampleMimeType : null, size.width, size.height, fps)) return;
         limitUrl = curUrl;
         JSObject o = new JSObject();
@@ -679,6 +695,12 @@ public class IptvPlayerPlugin extends Plugin {
             StreamSniff.reset(); // önceki yayının biçim bilgisi yeni yayına karışmasın
         }
         if (!keepRec) compat = false; // başka yayına geçildi: uyumlu mod bu yayın içindi
+        if (!keepRec) { // çözücü yolları yeni yayında baştan denenebilir
+            pathTried = 0;
+            pathKept = true;
+        }
+        readPaths();
+        if (playerView != null && viewDirect != wantDirect()) dropView(); // ekran katmanı ayarı değişti
         if (compatReq) compat = true;
         activePerformance = resolvePerformanceProfile(performanceMode);
         String effectiveBuffer = "low".equals(activePerformance) ? "fast" : "balanced".equals(activePerformance) ? "normal" : buffer;
@@ -713,6 +735,7 @@ public class IptvPlayerPlugin extends Plugin {
         ensureView();
         vwAt = -1;
         vwRendered = -1;
+        videoFps = 0;
         curUrl = url;
         lastMime = mime;
         lastHeaders = headers;
@@ -841,6 +864,7 @@ public class IptvPlayerPlugin extends Plugin {
             @Override
             public void onPlayerError(PlaybackException error) {
                 if (player == null) return; // yayın durduruldu, oynatıcı kapanıyor
+                if (!pathKept && error.errorCode >= 4000 && error.errorCode < 5000 && nextPath("çözücü açılamadı (" + error.getErrorCodeName() + ")")) return;
                 JSObject o = new JSObject();
                 o.put("message", error.getErrorCodeName());
                 o.put("code", error.errorCode);
@@ -909,7 +933,8 @@ public class IptvPlayerPlugin extends Plugin {
             delayProc = proc;
             nightProc = night;
             dialogProc = dialog;
-            eb = new ExoPlayer.Builder(getContext(), new IptvRenderersFactory(getContext()) {
+            final LiveVideoRenderer.Host host = audioFocus ? decoderHost : null; // yalnız ana oynatıcı
+            eb = new ExoPlayer.Builder(getContext(), new IptvRenderersFactory(getContext(), host) {
                 @Override
                 protected AudioSink buildAudioSink(Context context, boolean enableFloatOutput, boolean enableAudioTrackPlaybackParams) {
                     return new DefaultAudioSink.Builder()
@@ -920,7 +945,7 @@ public class IptvPlayerPlugin extends Plugin {
                 }
             }.setEnableDecoderFallback(true).setMediaCodecSelector(selector).setExtensionRendererMode(extMode));
         } else {
-            eb = new ExoPlayer.Builder(getContext(), new IptvRenderersFactory(getContext()).setEnableDecoderFallback(true).setMediaCodecSelector(selector).setExtensionRendererMode(extMode));
+            eb = new ExoPlayer.Builder(getContext(), new IptvRenderersFactory(getContext(), audioFocus ? decoderHost : null).setEnableDecoderFallback(true).setMediaCodecSelector(selector).setExtensionRendererMode(extMode));
         }
         return eb
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(base, extractors))
@@ -950,12 +975,34 @@ public class IptvPlayerPlugin extends Plugin {
         return item.build();
     }
 
+    // Ekran katmanı. TV'de görüntü doğrudan cihazın video katmanına verilir (SurfaceView): 4K tam çözünürlükte çizilir, geçmeli yayın orada düzeltilir, kareler
+    // arayüzün çizimini beklemez. Eskiden her cihazda arayüzün içinden geçiyordu (TextureView); telefonda öyle kalır (küçük pencere hareketleri için).
+    private volatile boolean uiLayer = false; // ayar: TV'de de eski katman
+    private boolean viewDirect = false;
+
+    private boolean wantDirect() {
+        return !uiLayer && tvDevice(getContext());
+    }
+
+    @PluginMethod
+    public void setVideoLayer(final PluginCall call) {
+        uiLayer = call.getData().optBoolean("ui", false); // bir sonraki açılışta geçerli
+        call.resolve();
+    }
+
+    private void dropView() {
+        releasePlayer();
+        ((ViewGroup) playerView.getParent()).removeView(playerView);
+        playerView = null;
+    }
+
     private void ensureView() {
         if (playerView != null) return;
         Activity a = getActivity();
         WebView web = getBridge().getWebView();
         ViewGroup parent = (ViewGroup) web.getParent();
-        playerView = (PlayerView) LayoutInflater.from(a).inflate(R.layout.iptv_player_view, parent, false);
+        viewDirect = wantDirect();
+        playerView = (PlayerView) LayoutInflater.from(a).inflate(viewDirect ? R.layout.iptv_player_direct : R.layout.iptv_player_view, parent, false);
         parent.addView(playerView, 0); // WebView'in altında
         playerView.setResizeMode(resizeModeWanted); // açılıştan önce seçilen kip (Sığdır/Yakınlaştır/Doldur) ilk yayında da geçerli
         web.setBackgroundColor(Color.TRANSPARENT);
@@ -1366,16 +1413,110 @@ public class IptvPlayerPlugin extends Plugin {
     // Eklenti çözücüler (FFmpeg) yalnız SES için yüklenir. Jellyfin paketindeki deneysel FFmpeg VİDEO çözücüsü (ExperimentalFfmpegVideoRenderer),
     // Media3 1.3.1'de olmayan RendererCapabilities.create(int) yöntemini çağırır ve parça seçiminde uygulamayı düşürür (NoSuchMethodError);
     // bu yüzden video her zaman cihazın kendi çözücüsüyle çalar.
-    private static class IptvRenderersFactory extends DefaultRenderersFactory {
-        IptvRenderersFactory(Context context) {
+    private class IptvRenderersFactory extends DefaultRenderersFactory {
+        private final LiveVideoRenderer.Host host; // ana oynatıcıda; çoklu ekran kutularında null
+
+        IptvRenderersFactory(Context context, LiveVideoRenderer.Host host) {
             super(context);
+            this.host = host;
         }
 
+        // Görüntü her zaman cihazın çözücüsüyle; ana oynatıcıda LiveVideoRenderer (Media3 çözücüsü + Amlogic yolları). Eklentinin görüntü çözücüsü yüklenmez.
         @Override
         protected void buildVideoRenderers(Context context, int extensionRendererMode, MediaCodecSelector mediaCodecSelector, boolean enableDecoderFallback,
                                            Handler eventHandler, VideoRendererEventListener eventListener, long allowedVideoJoiningTimeMs, ArrayList<Renderer> out) {
-            super.buildVideoRenderers(context, EXTENSION_RENDERER_MODE_OFF, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, allowedVideoJoiningTimeMs, out);
+            if (host == null) {
+                super.buildVideoRenderers(context, EXTENSION_RENDERER_MODE_OFF, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, allowedVideoJoiningTimeMs, out);
+                return;
+            }
+            videoRenderer = new LiveVideoRenderer(new MediaCodecVideoRenderer.Builder(context)
+                    .setCodecAdapterFactory(getCodecAdapterFactory())
+                    .setMediaCodecSelector(mediaCodecSelector)
+                    .setAllowedJoiningTimeMs(allowedVideoJoiningTimeMs)
+                    .setEnableDecoderFallback(enableDecoderFallback)
+                    .setEventHandler(eventHandler)
+                    .setEventListener(eventListener)
+                    .setMaxDroppedFramesToNotify(MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY), host);
+            out.add(videoRenderer);
         }
+    }
+
+    private final LiveVideoRenderer.Host decoderHost = new LiveVideoRenderer.Host() {
+        @Override
+        public int pathFor(int kind) {
+            return decPath.get(kind);
+        }
+
+        @Override
+        public void onRate(LiveVideoRenderer r, Format format, double fps) {
+            main.post(() -> {
+                if (player == null || r != videoRenderer) return;
+                videoFps = fps;
+                checkDecoderLimit(player.getVideoSize()); // gerçek hız bilinince cihazın sınırı yeniden denetlenir
+            });
+        }
+    };
+
+    private void readPaths() {
+        if (decPathRead) return;
+        decPathRead = true;
+        SharedPreferences sp = getContext().getSharedPreferences(DECODER_PREFS, Context.MODE_PRIVATE);
+        for (int k = 0; k < LiveVideoRenderer.KINDS; k++) decPath.set(k, Math.max(0, Math.min(LiveVideoRenderer.PATHS - 1, sp.getInt("path" + k, 0))));
+    }
+
+    private void keepPath(int kind) {
+        pathKept = true;
+        getContext().getSharedPreferences(DECODER_PREFS, Context.MODE_PRIVATE).edit().putInt("path" + kind, decPath.get(kind)).apply();
+        decoderNote("çözücü yolu çalıştı: " + PATH_NAMES[decPath.get(kind)]);
+    }
+
+    // Yayın bilgisindeki olay kaydına satır ekler
+    private void decoderNote(String text) {
+        JSObject o = new JSObject();
+        o.put("text", text);
+        notifyListeners("decoderNote", o);
+    }
+
+    private static boolean softwareAvc() {
+        try {
+            for (MediaCodecInfo i : MediaCodecUtil.getDecoderInfos(MimeTypes.VIDEO_H264, false, false)) if (i.softwareOnly) return true;
+        } catch (MediaCodecUtil.DecoderQueryException ignored) {
+            // liste okunamadı: yok sayılır
+        }
+        return false;
+    }
+
+    // Amlogic çözücüsü takıldı: aynı yayın sıradaki çözücü yoluyla hemen yeniden kurulur. Hepsi denendiyse false (JS yeniden bağlanma sırası işler).
+    private boolean nextPath(String why) {
+        LiveVideoRenderer lv = videoRenderer;
+        if (lv == null || player == null || curUrl.isEmpty()) return false;
+        final int kind = lv.kind();
+        if (pathTried == 0) pathFrom = decPath.get(kind);
+        while (pathTried < LiveVideoRenderer.PATHS - 1) {
+            pathTried++;
+            int next = (pathFrom + pathTried) % LiveVideoRenderer.PATHS;
+            if (next == LiveVideoRenderer.PATH_PLAIN && Build.VERSION.SDK_INT < 29) continue;
+            if (next == LiveVideoRenderer.PATH_SOFT && kind == LiveVideoRenderer.KIND_UHD) continue; // 4K'ya yazılım çözücü yetişemez
+            if (next == LiveVideoRenderer.PATH_SOFT && !softwareAvc()) {
+                decoderNote("cihazda yazılım çözücü yok");
+                continue;
+            }
+            decPath.set(kind, next);
+            pathKept = false;
+            decoderNote(why + " → çözücü yolu: " + PATH_NAMES[next]);
+            final long pos = (lastLive || player.isCurrentMediaItemLive()) ? 0L : Math.max(0L, player.getCurrentPosition());
+            final String url = curUrl;
+            main.post(() -> { // bildirimin içinde oynatıcı bırakılmaz
+                if (player != null && url.equals(curUrl)) startPlayback(curUrl, lastMime, pos, lastHeaders, lastBuffer, true, lastLive, false);
+            });
+            return true;
+        }
+        if (!pathKept) {
+            decPath.set(kind, pathFrom);
+            pathKept = true;
+            decoderNote("çözücü yollarının hiçbiri çalışmadı");
+        }
+        return false;
     }
 
     // Video için yazılım çözücüleri donanım çözücülerinin önüne alır (sıralama kendi içinde korunur); ses ve diğer türler değişmez.
@@ -1509,7 +1650,7 @@ public class IptvPlayerPlugin extends Plugin {
         if (surface == null || !surface.isValid()) return;
         float fps = 0f;
         if (autoFrameRate && player != null && player.getVideoFormat() != null) {
-            fps = player.getVideoFormat().frameRate;
+            fps = videoFps > 0 ? (float) videoFps : player.getVideoFormat().frameRate;
             if (!(fps > 0f) || fps > 120f) fps = 0f;
         }
         surface.setFrameRate(fps, fps > 0f ? Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE : Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
@@ -1910,7 +2051,9 @@ public class IptvPlayerPlugin extends Plugin {
                             o.put("width", v.width);
                             o.put("height", v.height);
                         }
-                        if (v.frameRate > 0) o.put("fps", Math.round(v.frameRate * 10f) / 10.0);
+                        double rate = videoFps > 0 ? videoFps : v.frameRate; // canlıda biçim bilgisinde yazmaz, ölçülür
+                        if (rate > 0) o.put("fps", Math.round(rate * 10) / 10.0);
+                        if (LiveVideoRenderer.isInterlaced(v)) o.put("interlaced", true);
                         if (v.bitrate > 0) o.put("videoBps", v.bitrate);
                         if (v.sampleMimeType != null) o.put("videoMime", v.sampleMimeType);
                         if (v.codecs != null) o.put("videoCodec", v.codecs);
@@ -1932,6 +2075,12 @@ public class IptvPlayerPlugin extends Plugin {
                         o.put("dropped", dc.droppedBufferCount);
                         o.put("rendered", dc.renderedOutputBufferCount);
                     }
+                    LiveVideoRenderer lv = videoRenderer;
+                    if (lv != null) {
+                        o.put("flow", lv.flow());
+                        if (LiveVideoRenderer.isAmlogic(videoDecoder) && decPath.get(lv.kind()) != 0) o.put("path", PATH_NAMES[decPath.get(lv.kind())]);
+                    }
+                    if (playerView != null) o.put("layer", viewDirect ? "direct" : "ui");
                     o.put("compat", compat);
                     if (!videoDecoder.isEmpty()) o.put("decoder", videoDecoder);
                     long bw = DefaultBandwidthMeter.getSingletonInstance(getContext()).getBitrateEstimate();
@@ -2372,19 +2521,25 @@ public class IptvPlayerPlugin extends Plugin {
         dc.ensureUpdated();
         long r = dc.renderedOutputBufferCount;
         long t = SystemClock.elapsedRealtime();
+        final LiveVideoRenderer lv = videoRenderer;
         if (vwAt < 0 || r != vwRendered) {
             vwAt = t;
             vwRendered = r;
+            if (!pathKept && lv != null && r >= GOOD_FRAMES) keepPath(lv.kind());
             return;
         }
-        if (t - vwAt < (r == 0 ? VIDEO_FIRST_MS : VIDEO_FREEZE_MS)) return;
+        final boolean aml = lv != null && r < STUCK_FRAMES && LiveVideoRenderer.isAmlogic(videoDecoder);
+        if (t - vwAt < (r == 0 ? (aml ? AML_FIRST_MS : VIDEO_FIRST_MS) : aml ? AML_STUCK_MS : VIDEO_FREEZE_MS)) return;
         vwAt = -1;
+        final String flow = lv == null ? "" : lv.flow();
+        if ((aml || !pathKept) && nextPath("çözücü " + r + " karede durdu (" + flow + ")")) return;
         compat = true;
         JSObject o = new JSObject();
         o.put("message", "VIDEO_FROZEN");
         o.put("code", -2);
         o.put("rendered", r);
         o.put("frozen", true); // JS yeniden bağlanma yöneticisi uyumlu mod/alternatif adres sırasını uygulasın
+        if (!flow.isEmpty()) o.put("flow", flow);
         if (!videoDecoder.isEmpty()) o.put("decoder", videoDecoder);
         notifyListeners("error", o);
     }

@@ -221,8 +221,8 @@ test('menü gezinmesi: açılışta ve bölüm seçilince odak menüde; içerikt
   assert.match(app, /function menuBack\(\) \{\n\s+if \(heroPvCtl\.cine\) \{\n[^\n]*\n\s+return true;\n\s+\}\n\s+if \(!isTvUi\(\) \|\| !nuiOn\(\) \|\| !dpad\.isKbd\(\) \|\| isPlay\(\)\) return false;\n\s+const l = topLayer\(\);\n\s+if \(l && l !== 'tab'\) return false;\n\s+if \(dpad\.inRail\(\)\) return false;\n\s+return dpad\.focusRail\(\);/, 'alt sayfa, oynatıcı, açık kategori varken Geri eskisi gibi; menüdeyken Geri ana sayfaya / çıkışa');
   assert.match(app, /window\.zevoraBack = \(\) => \{\n\s+if \(pad\.isOpen\(\)\) return pad\.back\(\);[^\n]*\n\s+if \(menuBack\(\)\) return true;\n\s+if \(!topLayer\(\)\) return false;\n\s+window\.history\.back\(\);\n\s+return true;/);
   assert.match(kaynak('android/app/src/main/java/com/koruk/iptv/MainActivity.java'), /return window\.zevoraBack\?\(window\.zevoraBack\(\)\?1:0\):-1/, 'Android geri tuşu önce sayfaya sorar');
-  assert.match(dpad, /if \(railOn && dir === 'down' && \(rail\.contains\(cur\) \|\| toolRow\.includes\(cur\)\)\) \{/, 'menüde aşağı ok içerikte kalınan yere döner');
-  assert.match(dpad, /const to = back && back\.isConnected && !rail\.contains\(back\) && !toolRow\.includes\(back\) && visible\(back\) \? back : initialIn\(scope\);/, 'hafızadaki son odak araç satırının kendisiyse yoksayılır (yoksa aşağı ok araç satırında sıkışır)');
+  assert.match(dpad, /if \(railOn && dir === 'down' && \(rail\.contains\(cur\) \|\| at >= 0\)\) \{/, 'menüde aşağı ok içerikte kalınan yere döner');
+  assert.match(dpad, /const inStrip = \(e\) => rail\.contains\(e\) \|\| strips\.some\([\s\S]*?back && back\.isConnected && !inStrip\(back\) && visible\(back\) \? back : initialIn\(scope\);/, 'hafızadaki son odak araç satırının ya da bildirim şeridinin kendisiyse yoksayılır (yoksa aşağı ok orada sıkışır)');
   assert.match(dpad, /if \(!target && railOn && dir === 'up' && !rail\.contains\(cur\)\) return toRail\(\);/, 'içeriğin en üstünde yukarı ok menüye çıkar');
   assert.match(dpad, /const ustte = \(e\) => railBox\.contains\(e\) \|\| !!\(e\.closest && e\.closest\('\.nui-top'\)\);\n\s+const inTop = ustte\(cur\);\n\s+list = list\.filter\(\(e\) => ustte\(e\) === inTop\);/, 'sağ/sol ok menü+araçlar ile içerik arasında atlamaz');
   assert.match(dpad, /if \(tools\.length && dir === 'right' && rail\.contains\(cur\)\) \{[\s\S]{0,160}focusEl\(tools\[0\], scope\)/, 'menünün son öğesinde sağ ok mikrofon/arama/kumanda/bildirim düğmelerine geçer');
@@ -253,7 +253,7 @@ test('Güncelle sayfası: düğme devre dışı bırakılmaz (odak menüye kaçm
 
 test('anasayfa: giriş odağı sağ üstteki simgelere (mikrofon, arama…) değil vitrine / ilk karta düşer', () => {
   const dpad = kaynak('www/js/dpad.js');
-  assert.match(dpad, /#searchbar, #rail, \.nui-top'\) && e\.tagName !== 'INPUT'/);
+  assert.match(dpad, /#searchbar, #rail, \.nui-top, #upd-note, #banner'\) && e\.tagName !== 'INPUT'/);
   assert.match(kaynak('www/js/app.js'), /<div class="nui-top">/); // simgeler hâlâ yukarı okla erişilebilir (odaklanabilir düğmeler)
 });
 
@@ -391,4 +391,20 @@ test('TV (üst menülü): vitrin alçalır, satırın altında sonraki satırın
   assert.match(css, /html\.tv\[data-nui\] #bar \{ padding-top: 0; min-height: 40px; \}/);
   assert.match(css, /html\.tv\[data-nui\] \.hp-rk-s \{ --hp-h: clamp\(96px, 21vh, 200px\); \}/);
   assert.match(css, /html\.tv\[data-nui\] \.hp-sur-plot \{[^}]*-webkit-line-clamp: 3; \}/);
+});
+
+test('bildirim şeridi (yeni sürüm): menüden aşağı ok Güncelle düğmesine uğrar, içerikten yukarı çıkarken de atlanmaz; içerik sayılmaz', () => {
+  const dpad = kaynak('www/js/dpad.js');
+  assert.match(dpad, /const noteRow = railOn \? list\.filter\([\s\S]*?closest\('#upd-note, #banner'\)\) : \[\];/);
+  assert.match(dpad, /if \(dir === 'down' && strips\.length && rail\.contains\(cur\)\) return toStrip\(strips\[0\]\);/);
+  assert.match(dpad, /if \(dir === 'down' && at >= 0 && strips\[at \+ 1\]\) return toStrip\(strips\[at \+ 1\]\);/);
+  assert.match(dpad, /if \(dir === 'up' && at >= 0\) return at > 0 \? toStrip\(strips\[at - 1\]\) : railTo\(\);/);
+  assert.match(dpad, /dir === 'up' && noteRow\.length && at < 0/);
+});
+
+test('TiviMate Canlı TV: kategorilerden içeriğe geçiş kanal adına, oynatıcıdan dönüş şimdiki programa', () => {
+  const app = kaynak('www/js/app.js');
+  assert.match(app, /if \(host\.id === 'tm-live'\) return tmFocusGrid\(true, back && back\.closest\('\.tl-row'\)\);/);
+  assert.match(app, /if \(go\) tmFocusGrid\(true\);/);
+  assert.match(app, /if \(dpad\.isKbd\(\) && tmLive\(\)\) tmFocusGrid\(\);/);
 });

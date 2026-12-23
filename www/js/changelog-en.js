@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  332: { title: 'Frozen and green channels on TV boxes', items: [
+    'The player was reworked for Full HD and Ultra HD channels with sound but a frozen or green picture.',
+    'If the decoder stalls, the app tries another way within seconds and remembers the one that works.',
+    'On TV, video is shown directly on the video layer.',
+    'Down from the top menu now reaches the Update button.',
+    'In the TiviMate layout, Right from the categories goes to the channel name.',
+  ] },
   331: { title: 'Matches: right time, channel and logo', items: [
     'A match no longer appears twice; matches shown 3 hours early are fixed.',
     'Matches that had no broadcaster now show their channel.',

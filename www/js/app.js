@@ -135,7 +135,7 @@ const hoursMs = (k, d) => {
 const staleCatalogMs = () => hoursMs('auto.cat', 12);
 const staleEpgMs = () => hoursMs('auto.epg', 6);
 // Varsayılanı açık olmayan ayarlar: fragman kendiliğinden oynamaz (zayıf TV kutularını yorar); "Fragmanı oynat" düğmesiyle elle başlar.
-const SETTING_DEFAULTS = { trailerAuto: false, autoFrameRate: false }; // kare hızı uyumu varsayılan kapalıdır; anahtar da öyle görünür
+const SETTING_DEFAULTS = { trailerAuto: false, autoFrameRate: false, uiLayer: false }; // kare hızı uyumu varsayılan kapalıdır; anahtar da öyle görünür
 const UI_DEFAULTS = { newUi: true, newUiHideHome: false, tmUi: false }; // Yeni arayüz varsayılan açıktır (klasik düzen Ayarlar'dan seçilir); “ana sayfada menüyü gizle” varsayılan kapalıdır
 const settingDefault = (k) => (Object.prototype.hasOwnProperty.call(SETTING_DEFAULTS, k) ? SETTING_DEFAULTS[k] : Object.prototype.hasOwnProperty.call(UI_DEFAULTS, k) ? UI_DEFAULTS[k] : true);
 const setting = (k, d = settingDefault(k)) => store.pref('set.' + k, d);
@@ -5872,8 +5872,9 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     e.stopPropagation();
     tmZone('main');
-    if (tmLastMain && tmLastMain.isConnected && main.contains(tmLastMain)) return tmLastMain.focus({ preventScroll: false });
-    if (host.id === 'tm-live') return tmFocusGrid();
+    const back = tmLastMain && tmLastMain.isConnected && main.contains(tmLastMain) ? tmLastMain : null;
+    if (host.id === 'tm-live') return tmFocusGrid(true, back && back.closest('.tl-row')); // kanal adına; yayın akışı bir sonraki sağ ok
+    if (back) return back.focus({ preventScroll: false });
     if (host.id === 'tm-vod' && S.list && S.items.length) return S.list.focusIndex(0);
     const first = main.querySelector('.sp-m.sel, .sp-m, .sp-nm, [data-autofocus], button, [tabindex="0"]');
     if (first) first.focus({ preventScroll: false });
@@ -5926,9 +5927,9 @@ function renderTmLive(v) {
         tmDrawGuide();
       }
       $$('.tm-cat', cats).forEach((x) => x.classList.toggle('on', x === b));
-      if (go) tmFocusGrid();
+      if (go) tmFocusGrid(true);
     };
-    if (b.dataset.locked) return ensureUnlocked('live', id).then((ok) => ok && (renderTab(), tmFocusGrid()));
+    if (b.dataset.locked) return ensureUnlocked('live', id).then((ok) => ok && (renderTab(), tmFocusGrid(true)));
     done();
   };
   cats.addEventListener('click', (e) => {
@@ -6152,11 +6153,12 @@ function tmMoreRows() {
   return true;
 }
 
-function tmFocusGrid() {
+// ch: kanal adına (kategorilerden geçiş); değilse şimdiki programa (oynatıcıdan dönüş). at: satır biliniyorsa o satır.
+function tmFocusGrid(ch = false, at = null) {
   const host = $('#tm-guide');
   if (!host) return;
-  const row = $('.tl-row.on', host) || $('.tl-row', host);
-  const el = row && ($('.tl-prog.now', row) || $('.tl-prog[data-s]', row) || $('.tl-ch', row));
+  const row = at || $('.tl-row.on', host) || $('.tl-row', host);
+  const el = row && ((!ch && ($('.tl-prog.now', row) || $('.tl-prog[data-s]', row))) || $('.tl-ch', row));
   if (el) requestAnimationFrame(() => el.focus({ preventScroll: false }));
 }
 
@@ -7553,6 +7555,7 @@ function playerSheet() {
         chkRow('autoOrient', 'Yönü videoya göre seç', 'Dikey videolar dikey, yatay videolar yatay tam ekran açılır. Elle yön düğmesine basınca o oturumda seçiminiz geçerli olur'),
         selRow('g-porient', 'Telefon oynatıcı yönü', 'Dikey: telefon dik tutulurken oynatıcı açılır. TV modu her zaman yatay kalır', optionsHtml([['portrait', 'Dikey'], ['landscape', 'Yatay']], store.pref('set.playerOrientation', 'landscape'))),
         nativePlugin ? chkRow('autoFrameRate', 'Otomatik kare hızı (AFR)', 'Destekleyen Android cihaz ve ekranlarda yayın kare hızına uyum sağlar') : '',
+        nativePlugin && tvDetected ? chkRow('uiLayer', 'Görüntüyü eski yöntemle çiz', 'Yalnız görüntü hiç gelmiyorsa ya da ekranda yanlış yerdeyse açın. Kapalıyken görüntü doğrudan TV’nin video katmanında gösterilir') : '',
         numRow('g-intro', 'Intro atla süresi', 'Dizi bölümünde atlama düğmesinin ileri saracağı süre (0–240 saniye; 0 kapalı)', `min="0" max="240" step="1" value="${normalizeIntro(store.pref('set.intro', DEFAULT_INTRO))}"`),
       ]) +
       (nativePlugin
@@ -7586,6 +7589,7 @@ function playerSheet() {
           store.setPref('set.' + c.dataset.k, on);
           c.classList.toggle('on', on);
           if (c.dataset.k === 'autoFrameRate') applyAutoFrameRate();
+          if (c.dataset.k === 'uiLayer') applyVideoLayer();
         }
       });
       $('#g-rm', body).addEventListener('click', () => remoteSheet());
@@ -9848,6 +9852,11 @@ function applyAutoFrameRate() {
   }
 }
 applyAutoFrameRate();
+// TV'de görüntünün çizildiği katman; bir sonraki yayında geçerli olur.
+function applyVideoLayer() {
+  if (nativePlugin && nativePlugin.setVideoLayer) nativePlugin.setVideoLayer({ ui: setting('uiLayer') }).catch(() => {});
+}
+applyVideoLayer();
 if (nativePlugin) {
   nativePlugin.isTv().then((r) => {
     tvDetected = tvDetected || !!(r && r.tv);

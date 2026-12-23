@@ -155,9 +155,13 @@ export function createPlayer({ engine, policy = () => retryPolicy(), timers = { 
   function handle(ev) {
     if (st.status === 'idle') return;
     if (ev.type === 'error') {
-      const more = [ev.rendered != null ? `çizilen kare ${ev.rendered}` : '', ev.decoder ? `çözücü ${ev.decoder}` : '', ev.cause ? `neden ${ev.cause}` : ''].filter(Boolean).join(' · ');
+      const more = [ev.rendered != null ? `çizilen kare ${ev.rendered}` : '', ev.flow || '', ev.decoder ? `çözücü ${ev.decoder}` : '', ev.cause ? `neden ${ev.cause}` : ''].filter(Boolean).join(' · ');
       note(`hata: ${ev.message}${more ? ` (${more})` : ''}`);
       return fail(ev.message, !!ev.frozen);
+    }
+    if (ev.type === 'note') {
+      if (ev.text) note(ev.text);
+      return;
     }
     if (ev.type === 'videoSize') {
       if (ev.width > 0 && ev.height > 0 && (st.vw !== ev.width || st.vh !== ev.height)) {

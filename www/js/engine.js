@@ -41,7 +41,8 @@ export function createNativeEngine(plugin, on, getBuffer = () => 'high', onRec =
   const add = async (name, fn) => handles.push(await plugin.addListener(name, fn));
   add('state', (e) => on({ type: 'state', state: e.state, live: !!e.live }));
   add('time', (e) => on({ type: 'time', pos: e.pos, dur: e.dur, buffered: e.buffered }));
-  add('error', (e) => on({ type: 'error', message: describeError(e.message, e.http), frozen: /VIDEO_FROZEN/.test(String(e.message || '')), cause: e.cause, decoder: e.decoder, rendered: e.rendered }));
+  add('error', (e) => on({ type: 'error', message: describeError(e.message, e.http), frozen: /VIDEO_FROZEN/.test(String(e.message || '')), cause: e.cause, decoder: e.decoder, rendered: e.rendered, flow: e.flow }));
+  add('decoderNote', (e) => on({ type: 'note', text: String((e && e.text) || '') })); // çözücü yolu değişti (Amlogic): olay kaydına yazılır
   add('tracks', () => on({ type: 'tracks' }));
   add('streamTitle', (e) => on({ type: 'streamTitle', title: String((e && e.title) || '') })); // radyo: şimdi çalan şarkı (ICY)
   add('videoSize', (e) => on({ type: 'videoSize', width: Number(e.width) || 0, height: Number(e.height) || 0 }));

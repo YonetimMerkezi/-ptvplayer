@@ -329,7 +329,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     if (pref) return pref;
     // .nui-top: anasayfanın sağ üstündeki simgeler (mikrofon, arama, planlananlar, kumanda) giriş odağı olmaz; vitrin / ilk kart varken ilk ok onlara atlamasın
     // Yalnız bulunana kadar ölçülür: sayfadaki yüzlerce kutunun hepsini ölçmek her yeniden çizimde zorunlu yerleşim hesabıydı.
-    const content = all.find((e) => !e.closest('[data-close], .pg-bar, .sheet-h, #bar, #tabs, #searchbar, #rail, .nui-top') && e.tagName !== 'INPUT' && e.tagName !== 'SELECT' && visible(e));
+    const content = all.find((e) => !e.closest('[data-close], .pg-bar, .sheet-h, #bar, #tabs, #searchbar, #rail, .nui-top, #upd-note, #banner') && e.tagName !== 'INPUT' && e.tagName !== 'SELECT' && visible(e));
     return content || all.find(visible) || null;
   }
 
@@ -442,6 +442,14 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     // Üst menü → alt satırdaki araç düğmeleri (mikrofon, ara, sırala, kumanda…) → içerik. Menüden aşağı ok önce o satıra iner, tekrar aşağı listeye geçer;
     // listenin en üstünden yukarı ok önce vitrindeki düğmelere (Oynat, Fragman, Sesi aç), oradan araç satırına, sonra menüye çıkar.
     const toolRow = railOn ? list.filter((e) => !rail.contains(e) && e.closest && e.closest('.nui-top, #bar') && !e.closest('#searchbar')) : [];
+    // Bildirim şeridi (yeni sürüm: Güncelle / kapat): araç satırıyla içerik arasında kendi basamağıdır; odağın kaldığı yer içerikte olsa da atlanmaz.
+    const noteRow = railOn ? list.filter((e) => !rail.contains(e) && e.closest && e.closest('#upd-note, #banner')) : [];
+    const strips = [toolRow, noteRow].filter((a) => a.length).sort((a, b) => rectOf(a[0]).t - rectOf(b[0]).t);
+    const at = strips.findIndex((a) => a.includes(cur));
+    const toStrip = (a) => {
+      focusEl(a === noteRow ? a[0] : nearX(a), scope);
+      return true;
+    };
     const heroRow = railOn ? list.filter((e) => !rail.contains(e) && e.closest && e.closest('#hero') && !e.closest('.nui-top')) : [];
     const nearX = (arr) => {
       const x = (curRect.l + curRect.r) / 2;
@@ -463,22 +471,20 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
       if (on) focusEl(on, scope);
       return true;
     };
-    if (railOn && dir === 'down' && rail.contains(cur) && toolRow.length) {
-      focusEl(nearX(toolRow), scope);
-      return true;
-    }
-    if (railOn && dir === 'up' && toolRow.includes(cur)) return railTo();
+    if (dir === 'down' && strips.length && rail.contains(cur)) return toStrip(strips[0]);
+    if (dir === 'down' && at >= 0 && strips[at + 1]) return toStrip(strips[at + 1]);
+    if (dir === 'up' && at >= 0) return at > 0 ? toStrip(strips[at - 1]) : railTo();
     if (railOn && dir === 'up' && heroRow.includes(cur)) {
       const above = pass(heroRow.filter((e) => e !== cur));
       if (above && beyond(rectOf(above), curRect, 'up')) focusEl(above, scope);
-      else if (toolRow.length) focusEl(nearX(toolRow), scope);
+      else if (strips.length) return toStrip(strips[strips.length - 1]);
       else return railTo();
       return true;
     }
-    if (railOn && dir === 'up' && !rail.contains(cur) && !toolRow.includes(cur) && !heroRow.includes(cur) && heroRow.length) {
+    if (railOn && dir === 'up' && !rail.contains(cur) && at < 0 && !heroRow.includes(cur) && heroRow.length) {
       // içerikteyken yukarı ok menüye ya da araç satırına atlamadan önce vitrin düğmelerine uğrar
       const up = pass(list.filter((e) => e !== cur && !e.contains(cur) && reachable(e, scope)));
-      const over = !up || rail.contains(up) || toolRow.includes(up);
+      const over = !up || rail.contains(up) || strips.some((a) => a.includes(up));
       const hb = heroRow.filter((e) => rectOf(e).b <= curRect.t + 2);
       if (over && hb.length) {
         const play = hb.find((e) => e.classList.contains('hero-b-play')) || hb[hb.length - 1];
@@ -486,11 +492,12 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
         return true;
       }
     }
-    if (railOn && dir === 'down' && (rail.contains(cur) || toolRow.includes(cur))) {
+    if (railOn && dir === 'down' && (rail.contains(cur) || at >= 0)) {
       // Hafızadaki "son odak" araç satırının kendisiyse (az önce menüden oraya inildiği için) yoksayılır; yoksa aşağı ok hep araç satırında sıkışıp kalırdı.
       const back = memory.get(scope);
-      const to = back && back.isConnected && !rail.contains(back) && !toolRow.includes(back) && visible(back) ? back : initialIn(scope);
-      if (to && !rail.contains(to) && !toolRow.includes(to)) focusEl(to, scope);
+      const inStrip = (e) => rail.contains(e) || strips.some((a) => a.includes(e));
+      const to = back && back.isConnected && !inStrip(back) && visible(back) ? back : initialIn(scope);
+      if (to && !inStrip(to)) focusEl(to, scope);
       return true;
     }
     // Menünün sağ ucunda ▶: ana sayfanın sağ üst simgelerine (mikrofon, arama, bildirim, kumanda) geçer; ilk simgede ◀ menüye döner
@@ -570,6 +577,7 @@ export function initDpad({ doc = document, win = window, topLayer = () => null, 
     }
     if (!target && railOn && dir === 'up' && !rail.contains(cur)) return toRail(); // içeriğin en üstünde yukarı ok menüye çıkar
     if (!target) return false;
+    if (dir === 'up' && noteRow.length && at < 0 && (rail.contains(target) || strips.some((x) => x.includes(target)))) return toStrip(strips[strips.length - 1]); // yana kaysa da şerit atlanmaz
     if (railOn && rail.contains(target) && !rail.contains(cur)) return toRail(); // menüye hangi öğeden girilirse girilsin odak bulunulan bölümün öğesine gelir
     focusEl(target, scope);
     return true;

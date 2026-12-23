@@ -68,6 +68,7 @@ export function nativePlugin(name, win = globalThis.window) {
     setBackgroundAudio: call('setBackgroundAudio'),
     setNightMode: call('setNightMode'),
     setDecoder: call('setDecoder'),
+    setVideoLayer: call('setVideoLayer'),
     setSoftAudio: call('setSoftAudio'),
     getSoftAudio: call('getSoftAudio'),
     scanQr: call('scanQr'),

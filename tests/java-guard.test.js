@@ -450,7 +450,7 @@ test('görüntü çözücü: yöntem köprüde, yazılım öncelikli seçici yal
   assert.match(sel[0], /MediaCodecSelector\.DEFAULT\.getDecoderInfos/, 'çözücü listesi varsayılan seçiciden alınmalı (donanım çözücü yedek kalır)');
   assert.match(sel[0], /startsWith\("video\/"\)\) return all/, 'ses ve diğer türlerin sırası değişmemeli');
   assert.ok(sel[0].indexOf('if (i.softwareOnly)') < sel[0].indexOf('if (!i.softwareOnly)'), 'yazılım çözücüler donanımın önüne alınmalı');
-  assert.match(kaynak, /setEnableDecoderFallback\(true\)\.setMediaCodecSelector\(selector\)\.setExtensionRendererMode\(extMode\)\);\s*\} else \{\s*eb = new ExoPlayer\.Builder\(getContext\(\), new IptvRenderersFactory\(getContext\(\)\)\.setEnableDecoderFallback\(true\)\.setMediaCodecSelector\(selector\)\.setExtensionRendererMode\(extMode\)\)/, 'seçici ve yazılım ses çözücüsü kipi hem ses işlemcili hem sade kurulumda uygulanmalı');
+  assert.match(kaynak, /setEnableDecoderFallback\(true\)\.setMediaCodecSelector\(selector\)\.setExtensionRendererMode\(extMode\)\);\s*\} else \{\s*eb = new ExoPlayer\.Builder\(getContext\(\), new IptvRenderersFactory\(getContext\(\), audioFocus \? decoderHost : null\)\.setEnableDecoderFallback\(true\)\.setMediaCodecSelector\(selector\)\.setExtensionRendererMode\(extMode\)\)/, 'seçici ve yazılım ses çözücüsü kipi hem ses işlemcili hem sade kurulumda uygulanmalı');
   assert.match(kaynak, /"software"\.equals\(decoderMode\) \? SOFTWARE_FIRST[\s\S]*?"hardware"\.equals\(decoderMode\) \? HARDWARE_FIRST[\s\S]*?compatMode \? SOFTWARE_FIRST_SD : MediaCodecSelector\.DEFAULT/, 'otomatik kip varsayılan seçiciyi kullanmalı; uyumlu mod yazılım çözücüyü yalnız H.264/MPEG-2 için başa alır, kullanıcının "yazılım" ayarı hepsini');
   assert.match(kaynak, /SOFTWARE_FIRST_SD[\s\S]*?"video\/avc"\.equals\(mimeType\)[\s\S]*?"video\/mpeg2"\.equals\(mimeType\)[\s\S]*?SOFTWARE_FIRST\.getDecoderInfos[\s\S]*?MediaCodecSelector\.DEFAULT\.getDecoderInfos/, 'HEVC (UHD) uyumlu modda donanım çözücüde kalmalı: yazılım çözücü yetişemez');
   assert.match(kaynak, /changed && player != null && !curUrl\.isEmpty\(\)\) \{[\s\S]*?startPlayback\(curUrl/, 'kip değişince açık yayın yeniden kurulmalı');
@@ -596,8 +596,8 @@ test('canlı yayın: tampon eşikleri canlıda sınırlı, görüntü donma bek�
   // aynı yayına yeniden bağlanmada (keepRec) uyumlu mod sürer; başka yayına geçince kapanır
   assert.match(kaynak, /if \(!keepRec\) compat = false;/);
   // iç yeniden kurulumlar canlı bilgisini korur (progressive .ts için Media3 canlı olduğunu bilmez)
-  assert.equal((kaynak.match(/startPlayback\(curUrl, lastMime, pos, lastHeaders, lastBuffer, true, lastLive, false\)/g) || []).length, 5); // setDecoder, setSoftAudio, gece modu, diyalog, performans
-  assert.equal((kaynak.match(/\(lastLive \|\| player\.isCurrentMediaItemLive\(\)\) \? 0L/g) || []).length, 6);
+  assert.equal((kaynak.match(/startPlayback\(curUrl, lastMime, pos, lastHeaders, lastBuffer, true, lastLive, false\)/g) || []).length, 6); // setDecoder, setSoftAudio, gece modu, diyalog, performans, çözücü yolu
+  assert.equal((kaynak.match(/\(lastLive \|\| player\.isCurrentMediaItemLive\(\)\) \? 0L/g) || []).length, 7);
   // JS'ten gelen bayraklar okunuyor
   assert.match(kaynak, /optBoolean\("live", false\)/);
   assert.match(kaynak, /optBoolean\("compat", false\)/);
@@ -646,7 +646,7 @@ test('yazılım ses çözücüsü: varsayılan kapalı, ayardan açılır; çök
   // çoklu ekran kutuları (ses odağı istemeyen) çözücüyü kullanmaz: bayrak yalnız ana oynatıcıda yönetilir
   assert.match(kaynak, /final boolean softExt = softAudio && audioFocus;/);
   // Jellyfin paketindeki deneysel FFmpeg video çözücüsü Media3 1.3.1'de olmayan bir yöntemi çağırıp uygulamayı düşürüyordu: eklenti yalnız ses için yüklenmeli
-  const fab = kaynak.match(/private static class IptvRenderersFactory extends DefaultRenderersFactory \{[\s\S]*?\n    \}\n/);
+  const fab = kaynak.match(/private class IptvRenderersFactory extends DefaultRenderersFactory \{[\s\S]*?\n    \}\n/);
   assert.ok(fab, 'IptvRenderersFactory bulunmalı');
   assert.match(fab[0], /protected void buildVideoRenderers\(/, 'video çözücü kurulumu geçersiz kılınmalı');
   assert.match(fab[0], /super\.buildVideoRenderers\(context, EXTENSION_RENDERER_MODE_OFF,/, 'video için eklenti kipi hep kapalı olmalı');
@@ -789,4 +789,37 @@ test('yayın durdurma arayüzü bekletmez: çözücü oynatma iş parçacığın
   assert.match(kaynak, /private void finishClose\(ExoPlayer p\) \{\s+if \(closing != p\) return;/);
   assert.match(kaynak, /final boolean resumed = player == null && closing != null;/);
   assert.match(kaynak, /ExoPlayer old = player != null \? player : closing;/, 'uygulama kapanırken kapanmakta olan oynatıcı da bırakılır');
+});
+
+test('Amlogic çözücü takılması: yollar aynı yayında sırayla denenir, çalışan hatırlanır, öteki cihazlar etkilenmez', () => {
+  const lv = oku('LiveVideoRenderer.java');
+  // yalnız Amlogic çözücüsünde ve birkaç kare çizip durunca; ötekilerde eski süreler
+  assert.match(kaynak, /final boolean aml = lv != null && r < STUCK_FRAMES && LiveVideoRenderer\.isAmlogic\(videoDecoder\);/);
+  assert.match(kaynak, /if \(\(aml \|\| !pathKept\) && nextPath\([\s\S]*?\)\) return;\s*compat = true;/, 'yollar bitmeden JS yeniden bağlanması başlamamalı');
+  // her yol bir yayında en çok bir kez: sonsuz döngü olmaz
+  assert.match(kaynak, /while \(pathTried < LiveVideoRenderer\.PATHS - 1\) \{\s*pathTried\+\+;/);
+  assert.match(kaynak, /if \(!keepRec\) \{ \/\/ çözücü yolları[\s\S]*?pathTried = 0;\s*pathKept = true;/, 'yalnız başka yayına geçince baştan denenir');
+  assert.match(kaynak, /if \(!pathKept\) \{\s*decPath\.set\(kind, pathFrom\);/, 'hiçbiri çalışmazsa eski yola dönülür');
+  // çalıştığı görülmeden yazılmaz; yayın türüne göre ayrı tutulur (düz yayın etkilenmesin)
+  assert.match(kaynak, /if \(!pathKept && lv != null && r >= GOOD_FRAMES\) keepPath\(lv\.kind\(\)\);/);
+  assert.match(kaynak, /putInt\("path" \+ kind, decPath\.get\(kind\)\)\.apply\(\)/);
+  // çözücü ayarı yalnız Amlogic'te değişir
+  assert.match(lv, /if \(opening == null \|\| !isAmlogic\(opening\.name\)\) return m;/);
+  assert.match(lv, /if \(all\.isEmpty\(\) \|\| !isAmlogic\(all\.get\(0\)\.name\) \|\| host\.pathFor\(kindOf\(f\)\) != PATH_SOFT\) return all;/);
+  const pathNames = kaynak.match(/PATH_NAMES = \{([^}]*)\}/)[1].split(',').length;
+  assert.equal(pathNames, Number(lv.match(/PATHS = (\d+);/)[1]), 'her yolun adı olmalı');
+  // çoklu ekran kutuları Media3'ün kendi çözücü katmanını kullanır
+  assert.match(kaynak, /if \(host == null\) \{\s*super\.buildVideoRenderers\(context, EXTENSION_RENDERER_MODE_OFF,/);
+});
+
+test('TV’de görüntü doğrudan video katmanında (SurfaceView), telefonda ve çoklu ekranda arayüz katmanında; ayar değişince görünüm yenilenir', () => {
+  const direct = readFileSync(join(androidDizin, 'res/layout/iptv_player_direct.xml'), 'utf8');
+  const ui = readFileSync(join(androidDizin, 'res/layout/iptv_player_view.xml'), 'utf8');
+  assert.match(direct, /surface_type="surface_view"/);
+  assert.match(ui, /surface_type="texture_view"/);
+  assert.equal(direct.replace('surface_view', 'texture_view'), ui, 'iki yerleşim yalnız yüzey türünde ayrılmalı');
+  assert.match(kaynak, /return !uiLayer && tvDevice\(getContext\(\)\);/);
+  assert.match(kaynak, /if \(playerView != null && viewDirect != wantDirect\(\)\) dropView\(\);[\s\S]*?final boolean reuse/, 'görünüm değişimi oynatıcı seçilmeden önce olmalı');
+  assert.match(kaynak, /private void dropView\(\) \{\s*releasePlayer\(\);/);
+  assert.match(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../www/js/bridge.js'), 'utf8'), /setVideoLayer: call\('setVideoLayer'\)/);
 });

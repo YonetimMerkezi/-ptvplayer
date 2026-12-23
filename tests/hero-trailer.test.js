@@ -506,7 +506,7 @@ test('vitrin sahnesi: oynatıcı düşük kaliteyle (yarı boy) kurulur; 4 sn so
 
 test('bağlantı: fragman otomatik oynatma varsayılan KAPALI (ayar ekranı ve kod aynı varsayılanı kullanır); vitrinde "Fragmanı oynat" düğmesi (TV ve telefon)', () => {
   const app = kaynak('www/js/app.js');
-  assert.match(app, /const SETTING_DEFAULTS = \{ trailerAuto: false, autoFrameRate: false \};/);
+  assert.match(app, /const SETTING_DEFAULTS = \{ trailerAuto: false, autoFrameRate: false, uiLayer: false \};/);
   assert.match(app, /const setting = \(k, d = settingDefault\(k\)\) => store\.pref\('set\.' \+ k, d\);/, 'chkRow ve tıklama aynı setting() varsayılanını okur');
   assert.ok(!/setting\('trailerAuto', true\)/.test(app));
   assert.match(app, /data-hero="trailer"/);

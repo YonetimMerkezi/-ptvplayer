@@ -1,6 +1,13 @@
 // Yenilikler: en yeni üstte. id her sürümde bir artar; güncellemeden sonra görülmemiş kayıtlar bir kez gösterilir.
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
+  { id: 332, title: 'TV kutularında donan ve yeşil kalan kanallar', items: [
+    'Ses gelip görüntünün donduğu ya da yeşil kaldığı Full HD ve Ultra HD kanallar için oynatıcı yenilendi.',
+    'Çözücü takılırsa uygulama birkaç saniyede başka bir yol dener, çalışanı hatırlar.',
+    'TV’de görüntü doğrudan video katmanında gösterilir.',
+    'Üst menüden aşağı ok artık Güncelle düğmesine iner.',
+    'TiviMate görünümünde kategorilerden sağ ok kanal adına geçer.',
+  ] },
   { id: 331, title: 'Maçlar: doğru saat, kanal ve logo', items: [
     'Aynı maç artık iki kez görünmez; 3 saat geri çıkan maçlar düzeldi.',
     'Yayın kanalı bulunamayan maçlara kanal bilgisi geldi.',

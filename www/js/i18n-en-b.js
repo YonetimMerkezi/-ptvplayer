@@ -31,6 +31,8 @@ export const EN_B = [
   ["Yatay", "Landscape"],
   ["Otomatik kare hızı (AFR)", "Automatic frame rate (AFR)"],
   ["Destekleyen Android cihaz ve ekranlarda yayın kare hızına uyum sağlar", "Matches the stream frame rate on supporting Android devices and screens"],
+  ["Görüntüyü eski yöntemle çiz", "Draw video the old way"],
+  ["Yalnız görüntü hiç gelmiyorsa ya da ekranda yanlış yerdeyse açın. Kapalıyken görüntü doğrudan TV’nin video katmanında gösterilir", "Turn on only if there is no picture or it is in the wrong place. When off, video is shown directly on the TV's video layer"],
   ["Intro atla süresi", "Skip-intro length"],
   ["Dizi bölümünde atlama düğmesinin ileri saracağı süre (0–240 saniye; 0 kapalı)", "How far the skip button jumps in a series episode (0–240 seconds; 0 is off)"],
   ["Ses ve altyazı", "Audio and subtitles"],
