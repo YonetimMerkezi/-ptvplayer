@@ -162,3 +162,14 @@ test('sunucu fikstürü (API-Football): seçili günün maçları, durum ve skor
   const app = readFileSync(new URL('../www/js/sports-ui.js', import.meta.url), 'utf8');
   assert.match(app, /mkDays\.set\(d, \{ at: now\(\), matches: \[\.\.\.r\.matches, \.\.\.af\] \}\);/, 'LiveScore yoksa Mackolik + fikstür');
 });
+
+test('Mackolik satırı: takım numarasından logo adresi (logoAlt); başka kaynağın büyük logosu varsa o kullanılır', async () => {
+  const { sideLogo } = await import('../www/js/sports-logos.js');
+  const [m] = parseMackolik({ m: [ELA] }, { now: Date.UTC(2026, 10, 18, 18) });
+  assert.equal(m.home.logo, '');
+  assert.equal(m.home.logoAlt, 'https://im.mackolik.com/img/logo/buyuk/1.gif');
+  assert.equal(m.away.logoAlt, 'https://im.mackolik.com/img/logo/buyuk/2.gif');
+  assert.deepEqual(sideLogo(m.home, m.away), { src: 'https://im.mackolik.com/img/logo/buyuk/1.gif', alt: [], flag: false });
+  assert.deepEqual(sideLogo(m.home, m.away, () => 'https://x/bilinen.png'), { src: 'https://x/bilinen.png', alt: ['https://im.mackolik.com/img/logo/buyuk/1.gif'], flag: false });
+  assert.deepEqual(sideLogo({ ...m.home, logo: 'https://x/a.png' }, m.away), { src: 'https://x/a.png', alt: ['https://im.mackolik.com/img/logo/buyuk/1.gif'], flag: false }, 'büyük logo yüklenemezse küçüğü denenir');
+});

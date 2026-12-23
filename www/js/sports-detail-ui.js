@@ -308,7 +308,7 @@ export function openMatchDetail(env, m, opts = {}) {
           const d = dayStart(m.t);
           let c = mkDayCache.get(d);
           if (!c || now() - c.at > MK_DAY_FRESH_MS) {
-            const r = await loadMackolikDay({ net: env.net, dayMs: d, now: now() });
+            const r = await loadMackolikDay({ net: env.net, dayMs: d, now: now(), genis: true });
             c = { at: now(), matches: r.matches };
             mkDayCache.set(d, c);
           }
@@ -322,7 +322,7 @@ export function openMatchDetail(env, m, opts = {}) {
         const d = dayStart(m.t);
         let c = mkDayCache.get(d);
         if (!c || now() - c.at > MK_DAY_FRESH_MS || force) {
-          const r = await loadMackolikDay({ net: env.net, dayMs: d, now: now() });
+          const r = await loadMackolikDay({ net: env.net, dayMs: d, now: now(), genis: true });
           c = { at: now(), matches: r.matches };
           mkDayCache.set(d, c);
         }

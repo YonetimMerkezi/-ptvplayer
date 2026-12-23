@@ -3,7 +3,7 @@
 import { needPro, hasPro } from './membership.js';
 import { esc, fmtClock, fold } from './util.js';
 import { scrollStep } from './dpad.js';
-import { $, icon, openPage, openSheet } from './ui.js';
+import { $, icon, openPage, openSheet, chanAlt } from './ui.js';
 import { MATCH_LEADS, MATCH_LEAD_DEFAULT, leadLabel, matchPlanId, canRemind, makeMatchPlan } from './plan.js';
 import {
   ESPN_BASE, ESPN_BASES, leagueOf, findPrograms, lgLine, loadMatches, matchRank, findProgram, slicePrograms, dayStrip, dayStart, dayLabel,
@@ -19,7 +19,7 @@ import { broadcastGroups } from './sports-detail.js';
 import { TV_HOSTS, loadTvDay, tvChannelsFor, channelsByName, yerliKanal } from './sports-tv.js';
 import { isImportant } from './sports-kapsam.js';
 import { leagueLogos, cardColor } from './mac-tema.js';
-import { SCHED_BASES, SCHED_CACHE_KEY, loadSchedDay, loadSchedDayIkili, havuz, seInfoFor, mergeSe } from './sports-se.js';
+import { SCHED_BASES, SCHED_CACHE_KEY, loadSchedDay, loadSchedDayIkili, havuz, seInfoFor, mergeSe, hizala } from './sports-se.js';
 import { BADGE_HOST, badgeSearchUrl, pickBadge, sideLogo, logoHtml, nationFlags, makeLogoIndex } from './sports-logos.js';
 import { FAV_CHIP, FAV_KEY, LEAD_KEY, cleanFavs, isFavSide, hasFavMatch, toggleFav, applyAutoRemind, readDone as readDoneOf } from './sports-fav.js';
 
@@ -200,21 +200,25 @@ export function openSports(env) {
   function chInfo(m) {
     const ch = chan.get(m.id);
     const names = tvFor.get(m.id) || [];
-    if (names.length) return { label: names[0], logo: (tvLogo.get(m.id) || {})[fold(names[0])] || playlistLogo(names[0]), names };
-    if (ch) return { label: ch.item.name, logo: ch.item.logo || '', names };
-    return { label: '', logo: '', names };
+    if (names.length) return { label: names[0], logos: [(tvLogo.get(m.id) || {})[fold(names[0])], playlistLogo(names[0]), ...chanAlt(names[0])], names };
+    if (ch) return { label: ch.item.name, logos: [ch.item.logo, ...chanAlt(ch.item.name)], names };
+    return { label: '', logos: [], names };
   }
-  const chImg = (label, logo) => (logo
-    ? `<img src="${esc(logo)}" alt="${esc(label)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(document.createTextNode(this.alt))">`
-    : `<span>${esc(label)}</span>`);
+  // logos: sırayla denenecek adresler; hiçbiri yüklenemezse kanalın adı yazılır
+  const chImg = (label, logos) => {
+    const [src, ...alt] = [...new Set((logos || []).filter(Boolean))];
+    return src
+      ? `<img src="${esc(src)}"${alt.length ? ` data-alt="${esc(alt.join('|'))}"` : ''} alt="${esc(label)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.dataset.alt?zvImg(this):this.replaceWith(document.createTextNode(this.alt))">`
+      : `<span>${esc(label)}</span>`;
+  };
 
   // Sağdaki kutu: kanalın logosu (yoksa adı); bilgi yoksa "Yayın yok". Biten maçta kutu yok.
   function chBox(m) {
     if (m.state === 'post' || m.off) return '';
-    const { label, logo, names } = chInfo(m);
+    const { label, logos, names } = chInfo(m);
     if (!label) return '<div class=\"sp-cb none\">Yayın yok</div>';
     const more = names.length > 1 ? `<small>+${names.length - 1}</small>` : '';
-    return `<div class="sp-cb" title="${esc(names.length ? names.join(', ') : label)}">${chImg(label, logo)}${more}</div>`;
+    return `<div class="sp-cb" title="${esc(names.length ? names.join(', ') : label)}">${chImg(label, logos)}${more}</div>`;
   }
 
   // ---- takım simgeleri: bayrak (milli takım) / ESPN logosu / rozet araması ----
@@ -271,7 +275,7 @@ export function openSports(env) {
       if (nationFlags(m.home.name, m.away.name)) continue;
       for (const side of [m.home, m.away]) {
         const k = bkey(side.name);
-        if (side.logo || asked.has(k) || !k || knownLogo(side.name)) continue;
+        if (side.logo || side.logoAlt || asked.has(k) || !k || knownLogo(side.name)) continue;
         const e = badges.get(k);
         if (e && now() - e.at < (e.u ? BADGE_HIT_MS : BADGE_MISS_MS)) continue;
         asked.add(k);
@@ -1033,6 +1037,7 @@ export function openSports(env) {
     return l || k || null;
   }
 
+  let seSatir = new Map();
   function recompute() {
     // LiveScore ve Mackolik'in o günkü listeleri birlikte kullanılır (yalnız biri değil): LiveScore'un ağ isteği başarılı olsa
     // bile içeriği her ligi kapsamayabilir (ör. TFF 3. Lig). Çakışan maçlar aşağıdaki collapseDuplicates'te LiveScore lehine tek maça iner.
@@ -1045,35 +1050,42 @@ export function openSports(env) {
     }
     const base = ls.length ? mergeSources(espn, ls).matches : espn;
     const rows = [];
-    for (const v of tvDays.values()) if (v.src === 'se') rows.push(...v.rows);
+    seSatir = new Map(); // gün → saatleri öteki kaynaklara göre denetlenmiş yayın akışı satırları
+    for (const [d, v] of tvDays) {
+      if (v.src !== 'se') continue;
+      const r = hizala(v.rows, base, v.via);
+      seSatir.set(d, r);
+      rows.push(...r);
+    }
     // genç takım (U19…) maçları gösterilmez; kaynaklar arası yazım farkıyla çift kalan maçlar tek olur.
     // Kapsam: Türkiye, Avrupa kulüp turnuvaları, büyük ligler ve milli turnuvalar (sports-kapsam.js); takip edilen takımın maçı her zaman.
     matches = collapseDuplicates(rows.length ? mergeSe(base, rows) : base).filter((m) => !isYouthMatch(m) && (isImportant(m) || hasFavMatch(favs, m)));
     lgLogoOf = leagueLogos(matches);
   }
 
-  // Yayın akışındaki kanal adlarını maçlara eşler (yalnız oynanmamış maçlar). Yayın akışından gelen maçların kanalı kendi üzerindedir.
+  // Yayın akışındaki kanal adlarını maçlara eşler (yalnız oynanmamış maçlar). Yayın akışından gelen ya da onunla birleşen maçın kanalı kendi üzerindedir.
   function matchTv() {
     tvFor = new Map();
     tvLogo = new Map();
     for (const m of matches) {
-      if (m.src === 'se' && m.channels && m.channels.length) {
+      if (m.channels && m.channels.length) {
         tvFor.set(m.id, m.channels);
         tvLogo.set(m.id, m.logos || {});
       }
     }
     for (const [d, v] of tvDays) {
-      const items = v.src === 'se' ? v.rows : v.events;
+      const items = v.src === 'se' ? seSatir.get(d) || v.rows : v.events;
       if (!items || !items.length) continue;
       for (const m of matchesOnDay(matches, d)) {
         if (m.state === 'post' || m.off || m.src === 'se') continue;
         if (v.src === 'se') {
           const r = seInfoFor(m, items);
           // TheSportsDB'nin kanalı (tamamlayıcı) yayın akışı sitesininkine eklenir
-          const ek = v.events && v.events.length ? tvChannelsFor(m, v.events).filter((c) => !r.channels.some((x) => fold(x) === fold(c))) : [];
-          if (r.channels.length || ek.length) {
-            tvFor.set(m.id, [...r.channels, ...ek]);
-            tvLogo.set(m.id, r.logos);
+          const adlar = [...r.channels];
+          for (const c of [...(m.channels || []), ...(v.events && v.events.length ? tvChannelsFor(m, v.events) : [])]) if (!adlar.some((x) => fold(x) === fold(c))) adlar.push(c);
+          if (adlar.length) {
+            tvFor.set(m.id, adlar);
+            tvLogo.set(m.id, { ...(m.logos || {}), ...r.logos });
           }
         } else if (!tvFor.has(m.id)) {
           const names = tvChannelsFor(m, items);
@@ -1203,11 +1215,11 @@ export function openSports(env) {
         }
       }
       {
-        // Mackolik (Türkiye ligleri) her zaman; LiveScore başarısızsa ayrıca sunucudaki fikstür (API-Football: büyük ligler, UEFA, milli
+        // Mackolik (Türkiye ligleri) her zaman; LiveScore başarısızsa Mackolik'in yabancı lig ve kupaları (genis) ve ayrıca sunucudaki fikstür (API-Football: büyük ligler, UEFA, milli
         // maçlar; dosya varsa). Çift maçlar recompute'ta tek olur (collapseDuplicates, LiveScore > Mackolik > fikstür > yayın sitesi).
         const af = lsOk ? [] : await loadFiksturDay({ net, dayMs: d, now: now() }).then((r) => r.matches, () => []);
         try {
-          const r = await loadMackolikDay({ net, dayMs: d, now: now() });
+          const r = await loadMackolikDay({ net, dayMs: d, now: now(), genis: !lsOk });
           mkDays.delete(d);
           mkDays.set(d, { at: now(), matches: [...r.matches, ...af] });
           mkErr = '';

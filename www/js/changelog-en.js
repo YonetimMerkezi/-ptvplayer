@@ -2,6 +2,13 @@
 // çevirisi olmayan eski kayıt Türkçe gösterilir. Her kaydın madde sayısı Türkçesiyle aynı olmalı (tests/changelog.test.js denetler).
 // Menü adları i18n-en-*.js'teki arayüz çevirileriyle aynı yazılır (Live TV, On TV today, Media center…).
 export const CHANGELOG_EN = {
+  331: { title: 'Matches: right time, channel and logo', items: [
+    'A match no longer appears twice; matches shown 3 hours early are fixed.',
+    'Matches that had no broadcaster now show their channel.',
+    'Logos for every professional team in Türkiye, 3rd League included.',
+    'If LiveScore is unreachable, cups and European leagues come from Mackolik with live scores.',
+    'Match cards use your theme color instead of the green pitch.',
+  ] },
   330: { title: 'Changing the theme is fixed', items: [
     'On phones, the app theme page no longer opens behind the settings window.',
   ] },

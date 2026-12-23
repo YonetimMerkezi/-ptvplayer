@@ -1,6 +1,13 @@
 // Yenilikler: en yeni üstte. id her sürümde bir artar; güncellemeden sonra görülmemiş kayıtlar bir kez gösterilir.
 // CI, en yeni kaydı güncelleme penceresinde göstermek üzere notes.txt'ye yazar (scripts/build-www.mjs).
 export const CHANGELOG = [
+  { id: 331, title: 'Maçlar: doğru saat, kanal ve logo', items: [
+    'Aynı maç artık iki kez görünmez; 3 saat geri çıkan maçlar düzeldi.',
+    'Yayın kanalı bulunamayan maçlara kanal bilgisi geldi.',
+    'Türkiye’deki 3. Lig dahil bütün takımların logosu gösterilir.',
+    'LiveScore açılmazsa kupa ve Avrupa ligleri Mackolik’ten, canlı skorla gelir.',
+    'Yeşil saha yerine temanızın renginde maç kartları.',
+  ] },
   { id: 330, title: 'Tema değiştirme düzeltildi', items: [
     'Telefonda “Uygulama teması › Değiştir” sayfası artık pencerenin arkasında kalmıyor.',
   ] },

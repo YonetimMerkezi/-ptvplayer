@@ -3,7 +3,7 @@
 // Kapsam Spor sayfasıyla aynıdır (önemli ligler + takip edilen takımlar). Yayın kanalı: yayın akışının kanalı kullanıcının listesinde varsa o kanal.
 import { loadMatches, patchLive, isYouthMatch, matchRank, findPrograms } from './sports.js';
 import { mergeSources, collapseDuplicates, patchLiveLs } from './sports-ls.js';
-import { mergeSe, seInfoFor, SCHED_CACHE_KEY } from './sports-se.js';
+import { mergeSe, seInfoFor, hizala, SCHED_CACHE_KEY } from './sports-se.js';
 import { isImportant } from './sports-kapsam.js';
 import { hasFavMatch } from './sports-fav.js';
 import { channelsByName, yerliKanal } from './sports-tv.js';
@@ -72,8 +72,8 @@ export async function homeMatches({ store, favs = [], liveItems = () => [], epgB
   for (const [d, v] of await days(store, MK_KEY, now)) if (!ls.has(d) || v.at > ls.get(d).at + 30 * 60e3) ls.set(d, v);
   const other = [...ls.values()].flatMap((v) => (Array.isArray(v.matches) ? v.matches : []));
   const tv = (await days(store, tvKey, now)).map(([, v]) => v).filter((v) => v.src === 'se' && Array.isArray(v.rows));
-  const rows = tv.flatMap((v) => v.rows);
   const base = other.length ? mergeSources(espn, other).matches : espn;
+  const rows = tv.flatMap((v) => hizala(v.rows, base, v.via));
   const all = collapseDuplicates(rows.length ? mergeSe(base, rows) : base).filter((m) => !isYouthMatch(m) && (isImportant(m) || hasFavMatch(favs, m)));
   const fav = (m) => hasFavMatch(favs, m);
   const list = homeOrder(all, { fav, rank: matchRank, now, max });

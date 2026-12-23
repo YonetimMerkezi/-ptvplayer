@@ -659,14 +659,15 @@ export async function loadLsEvents({ net, match, hosts = LS_HOSTS, timeoutMs = 1
 // ---- iki kaynağı birleştirme ----
 
 // Takım adındaki "kadın / genç / ikinci takım" işareti: işareti farklı olan iki ad aynı takım sayılmaz (Arsenal ≠ Arsenal W).
-const MARK = /(?:^| )(w|women|womens|ladies|u ?\d{2}|youth|ii|b|reserves|res)(?= |$)/;
+const MARK = /(?:^| )(w|women|womens|ladies|kadin|kadinlar|bayan|u ?\d{2}|youth|ii|b|reserves|res)(?= |$)/;
+const KADIN_EKI = /\(\s*[kw]\s*\)/i; // "Trabzonspor (K)": kadın takımı
 const nameInfo = new Map();
 onClubDict(() => nameInfo.clear()); // kulüp sözlüğü gelince anahtarlar kulüp kimliğiyle yeniden kurulur
 function infoOf(name) {
   let i = nameInfo.get(name);
   if (!i) {
     const m = MARK.exec(norm(name));
-    nameInfo.set(name, (i = { mark: m ? m[1].replace(' ', '') : '', ...teamKeys(name) }));
+    nameInfo.set(name, (i = { mark: KADIN_EKI.test(name) || (m && /^(w|women|womens|ladies|kadin|kadinlar|bayan)$/.test(m[1])) ? 'w' : m ? m[1].replace(' ', '') : '', ...teamKeys(name) }));
   }
   return i;
 }
@@ -686,41 +687,65 @@ const SLOT_MS = 25 * 60000;
 // Aynı başlama saatinde bir takım kesin eşleşiyorsa rakibin yazımı ne olursa olsun aynı maçtır ("Elazığspor – Muşspor" / "Elazigspor – Mus Spor"):
 // bir takım aynı anda iki maç oynayamaz. Takımlardan birinde ya da rakipte kadın/genç/ikinci takım işareti farklıysa eşleşmez.
 const SAME_START_MS = 10 * 60000;
-export function sameMatch(a, b, tolerance = 90 * 60000) {
+// Türkiye maçında iki takımın adı da kaynaklar arasında farklı yazılmışsa ("Adana 1954 – Amed Sportif" / "Adana 01 – Amedspor"): aynı dakikada başlıyor ve iki
+// ad da gevşek eşleşiyorsa aynı maçtır. Aynı kaynak bir maçı iki kez vermez: orada aranmaz.
+const ikiGevsek = (a, b) => a.src !== b.src && (a.grp === 'tr' || b.grp === 'tr') && looseSame(a.home.name, b.home.name) && looseSame(a.away.name, b.away.name);
+// siki: iki takım da (kesin ya da gevşek) eşleşmeli; rakibi hiç benzemeyen kayıt aynı maç sayılmaz (yayın satırının kanalı maça bağlanırken)
+export function sameMatch(a, b, tolerance = 90 * 60000, { siki = false } = {}) {
   if (!a || !b || !a.home || !a.away || !b.home || !b.away) return false;
   const dt = Math.abs(a.t - b.t);
   if (dt > tolerance) return false;
   if (sameFixture(a, b)) return true;
-  if (dt > SLOT_MS) return false;
+  if (dt > SLOT_MS || (a.src === b.src && a.src !== 'se' && a.src)) return false; // aynı kaynak aynı maçı iki kez vermez: benzer adlı iki ayrı maçtır (Redbridge ≠ Dagenham & Redbridge)
   const [ah, aa, bh, ba] = [a.home.name, a.away.name, b.home.name, b.away.name];
   if (dt <= SAME_START_MS) {
     // öteki tarafların kadın/genç işareti de aynı olmalı: "Boluspor W – Alanyaspor" kadın maçıdır, erkek takımının maçıyla birleşmez
     const mk = (x, y) => infoOf(x).mark === infoOf(y).mark;
-    if ((sameTeam(ah, bh) && mk(aa, ba)) || (sameTeam(aa, ba) && mk(ah, bh)) || (sameTeam(ah, ba) && mk(aa, bh)) || (sameTeam(aa, bh) && mk(ah, ba))) return true;
+    if (!siki && ((sameTeam(ah, bh) && mk(aa, ba)) || (sameTeam(aa, ba) && mk(ah, bh)) || (sameTeam(ah, ba) && mk(aa, bh)) || (sameTeam(aa, bh) && mk(ah, ba)))) return true;
+    if (ikiGevsek(a, b)) return true;
   }
   return (sameTeam(ah, bh) && looseSame(aa, ba)) || (sameTeam(aa, ba) && looseSame(ah, bh)) || (sameTeam(ah, ba) && looseSame(aa, bh)) || (sameTeam(aa, bh) && looseSame(ah, ba));
 }
 
-// Kaynaklar birleştikten sonra kalan yinelenen kayıtları tek maça indirir (ESPN > LiveScore > Mackolik > yayın akışı); kaybedenin kanal/tur bilgisi kazanana eklenir.
-const SRC_RANK = { ls: 1, mk: 2, se: 3 };
+// Kaynaklar birleştikten sonra kalan yinelenen kayıtları tek maça indirir (ESPN > LiveScore > Mackolik > sunucu fikstürü > yayın akışı); kaybedenin
+// kanal, tur ve logo bilgisi kazanana eklenir. Sunucu fikstürü günde bir üretilir (skoru ve durumu eskir): canlı kaynağın önüne geçmez.
+const SRC_RANK = { ls: 1, mk: 2, af: 3, se: 4 };
 export const rankOf = (m) => SRC_RANK[m.src] || 0;
+const logolu = (x) => !!(x.logo || x.logoAlt);
+function logoAl(win, lose) {
+  if (win.home.logo && win.away.logo) return win;
+  const ters = !sameTeam(win.home.name, lose.home.name) && !sameTeam(win.away.name, lose.away.name) && (sameTeam(win.home.name, lose.away.name) || sameTeam(win.away.name, lose.home.name));
+  const al = (w, l) => (w.logo || !logolu(l) ? w : { ...w, logo: l.logo || '', logoAlt: w.logoAlt || l.logoAlt || '' });
+  return { ...win, home: al(win.home, ters ? lose.away : lose.home), away: al(win.away, ters ? lose.home : lose.away) };
+}
 export function collapseDuplicates(list, tolerance = 90 * 60000) {
   const sorted = [...(list || [])].sort((a, b) => a.t - b.t || String(a.id).localeCompare(String(b.id)));
   const out = [];
   for (const m of sorted) {
     let at = -1;
     for (let j = out.length - 1; j >= 0 && m.t - out[j].t <= tolerance; j--) {
-      if (sameMatch(out[j], m, tolerance)) { at = j; break; }
+      if (!sameMatch(out[j], m, tolerance)) continue;
+      if (at < 0) at = j;
+      if (sameFixture(out[j], m)) { at = j; break; } // adları kesin tutan, gevşek eşleşenden önce gelir
     }
     if (at < 0) { out.push(m); continue; }
     const cur = out[at];
     const [win, lose] = rankOf(m) < rankOf(cur) ? [m, cur] : [cur, m];
-    let merged = win;
+    let merged = logoAl(win, lose);
     if (lose.channels && lose.channels.length && !(win.channels && win.channels.length)) merged = { ...merged, channels: lose.channels, logos: lose.logos || merged.logos };
-    if (lose.round && !win.round) merged = merged === win ? { ...win, round: lose.round } : { ...merged, round: lose.round };
+    if (lose.round && !win.round) merged = { ...merged, round: lose.round };
     out[at] = merged;
   }
   return out.sort((a, b) => a.t - b.t || String(a.id).localeCompare(String(b.id)));
+}
+
+// Aynı maçların iki kaynaktaki saat farkları → kaynağın saat dilimi kayması (ms; kayma yoksa 0): ortanca fark, çeyrek saate yuvarlanır
+export function saatKaymasi(diffs) {
+  if (!diffs.length) return 0;
+  const d = [...diffs].sort((a, b) => a - b);
+  const q = 15 * 60000;
+  const s = Math.round(d[d.length >> 1] / q) * q;
+  return Math.abs(s) >= q && Math.abs(s) <= 14 * 3600e3 && (d.length >= 2 || s % (30 * 60000) === 0) ? s : 0;
 }
 
 // ESPN maçları + LiveScore maçları → tek liste. Aynı maç iki kaynakta varsa ESPN'inki kalır (logo, ayrıntı, yayıncı bilgisi onda).
@@ -753,14 +778,7 @@ export function mergeSources(espn, ls, { tolerance = 90 * 60000, window = 15 * 3
     });
     if (best != null) diffs.push(best);
   }
-  let shift = 0;
-  if (diffs.length) {
-    diffs.sort((a, b) => a - b);
-    const med = diffs[diffs.length >> 1];
-    const q = 15 * 60000;
-    const s = Math.round(med / q) * q;
-    if (Math.abs(s) >= q && Math.abs(s) <= 14 * 3600e3 && (diffs.length >= 2 || s % (30 * 60000) === 0)) shift = s;
-  }
+  const shift = saatKaymasi(diffs);
   // 2) ESPN'de karşılığı olmayanlar
   const kept = [];
   let dupes = 0;

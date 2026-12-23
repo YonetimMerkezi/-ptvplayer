@@ -5,6 +5,7 @@
 // Saf mantık (ağ dışarıdan verilir). Ekran sports-ui.js'te.
 import { fold, allMatches, isYouthText } from './util.js';
 import { norm, hasAny, teamPhrases, teamLabel, withTimeout, konfOf } from './sports.js';
+import { sameMatch, sameTeam, saatKaymasi } from './sports-ls.js';
 
 export const SE_BASE = 'https://www.sporekrani.com';
 
@@ -282,6 +283,26 @@ function anchorRow(m, base, diag, seen, rows) {
 
 const TR_MONTHS = ['ocak', 'subat', 'mart', 'nisan', 'mayis', 'haziran', 'temmuz', 'agustos', 'eylul', 'ekim', 'kasim', 'aralik'];
 
+// Sahadan sayfası saatleri sunucuda UTC yazar (tarayıcı sonradan yerel saate çevirir): "17:30" yazan maç 20:30'dadır. Kesin zaman sayfanın veri
+// bölümündedir: { date_time_utc: "2026-12-23 17:30:00", match: { uuid } }. Döner: Map(uuid → ms); veri bölümü yoksa boş.
+export function sahadanSaatleri(src) {
+  const out = new Map();
+  const m = /<script\b[^>]*\bid\s*=\s*"__NUXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i.exec(src);
+  if (!m) return out;
+  try {
+    const a = JSON.parse(m[1]); // düz dizi: nesnelerin değerleri dizideki sıra numarasıdır
+    for (const o of a) {
+      if (!o || typeof o !== 'object' || !('date_time_utc' in o) || !('match' in o)) continue;
+      const mac = a[o.match];
+      const t = Date.parse(`${String(a[o.date_time_utc]).trim().replace(' ', 'T')}Z`);
+      if (mac && typeof a[mac.uuid] === 'string' && Number.isFinite(t)) out.set(a[mac.uuid], t);
+    }
+  } catch {
+    /* veri bölümü değişmiş: sayfadaki yazı kullanılır, kayma öteki kaynaklarla karşılaştırılarak düzeltilir (hizala) */
+  }
+  return out;
+}
+
 // Sahadan TV programı: yalnız bugünü gösterir (sayfadaki "11 Kasım 2026" başlığı istenen günle uyuşmalı). Satır bağlantısı /mac/{ad}-vs-{ad}/{kod}; yarışma adı yok.
 export function parseSahadan(html, base = 'https://www.sahadan.com', dayMs = Date.now()) {
   const src = typeof html === 'string' ? html : '';
@@ -297,6 +318,7 @@ export function parseSahadan(html, base = 'https://www.sahadan.com', dayMs = Dat
     }
   }
   const re = hrefRe('/mac/[a-z0-9-]+/[a-z0-9]{10,}');
+  const saat = sahadanSaatleri(src);
   const seen = new Set();
   for (let m = re.exec(src); m; m = re.exec(src)) {
     try {
@@ -305,9 +327,9 @@ export function parseSahadan(html, base = 'https://www.sahadan.com', dayMs = Dat
       const id = href.split('/').pop();
       const r = rowOf(m[3], base, diag);
       if (!r || seen.has(id)) continue;
-      const t = seTime(day.getFullYear(), day.getMonth() + 1, day.getDate(), r.hh, r.mm);
+      const t = saat.get(id) || seTime(day.getFullYear(), day.getMonth() + 1, day.getDate(), r.hh, r.mm);
       seen.add(id);
-      rows.push({ id, t, title: r.title, teams: r.teams, comp: '', channels: r.channels, logos: {} });
+      rows.push({ id, t, title: r.title, teams: r.teams, comp: '', channels: dedupe(r.channels.flatMap((c) => c.split(/\s*,\s*/))), logos: {} });
     } catch {
       /* bozuk satır atlanır */
     }
@@ -364,7 +386,7 @@ export function parseLiveSoccerTv(html, base = 'https://www.livesoccertv.com') {
 
 // Yayın akışı kaynakları (sırayla denenir: ilk satır veren kullanılır)
 // Spor ekranının gün bazlı yayın akışı önbelleği (Bugün TV'de de okur: maç programlarını tanır). Değer: { at, days: [[gün, { at, src, rows | events }]] }
-export const SCHED_CACHE_KEY = 'sports-tv:v3';
+export const SCHED_CACHE_KEY = 'sports-tv:v4'; // v4: v3 kayıtlarında Sahadan saatleri 3 saat geriydi
 export const SCHED_BASES = { se: SE_BASE, mr: 'https://www.macrehberi.com', sd: 'https://www.sahadan.com', lst: 'https://www.livesoccertv.com' };
 const SCHED = [
   { key: 'se', label: 'Spor Ekranı', url: (d, b) => seUrl(d, b.se), parse: (h, b, d, ara) => (ara ? parseSporEkraniDilimli(h, b.se, ara) : parseSporEkrani(h, b.se)) },
@@ -467,17 +489,18 @@ export async function havuz(liste, es, fn) {
 export const seDiagText = (d, rows = null) => `${d.anchors} bağlantı, ${d.football} futbol${rows ? `, ${rows} maç` : ''}, ${d.withChannel} kanallı; örnek: ${d.fsample || d.sample}`;
 
 const women = (s) => /(^| )(kadin|kadinlar|women|womens|bayan|ladies|w)( |$)/.test(s);
+// Ham ad/başlık kadın takımını mı gösteriyor: "Trabzonspor (K)", "Ünye Kadın SK", "Suwen Kadınlar Futbol Ligi"
+const kadin = (raw) => /\(\s*[kw]\s*\)/i.test(String(raw || '')) || women(norm(raw));
 const youth = (s) => /(^| )u ?\d{2}( |$)/.test(s);
 
 // Satır bu maçın satırı mı: iki takımın adı da satır başlığında geçer; kadın/genç işaretleri aynıdır.
 function rowIsMatch(match, r, ph) {
   const text = norm(r.title);
-  const own = ph.own;
-  if (women(text) !== women(own) || youth(text) !== youth(own)) return false;
+  if (kadin(`${r.title} ${r.comp || ''}`) !== ph.kadin || youth(text) !== youth(ph.own)) return false;
   const padded = ` ${text} `;
   return hasAny(padded, ph.hp) && hasAny(padded, ph.ap);
 }
-const phrasesOf = (match) => ({ own: norm(`${match.home.name} ${match.away.name}`), hp: teamPhrases(match.home.name), ap: teamPhrases(match.away.name) });
+const phrasesOf = (match) => ({ own: norm(`${match.home.name} ${match.away.name}`), kadin: kadin(`${match.home.name} ${match.away.name}`), hp: teamPhrases(match.home.name), ap: teamPhrases(match.away.name) });
 
 // Aynı başlama saati (bir takım aynı anda iki maç oynayamaz): bir takımın adı satırda tam geçiyor, diğerinin de en az bir ayırt edici sözcüğü
 // geçiyorsa (kısaltma: "Kepez Bld." ↔ "Kepez Belediyespor") satır bu maçındır. Yoksa maç iki kez görünür ve skoru yalnız birinde olur.
@@ -489,11 +512,14 @@ const shareWord = (padded, name) => {
     .split(' ')
     .some((w) => (w.length >= 4 && padded.includes(` ${w} `)) || toks.some((t) => (t.length > w.length && w.length >= 4 && t.startsWith(w)) || (w.length > t.length && t.length >= 4 && w.startsWith(t))));
 };
+// Satır maç nesnesi gibi: kaynaklar arası "aynı maç" kuralı (sameMatch) satırlarda da aynen geçerli olsun
+const satirMac = (r) => ({ t: r.t, src: 'se', grp: r.comp ? compGroup(r.comp) : '', home: { name: r.teams[0] }, away: { name: r.teams[1] } });
 function rowFits(match, r, ph) {
   if (rowIsMatch(match, r, ph)) return true;
+  if (r.teams && kadin(`${r.title || ''} ${r.comp || ''}`) === ph.kadin && sameMatch(match, satirMac(r), 90 * 60000, { siki: true })) return true;
   if (Math.abs(r.t - match.t) > SLOT_MS) return false;
   const text = norm(r.title);
-  if (women(text) !== women(ph.own) || youth(text) !== youth(ph.own)) return false;
+  if (kadin(`${r.title} ${r.comp || ''}`) !== ph.kadin || youth(text) !== youth(ph.own)) return false;
   const padded = ` ${text} `;
   return (hasAny(padded, ph.hp) && shareWord(padded, match.away.name)) || (hasAny(padded, ph.ap) && shareWord(padded, match.home.name));
 }
@@ -501,7 +527,7 @@ function rowFits(match, r, ph) {
 // Yayın akışından gelen maçın LiveScore karşılığı: başlama saati ±tolerance içinde, iki takımı da eşleşen en yakın maç (yoksa null).
 export function findLsMatch(seMatch, lsMatches, { tolerance = 35 * 60000 } = {}) {
   if (!seMatch || !seMatch.home || !seMatch.away) return null;
-  const row = { t: seMatch.t, title: `${seMatch.home.name} ${seMatch.away.name}` };
+  const row = { t: seMatch.t, title: `${seMatch.home.name} ${seMatch.away.name}`, teams: [seMatch.home.name, seMatch.away.name] };
   let best = null;
   for (const m of lsMatches || []) {
     if (!m || !m.home || !m.away || Math.abs(m.t - seMatch.t) > tolerance) continue;
@@ -558,7 +584,7 @@ export function seMatches(rows) {
   for (const r of rows || []) {
     if (!r || !r.teams) continue;
     const comp = fixTr(r.comp);
-    if ([comp, r.teams[0], r.teams[1]].some((x) => women(norm(x)))) continue; // kapsam: kadın maçları listeye girmez
+    if ([comp, r.teams[0], r.teams[1]].some(kadin)) continue; // kapsam: kadın maçları listeye girmez
     if ([comp, r.teams[0], r.teams[1]].some((x) => isYouthText(x))) continue; // kapsam: genç takım (U19…) maçları listeye girmez
     const grp = compGroup(comp);
     out.push({
@@ -609,10 +635,35 @@ export function mergeSe(base, rows, { tolerance = 90 * 60000 } = {}) {
 // (iki kaynak aynı kanalı söylüyorsa kanal doğrulanmıştır). İkinci kaynakta olup ilkinde olmayan maç eklenir: ilk sitede eksik maç kanalsız kalmaz.
 const sameRowTeams = (a, b) => {
   if (!a.teams || !b.teams || Math.abs(a.t - b.t) > 35 * 60000) return false;
-  const m = { t: a.t, home: { name: a.teams[0] }, away: { name: a.teams[1] } };
-  return rowFits(m, { t: b.t, title: `${b.teams[0]} - ${b.teams[1]} ${b.title || ''}` }, phrasesOf(m));
+  const m = satirMac(a);
+  if (kadin(`${a.teams[0]} ${a.teams[1]} ${a.comp || ''}`)) m.home = { name: `${a.teams[0]} (K)` }; // yarışma adından belli olan kadın maçı
+  return rowFits(m, { t: b.t, title: `${b.teams[0]} - ${b.teams[1]} ${b.title || ''}`, teams: b.teams, comp: b.comp }, phrasesOf(m));
 };
-export function mergeSchedRows(a, b, viaB = 'b') {
+// Satırların saatleri başka bir kaynağın aynı maçlarına göre topluca kaymışsa (saat dilimi) düzeltilir. ref: [{ t, home, away }] ya da satır listesi.
+// En az iki maç aynı farkı göstermeli: tek maçın gerçekten değişen saati bütün günü kaydırmasın.
+// via: satırların kaynağı; verilirse yalnız saatini kesin yazmayan kaynakta (Sahadan) denetlenir.
+export function hizala(rows, ref, via = 'sd') {
+  if (!/^sd/.test(via)) return rows || [];
+  const list = (ref || []).map((x) => (x.teams ? { t: x.t, h: x.teams[0], a: x.teams[1] } : x.home && x.away ? { t: x.t, h: x.home.name, a: x.away.name } : null)).filter(Boolean);
+  if (!list.length || !(rows || []).length) return rows || [];
+  const diffs = [];
+  for (const r of rows) {
+    if (!r.teams) continue;
+    let best = null;
+    for (const x of list) {
+      const d = x.t - r.t;
+      if (Math.abs(d) > 12 * 3600e3 || (best != null && Math.abs(d) >= Math.abs(best))) continue;
+      if (sameTeam(r.teams[0], x.h) && sameTeam(r.teams[1], x.a)) best = d;
+    }
+    if (best != null) diffs.push(best);
+  }
+  const s = diffs.length >= 2 ? saatKaymasi(diffs) : 0;
+  if (!s || diffs.filter((d) => Math.abs(d - s) <= 10 * 60000).length * 2 <= diffs.length) return rows;
+  return rows.map((r) => ({ ...r, t: r.t + s }));
+}
+
+export function mergeSchedRows(a, b0, viaB = 'b') {
+  const b = hizala(b0, a);
   const out = (a || []).map((r) => ({ ...r, channels: [...(r.channels || [])], onay: r.channels && r.channels.length ? 1 : 0 }));
   for (const r of b || []) {
     const hit = out.find((x) => sameRowTeams(x, r));

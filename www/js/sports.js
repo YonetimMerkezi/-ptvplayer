@@ -27,7 +27,8 @@ export const LEAGUES = [
 ];
 export const leagueOf = (id) => LEAGUES.find((l) => l.id === id) || null;
 // Maçın lig satırı: "Lig adı · tur" (ekranda ve hatırlatıcıda yayıncı bilinmiyorsa gösterilir)
-export const lgLine = (m) => [m.lgName || (leagueOf(m.lg) || {}).name || '', m.round].filter(Boolean).join(' · ');
+// Türkiye yarışmalarında ülke adı yazılmaz: dar satırda tur bilgisine yer kalsın ("Türkiye Kupası · 5. Tur")
+export const lgLine = (m) => [String(m.lgName || (leagueOf(m.lg) || {}).name || '').replace(/^Türkiye · /, ''), m.round].filter(Boolean).join(' · ');
 
 // Aynı saatteki maçların sırası: önce ESPN ligleri (LEAGUES sırasıyla), sonra diğerleri (kendi sıralarıyla)
 export function matchRank(m) {
@@ -66,6 +67,7 @@ const ALIAS = {
   'werder bremen': ['bremen'],
   '1 fc koln': ['koln'],
   'fc koln': ['koln'],
+  'fc cologne': ['koln', '1 fc koln'],
   'olympique marseille': ['marsilya', 'marseille'],
   'olympique lyonnais': ['lyon'],
   'ogc nice': ['nice'],
@@ -125,10 +127,11 @@ const NO_STEM = new Set(['istanbul', 'ankara', 'izmir']);
 const TEAM_MARK = /(?:^| )(w|women|womens|ladies|u ?\d{2}|youth|ii|b|reserves|res)(?= |$)/;
 // Takımın "şehir kökü": sponsor, "FK/SK/spor" gibi ekler atılınca kalan tek ayırt edici sözcük ("caykur rizespor" / "rizespor" / "rize spor" / "caykur rize" → "rize").
 // Kadın/genç/ikinci takım işaretli adlarda ve birden çok sözcük kalıyorsa boş döner.
+const KULUP_EKI = new Set(['spor', 'sport', 'kulubu', 'klubu', 'kulup', 'futbol']); // "Muş Sport Klübü", "Karaman Futbol Kulübü"
 export function teamStem(name) {
   const core = norm(name).replace(/(?:^| )a s(?= |$)/g, ' ').trim(); // "A.Ş."
   if (!core || TEAM_MARK.test(core)) return '';
-  let toks = core.split(' ').filter((w) => w && !GENERIC.has(w) && !SPONSOR.has(w) && w !== 'spor' && w !== 'kulubu');
+  let toks = core.split(' ').filter((w) => w && !GENERIC.has(w) && !SPONSOR.has(w) && !KULUP_EKI.has(w));
   if (toks.length === 2 && toks[0].length === 1 && toks[1].endsWith('spor')) toks = [toks[1]]; // "Ç. Rizespor"
   if (toks.length !== 1) return '';
   let w = toks[0];
@@ -263,6 +266,8 @@ export function teamKeys(name) {
   for (const a of NATION_ALIAS.get(core) || []) strong.add(a);
   const words = core.split(' ').filter((w) => w && !GENERIC.has(w));
   if (words.length) strong.add(words.join(' '));
+  while (words.length > 1 && /^(kulubu|klubu|kulup)$/.test(words[words.length - 1])) words.pop(); // "Muş Spor Kulübü" → "muş spor"
+  if (words.length > 1 && words[words.length - 1] === 'sport') words[words.length - 1] = 'spor'; // yabancı kaynak: "Muş Sport Klübü"
   if (words.length > 1 && words[words.length - 1] === 'spor') strong.add(words.join('')); // "Muş Spor" ↔ "Muşspor", "Serik Spor" ↔ "Serikspor": ayrı ya da bitişik yazım aynı takım
   const stem = teamStem(name);
   if (stem) strong.add(stem);

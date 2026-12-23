@@ -1,4 +1,4 @@
-// Maç teması: stadyum zeminli büyük maç kartları ve maç vitrini (ana sayfadaki Futbol satırı ve vitrini). Saf HTML üreticileri.
+// Maç teması: tema renginde zeminli büyük maç kartları ve maç vitrini (ana sayfadaki Futbol satırı ve vitrini). Saf HTML üreticileri.
 // Kartlar: üstte durum (CANLI 34' / BUGÜN 21:00 / MS) ve lig logosu, iki satırda büyük arma + takım adı + skor, altta yayın kanalı.
 // Takım rengi ESPN'den gelir (yoksa addan türetilen sabit renk); kartın iki yanına renkli hafif zemin olarak uygulanır.
 import { sideLogo, logoHtml } from './sports-logos.js';
@@ -85,7 +85,7 @@ export function matchCardHtml(m, o) {
 export const dayTileHtml = (liveN, total, esc) =>
   `<button class="mt-day" data-mgo><span class="mt-dk">${liveN ? `<i class="mt-dot"></i>${liveN} canlı` : `${total} maç`}</span><span class="mt-ball" aria-hidden="true"></span><b>Maç günü</b><small>${esc('Bütün maçlar ve puan durumu')}</small></button>`;
 
-// Maç vitrini: stadyum zemini, büyük takım adları ve skor/geri sayım, sağda iki büyük arma
+// Maç vitrini: tema zemini, büyük takım adları ve skor/geri sayım, sağda iki büyük arma
 export function matchHeroHtml(m, o) {
   const { esc } = o;
   const live = m.state === 'in';

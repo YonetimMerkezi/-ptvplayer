@@ -170,8 +170,8 @@ html[data-tm] #hero-bg i.poster img { object-fit: cover; object-position: center
 html.tm-k .tm-vod .card:focus .cap { background: var(--tm-hi); color: var(--tm-hi-ink); }
 
 /* ---- Spor (TiviMate tarzı): solda kategoriler (Canlı maçlar, Günün maçları, Puan durumu, ligler), sağda maç programı tam genişlik.
-   Stadyum fotoğrafı yok: düz tema zemini, satırlar yüzey renginde (liste okunaklı); TV düzeninin küçük ölçüleri yerine normal boyutlar. */
-.sp-pg.sp-tmx, html[data-tm] .st-pg { background: var(--bg); } /* TiviMate tarzında spor sayfaları düz tema zemininde (fotoğraf yok) */
+   Düz tema zemini, satırlar yüzey renginde (liste okunaklı); TV düzeninin küçük ölçüleri yerine normal boyutlar. */
+.sp-pg.sp-tmx, html[data-tm] .st-pg { background: var(--bg); } /* TiviMate tarzında spor sayfaları tek renk tema zemininde */
 .sp-tmx .sp-tv3 { display: flex; gap: 0; }
 .sp-tmx .sp-c1.tm-cats { border-radius: 0; padding-top: 0.4rem; }
 .sp-tmx .sp-c3 { display: none; }

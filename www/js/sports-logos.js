@@ -265,7 +265,7 @@ export const initialOf = (label) => {
 };
 
 // Takımın gösterilecek simgesi: { src, alt, flag }. İki takım da milli takımsa bayrak (tutarlı görünüm); yoksa kaynağın logosu (ESPN); yoksa kulüp sözlüğünün
-// arması (Wikidata); o da yoksa rozet araması (badgeOf). alt: src yüklenemezse sırayla denenecek adresler (sözlük arması).
+// arması (Wikidata), sonra Mackolik'in küçük logosu (logoAlt); o da yoksa rozet araması (badgeOf). alt: src yüklenemezse sırayla denenecek adresler (sözlük arması).
 // src '' ise yer tutucu (baş harf) gösterilir.
 export function sideLogo(side, other, badgeOf = () => '') {
   const a = nationCode(side.name);
@@ -276,7 +276,9 @@ export function sideLogo(side, other, badgeOf = () => '') {
   const club = clubLogo(side.name); // adı/arması değişmiş kulüp: kaynak eski armayı ya da hiç logo vermese de güncel arma
   const list = [club, side.logo, ...fromDict].filter(Boolean);
   if (!list.length) list.push(badgeOf(side.name) || '');
-  return { src: list[0], alt: [...new Set(list.slice(1))].filter((u) => u && u !== list[0]), flag: false };
+  if (side.logoAlt) list.push(side.logoAlt); // Mackolik'in küçük logosu: büyüğü yoksa ya da yüklenemezse
+  const [src = '', ...alt] = [...new Set(list.filter(Boolean))];
+  return { src, alt, flag: false };
 }
 
 // Simge kutusu: altta baş harf (CSS ::before, metin değil), üstte görsel; görsel yüklenince harf gizlenir, yüklenemezse görsel kalkar ve harf kalır.

@@ -944,7 +944,7 @@ function pushTabLayer() {
 }
 
 function setTab(tab) {
-  if (tab !== 'home') leaveMatchHero(); // TV'de maç vitrini ve stadyum zemini yalnız ana sayfada
+  if (tab !== 'home') leaveMatchHero(); // TV'de maç vitrini ve zemini yalnız ana sayfada
   if (tab === 'sources' && kidActive()) return kidExit(); // çocuk modunda Ayarlar yerine çıkış şifresi sorulur
   if (tab === 'multi' && kidActive()) return;
   if (tab === 'multi' && !needPro('multi')) return;
@@ -3467,7 +3467,7 @@ const homeFavs = () => cleanFavs(store.pref(FAV_KEY, []));
 function futOpts(r, favs) {
   return { esc, now: Date.now(), lgLogo: r.lgLogo, fav: (side) => favs.length > 0 && isFavSide(favs, side) };
 }
-// Maç vitrini: telefonda Futbol satırının üstünde; TV'de odak Futbol satırına inince sayfanın üstündeki film vitrininin yerini alır (stadyum zemini tüm ekranı kaplar)
+// Maç vitrini: telefonda Futbol satırının üstünde; TV'de odak Futbol satırına inince sayfanın üstündeki film vitrininin yerini alır (tema zemini tüm ekranı kaplar)
 function paintMatchHero(m, top = false) {
   if (!homeFut || !m) return;
   homeFut.heroId = m.id;

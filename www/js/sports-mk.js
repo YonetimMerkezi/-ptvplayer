@@ -1,7 +1,7 @@
 // Mackolik canlı skor listesi (yedek kaynak): LiveScore'a ulaşılamadığında Türkiye ligleri (Süper Lig, 1/2/3. Lig, kupalar) buradan gelir.
 // Adres: vd.mackolik.com/livedata?date=GG/AA/YYYY. Yanıt: { m: [ satır, … ] }. Satır: 0 kimlik, 2 ev, 4 deplasman, 5 durum kodu, 6 durum yazısı,
 // 7 DEVRE ARASI skoru ("0-1" yazısı; maç skoru DEĞİL), 12/13 ev/deplasman güncel gol sayısı (sayı), 29/30 aynı skor (yazı), 31/32 devre arası golleri,
-// 16 saat, 35 tarih, 36 yarışma [ülkeNo, ülke, ligNo, lig, aşamaNo, sezon, …].
+// 16 saat, 35 tarih, 1/3 ev/deplasman takım numarası (logo adresi bundan kurulur), 36 yarışma [ülkeNo, ülke, ligNo, lig, aşamaNo, sezon, …].
 // Saatler Türkiye saatidir. Maç olayı/kadro bu listede yoktur: yalnız skor ve durum.
 import { firstGood } from './mirrors.js';
 import { dataUrls, stamp } from './data-urls.js';
@@ -10,6 +10,8 @@ import { isYouthText } from './util.js';
 import { isWomenTeam } from './sports-ls.js';
 
 export const MK_BASE = 'https://vd.mackolik.com/livedata';
+// Takım logosu (70 px): Türkiye'nin bütün profesyonel takımlarında var; ESPN, API-Football ve kulüp sözlüğünün daha büyük arması varsa o kullanılır
+export const mkLogo = (no) => (/^\d+$/.test(String(no)) && Number(no) > 0 ? `https://im.mackolik.com/img/logo/buyuk/${no}.gif` : '');
 const TR_OFFSET_MS = 3 * 3600e3; // Mackolik saatleri UTC+3
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -51,13 +53,28 @@ export function mkStatus(code, raw, { t = 0, now = Date.now(), scored = false } 
   return { state: now < t ? 'pre' : 'in', text: x };
 }
 
-// Kapsam: yalnız Türkiye'nin erkek profesyonel futbolu (Süper Lig, 1/2/3. Lig, kupalar). Basketbol, kadın, genç ve amatör ligler listeye girmez.
-const TR_LEAGUE = /^(tff )?(super lig|[123] lig|turkiye kupasi|ziraat|super kupa)( |$)/;
+// Kapsam: Türkiye'nin erkek profesyonel futbolu (Süper Lig, 1/2/3. Lig, kupalar). Basketbol, kadın, genç ve amatör ligler listeye girmez.
+// Türkiye Kupası'nın adı burada yalnız "Kupa" ve turudur ("Kupa 5.Tur").
+const TR_LEAGUE = /^(tff )?(super lig|[123] lig|turkiye kupasi|ziraat|super kupa|kupa)( |$)/;
+// LiveScore alınamadığında (genis) ayrıca: ESPN'in vermediği, uygulamanın kapsamındaki yabancı lig ve kupalar. [Mackolik adı, gösterilen ad]
+const DIS_LIG = {
+  ingiltere: [[/^(fa cup|federasyon kupasi)( |$)/, 'FA Cup'], [/^lig kupasi( |$)/, 'Lig Kupası']],
+  ispanya: [[/^kral kupasi( |$)/, 'Kral Kupası']],
+  italya: [[/^kupa( (son|ceyrek|yari|final|\d)|$)/, 'İtalya Kupası']],
+  almanya: [[/^dfb kupasi( |$)/, 'DFB Kupası']],
+  hollanda: [[/^eredivisie( |$)/, 'Eredivisie']],
+  portekiz: [[/^premier lig$/, 'Primeira Liga']],
+  belcika: [[/^pro lig( |$)/, 'Pro League']],
+  iskocya: [[/^premiership( |$)/, 'Premiership']],
+};
+const FUTBOL = 1; // yarışma bilgisinin 12. alanı: 1 futbol, 2 basketbol
+// "Kral Kupası Son 32 Turu" → "Son 32 Turu"; "Kupa 5.Tur" → "5. Tur"
+const turOf = (s) => ((/\b(?:Kupası|Kupa|Cup)\s+(.+)$/.exec(s) || [])[1] || '').replace(/^(\d+)\.\s*/, '$1. ').trim();
 const women = (s) => /(^| )(kadin|kadinlar|bayan|bayanlar|women|womens)( |$)/.test(s);
 const orderOf = (n) => (/super lig/.test(n) ? 0 : /kupa/.test(n) ? 1 : /(^| )1 lig/.test(n) ? 2 : 3);
 const prettyLeague = (s) => String(s || '').replace(/^(\d)\.\s*Lig\s*/i, '$1. Lig: ').replace(/:\s*$/, '').trim();
 
-export function parseMackolik(json, { now = Date.now() } = {}) {
+export function parseMackolik(json, { now = Date.now(), genis = false } = {}) {
   const out = [];
   const rows = json && Array.isArray(json.m) ? json.m : [];
   const seen = new Set();
@@ -67,7 +84,13 @@ export function parseMackolik(json, { now = Date.now() } = {}) {
       const country = String(r[36][1] || '').trim();
       const league = String(r[36][3] || '').trim();
       const ln = norm(league);
-      if (norm(country) !== 'turkiye' || !TR_LEAGUE.test(ln) || women(ln)) continue;
+      if (r[36][11] !== undefined && Number(r[36][11]) !== FUTBOL) continue;
+      const ulke = norm(country);
+      const tr = ulke === 'turkiye';
+      const dis = !tr && genis ? (DIS_LIG[ulke] || []).find(([re]) => re.test(ln)) : null;
+      if (!(tr ? TR_LEAGUE.test(ln) : dis) || women(ln)) continue;
+      const kupa = tr && /^kupa( |$)/.test(ln);
+      const ad = kupa ? 'Türkiye Kupası' : dis ? dis[1] : prettyLeague(league);
       const home = String(r[2] || '').trim();
       const away = String(r[4] || '').trim();
       if (!home || !away || /\(k\)\s*$/i.test(home) || /\(k\)\s*$/i.test(away) || isWomenTeam(home) || isWomenTeam(away) || isYouthText(home) || isYouthText(away) || isYouthText(league)) continue;
@@ -80,23 +103,23 @@ export function parseMackolik(json, { now = Date.now() } = {}) {
       const sc = scoreOf(r[12], r[13]) || scoreOf(r[29], r[30]);
       const status = mkStatus(Number(r[5]), r[6], { t, now, scored: !!sc && sc[0] + sc[1] > 0 });
       const played = status.state !== 'pre' && !status.off && !!sc;
-      const side = (name, v) => ({ name, label: teamLabel(name), abbr: '', logo: '', score: played ? v : null, pen: null });
+      const side = (name, no, v) => ({ name, label: teamLabel(name), abbr: '', logo: '', logoAlt: mkLogo(no), score: played ? v : null, pen: null });
       out.push({
         id,
-        lg: `mk:${ln.replace(/ /g, '-')}`,
-        lgName: `Türkiye · ${prettyLeague(league)}`,
-        grp: 'tr',
-        ord: orderOf(ln),
+        lg: `mk:${kupa || dis ? norm(`${tr ? '' : country} ${ad}`).replace(/ /g, '-') : ln.replace(/ /g, '-')}`, // kupanın turları tek bölümde toplanır
+        lgName: `${country} · ${ad}`,
+        grp: tr ? 'tr' : 'eu',
+        ord: tr ? orderOf(norm(ad)) : 5,
         src: 'mk',
         t,
         state: status.state,
         text: status.text,
         off: !!status.off,
-        home: side(home, sc ? sc[0] : null),
-        away: side(away, sc ? sc[1] : null),
+        home: side(home, r[1], sc ? sc[0] : null),
+        away: side(away, r[3], sc ? sc[1] : null),
         venue: '',
         intl: [],
-        round: '',
+        round: kupa || dis ? turOf(league) : '',
       });
     } catch {
       /* bozuk satır atlanır */
@@ -106,13 +129,13 @@ export function parseMackolik(json, { now = Date.now() } = {}) {
 }
 
 // Bir günün listesini indirir. Döner: { matches, url }; olmazsa hata atar (hata.detail: neden).
-export async function loadMackolikDay({ net, dayMs, now = Date.now(), base = MK_BASE, timeoutMs = 15000 } = {}) {
+export async function loadMackolikDay({ net, dayMs, now = Date.now(), base = MK_BASE, timeoutMs = 15000, genis = false } = {}) {
   const url = mkUrl(dayMs, base);
   try {
     const json = await withTimeout(net.json(url, { fast: true }), timeoutMs);
     if (!json || typeof json !== 'object') throw new Error('Boş yanıt');
     if (!Array.isArray(json.m)) throw new Error('Beklenmeyen yanıt biçimi');
-    return { matches: parseMackolik(json, { now }), url };
+    return { matches: parseMackolik(json, { now, genis }), url };
   } catch (e) {
     const err = new Error('Mackolik verisi alınamadı.');
     err.detail = String((e && e.message) || e || 'hata').slice(0, 100);

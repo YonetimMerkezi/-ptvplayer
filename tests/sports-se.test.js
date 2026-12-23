@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { seDateKey, seUrl, decodeEntities, tokensOf, extractChannels, splitChannels, parseSporEkrani, parseSahadan, parseLiveSoccerTv, loadSchedDay, havuz, SCHED_BASES, imgsOf, seChannelsFor, seInfoFor, seDiagText, seTime, logosOf, splitTitle, seMatches, mergeSe, fixTr, compGroup, findLsMatch, mergeSchedRows, loadSchedDayIkili } from '../www/js/sports-se.js';
+import { seDateKey, seUrl, decodeEntities, tokensOf, extractChannels, splitChannels, parseSporEkrani, parseSahadan, parseLiveSoccerTv, loadSchedDay, havuz, SCHED_BASES, imgsOf, seChannelsFor, seInfoFor, seDiagText, seTime, logosOf, splitTitle, seMatches, mergeSe, fixTr, compGroup, findLsMatch, mergeSchedRows, loadSchedDayIkili, hizala } from '../www/js/sports-se.js';
+
+import { collapseDuplicates, sameTeam } from '../www/js/sports-ls.js';
 
 const DAYMS = new Date(2026, 10, 12, 0, 0, 0).getTime();
 const href = (id, y, m, d, slug) => `https://www.sporekrani.com/home/match/${id}/${y}/${m}/${d}/${slug}-hangi-kanalda`;
@@ -450,6 +452,71 @@ test('loadSchedDayIkili: ilk çalışan kaynak + ilkini dışarıda bırakan iki
   const app = readFileSync(new URL('../www/js/sports-ui.js', import.meta.url), 'utf8');
   assert.match(app, /const r = await \(yakin \? loadSchedDayIkili : loadSchedDay\)\(/, 'bugün ve yarın iki kaynak');
   assert.match(app, /const events = yakin \? await loadTvDay\(/, 'TheSportsDB tamamlayıcı');
-  assert.match(app, /tvFor\.set\(m\.id, \[\.\.\.r\.channels, \.\.\.ek\]\);/);
+  assert.match(app, /for \(const c of \[\.\.\.\(m\.channels \|\| \[\]\), \.\.\.\(v\.events && v\.events\.length \? tvChannelsFor\(m, v\.events\) : \[\]\)\]\)/, 'birleşen maçın taşıdığı kanal da sayılır');
   assert.match(app, /p\.s >= m\.t - 30 \* 60e3 && p\.s <= m\.t \+ 15 \* 60e3 && p\.e > m\.t && p\.e - p\.s >= 60 \* 60e3/, 'kanal + saat eşleşmesi');
+});
+
+// ---- 23 Aralık 2026'da görülen hatalar: aynı maç iki kez (17:30 / 20:30), kadın maçları, kanalı ve logosu olmayan satırlar ----
+const SD_SATIR = (ad, uuid, saat, kanal) => `<a href="/mac/${ad}/${uuid}" title="${ad}"><img alt="1" src="https://www.mackolik.com/ad-img/icons/sports/1.png"><div>${saat}</div><p>${ad.split('-vs-').map((x) => x.replace(/_/g, ' ')).join(' - ')}</p><span>${kanal}</span><span>${kanal}</span></a>`;
+const SD_VERI = (list) => {
+  const a = [];
+  const ekle = (v) => a.push(v) - 1;
+  for (const [t, uuid] of list) {
+    const i = ekle(null);
+    a[i] = { date_time_utc: ekle(t), match: ekle(null), channels: ekle([]) };
+    a[a[i].match] = { uuid: ekle(uuid) };
+  }
+  return `<script type="application/json" data-nuxt-data="nuxt-app" data-ssr="true" id="__NUXT_DATA__">${JSON.stringify(a)}</script>`;
+};
+const G23 = new Date(2026, 11, 23).getTime();
+const TSI = (h, m = 0) => Date.UTC(2026, 11, 23, h - 3, m);
+
+test('Sahadan: sayfadaki saat UTC yazılır, kesin zaman veri bölümünden okunur; bölüm yoksa yazı kullanılır', () => {
+  const html = `<h1>23 Aralık 2026</h1>${SD_SATIR('galatasaray-vs-mus', 'c1h443b7mbif6nm07td2z4sus', '17:30', 'ATV')}`;
+  assert.equal(parseSahadan(html + SD_VERI([['2026-12-23 17:30:00', 'c1h443b7mbif6nm07td2z4sus']]), undefined, G23).rows[0].t, TSI(20, 30));
+  assert.equal(parseSahadan(html, undefined, G23).rows[0].t, TSI(17, 30));
+  assert.equal(parseSahadan(html + '<script id="__NUXT_DATA__">bozuk</script>', undefined, G23).rows.length, 1, 'bozuk veri bölümü sayfayı okutmaz hale getirmez');
+});
+
+const satir = (id, t, ev, dep, channels, comp = '') => ({ id, t, title: `${ev} - ${dep} ${comp}`.trim(), teams: [ev, dep], comp, channels, logos: {} });
+const lsMac = (src, t, ev, dep, ek = {}) => ({ id: `${src}:${ev}`, src, grp: 'tr', lg: 'x', lgName: 'Türkiye · Türkiye Kupası', t, state: 'pre', text: '', off: false, home: { name: ev, label: ev, logo: '', score: null }, away: { name: dep, label: dep, logo: '', score: null }, ...ek });
+
+test('hizala: saatleri topluca kaymış yayın akışı öteki kaynağa göre düzeltilir; tek maçın farkı günü kaydırmaz', () => {
+  const dogru = [satir('1', TSI(13), 'Bandırmaspor', 'Gençlerbirliği', ['A Spor'], 'Ziraat Türkiye Kupası'), satir('2', TSI(15), 'Sivasspor', 'Samsunspor', ['A Spor'], 'Ziraat Türkiye Kupası'), satir('3', TSI(20, 30), 'Galatasaray', 'Muşspor', ['ATV'], 'Ziraat Türkiye Kupası')];
+  const geri = [satir('a', TSI(10), 'Bandırmaspor', 'Gençlerbirliği', ['A Spor']), satir('b', TSI(12), 'Sivasspor', 'Samsunspor', ['A Spor']), satir('c', TSI(17, 30), 'Galatasaray', 'Muş Spor', ['ATV'])];
+  assert.deepEqual(hizala(geri, dogru).map((r) => r.t), [TSI(13), TSI(15), TSI(20, 30)]);
+  assert.deepEqual(mergeSchedRows(dogru, geri, 'sd').map((r) => [r.teams[0], r.onay]), [['Bandırmaspor', 2], ['Sivasspor', 2], ['Galatasaray', 2]], 'aynı maçlar iki kez eklenmez');
+  const tek = [satir('a', TSI(10), 'Bandırmaspor', 'Gençlerbirliği', []), satir('b', TSI(15), 'Sivasspor', 'Samsunspor', []), satir('c', TSI(20, 30), 'Galatasaray', 'Muş Spor', [])];
+  assert.equal(hizala(tek, dogru), tek);
+  assert.equal(hizala(geri, []), geri);
+});
+
+test('"(K)" yazılan kadın maçı listeye girmez ve aynı saatteki erkek maçıyla birleşmez', () => {
+  const k = satir('k', TSI(13), 'Trabzonspor (K)', 'Kayseri KFK (K)', ['TFF YouTube']);
+  assert.deepEqual(seMatches([k, satir('k2', TSI(13), 'Amedspor', 'Beşiktaş', [], 'Suwen Kadinlar Futbol Ligi')]), []);
+  assert.deepEqual(seInfoFor(lsMac('ls', TSI(13), 'Trabzonspor', 'Kayserispor'), [k]).channels, []);
+  assert.equal(collapseDuplicates([lsMac('ls', TSI(13), 'Trabzonspor', 'X'), lsMac('se', TSI(13), 'Trabzonspor (K)', 'X')]).length, 2);
+});
+
+test('"Muş Sport Klübü" = "Muşspor" = "Muş Spor Kulübü": tek maç, kanalı ve logoları birleşir; sunucu fikstürü canlı kaynağın önüne geçmez', () => {
+  const adlar = ['Muş Sport Klübü', 'Muşspor', 'Muş Spor', 'Muş Spor Kulübü', 'Mus Spor'];
+  for (const a of adlar) for (const b of adlar) assert.ok(sameTeam(a, b), `${a} = ${b}`);
+  assert.ok(sameTeam('FC Cologne', 'Köln') && !sameTeam('Ankara Demirspor', 'Ankaragücü'));
+  const af = lsMac('af', TSI(20, 30), 'Galatasaray', 'Muş Sport Klübü');
+  af.home.logo = 'https://x/gs.png';
+  af.away.logo = 'https://x/mus.png';
+  const mk = lsMac('mk', TSI(20, 30), 'Galatasaray', 'Muş Spor Kulübü', { state: 'in', text: "34'" });
+  const rows = [satir('1', TSI(20, 30), 'Galatasaray', 'Muşspor', ['ATV'], 'Ziraat Türkiye Kupası')];
+  assert.deepEqual(seInfoFor(af, rows).channels, ['ATV']);
+  const [m, ...kalan] = collapseDuplicates(mergeSe([af, mk], rows));
+  assert.equal(kalan.length, 0);
+  assert.equal(m.src, 'mk', 'günde bir üretilen dosya değil, canlı kaynak');
+  assert.equal(m.state, 'in');
+  assert.deepEqual([m.home.logo, m.away.logo], ['https://x/gs.png', 'https://x/mus.png'], 'logolar öteki kayıttan alınır');
+});
+
+test('Türkiye maçında iki ad da farklı yazılmışsa ("Adana 1954 – Amed Sportif" / "Adana 01 FK – Amedspor") aynı dakikada tek maçtır', () => {
+  const l = [lsMac('ls', TSI(18), 'Adana 1954', 'Amed Sportif'), lsMac('mk', TSI(18), 'Adana 01 FK', 'Amedspor'), lsMac('mk', TSI(18), 'Ankara Demirspor', 'İnegölspor')];
+  assert.equal(collapseDuplicates(l).length, 2);
+  assert.equal(collapseDuplicates([lsMac('ls', TSI(18), 'Adana 1954', 'Amed Sportif'), lsMac('mk', TSI(19), 'Adana 01 FK', 'Amedspor')]).length, 2, 'saat farklıysa birleşmez');
 });

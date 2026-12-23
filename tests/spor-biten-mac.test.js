@@ -49,7 +49,8 @@ test('genel kural: aynı saat + bir takım aynı + öbürünün adı benzer → 
 
 test('genel kural sınırları: aynı saatte bir takım iki maç oynayamaz (rakip farklı yazılsa da tek maç); saat uzaksa ya da kadın/genç işareti farklıysa ayrı maç kalır', () => {
   const sk = (ad, ek = {}) => mac('y' + ad, 'ls', ad, 'Alanyaspor', ek);
-  assert.equal(collapseDuplicates([sk('Bolu Belediyespor'), sk('Hatayspor')]).length, 1, 'aynı saatte Alanyaspor: rakip adı hiç benzemese de tek maç');
+  assert.equal(collapseDuplicates([sk('Bolu Belediyespor'), sk('Hatayspor', { src: 'mk' })]).length, 1, 'aynı saatte Alanyaspor: rakip adı hiç benzemese de tek maç');
+  assert.equal(collapseDuplicates([mac('r1', 'ls', 'Dagenham & Redbridge', 'Chelmsford City'), mac('r2', 'ls', 'Hashtag United', 'Redbridge')]).length, 2, 'aynı kaynağın iki kaydı benzer adlı iki ayrı maçtır');
   assert.equal(collapseDuplicates([sk('Bolu Belediyespor'), sk('Hatayspor', { t: T + 20 * 60000 })]).length, 2, 'başlama saati 10 dakikadan çok farklı ve rakip benzemiyor: ayrı');
   assert.equal(collapseDuplicates([sk('Bolu Belediyespor'), sk('Boluspor', { t: T + 3 * 3600e3 })]).length, 2, 'saatler uzak');
   assert.equal(collapseDuplicates([sk('Bolu Belediyespor'), sk('Boluspor W')]).length, 2, 'kadın takımı ayrı');

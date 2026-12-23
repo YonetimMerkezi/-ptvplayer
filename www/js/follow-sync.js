@@ -43,7 +43,7 @@ export async function syncTeams({ net, store, rem, sourceId, now = Date.now(), b
     }
     if (!got) {
       try {
-        got = await loadMk({ net, dayMs, now });
+        got = await loadMk({ net, dayMs, now, genis: true });
       } catch {
         /* bu gün alınamadı */
       }
