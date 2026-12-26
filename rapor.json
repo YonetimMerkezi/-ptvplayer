@@ -1,0 +1,280 @@
+{
+ "at": 1798283738809,
+ "bozuk": 1,
+ "uyari": 4,
+ "tamam": 20,
+ "checks": [
+  {
+   "id": "rehber",
+   "ad": "Birleşik TV rehberi",
+   "grup": "Rehber",
+   "durum": "tamam",
+   "n": 353,
+   "min": 60,
+   "detay": "353 kanal, 22809 program, 79 dk önce; 5/5 kaynak çalışıyor",
+   "ms": 143
+  },
+  {
+   "id": "yedek",
+   "ad": "Veri dosyalarının yedek adresleri (jsDelivr)",
+   "grup": "Rehber",
+   "durum": "tamam",
+   "n": 2,
+   "min": 2,
+   "detay": "rehber: çalışıyor, kulüpler: çalışıyor",
+   "ms": 931
+  },
+  {
+   "id": "akis-se",
+   "ad": "Spor Ekranı",
+   "grup": "Maç kanalları",
+   "durum": "tamam",
+   "n": 12,
+   "min": 3,
+   "detay": "12 maç, 12 kanallı (137 bağlantı)",
+   "ms": 198
+  },
+  {
+   "id": "akis-mr",
+   "ad": "Maç Rehberi",
+   "grup": "Maç kanalları",
+   "durum": "uyari",
+   "n": 0,
+   "min": 3,
+   "detay": "HTTP 403: sunucudan erişim engelli; cihazda çalışıyor olabilir",
+   "ms": 92
+  },
+  {
+   "id": "akis-sd",
+   "ad": "Sahadan",
+   "grup": "Maç kanalları",
+   "durum": "tamam",
+   "n": 10,
+   "min": 3,
+   "detay": "10 maç, 10 kanallı (11 bağlantı)",
+   "ms": 1249
+  },
+  {
+   "id": "akis-lst",
+   "ad": "LiveSoccerTV",
+   "grup": "Maç kanalları",
+   "durum": "uyari",
+   "n": 0,
+   "min": 3,
+   "detay": "HTTP 403: sunucudan erişim engelli; cihazda çalışıyor olabilir",
+   "ms": 80
+  },
+  {
+   "id": "tsdb-tv",
+   "ad": "TheSportsDB yayın listesi",
+   "grup": "Maç kanalları",
+   "durum": "bozuk",
+   "n": 0,
+   "min": 1,
+   "detay": "Sunucu JSON yerine başka bir yanıt verdi",
+   "ms": 189
+  },
+  {
+   "id": "espn",
+   "ad": "ESPN skor tablosu",
+   "grup": "Maç takvimi",
+   "durum": "tamam",
+   "n": 162,
+   "min": 1,
+   "detay": "Süper Lig + Premier Lig, bu ay: 162 maç",
+   "ms": 234
+  },
+  {
+   "id": "livescore",
+   "ad": "LiveScore gün listesi",
+   "grup": "Maç takvimi",
+   "durum": "tamam",
+   "n": 194,
+   "min": 5,
+   "detay": "194 maç",
+   "ms": 211
+  },
+  {
+   "id": "mackolik",
+   "ad": "Mackolik (yedek)",
+   "grup": "Maç takvimi",
+   "durum": "uyari",
+   "n": 0,
+   "min": 1,
+   "detay": "0 Türkiye maçı",
+   "ms": 973
+  },
+  {
+   "id": "tsdb-hafta",
+   "ad": "TheSportsDB lig haftası",
+   "grup": "Maç takvimi",
+   "durum": "tamam",
+   "n": 1,
+   "min": 1,
+   "detay": "Süper Lig güncel hafta: 17 (2026-2027)",
+   "ms": 103
+  },
+  {
+   "id": "vizyon-beyazperde",
+   "ad": "Beyazperde",
+   "grup": "Vizyon",
+   "durum": "tamam",
+   "n": 59,
+   "min": 15,
+   "detay": "59 film, 57 özetli",
+   "ms": 361
+  },
+  {
+   "id": "vizyon-paribu",
+   "ad": "Paribu Cineverse",
+   "grup": "Vizyon",
+   "durum": "tamam",
+   "n": 14,
+   "min": 5,
+   "detay": "14 film",
+   "ms": 702
+  },
+  {
+   "id": "vizyon-biletinial",
+   "ad": "Biletinial",
+   "grup": "Vizyon",
+   "durum": "tamam",
+   "n": 21,
+   "min": 5,
+   "detay": "21 film",
+   "ms": 1248
+  },
+  {
+   "id": "vizyon-sayfa",
+   "ad": "Sinema sitelerinin film sayfaları (konu yedeği)",
+   "grup": "Vizyon",
+   "durum": "tamam",
+   "n": 2,
+   "min": 1,
+   "detay": "Beyazperde: konu var, Paribu Cineverse: konu var, Biletinial: konu yok",
+   "ms": 1315
+  },
+  {
+   "id": "film-akisi",
+   "ad": "tvyayinakisi film akışı",
+   "grup": "Program akışları",
+   "durum": "tamam",
+   "n": 128,
+   "min": 3,
+   "detay": "128 film",
+   "ms": 681
+  },
+  {
+   "id": "film-akisi-yedek",
+   "ad": "tvdebugun film listesi",
+   "grup": "Program akışları",
+   "durum": "tamam",
+   "n": 17,
+   "min": 3,
+   "detay": "17 film (2026-12-26)",
+   "ms": 517
+  },
+  {
+   "id": "dizi-akisi",
+   "ad": "1001dizi haftalık dizi programı",
+   "grup": "Program akışları",
+   "durum": "uyari",
+   "n": 0,
+   "min": 10,
+   "detay": "HTTP 403: sunucudan erişim engelli; cihazda çalışıyor olabilir",
+   "ms": 87
+  },
+  {
+   "id": "cinemeta",
+   "ad": "Cinemeta",
+   "grup": "Bilgi kaynakları",
+   "durum": "tamam",
+   "n": 1,
+   "min": 1,
+   "detay": "The Shawshank Redemption",
+   "ms": 114
+  },
+  {
+   "id": "wikidata",
+   "ad": "Wikidata arama",
+   "grup": "Bilgi kaynakları",
+   "durum": "tamam",
+   "n": 4,
+   "min": 1,
+   "detay": "4 sonuç",
+   "ms": 196
+  },
+  {
+   "id": "wdqs",
+   "ad": "Wikidata SPARQL",
+   "grup": "Bilgi kaynakları",
+   "durum": "tamam",
+   "n": 1,
+   "min": 1,
+   "detay": "yanıt veriyor",
+   "ms": 66
+  },
+  {
+   "id": "tvmaze",
+   "ad": "TVmaze",
+   "grup": "Bilgi kaynakları",
+   "durum": "tamam",
+   "n": 1,
+   "min": 1,
+   "detay": "Kızılcık Şerbeti (Show TV)",
+   "ms": 350
+  },
+  {
+   "id": "ceviri",
+   "ad": "Google çeviri",
+   "grup": "Bilgi kaynakları",
+   "durum": "tamam",
+   "n": 1,
+   "min": 1,
+   "detay": "Günaydın",
+   "ms": 67
+  },
+  {
+   "id": "iptv-org",
+   "ad": "iptv-org kanal/logo veritabanı",
+   "grup": "Görseller",
+   "durum": "tamam",
+   "n": 36121,
+   "min": 1000,
+   "detay": "36121 logo, 431 Türkiye kanalı",
+   "ms": 129
+  },
+  {
+   "id": "thesportsdb",
+   "ad": "TheSportsDB takım arama",
+   "grup": "Görseller",
+   "durum": "tamam",
+   "n": 1,
+   "min": 1,
+   "detay": "1 takım; rozet var",
+   "ms": 106
+  }
+ ],
+ "probes": [
+  {
+   "ad": "iptv-epg.org",
+   "url": "https://iptv-epg.org/files/epg-tr.xml.gz",
+   "sonuc": "HTTP 200, 2026-12-26T00:02"
+  },
+  {
+   "ad": "EPGShare TR1",
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_TR1.xml.gz",
+   "sonuc": "HTTP 200, 163 KB, 2026-12-26T05:39"
+  },
+  {
+   "ad": "EPGShare TR2",
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_TR2.xml.gz",
+   "sonuc": "HTTP 404"
+  },
+  {
+   "ad": "EPGShare TR3",
+   "url": "https://epgshare01.online/epgshare01/epg_ripper_TR3.xml.gz",
+   "sonuc": "HTTP 200, 1792 KB, 2026-12-26T05:39"
+  }
+ ]
+}
