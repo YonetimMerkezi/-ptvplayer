@@ -1,0 +1,15 @@
+<!-- https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fl%20WHERE%20%7B%20wd%3AQ43%20rdfs%3Alabel%20%3Fl%20FILTER(LANG(%3Fl)%3D%22tr%22)%20%7D -->
+{
+  "head" : {
+    "vars" : [ "l" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "l" : {
+        "xml:lang" : "tr",
+        "type" : "literal",
+        "value" : "Türkiye"
+      }
+    } ]
+  }
+}
